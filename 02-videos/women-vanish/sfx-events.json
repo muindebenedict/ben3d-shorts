@@ -1,0 +1,5 @@
+[{"t":0.25,"sfx":"tick","db":-2},{"t":3.0,"sfx":"sparkle","db":-3},{"t":5.96,"sfx":"tick","db":-3},
+ {"t":6.25,"sfx":"whoosh","db":-6},{"t":6.97,"sfx":"pop","db":-6},{"t":9.1,"sfx":"ding","db":-7},{"t":12.75,"sfx":"sparkle","db":-5},
+ {"t":15.8,"sfx":"click","db":-4},{"t":18.12,"sfx":"pop","db":-6},{"t":21.45,"sfx":"impact","db":-5},{"t":22.72,"sfx":"stamp","db":-3},
+ {"t":29.72,"sfx":"slash","db":-4},{"t":29.76,"sfx":"impact","db":-7},{"t":32.92,"sfx":"glass","db":-5},{"t":34.55,"sfx":"riser","db":-9},
+ {"t":42.6,"sfx":"heart","db":-3},{"t":43.6,"sfx":"heart","db":-6}]

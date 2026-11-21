@@ -152,7 +152,7 @@ export const Truck: React.FC<{ p: V3; yaw?: number; color?: string; label: strin
   </group>
 );
 // airliner (heading +x). Cockpit side window is an animated canvas so a pilot can be seen/vanish inside it.
-export const Plane: React.FC<{ p: V3; rot?: V3; s?: number; color?: string; tail?: string; pilot?: number /* 0 present .. 1 gone */; t: number }> = ({ p, rot, s = 1, color = "#f4f6fb", tail = "#2f6bff", pilot = 0, t }) => (
+export const Plane: React.FC<{ p: V3; rot?: V3; s?: number; color?: string; tail?: string; pilot?: number /* 0 present .. 1 gone */; t: number; pilotHair?: string /* long hair behind the pilot head (women pilots) */ }> = ({ p, rot, s = 1, color = "#f4f6fb", tail = "#2f6bff", pilot = 0, t, pilotHair }) => (
   <group position={p} rotation={rot} scale={s}>
     <Cyl p={[0, 0, 0]} rt={1} h={10} color={color} rot={[0, 0, Math.PI / 2]} />
     <group position={[5, 0, 0]} scale={[1.6, 1, 1]}><Ball p={[0, 0, 0]} r={1} color={color} ink={0.05} /></group>
@@ -165,7 +165,7 @@ export const Plane: React.FC<{ p: V3; rot?: V3; s?: number; color?: string; tail
     {Array.from({ length: 12 }, (_, i) => <Ball key={i} p={[3.2 - i * 0.66, 0.4, 0.98]} r={0.13} color="#2b3350" ink={0.03} />)}
     <CanvasPlane p={[5.75, 0.38, 0.86]} rot={[0, 0.5, 0]} s={[1.2, 0.62]} px={[240, 124]} draw={(c, W, H) => {
       c.clearRect(0, 0, W, H); c.fillStyle = "#1d3a6a"; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(8, H - 8); c.lineTo(20, 10); c.lineTo(W - 40, 10); c.lineTo(W - 8, H - 8); c.closePath(); c.fill();
-      const k = clamp(pilot); if (k < 1) { c.save(); c.globalAlpha = 1 - k * k; c.translate(W * 0.45, H + 10 - k * 20); c.scale(1 - 0.8 * k, 1 + 0.5 * k); c.fillStyle = "#fbe3c8"; c.lineWidth = 7; c.beginPath(); c.arc(0, -70, 34, 0, 7); c.fill(); c.stroke(); c.fillStyle = "#1d2f66"; c.fillRect(-40, -112, 80, 22); c.strokeRect(-40, -112, 80, 22); c.fillStyle = "#ffc23a"; c.fillRect(-8, -108, 16, 12); c.fillStyle = INK; c.beginPath(); c.arc(-10, -70, 5, 0, 7); c.arc(12, -70, 5, 0, 7); c.fill(); c.restore(); }
+      const k = clamp(pilot); if (k < 1) { c.save(); c.globalAlpha = 1 - k * k; c.translate(W * 0.45, H + 10 - k * 20); c.scale(1 - 0.8 * k, 1 + 0.5 * k); if (pilotHair) { c.fillStyle = pilotHair; c.lineWidth = 6; c.beginPath(); c.ellipse(0, -52, 42, 46, 0, 0, 7); c.fill(); c.stroke(); } c.fillStyle = "#fbe3c8"; c.lineWidth = 7; c.beginPath(); c.arc(0, -70, 34, 0, 7); c.fill(); c.stroke(); c.fillStyle = "#1d2f66"; c.fillRect(-40, -112, 80, 22); c.strokeRect(-40, -112, 80, 22); c.fillStyle = "#ffc23a"; c.fillRect(-8, -108, 16, 12); c.fillStyle = INK; c.beginPath(); c.arc(-10, -70, 5, 0, 7); c.arc(12, -70, 5, 0, 7); c.fill(); c.restore(); }
       c.fillStyle = "rgba(255,255,255,.25)"; c.beginPath(); c.moveTo(30, 16); c.lineTo(60, 16); c.lineTo(30, H - 12); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(8, H - 8); c.lineTo(20, 10); c.lineTo(W - 40, 10); c.lineTo(W - 8, H - 8); c.closePath(); c.stroke();
       void t;
     }} />
@@ -337,3 +337,15 @@ export const HandGrip: React.FC<{ h: number; tgt: [number, number]; dz?: number;
 export const Loaf: React.FC<{ p: V3; rot?: V3; L?: number }> = ({ p, rot, L = 1.0 }) => (
   <group position={p} rotation={rot}><Ball p={[0, 0, 0]} r={L / 2} s={[1, 0.34, 0.34]} color="#d99a4a" ink={0.035} />{[-0.25, -0.05, 0.15, 0.32].map((x) => <Box key={x} p={[x * L, L * 0.15, 0.06]} s={[0.05, 0.02, L * 0.18]} rot={[0, 0.6, 0]} color="#f4d29a" line={1} />)}</group>
 );
+
+/* ---------- instanced outlined cylinders (hundreds of tanks/pillars in ONE draw call + ink hull) ---------- */
+export const InstCyl: React.FC<{ k: string; items: V3[]; r: number; h: number; color: string; ink?: number; seg?: number }> = ({ k, items, r, h, color, ink = 0.06, seg = 18 }) => {
+  const g = useMemo(() => {
+    const grp = new THREE.Group(); const geo = new THREE.CylinderGeometry(r, r, h, seg);
+    const body = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color, gradientMap: ramp }), items.length);
+    const hull = new THREE.InstancedMesh(new THREE.CylinderGeometry(r + ink, r + ink, h + ink, seg), new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }), items.length);
+    const m = new THREE.Matrix4(); items.forEach((p, i) => { m.makeTranslation(p[0], p[1] + h / 2, p[2]); body.setMatrixAt(i, m); hull.setMatrixAt(i, m); });
+    grp.add(body); grp.add(hull); return grp;
+  }, [k]);
+  return <primitive object={g} />;
+};
