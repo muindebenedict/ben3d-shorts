@@ -124,6 +124,32 @@ const Street: React.FC<{ t: number; tod: Tod; flood?: number; front?: number; mu
   </>);
 };
 
+/* =================== S0 2.33 – 6.45 "Hours before a massive flood... it's the only reason it survived." =================== */
+const K0: Key[] = [
+  { t: 2.2, pos: [-27, 17, 27], look: [-10, 0, 0], fov: 52 },
+  { t: 4.3, pos: [-15, 10, 23], look: [-3, 1.5, 1], fov: 50 },
+  { t: 6.6, pos: [-3.5, 4.6, 17.5], look: [0, 3.2, 1.5], fov: 50 },
+];
+const S0 = ({ t, f }: Ctx) => {
+  const fl = Math.max(0, 1 - Math.abs(t - 3.85) * 7) + 0.6 * Math.max(0, 1 - Math.abs(t - 4.1) * 9);
+  const glint = t > 5.6 ? Math.sin(PI * clamp((t - 5.6) / 0.7)) : 0;
+  return (<>
+    <Cam t={t} keys={K0} />
+    <Lights warm={fl > 0.2 ? "#ffffff" : "#c8c4f0"} />
+    <ambientLight intensity={fl * 1.4} />
+    <Street t={t} tod="storm" winA={1} />
+    {/* the swollen river, already lapping at its banks */}
+    <FloodSheet y={-0.05 + 0.04 * Math.sin(t * 2)} x0={-22.5} x1={-15.5} z0={-30} z1={22} t={t} color="#3a5a9a" o={0.95} />
+    {Array.from({ length: 10 }, (_, i) => <Cloud key={i} p={[-50 + ((i * 13 + t * 1.2) % 90), 14 + (i % 3) * 3.5, -30 - (i % 4) * 6]} s={3.4 + (i % 3)} color={["#4a4d70", "#5a5d7f", "#3d4062"][i % 3]} />)}
+    <Bolt p={[-14, 15, -40]} h={24} o={fl} seed={5} />
+    <GlowS p={[-14, 22, -42]} r={30} color="rgba(190,200,255,1)" o={fl * 0.7} />
+    {/* flood warning sign by the bridge */}
+    <group position={[-12.6, 0, 8.6]}><Cyl p={[0, 1.4, 0]} rt={0.07} h={2.8} color="#2b3350" line={2} /><SPlane k="floodwarn" p={[0, 3.1, 0.05]} s={[2.4, 1.2]} px={[400, 200]} draw={label("FLOOD\nWARNING", "#ffd23a", "#1b1b2a", 62)} /></group>
+    <Person p={[4.6, 0, 4.45]} look={hero} f={f} pose={{ mood: "focus", lookX: -0.8, flip: true, armR: [0.2, 0.33], armRK: 1, seed: 1 }} />
+    {glint > 0 ? <><GlowS p={[2.6, 6.3, 3.7]} r={1.3 * glint} color="rgba(255,255,230,1)" o={0.9} /><Poof p={[-2.2, 5.4, 3.8]} t={t} t0={5.62} s={0.9} color="#fff6b0" /></> : null}
+  </>);
+};
+
 /* =================== S1 0 – 5.85 "Hours before a massive storm hit town, this man dragged a hose to his basement window..." =================== */
 const S1T = 5.85;
 const K1: Key[] = [
@@ -160,7 +186,9 @@ const S1 = ({ t, f }: Ctx) => {
     <DustS t={t} c={[2, 2.5, 4]} area={[9, 3, 4]} color="rgba(120,200,90,.9)" fall={0} r={0.1} />
     <Tube pts={hosePts} r={0.075} color="#2fbf5a" />
     {!inWin ? <Box p={[noz[0], noz[1], noz[2] + 0.05]} s={[0.12, 0.12, 0.3]} color="#ffc23a" line={2} /> : <Box p={[noz[0], noz[1], noz[2] + 0.1]} s={[0.12, 0.12, 0.3]} color="#ffc23a" line={2} />}
-    {t > 5.5 ? <GlowS p={[WIN_A[0], WIN_A[1] - 0.05, WIN_A[2] + 0.12]} r={0.35} color="rgba(140,210,255,1)" o={0.7} /> : null}
+    {t > 5.5 ? <GlowS p={[WIN_A[0], WIN_A[1] - 0.05, WIN_A[2] + 0.12]} r={0.35 + 0.35 * seg(t, 5.75, 6.0)} color="rgba(140,210,255,1)" o={0.7} /> : null}
+    {/* "full blast": spray kicking back out of the window gap */}
+    {t > 5.75 ? Array.from({ length: 10 }, (_, i) => { const u = (t * 2.6 + i / 10) % 1, a = -0.9 + (i / 9) * 1.8; return <GlowS key={i} p={[WIN_A[0] + Math.sin(a) * u * 0.9, WIN_A[1] + 0.1 + Math.sin(u * PI) * 0.45, WIN_A[2] + 0.15 + Math.cos(a) * u * 0.5]} r={0.07} color="rgba(220,245,255,1)" o={0.9 * (1 - u) * seg(t, 5.75, 6.0)} />; }) : null}
     <Person p={P} look={hero} f={f} pose={{ mood: t < 5.2 ? "focus" : "smirk", walk: w.ph, speed: w.sp, flip: true, armR: tgt, armRK: 1, hunch: bend * 0.7, lookX: bend > 0.5 ? 0.4 : -0.6, seed: 1 }} />
     {t < 5.42 ? <FaceGroup p={P}><HandGrip h={H} tgt={tgt} flip dz={0.2} /></FaceGroup> : null}
   </>);
@@ -248,7 +276,7 @@ const S4 = ({ t, f }: Ctx) => {
   const fenceTop = toLocal(NP, [FX, 1.8, NP[2]], cam, H, false);
   const point = seg(t, 12.85, 13.1) * (1 - seg(t, 14.2, 14.6));
   const push = seg(t, 16.0, 16.25);
-  const talk = (t > 12.75 && t < 13.7) || (t > 14.75 && t < 17.3);
+  const talk = (t > 12.75 && t < 14.7) || (t > 14.75 && t < 17.3);
   return (<>
     <Cam t={t} keys={K4} fovKick={[16.96]} />
     <Lights warm="#d8d0f0" />
@@ -628,14 +656,19 @@ const S17 = ({ t, f }: Ctx) => {
   </>);
 };
 
-const CUTS = [0, 5.85, 9.55, 12.72, 17.45, 23.15, 25.25, 28.55, 30.62, 31.72, 34.78, 43.45, 51.08, 54.7, 57.25, 61.92, 64.62, 67.3];
-const TINT = ["rgba(60,60,140,.10)", "rgba(40,90,200,.08)", "rgba(60,60,140,.08)", "rgba(60,60,140,.06)", "rgba(60,60,140,.06)", "rgba(255,170,80,.06)", "rgba(60,60,140,.06)", "rgba(40,60,140,.10)", "rgba(40,60,140,.10)", "rgba(20,30,110,.16)", "rgba(255,140,80,.06)", "rgba(80,160,255,.04)", "rgba(200,40,40,.08)", "rgba(110,40,200,.08)", "rgba(40,200,190,.05)", "rgba(255,200,140,.05)", "rgba(255,230,140,.05)"];
+// voiceover opening (0-17.45 s) differs from the first script draft: scenes are re-timed to the real words via piecewise time maps
+const pw = (pts: [number, number][]) => (t: number) => { let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++; const [a0, b0] = pts[i], [a1, b1] = pts[i + 1]; return b0 + ((t - a0) * (b1 - b0)) / (a1 - a0); };
+const mapS2 = pw([[0, 6.3], [2.33, 9.56]]), mapS1 = (t: number) => t - 5.4, mapS3 = pw([[12.27, 9.55], [14.46, 12.72]]);
+const mapS4 = pw([[14.46, 12.72], [15.5, 14.7], [16.1, 15.95], [16.9, 16.9], [17.45, 17.45]]);
+const S2o = ({ t, f }: Ctx) => <S2 t={mapS2(t)} f={f} />, S1o = ({ t, f }: Ctx) => <S1 t={mapS1(t)} f={f} />, S3o = ({ t, f }: Ctx) => <S3 t={mapS3(t)} f={f} />, S4o = ({ t, f }: Ctx) => <S4 t={mapS4(t)} f={f} />;
+const CUTS = [0, 2.33, 6.45, 12.27, 14.46, 17.45, 23.15, 25.25, 28.55, 30.62, 31.72, 34.78, 43.45, 51.08, 54.7, 57.25, 61.92, 64.62, 67.3];
+const TINT = ["rgba(40,90,200,.08)", "rgba(60,60,140,.10)", "rgba(60,60,140,.10)", "rgba(60,60,140,.08)", "rgba(60,60,140,.06)", "rgba(60,60,140,.06)", "rgba(255,170,80,.06)", "rgba(60,60,140,.06)", "rgba(40,60,140,.10)", "rgba(40,60,140,.10)", "rgba(20,30,110,.16)", "rgba(255,140,80,.06)", "rgba(80,160,255,.04)", "rgba(200,40,40,.08)", "rgba(110,40,200,.08)", "rgba(40,200,190,.05)", "rgba(255,200,140,.05)", "rgba(255,230,140,.05)"];
 export const FloodBasement: React.FC = () => {
   const f = useCurrentFrame(), t = f / FPS;
   const si = Math.max(0, CUTS.findIndex((c, i) => t >= c && t < (CUTS[i + 1] ?? 99)));
-  const S = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17];
-  const BG = ["#3a3d66", "#1a2238", "#3a3d66", "#3a3d66", "#3a3d66", "#4a2a1a", "#3a3d66", "#3a3d66", "#3a3d66", "#0a0c24", "#ff9a6a", "#9fd0ff", "#4a2a1a", "#2a1a50", "#8fe0e0", "#9fd0ff", "#9fd0ff"];
-  const TR: Trans[] = ["ghost", "zoom", "ghost", "whip", "ghost", "iris", "ghost", "zoom", "ghost", "flash", "ghost", "iris", "zoom", "whip", "flash", "ghost", "whip"];
+  const S = [S2o, S0, S1o, S3o, S4o, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17];
+  const BG = ["#1a2238", "#3a3d66", "#3a3d66", "#3a3d66", "#3a3d66", "#3a3d66", "#4a2a1a", "#3a3d66", "#3a3d66", "#3a3d66", "#0a0c24", "#ff9a6a", "#9fd0ff", "#4a2a1a", "#2a1a50", "#8fe0e0", "#9fd0ff", "#9fd0ff"];
+  const TR: Trans[] = ["ghost", "flash", "zoom", "ghost", "whip", "ghost", "iris", "ghost", "zoom", "ghost", "flash", "ghost", "iris", "zoom", "whip", "flash", "ghost", "whip"];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Audio src={staticFile("mix.wav")} />

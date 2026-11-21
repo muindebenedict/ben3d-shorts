@@ -1,172 +1,262 @@
 [
  {
-  "word": "Hours",
-  "start": 0.37,
-  "end": 0.64
- },
- {
-  "word": "before",
-  "start": 0.64,
-  "end": 1.4
- },
- {
-  "word": "a",
-  "start": 1.4,
-  "end": 1.47
- },
- {
-  "word": "massive",
-  "start": 1.47,
-  "end": 1.89
- },
- {
-  "word": "storm",
-  "start": 1.89,
-  "end": 2.19
- },
- {
-  "word": "hit",
-  "start": 2.19,
-  "end": 2.33
- },
- {
-  "word": "town",
-  "start": 2.33,
-  "end": 2.69
- },
- {
-  "word": "this",
-  "start": 2.69,
-  "end": 2.88
+  "word": "This",
+  "start": 0.0,
+  "end": 0.33
  },
  {
   "word": "man",
-  "start": 2.88,
-  "end": 2.98
+  "start": 0.33,
+  "end": 0.59
  },
  {
-  "word": "dragged",
-  "start": 2.98,
-  "end": 3.36
+  "word": "filled",
+  "start": 0.59,
+  "end": 0.87
  },
  {
-  "word": "a",
-  "start": 3.36,
-  "end": 3.43
- },
- {
-  "word": "hose",
-  "start": 3.43,
-  "end": 3.65
- },
- {
-  "word": "to",
-  "start": 3.65,
-  "end": 3.78
+  "word": "up",
+  "start": 0.87,
+  "end": 0.93
  },
  {
   "word": "his",
-  "start": 4.45,
-  "end": 4.71
- },
- {
-  "word": "basement",
-  "start": 5.27,
-  "end": 5.72
- },
- {
-  "word": "window",
-  "start": 5.72,
-  "end": 5.91
- },
- {
-  "word": "and",
-  "start": 5.91,
-  "end": 6.37
- },
- {
-  "word": "started",
-  "start": 6.61,
-  "end": 7.05
- },
- {
-  "word": "flooding",
-  "start": 7.05,
-  "end": 7.38
- },
- {
-  "word": "his",
-  "start": 7.38,
-  "end": 7.47
+  "start": 0.93,
+  "end": 1.07
  },
  {
   "word": "own",
-  "start": 7.47,
-  "end": 8.02
+  "start": 1.07,
+  "end": 1.4
  },
  {
   "word": "house",
-  "start": 8.65,
-  "end": 9.09
+  "start": 1.4,
+  "end": 1.73
  },
  {
-  "word": "His",
-  "start": 9.69,
-  "end": 9.89
+  "word": "with",
+  "start": 1.73,
+  "end": 1.89
  },
  {
-  "word": "neighbor",
-  "start": 9.89,
-  "end": 10.13
+  "word": "water",
+  "start": 1.89,
+  "end": 2.28
  },
  {
-  "word": "leaned",
-  "start": 10.13,
-  "end": 10.31
+  "word": "Hours",
+  "start": 2.44,
+  "end": 2.87
  },
  {
-  "word": "over",
-  "start": 10.31,
-  "end": 10.57
+  "word": "before",
+  "start": 2.87,
+  "end": 3.19
+ },
+ {
+  "word": "a",
+  "start": 3.19,
+  "end": 3.22
+ },
+ {
+  "word": "massive",
+  "start": 3.22,
+  "end": 3.79
+ },
+ {
+  "word": "flood",
+  "start": 3.79,
+  "end": 4.41
+ },
+ {
+  "word": "it's",
+  "start": 4.41,
+  "end": 4.69
  },
  {
   "word": "the",
-  "start": 10.57,
-  "end": 11.24
+  "start": 4.69,
+  "end": 4.84
  },
  {
-  "word": "fence",
-  "start": 11.24,
-  "end": 11.71
+  "word": "only",
+  "start": 4.84,
+  "end": 5.23
  },
  {
-  "word": "laughing",
-  "start": 11.71,
-  "end": 12.8
+  "word": "reason",
+  "start": 5.23,
+  "end": 5.56
  },
  {
-  "word": "Hey",
-  "start": 12.8,
-  "end": 12.92
+  "word": "it",
+  "start": 5.56,
+  "end": 5.67
  },
  {
-  "word": "genius",
-  "start": 12.92,
-  "end": 13.49
+  "word": "survived",
+  "start": 5.67,
+  "end": 6.37
  },
  {
-  "word": "you're",
-  "start": 14.8,
-  "end": 15.3
+  "word": "The",
+  "start": 6.55,
+  "end": 6.61
  },
  {
-  "word": "supposed",
-  "start": 15.3,
-  "end": 15.77
+  "word": "storm",
+  "start": 6.61,
+  "end": 7.02
+ },
+ {
+  "word": "clouds",
+  "start": 7.02,
+  "end": 7.34
+ },
+ {
+  "word": "rolled",
+  "start": 7.34,
+  "end": 7.68
+ },
+ {
+  "word": "in",
+  "start": 7.68,
+  "end": 7.97
+ },
+ {
+  "word": "he",
+  "start": 7.97,
+  "end": 8.21
+ },
+ {
+  "word": "dragged",
+  "start": 8.21,
+  "end": 8.58
+ },
+ {
+  "word": "a",
+  "start": 8.58,
+  "end": 8.64
+ },
+ {
+  "word": "hose",
+  "start": 8.64,
+  "end": 8.94
+ },
+ {
+  "word": "straight",
+  "start": 8.94,
+  "end": 9.37
  },
  {
   "word": "to",
-  "start": 16.02,
+  "start": 9.37,
+  "end": 9.52
+ },
+ {
+  "word": "his",
+  "start": 9.52,
+  "end": 9.65
+ },
+ {
+  "word": "basement",
+  "start": 9.65,
+  "end": 10.04
+ },
+ {
+  "word": "window",
+  "start": 10.04,
+  "end": 10.51
+ },
+ {
+  "word": "and",
+  "start": 10.51,
+  "end": 10.67
+ },
+ {
+  "word": "turned",
+  "start": 10.67,
+  "end": 10.94
+ },
+ {
+  "word": "it",
+  "start": 10.94,
+  "end": 11.04
+ },
+ {
+  "word": "on",
+  "start": 11.04,
+  "end": 11.22
+ },
+ {
+  "word": "full",
+  "start": 11.22,
+  "end": 11.63
+ },
+ {
+  "word": "blast",
+  "start": 11.63,
+  "end": 12.35
+ },
+ {
+  "word": "His",
+  "start": 12.35,
+  "end": 12.5
+ },
+ {
+  "word": "neighbor",
+  "start": 12.5,
+  "end": 12.84
+ },
+ {
+  "word": "leaned",
+  "start": 12.84,
+  "end": 13.11
+ },
+ {
+  "word": "over",
+  "start": 13.11,
+  "end": 13.28
+ },
+ {
+  "word": "the",
+  "start": 13.28,
+  "end": 13.37
+ },
+ {
+  "word": "fence",
+  "start": 13.37,
+  "end": 13.78
+ },
+ {
+  "word": "laughing",
+  "start": 13.78,
+  "end": 14.38
+ },
+ {
+  "word": "Hey",
+  "start": 14.67,
+  "end": 14.76
+ },
+ {
+  "word": "genius",
+  "start": 14.76,
+  "end": 15.55
+ },
+ {
+  "word": "you're",
+  "start": 15.55,
+  "end": 15.67
+ },
+ {
+  "word": "supposed",
+  "start": 15.67,
+  "end": 16.03
+ },
+ {
+  "word": "to",
+  "start": 16.03,
   "end": 16.12
  },
  {

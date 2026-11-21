@@ -60,3 +60,4 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - Brand logos/real faces: use generic stand-ins; never ship reference footage.
 - New complex actions (fight, throw, eat, drink, farming) require building new poses/props the first time; budget time for it, and log them in the library afterwards.
 - Cloud box is temporary: send finished files at every milestone.
+- (v7, flood-basement) The voiceover can say something different from the pasted script (ElevenLabs takes get rewritten hooks). Forced alignment then "succeeds" but timings drift by seconds. ALWAYS run `python3 tools/voice/check_align.py engine/public/voice.wav engine/public/words.json engine/public/script.json` after prep_voice; if a chunk is flagged, rewrite script.txt to what is actually spoken (pocketsphinx n-best per pause chunk helps), rerun prep_voice, and tell the user the captions follow the voice.
