@@ -18,9 +18,11 @@ export type Pose = {
   arms?: Arms; armK?: number; armR?: [number, number]; armL?: [number, number]; armRK?: number; armLK?: number;
   nerv?: number; sweat?: number; squash?: number; tilt?: number; lookX?: number; flip?: boolean; hunch?: number; air?: number;
   vanish?: number /* 0..1 cartoon vanish; >=1 draws nothing */;
+  sit?: number /* 0..1 blend into a seated pose */; seat?: number /* seat height as a fraction of T: ~0.04 floor (knees up), ~0.26 chair (shins down) */; kneel?: boolean /* with sit: kneeling on both knees */;
   talking?: boolean /* animated mouth shapes, head nods/tilts, brow lifts */; blink?: boolean /* natural blinks ~0.35/s (default on) */; seed?: number;
 };
 export const INK = "#0b0d1a";
+const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const strHash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
 
@@ -39,7 +41,9 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   const seed = p.seed ?? strHash(look.body + (look.hairColor ?? "") + (look.outfit ?? ""));
   const tsec = p.t / 30;
   const breath = Math.sin(p.t * 0.12) * 0.004 * T;
-  const bob = moving ? Math.abs(Math.sin(w!)) * 0.014 * T * amp : 0;
+  const sitK = p.sit ?? 0, seatF = p.seat ?? 0.04, kneel = !!p.kneel;
+  const sitDrop = sitK * (kneel ? 0.21 : Math.max(0, 0.385 - seatF - 0.03)) * T; // upper body sinks onto the seat
+  const bob = (moving ? Math.abs(Math.sin(w!)) * 0.014 * T * amp : 0) - sitDrop;
   const LW = 0.016 * T, OL = 0.013 * T, m = (p.mood ?? "smile") as Mood;
   const tw = 0.23 * T, torsoTop = Y(0.76) - bob - breath, torsoBot = Y(0.355) - bob, hipY = Y(0.385) - bob;
 
@@ -52,7 +56,18 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     if (air) fx = hx + s * 0.02 * T;
     const knee = moving ? 0.035 * T * up : s > 0 ? 0.022 * T : -0.006 * T;
     const fa = moving ? -0.35 * up : 0.07; // foot pitch
-    c.strokeStyle = INK; c.lineWidth = LW; c.beginPath(); c.moveTo(hx, hipY);
+    c.strokeStyle = INK; c.lineWidth = LW;
+    if (sitK > 0.01) { // seated / kneeling legs: hip -> knee -> foot as two strokes, blended from the standing leg
+      const sx0 = (hx + fx) / 2 + knee, sy0 = (hipY + fy) / 2;
+      const kx = kneel ? hx + s * 0.06 * T : seatF < 0.15 ? hx + s * 0.11 * T : hx + s * 0.075 * T;
+      const ky = kneel ? feetY - 0.025 * T : seatF < 0.15 ? hipY - 0.13 * T : hipY + 0.035 * T;
+      const kfx = kneel ? hx + s * 0.16 * T : seatF < 0.15 ? hx + s * 0.075 * T : hx + s * 0.07 * T, kfy = kneel ? feetY - 0.055 * T : feetY - 0.012 * T; // kneel: shins splay back + out from the knees
+      const KX = lerpN(sx0, kx, sitK), KY = lerpN(sy0, ky, sitK), FX = lerpN(fx, kfx, sitK), FY = lerpN(fy, kfy, sitK);
+      c.beginPath(); c.moveTo(hx, hipY); c.lineTo(KX, KY); c.lineTo(FX, FY);
+      if (!kneel) c.lineTo(FX + s * 0.055 * T, FY + 0.01 * T); else c.lineTo(FX + s * 0.015 * T, FY - 0.035 * T);
+      c.stroke(); continue;
+    }
+    c.beginPath(); c.moveTo(hx, hipY);
     c.quadraticCurveTo((hx + fx) / 2 + knee + air * 0.05 * T, (hipY + fy) / 2, fx, fy);
     c.lineTo(fx + 0.072 * T * Math.cos(fa), fy + 0.072 * T * Math.sin(fa)); c.stroke();
   }
