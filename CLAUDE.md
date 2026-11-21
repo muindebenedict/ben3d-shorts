@@ -8,7 +8,7 @@ Do this automatically at the start of every chat, before replying, even if the f
 1. Read `MASTER-PROMPT.md` fully, then every rules file in its §0 step 1: `rules/RULES.md`, `rules/STYLE-SPEC.md`, `rules/ACTION-LIBRARY.md`, `rules/CREATIVE-FREEDOM.md`, `rules/QUALITY-CHECKLIST.md`, `rules/STYLE-RULES-v2.md`.
 2. Run `bash 00-setup/setup.sh` yourself. If it fails, fix the cause (missing apt package, npm retry, gl fallback) and rerun. Don't hand the problem to the user.
 3. Follow MASTER-PROMPT.md §0 "FIRST MESSAGE BEHAVIOUR" exactly: one line on environment, render speed and any fallback, then send exactly
-   **"Setup ready. Please send your script and voiceover."** and wait. (This English line replaces the Roman Urdu line in MASTER-PROMPT.md §0 step 3.)
+   **"Setup ready. Please send your script and voiceover."** and wait.
 4. If the first message already includes the script and voiceover, do steps 1-2, skip the waiting message, and go straight to §3.
 5. If the user explicitly asks for something else (e.g. editing a repo file), do that. The bootstrap still happens, but don't block their request on it.
 
