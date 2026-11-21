@@ -1,0 +1,487 @@
+[
+ {
+  "word": "At",
+  "start": 0.0,
+  "end": 0.16
+ },
+ {
+  "word": "exactly",
+  "start": 0.16,
+  "end": 0.87
+ },
+ {
+  "word": "6:14",
+  "start": 0.87,
+  "end": 2.07
+ },
+ {
+  "word": "AM",
+  "start": 2.07,
+  "end": 2.82
+ },
+ {
+  "word": "every",
+  "start": 3.05,
+  "end": 3.45
+ },
+ {
+  "word": "man",
+  "start": 3.45,
+  "end": 3.83
+ },
+ {
+  "word": "on",
+  "start": 3.83,
+  "end": 4.06
+ },
+ {
+  "word": "Earth",
+  "start": 4.06,
+  "end": 4.75
+ },
+ {
+  "word": "vanished",
+  "start": 4.75,
+  "end": 5.69
+ },
+ {
+  "word": "Mid-sentence",
+  "start": 5.69,
+  "end": 6.87
+ },
+ {
+  "word": "Mid-drive",
+  "start": 6.87,
+  "end": 7.71
+ },
+ {
+  "word": "Mid-flight",
+  "start": 7.89,
+  "end": 8.79
+ },
+ {
+  "word": "Air",
+  "start": 9.11,
+  "end": 9.26
+ },
+ {
+  "word": "traffic",
+  "start": 9.26,
+  "end": 9.64
+ },
+ {
+  "word": "controllers",
+  "start": 9.64,
+  "end": 10.15
+ },
+ {
+  "word": "kept",
+  "start": 10.15,
+  "end": 10.42
+ },
+ {
+  "word": "calling",
+  "start": 10.42,
+  "end": 10.77
+ },
+ {
+  "word": "pilots",
+  "start": 10.77,
+  "end": 11.31
+ },
+ {
+  "word": "but",
+  "start": 11.31,
+  "end": 11.58
+ },
+ {
+  "word": "some",
+  "start": 11.58,
+  "end": 11.89
+ },
+ {
+  "word": "cockpits",
+  "start": 11.89,
+  "end": 12.4
+ },
+ {
+  "word": "were",
+  "start": 12.4,
+  "end": 12.52
+ },
+ {
+  "word": "completely",
+  "start": 12.52,
+  "end": 13.23
+ },
+ {
+  "word": "empty",
+  "start": 13.23,
+  "end": 13.72
+ },
+ {
+  "word": "Cars",
+  "start": 13.99,
+  "end": 14.45
+ },
+ {
+  "word": "drifted",
+  "start": 14.45,
+  "end": 14.86
+ },
+ {
+  "word": "across",
+  "start": 14.86,
+  "end": 15.21
+ },
+ {
+  "word": "highways",
+  "start": 15.21,
+  "end": 15.73
+ },
+ {
+  "word": "with",
+  "start": 15.73,
+  "end": 15.9
+ },
+ {
+  "word": "nobody",
+  "start": 15.9,
+  "end": 16.38
+ },
+ {
+  "word": "behind",
+  "start": 16.38,
+  "end": 16.71
+ },
+ {
+  "word": "the",
+  "start": 16.71,
+  "end": 16.78
+ },
+ {
+  "word": "wheel",
+  "start": 16.78,
+  "end": 17.27
+ },
+ {
+  "word": "By",
+  "start": 17.43,
+  "end": 17.62
+ },
+ {
+  "word": "noon",
+  "start": 17.62,
+  "end": 18.08
+ },
+ {
+  "word": "power",
+  "start": 18.23,
+  "end": 18.58
+ },
+ {
+  "word": "grids",
+  "start": 18.58,
+  "end": 18.89
+ },
+ {
+  "word": "began",
+  "start": 18.89,
+  "end": 19.23
+ },
+ {
+  "word": "failing",
+  "start": 19.23,
+  "end": 19.78
+ },
+ {
+  "word": "Food",
+  "start": 19.97,
+  "end": 20.27
+ },
+ {
+  "word": "trucks",
+  "start": 20.27,
+  "end": 20.59
+ },
+ {
+  "word": "stopped",
+  "start": 20.59,
+  "end": 20.9
+ },
+ {
+  "word": "moving",
+  "start": 20.9,
+  "end": 21.34
+ },
+ {
+  "word": "Hospitals",
+  "start": 21.34,
+  "end": 22.07
+ },
+ {
+  "word": "lost",
+  "start": 22.07,
+  "end": 22.37
+ },
+ {
+  "word": "thousands",
+  "start": 22.37,
+  "end": 22.94
+ },
+ {
+  "word": "of",
+  "start": 22.94,
+  "end": 23.03
+ },
+ {
+  "word": "surgeons",
+  "start": 23.03,
+  "end": 23.69
+ },
+ {
+  "word": "Women",
+  "start": 23.86,
+  "end": 24.27
+ },
+ {
+  "word": "stepped",
+  "start": 24.27,
+  "end": 24.65
+ },
+ {
+  "word": "into",
+  "start": 24.65,
+  "end": 24.84
+ },
+ {
+  "word": "the",
+  "start": 24.84,
+  "end": 25.0
+ },
+ {
+  "word": "abandoned",
+  "start": 25.0,
+  "end": 25.47
+ },
+ {
+  "word": "jobs",
+  "start": 25.47,
+  "end": 26.15
+ },
+ {
+  "word": "and",
+  "start": 26.15,
+  "end": 26.33
+ },
+ {
+  "word": "the",
+  "start": 26.33,
+  "end": 26.39
+ },
+ {
+  "word": "world",
+  "start": 26.39,
+  "end": 26.85
+ },
+ {
+  "word": "bent",
+  "start": 26.85,
+  "end": 27.39
+ },
+ {
+  "word": "but",
+  "start": 27.39,
+  "end": 27.67
+ },
+ {
+  "word": "didn\u2019t",
+  "start": 27.67,
+  "end": 27.98
+ },
+ {
+  "word": "break",
+  "start": 27.98,
+  "end": 28.47
+ },
+ {
+  "word": "Until",
+  "start": 28.65,
+  "end": 28.96
+ },
+ {
+  "word": "one",
+  "start": 28.96,
+  "end": 29.24
+ },
+ {
+  "word": "scientist",
+  "start": 29.24,
+  "end": 29.87
+ },
+ {
+  "word": "in",
+  "start": 29.87,
+  "end": 29.97
+ },
+ {
+  "word": "Copenhagen",
+  "start": 29.97,
+  "end": 30.73
+ },
+ {
+  "word": "opened",
+  "start": 30.73,
+  "end": 31.08
+ },
+ {
+  "word": "a",
+  "start": 31.08,
+  "end": 31.13
+ },
+ {
+  "word": "freezer",
+  "start": 31.13,
+  "end": 31.95
+ },
+ {
+  "word": "Inside",
+  "start": 31.95,
+  "end": 32.63
+ },
+ {
+  "word": "were",
+  "start": 32.63,
+  "end": 32.82
+ },
+ {
+  "word": "rows",
+  "start": 32.82,
+  "end": 33.34
+ },
+ {
+  "word": "of",
+  "start": 33.34,
+  "end": 33.42
+ },
+ {
+  "word": "frozen",
+  "start": 33.42,
+  "end": 33.99
+ },
+ {
+  "word": "vials",
+  "start": 33.99,
+  "end": 34.71
+ },
+ {
+  "word": "These",
+  "start": 34.84,
+  "end": 35.23
+ },
+ {
+  "word": "tiny",
+  "start": 35.23,
+  "end": 35.62
+ },
+ {
+  "word": "samples",
+  "start": 35.62,
+  "end": 36.18
+ },
+ {
+  "word": "had",
+  "start": 36.18,
+  "end": 36.36
+ },
+ {
+  "word": "just",
+  "start": 36.36,
+  "end": 36.7
+ },
+ {
+  "word": "become",
+  "start": 36.7,
+  "end": 37.08
+ },
+ {
+  "word": "humanity\u2019s",
+  "start": 37.08,
+  "end": 37.78
+ },
+ {
+  "word": "most",
+  "start": 37.78,
+  "end": 38.02
+ },
+ {
+  "word": "valuable",
+  "start": 38.02,
+  "end": 38.65
+ },
+ {
+  "word": "resource",
+  "start": 38.65,
+  "end": 39.33
+ },
+ {
+  "word": "and",
+  "start": 39.33,
+  "end": 39.86
+ },
+ {
+  "word": "every",
+  "start": 39.86,
+  "end": 40.26
+ },
+ {
+  "word": "future",
+  "start": 40.26,
+  "end": 40.67
+ },
+ {
+  "word": "generation",
+  "start": 40.67,
+  "end": 41.31
+ },
+ {
+  "word": "now",
+  "start": 41.31,
+  "end": 41.58
+ },
+ {
+  "word": "depended",
+  "start": 41.58,
+  "end": 42.15
+ },
+ {
+  "word": "on",
+  "start": 42.15,
+  "end": 42.45
+ },
+ {
+  "word": "what",
+  "start": 42.45,
+  "end": 42.68
+ },
+ {
+  "word": "was",
+  "start": 42.68,
+  "end": 42.84
+ },
+ {
+  "word": "stored",
+  "start": 42.84,
+  "end": 43.27
+ },
+ {
+  "word": "inside",
+  "start": 43.27,
+  "end": 43.74
+ },
+ {
+  "word": "them",
+  "start": 43.74,
+  "end": 43.99
+ }
+]

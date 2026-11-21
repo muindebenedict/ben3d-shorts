@@ -1,0 +1,15 @@
+import React from "react";
+import { Composition } from "remotion";
+import "@fontsource/inter/900.css";
+import { Main } from "./Main";
+import { NvidiaV4 } from "./videos/NvidiaV4";
+import { MenVanish } from "./videos/MenVanish";
+import { StyleV6, PuppetLineup } from "./videos/StyleCheckV6";
+// DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
+export const Root: React.FC = () => <>
+  <Composition id="Main" component={Main} width={720} height={1280} fps={30} durationInFrames={60} />
+  <Composition id="NvidiaV4" component={NvidiaV4} width={720} height={1280} fps={30} durationInFrames={661} />
+  <Composition id="MenVanish" component={MenVanish} width={720} height={1280} fps={30} durationInFrames={1320} />
+  <Composition id="StyleV6" component={StyleV6} width={720} height={1280} fps={30} durationInFrames={3} />
+  <Composition id="PuppetLineup" component={PuppetLineup} width={1440} height={1280} fps={30} durationInFrames={1} />
+</>;

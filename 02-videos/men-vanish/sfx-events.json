@@ -1,0 +1,4 @@
+[{"t":0.87,"sfx":"tick","db":-2},{"t":4.86,"sfx":"sparkle","db":-3},{"t":6.12,"sfx":"pop","db":-6},{"t":8.05,"sfx":"pop","db":-7},
+ {"t":8.92,"sfx":"whoosh","db":-5},{"t":16.2,"sfx":"impact","db":-6},{"t":19.25,"sfx":"stamp","db":-3},
+ {"t":22.45,"sfx":"roll","db":-6},{"t":27.25,"sfx":"lock","db":-4},{"t":30.78,"sfx":"click","db":-2},{"t":31.0,"sfx":"sand","db":-9},
+ {"t":36.8,"sfx":"glass","db":-3},{"t":37.6,"sfx":"ding","db":-9},{"t":39.8,"sfx":"chime","db":-5},{"t":41.0,"sfx":"sparkle","db":-11}]

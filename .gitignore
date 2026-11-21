@@ -1,0 +1,11 @@
+﻿node_modules/
+**/node_modules/
+99-exports/
+*.mp4
+*.wav
+*.mp3
+*.png
+*.jpg
+out/
+.gl-flag
+ENV-REPORT.md
