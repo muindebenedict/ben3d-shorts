@@ -7,16 +7,19 @@ import { Look } from "../../style/puppet";
 import { seg, lerp, clamp, V3, PERSON_H, charHeight } from "../../style/kit";
 
 export const FPS = 30, LEAD = 6, TAIL = 8, WALK = 3.4, PI = Math.PI;
+// OFF: silent pre-roll frames before the voice (tools/voice/trim.py PAD_IN = 0.30 s). Scene times below stay in
+// voice time; the composition shifts them by OFF and the first scene shows its t < 0 state during the pre-roll.
+export const OFF = 9;
 export const H = PERSON_H, CH = charHeight(PERSON_H);
 export type Ctx = { t: number; f: number };
 export type Trans = "ghost" | "zoom" | "flash" | "whip" | "iris";
 
 export const Scene: React.FC<{ start: number; end: number; first?: boolean; trans?: Trans; bg: string; children: (c: Ctx) => React.ReactNode }> = ({ start, end, first, trans = "ghost", bg, children }) => {
-  const from = Math.round(start * FPS) - (first ? 0 : LEAD), dur = Math.round(end * FPS) - from + TAIL;
+  const s0 = Math.round(start * FPS) - (first ? 0 : LEAD), from = first ? 0 : s0 + OFF, dur = Math.round(end * FPS) - s0 + TAIL + (first ? OFF : 0);
   return <Sequence from={from} durationInFrames={dur} layout="none"><Inner from={from} first={first} trans={trans} bg={bg} children={children} /></Sequence>;
 };
 const Inner: React.FC<{ from: number; first?: boolean; trans: Trans; bg: string; children: (c: Ctx) => React.ReactNode }> = ({ from, first, trans, bg, children }) => {
-  const f = useCurrentFrame(), t = (f + from) / FPS;
+  const f = useCurrentFrame(), t = (f + from - OFF) / FPS;
   const k = first ? 1 : clamp(f / (LEAD + 2)), ke = Easing.out(Easing.cubic)(k);
   const sc = !first && trans === "zoom" ? lerp(1.35, 1, ke) : 1;
   const tx = !first && trans === "whip" ? (1 - ke) * 720 : 0, blur = !first && trans === "whip" ? (1 - ke) * 14 : 0;

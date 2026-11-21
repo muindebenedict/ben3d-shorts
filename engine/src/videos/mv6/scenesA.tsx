@@ -21,7 +21,7 @@ const K1: Key[] = [
   { t: 3.7, pos: [0.45, 2.9, 5.5], look: [0.35, 2.2, -1.0], fov: 50 },
 ];
 const RAIL = 4.35, SL = 0.68, RX = 1.32;
-const P1: V3 = [-0.56, 0, -0.5], P1b: V3 = [-1.15, 0, -3.3], P1c: V3 = [1.25, 0, -4.8], P1d: V3 = [1.05, 0, -8.6], PW2: V3 = [-1.55, 0, -6.2];
+const P1: V3 = [-0.56, 0, -0.5], P1b: V3 = [-1.15, 0, -3.3], P1c: V3 = [1.25, 0, -4.8], P1d: V3 = [-1.65, 0, -8.6], PW2: V3 = [-1.55, 0, -6.2];
 const PHONE: [number, number] = [0.13, 0.55], CUP: [number, number] = [0.2, 0.48];
 export const S1 = ({ t, f }: Ctx) => {
   const cam = camAt(t, K1).pos;

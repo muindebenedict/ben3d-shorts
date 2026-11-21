@@ -7,7 +7,7 @@ import { Scene } from "./mv6/common";
 import { S1, S2, S3, S4, S5, S6, S7, S8 } from "./mv6/scenesA";
 import { S9, S10, S11, S12, S13, S14, S15, S16, S17 } from "./mv6/scenesB";
 
-export const MV6_FRAMES = 1249;
+export const MV6_FRAMES = 1282; // 42.70 s padded voice (0.30 s pre-roll + 0.70 s tail)
 export const MenVanishV6: React.FC<{ audio?: boolean }> = ({ audio = false }) => (
   <AbsoluteFill style={{ background: "#000" }}>
     {audio ? <Audio src={staticFile("mix.wav")} /> : null}
@@ -27,7 +27,7 @@ export const MenVanishV6: React.FC<{ audio?: boolean }> = ({ audio = false }) =>
     <Scene start={28.98} end={30.3} trans="ghost" bg="#9fc8f0">{(c) => <S14 {...c} />}</Scene>
     <Scene start={30.3} end={32.96} trans="zoom" bg="#16244a">{(c) => <S15 {...c} />}</Scene>
     <Scene start={32.96} end={37.45} trans="ghost" bg="#2b2244">{(c) => <S16 {...c} />}</Scene>
-    <Scene start={37.45} end={41.65} trans="flash" bg="#08062a">{(c) => <S17 {...c} />}</Scene>
+    <Scene start={37.45} end={42.5} trans="flash" bg="#08062a">{(c) => <S17 {...c} />}</Scene>
     <Captions />
   </AbsoluteFill>
 );

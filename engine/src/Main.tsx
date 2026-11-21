@@ -33,16 +33,23 @@ const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string
 };
 
 type G = { text: string; a: number };
+// Caption groups: 1-2 words (3 only when two fast words would flash by in < MIN_SHOW s); break at punctuation.
+// CAP_LAG: a caption pops in just as its first word is heard (aligner starts are ~0.03 s before the audible onset).
+export const MIN_SHOW = 0.45, CAP_LAG = 0.04;
 const groups: G[] = (() => {
   const g: G[] = []; let cur: number[] = [];
   const flush = () => { if (cur.length) { g.push({ text: cur.map((i) => String(SCRIPT[i]).replace(/[.,!?;:…]+$/, "")).join(" "), a: words[cur[0]].start }); cur = []; } };
-  words.forEach((_, i) => { cur.push(i); if (cur.length === 2 || /[.,!?;:]$/.test(String(SCRIPT[i]))) flush(); });
+  words.forEach((_, i) => {
+    cur.push(i);
+    const punct = /[.,!?;:…]$/.test(String(SCRIPT[i])), shown = (words[i + 1]?.start ?? 1e9) - words[cur[0]].start;
+    if (punct || cur.length === 3 || (cur.length === 2 && shown >= MIN_SHOW)) flush();
+  });
   flush(); return g;
 })();
 export const Captions: React.FC = () => {
   const f = useCurrentFrame(), t = f / FPS;
-  const idx = groups.findIndex((g, i) => t >= g.a - 0.02 && t < (groups[i + 1]?.a ?? 99) - 0.02); const g = groups[Math.max(0, idx)];
-  const sc = interpolate(t - g.a, [0, 0.12], [0.75, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.back(2.6)) });
+  const idx = groups.findIndex((g, i) => t >= g.a + CAP_LAG && t < (groups[i + 1]?.a ?? 999) + CAP_LAG); if (idx < 0) return null; const g = groups[idx];
+  const sc = interpolate(t - g.a - CAP_LAG, [0, 0.12], [0.75, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.back(2.6)) });
   return <div style={{ position: "absolute", left: 30, right: 30, top: 880, textAlign: "center", fontFamily: "Inter, Arial", fontWeight: 900, fontSize: 88, lineHeight: 1.05, color: "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", transform: `scale(${sc})`, textShadow: "0 8px 0 rgba(0,0,0,.35)" }}>{g.text}</div>;
 };
 

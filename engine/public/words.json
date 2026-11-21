@@ -1,522 +1,522 @@
 [
  {
   "word": "At",
-  "start": 0.0,
-  "end": 0.17
+  "start": 0.33,
+  "end": 0.47
  },
  {
   "word": "6:14",
-  "start": 0.17,
-  "end": 0.93
+  "start": 0.47,
+  "end": 1.23
  },
  {
   "word": "AM",
-  "start": 0.93,
-  "end": 1.35
+  "start": 1.23,
+  "end": 1.65
  },
  {
   "word": "every",
-  "start": 1.51,
-  "end": 1.83
+  "start": 1.81,
+  "end": 2.13
  },
  {
   "word": "man",
-  "start": 1.83,
-  "end": 2.1
+  "start": 2.13,
+  "end": 2.4
  },
  {
   "word": "on",
-  "start": 2.1,
-  "end": 2.28
+  "start": 2.4,
+  "end": 2.58
  },
  {
   "word": "Earth",
-  "start": 2.28,
-  "end": 2.63
+  "start": 2.58,
+  "end": 2.93
  },
  {
   "word": "vanished",
-  "start": 2.63,
-  "end": 3.48
+  "start": 2.93,
+  "end": 3.78
  },
  {
   "word": "and",
-  "start": 3.48,
-  "end": 3.61
+  "start": 3.78,
+  "end": 3.91
  },
  {
   "word": "the",
-  "start": 3.61,
-  "end": 3.67
+  "start": 3.91,
+  "end": 3.97
  },
  {
   "word": "world",
-  "start": 3.67,
-  "end": 4.09
+  "start": 3.97,
+  "end": 4.39
  },
  {
   "word": "started",
-  "start": 4.09,
-  "end": 4.43
+  "start": 4.39,
+  "end": 4.73
  },
  {
   "word": "falling",
-  "start": 4.43,
-  "end": 4.84
+  "start": 4.73,
+  "end": 5.14
  },
  {
   "word": "apart",
-  "start": 4.84,
-  "end": 5.27
+  "start": 5.14,
+  "end": 5.57
  },
  {
   "word": "in",
-  "start": 5.27,
-  "end": 5.44
+  "start": 5.57,
+  "end": 5.74
  },
  {
   "word": "seconds",
-  "start": 5.44,
-  "end": 6.18
+  "start": 5.74,
+  "end": 6.48
  },
  {
   "word": "Mid-sentence",
-  "start": 6.3,
-  "end": 7.13
+  "start": 6.6,
+  "end": 7.43
  },
  {
   "word": "Mid-drive",
-  "start": 7.13,
-  "end": 7.91
+  "start": 7.43,
+  "end": 8.17
  },
  {
   "word": "Mid-flight",
-  "start": 7.91,
-  "end": 8.84
+  "start": 8.17,
+  "end": 9.14
  },
  {
   "word": "Air",
-  "start": 8.84,
-  "end": 8.99
+  "start": 9.14,
+  "end": 9.29
  },
  {
   "word": "traffic",
-  "start": 8.99,
-  "end": 9.36
+  "start": 9.29,
+  "end": 9.66
  },
  {
   "word": "controllers",
-  "start": 9.36,
-  "end": 9.85
+  "start": 9.66,
+  "end": 10.15
  },
  {
   "word": "kept",
-  "start": 9.85,
-  "end": 10.11
+  "start": 10.15,
+  "end": 10.41
  },
  {
   "word": "calling",
-  "start": 10.11,
-  "end": 10.43
+  "start": 10.41,
+  "end": 10.73
  },
  {
   "word": "pilots",
-  "start": 10.43,
-  "end": 10.93
+  "start": 10.73,
+  "end": 11.23
  },
  {
   "word": "but",
-  "start": 10.93,
-  "end": 11.19
+  "start": 11.23,
+  "end": 11.49
  },
  {
   "word": "some",
-  "start": 11.19,
-  "end": 11.47
+  "start": 11.49,
+  "end": 11.77
  },
  {
   "word": "cockpits",
-  "start": 11.47,
-  "end": 11.94
+  "start": 11.77,
+  "end": 12.24
  },
  {
   "word": "were",
-  "start": 11.94,
-  "end": 12.08
+  "start": 12.24,
+  "end": 12.38
  },
  {
   "word": "completely",
-  "start": 12.08,
-  "end": 12.73
+  "start": 12.38,
+  "end": 13.03
  },
  {
   "word": "empty",
-  "start": 12.73,
-  "end": 13.28
+  "start": 13.03,
+  "end": 13.58
  },
  {
   "word": "Cars",
-  "start": 13.28,
-  "end": 13.72
+  "start": 13.58,
+  "end": 14.02
  },
  {
   "word": "drifted",
-  "start": 13.72,
-  "end": 14.11
+  "start": 14.02,
+  "end": 14.41
  },
  {
   "word": "across",
-  "start": 14.11,
-  "end": 14.45
+  "start": 14.41,
+  "end": 14.75
  },
  {
   "word": "highways",
-  "start": 14.45,
-  "end": 14.93
+  "start": 14.75,
+  "end": 15.23
  },
  {
   "word": "with",
-  "start": 14.93,
-  "end": 15.08
+  "start": 15.23,
+  "end": 15.38
  },
  {
   "word": "nobody",
-  "start": 15.08,
-  "end": 15.58
+  "start": 15.38,
+  "end": 15.88
  },
  {
   "word": "behind",
-  "start": 15.58,
-  "end": 15.9
+  "start": 15.88,
+  "end": 16.2
  },
  {
   "word": "the",
-  "start": 15.9,
-  "end": 15.96
+  "start": 16.2,
+  "end": 16.26
  },
  {
   "word": "wheel",
-  "start": 15.96,
-  "end": 16.5
+  "start": 16.26,
+  "end": 16.8
  },
  {
   "word": "By",
-  "start": 16.5,
-  "end": 16.63
+  "start": 16.8,
+  "end": 16.93
  },
  {
   "word": "noon",
-  "start": 16.63,
-  "end": 17.17
+  "start": 16.93,
+  "end": 17.47
  },
  {
   "word": "power",
-  "start": 17.17,
-  "end": 17.53
+  "start": 17.47,
+  "end": 17.83
  },
  {
   "word": "grids",
-  "start": 17.53,
-  "end": 17.82
+  "start": 17.83,
+  "end": 18.12
  },
  {
   "word": "began",
-  "start": 17.82,
-  "end": 18.15
+  "start": 18.12,
+  "end": 18.45
  },
  {
   "word": "failing",
-  "start": 18.15,
-  "end": 18.83
+  "start": 18.45,
+  "end": 19.13
  },
  {
   "word": "Food",
-  "start": 18.83,
-  "end": 19.14
+  "start": 19.13,
+  "end": 19.44
  },
  {
   "word": "trucks",
-  "start": 19.14,
-  "end": 19.46
- },
- {
-  "word": "stopped",
-  "start": 19.46,
+  "start": 19.44,
   "end": 19.76
  },
  {
-  "word": "moving",
+  "word": "stopped",
   "start": 19.76,
-  "end": 20.28
+  "end": 20.06
+ },
+ {
+  "word": "moving",
+  "start": 20.06,
+  "end": 20.58
  },
  {
   "word": "Hospitals",
-  "start": 20.28,
-  "end": 20.87
+  "start": 20.58,
+  "end": 21.17
  },
  {
   "word": "lost",
-  "start": 20.87,
-  "end": 21.16
+  "start": 21.17,
+  "end": 21.46
  },
  {
   "word": "thousands",
-  "start": 21.16,
-  "end": 21.74
+  "start": 21.46,
+  "end": 22.04
  },
  {
   "word": "of",
-  "start": 21.74,
-  "end": 21.81
+  "start": 22.04,
+  "end": 22.11
  },
  {
   "word": "surgeons",
-  "start": 21.81,
-  "end": 22.51
+  "start": 22.11,
+  "end": 22.81
  },
  {
   "word": "Women",
-  "start": 22.62,
-  "end": 22.99
+  "start": 22.92,
+  "end": 23.29
  },
  {
   "word": "stepped",
-  "start": 22.99,
-  "end": 23.38
+  "start": 23.29,
+  "end": 23.68
  },
  {
   "word": "into",
-  "start": 23.38,
-  "end": 23.54
+  "start": 23.68,
+  "end": 23.84
  },
  {
   "word": "the",
-  "start": 23.54,
-  "end": 23.69
+  "start": 23.84,
+  "end": 23.99
  },
  {
   "word": "abandoned",
-  "start": 23.69,
-  "end": 24.17
+  "start": 23.99,
+  "end": 24.47
  },
  {
   "word": "jobs",
-  "start": 24.17,
-  "end": 24.86
+  "start": 24.47,
+  "end": 25.16
  },
  {
   "word": "And",
-  "start": 24.86,
-  "end": 24.99
+  "start": 25.16,
+  "end": 25.29
  },
  {
   "word": "the",
-  "start": 24.99,
-  "end": 25.05
+  "start": 25.29,
+  "end": 25.35
  },
  {
   "word": "world",
-  "start": 25.05,
-  "end": 25.44
+  "start": 25.35,
+  "end": 25.74
  },
  {
   "word": "bent",
-  "start": 25.44,
-  "end": 26.02
+  "start": 25.74,
+  "end": 26.32
  },
  {
   "word": "but",
-  "start": 26.02,
-  "end": 26.27
- },
- {
-  "word": "didn't",
-  "start": 26.27,
+  "start": 26.32,
   "end": 26.57
  },
  {
-  "word": "break",
+  "word": "didn't",
   "start": 26.57,
-  "end": 26.99
+  "end": 26.87
+ },
+ {
+  "word": "break",
+  "start": 26.87,
+  "end": 27.29
  },
  {
   "word": "Until",
-  "start": 27.21,
-  "end": 27.47
+  "start": 27.51,
+  "end": 27.77
  },
  {
   "word": "one",
-  "start": 27.47,
-  "end": 27.76
+  "start": 27.77,
+  "end": 28.06
  },
  {
   "word": "scientist",
-  "start": 27.76,
-  "end": 28.38
+  "start": 28.06,
+  "end": 28.68
  },
  {
   "word": "in",
-  "start": 28.38,
-  "end": 28.47
+  "start": 28.68,
+  "end": 28.77
  },
  {
   "word": "Copenhagen",
-  "start": 28.47,
-  "end": 29.19
+  "start": 28.77,
+  "end": 29.49
  },
  {
   "word": "opened",
-  "start": 29.19,
-  "end": 29.54
+  "start": 29.49,
+  "end": 29.84
  },
  {
   "word": "a",
-  "start": 29.54,
-  "end": 29.57
+  "start": 29.84,
+  "end": 29.87
  },
  {
   "word": "freezer",
-  "start": 29.57,
-  "end": 30.26
+  "start": 29.87,
+  "end": 30.56
  },
  {
   "word": "Inside",
-  "start": 30.38,
-  "end": 31.0
+  "start": 30.68,
+  "end": 31.3
  },
  {
   "word": "were",
-  "start": 31.0,
-  "end": 31.14
+  "start": 31.3,
+  "end": 31.44
  },
  {
   "word": "rows",
-  "start": 31.14,
-  "end": 31.66
+  "start": 31.44,
+  "end": 31.96
  },
  {
   "word": "of",
-  "start": 31.66,
-  "end": 31.73
+  "start": 31.96,
+  "end": 32.03
  },
  {
   "word": "frozen",
-  "start": 31.73,
-  "end": 32.24
+  "start": 32.03,
+  "end": 32.54
  },
  {
   "word": "vials",
-  "start": 32.24,
-  "end": 32.89
+  "start": 32.54,
+  "end": 33.19
  },
  {
   "word": "These",
-  "start": 33.02,
-  "end": 33.39
+  "start": 33.32,
+  "end": 33.69
  },
  {
   "word": "tiny",
-  "start": 33.39,
-  "end": 33.79
+  "start": 33.69,
+  "end": 34.09
  },
  {
   "word": "samples",
-  "start": 33.79,
-  "end": 34.34
+  "start": 34.09,
+  "end": 34.64
  },
  {
   "word": "had",
-  "start": 34.34,
-  "end": 34.49
+  "start": 34.64,
+  "end": 34.79
  },
  {
   "word": "just",
-  "start": 34.49,
-  "end": 34.78
+  "start": 34.79,
+  "end": 35.08
  },
  {
   "word": "become",
-  "start": 34.78,
-  "end": 35.15
+  "start": 35.08,
+  "end": 35.45
  },
  {
   "word": "humanity's",
-  "start": 35.15,
-  "end": 35.84
+  "start": 35.45,
+  "end": 36.14
  },
  {
   "word": "most",
-  "start": 35.84,
-  "end": 36.11
+  "start": 36.14,
+  "end": 36.41
  },
  {
   "word": "valuable",
-  "start": 36.11,
-  "end": 36.69
+  "start": 36.41,
+  "end": 36.99
  },
  {
   "word": "resource",
-  "start": 36.69,
-  "end": 37.37
+  "start": 36.99,
+  "end": 37.67
  },
  {
   "word": "And",
-  "start": 37.52,
-  "end": 37.76
+  "start": 37.82,
+  "end": 38.06
  },
  {
   "word": "every",
-  "start": 37.76,
-  "end": 38.11
+  "start": 38.06,
+  "end": 38.41
  },
  {
   "word": "future",
-  "start": 38.11,
-  "end": 38.51
+  "start": 38.41,
+  "end": 38.81
  },
  {
   "word": "generation",
-  "start": 38.51,
-  "end": 39.21
+  "start": 38.81,
+  "end": 39.51
  },
  {
   "word": "now",
-  "start": 39.21,
-  "end": 39.42
+  "start": 39.51,
+  "end": 39.72
  },
  {
   "word": "depended",
-  "start": 39.42,
-  "end": 39.99
- },
- {
-  "word": "on",
-  "start": 39.99,
-  "end": 40.11
- },
- {
-  "word": "what",
-  "start": 40.11,
+  "start": 39.72,
   "end": 40.29
  },
  {
-  "word": "was",
+  "word": "on",
   "start": 40.29,
-  "end": 40.46
+  "end": 40.41
+ },
+ {
+  "word": "what",
+  "start": 40.41,
+  "end": 40.59
+ },
+ {
+  "word": "was",
+  "start": 40.59,
+  "end": 40.76
  },
  {
   "word": "stored",
-  "start": 40.46,
-  "end": 40.87
+  "start": 40.76,
+  "end": 41.17
  },
  {
   "word": "inside",
-  "start": 40.87,
-  "end": 41.34
+  "start": 41.17,
+  "end": 41.64
  },
  {
   "word": "them",
-  "start": 41.34,
-  "end": 41.55
+  "start": 41.64,
+  "end": 41.81
  }
 ]
