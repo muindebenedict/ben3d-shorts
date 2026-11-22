@@ -245,8 +245,45 @@ const TESLA: Brand = {
   verified: "Tesla red #E31937 T emblem + spaced wordmark (tesla.com, from knowledge 2026)",
 };
 
+// SpaceX: wide caps S P (Λ-shaped A without a crossbar) C E + the X whose rising stroke becomes the long rocket-trajectory swoosh
+// (thick at the launch point bottom-left, tapering to a point high on the right; the "\" stroke is split where the trail crosses it).
+const SX_TRAIL = "M24 7.417C8.882 8.287 1.89 14.75.321 16.28L0 16.583h2.797C10.356 9.005 21.222 7.663 24 7.417z";
+const SX_ARMS = "M6.954 13.767c-.472.321-.945.68-1.398 1.02l2.457 1.796h2.778zM2.948 10.8H.189l3.25 2.381c.473-.321 1.02-.661 1.512-.945Z";
+const sxK = 55 / 5.783; // icon cap height (10.8 -> 16.583) mapped to 55 units: caps sit on y 45..100, the trail climbs to y ~13
+const spacexX = (tone: LogoTone, trailOnly = false) => shape(24 * sxK, (g) => {
+  g.save(); g.translate(0, 45 - 10.8 * sxK); g.scale(sxK, sxK); g.fillStyle = ink(tone, "#000000", "#ffffff");
+  g.fill(new Path2D(SX_TRAIL)); if (!trailOnly) g.fill(new Path2D(SX_ARMS)); g.restore();
+});
+const spacexA = (tone: LogoTone) => shape(62, (g) => { g.fillStyle = ink(tone, "#000000", "#ffffff"); poly(g, [[0, 100], [24, 45], [38, 45], [62, 100], [49, 100], [31, 57], [13, 100]]); g.fill(); });
+const spacexWord = (c: Ctx, tone: LogoTone) => {
+  const o = (s: string) => text(c, s, { wt: 700, size: 75.7, dy: 22.5, sx: 1.28, sp: 4, color: ink(tone, "#000000", "#ffffff") });
+  return row([o("SP"), spacexA(tone), o("CE"), spacexX(tone)], 7);
+};
+const SPACEX: Brand = {
+  id: "spacex", name: "SpaceX", aliases: ["spacex", "space x", "starship", "falcon 9", "falcon heavy", "starlink", "spacexai"], primary: "#000000", light: "#ffffff", dark: "#000000",
+  hat: { color: "#101114", tone: "white", variant: "full" },
+  parts: (c, v, tone) => pick(v, () => spacexWord(c, tone), () => spacexX(tone), () => spacexWord(c, tone)),
+  verified: "monochrome SPACEX caps with the trajectory-swoosh X (X geometry from the CC0 simple-icons 'spacex' path, Musk: 'like a rocket trajectory'; wordmark letters approximated with wide Inter caps + Λ A). xAI became SpaceXAI, a SpaceX subsidiary (Engadget/Stocktwits, Jul 2026). Checked Nov 2026",
+};
+
+// Blue Origin: the blue feather (curved quill, vane split by two notches) + tall, evenly spaced BLUE ORIGIN caps.
+const boFeather = (tone: LogoTone) => shape(70, (g) => {
+  const B = col(tone, "#1f5ae8");
+  g.save(); g.translate(35, 52); g.rotate(0.62); g.fillStyle = B; g.strokeStyle = B;
+  g.beginPath(); g.moveTo(0, -50); g.bezierCurveTo(17, -36, 19, 8, 6, 36); g.lineTo(-4, 36); g.bezierCurveTo(-15, 10, -14, -32, 0, -50); g.closePath(); g.fill();
+  cut(g, () => { poly(g, [[3, -12], [20, -24], [20, -16], [4, -6]]); g.fill(); poly(g, [[3, 8], [20, -2], [19, 6], [4, 14]]); g.fill(); poly(g, [[-4, -24], [-18, -32], [-18, -26], [-4, -18]]); g.fill(); });
+  g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(1, 30); g.lineTo(-1, 50); g.stroke();
+  g.restore();
+});
+const BLUE_ORIGIN: Brand = {
+  id: "blueorigin", name: "Blue Origin", aliases: ["blue origin", "new glenn", "new shepard", "blue moon"], primary: "#1f5ae8", light: "#ffffff", dark: "#0b1020",
+  hat: { color: "#0f1a33", tone: "white", variant: "mark" },
+  parts: (c, v, tone) => { const word = () => text(c, "BLUE ORIGIN", { wt: 600, sx: 0.8, sp: 16, color: ink(tone, "#1f5ae8", "#ffffff") }); return pick(v, () => row([boFeather(tone), scale(word(), 0.62)], 18), () => boFeather(tone), word); },
+  verified: "blue feather emblem ('a symbol of the perfection of flight', Bezos) + evenly spaced tall caps, bright blue (logos-world / 1000logos descriptions + knowledge; no official guideline online). Checked Nov 2026",
+};
+
 // ADD NEW BRANDS HERE (same shape: vector parts + colours + aliases + hat + verified). Keep ids lowercase.
-export const BRANDS: Record<string, Brand> = { nvidia: NVIDIA, anthropic: ANTHROPIC, meta: META, openai: OPENAI, google: GOOGLE, microsoft: MICROSOFT, amd: AMD, x: X_BRAND, apple: APPLE, amazon: AMAZON, tesla: TESLA };
+export const BRANDS: Record<string, Brand> = { nvidia: NVIDIA, anthropic: ANTHROPIC, meta: META, openai: OPENAI, google: GOOGLE, microsoft: MICROSOFT, amd: AMD, x: X_BRAND, apple: APPLE, amazon: AMAZON, tesla: TESLA, spacex: SPACEX, blueorigin: BLUE_ORIGIN };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 export function getBrand(name: string): Brand | undefined {

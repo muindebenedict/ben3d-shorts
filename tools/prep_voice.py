@@ -13,8 +13,20 @@ subprocess.run([sys.executable, os.path.join(v, "trim.py"), voice, os.path.join(
 wav = os.path.join(work, "out", "voiceover-trimmed.wav")
 r = subprocess.run([sys.executable, "-I", os.path.join(v, "align.py"), wav, sp, os.path.join(work, "words.json")])
 if r.returncode: sys.exit("ALIGN FAILED: add spoken overrides to " + os.path.join(work, "spoken.json") + " and rerun")
-words = json.load(open(os.path.join(work, "words.json"))); toks = open(sp).read().split()
-if len(toks) != len(words): print(f"WARNING: script tokens {len(toks)} != aligned words {len(words)}; fix script spacing/hyphens so captions match"); 
+words = json.load(open(os.path.join(work, "words.json")))
+# caption tokens = script split on spaces, plus a break after em/en dashes ("electricity—so" -> "electricity—", "so");
+# a token the aligner split into several words ("24/7", "1,000") is merged back into ONE timed word so captions show it whole.
+pat = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’.:-]*"); toks, merged, wi = [], [], 0
+for raw in open(sp).read().split():
+    for tk in [x for x in re.split(r"(?<=[—–])", raw) if x]:
+        n = len(pat.findall(tk.replace("(", " ").replace(")", " ")))
+        if n == 0:
+            if toks: toks[-1] += " " + tk
+            continue
+        ws = words[wi:wi + n]; wi += n
+        merged.append(ws[0] if n == 1 else {"word": re.sub(r"[.,!?;:—–]+$", "", tk), "start": ws[0]["start"], "end": ws[-1]["end"]}); toks.append(tk)
+if wi != len(words): print(f"WARNING: script tokens map to {wi} aligned words, aligner gave {len(words)}; captions may drift")
+else: words = merged; json.dump(words, open(os.path.join(work, "words.json"), "w"), indent=1)
 pub = os.path.join(root, "engine", "public"); os.makedirs(pub, exist_ok=True)
 shutil.copy(os.path.join(work, "words.json"), os.path.join(pub, "words.json")); json.dump(toks, open(os.path.join(pub, "script.json"), "w")); shutil.copy(wav, os.path.join(pub, "voice.wav"))
 dur = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",wav]))
