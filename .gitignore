@@ -9,3 +9,5 @@
 out/
 .gl-flag
 ENV-REPORT.md
+render.log
+*.log
