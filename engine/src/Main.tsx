@@ -6,6 +6,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { Look } from "./style/puppet";
 import { Rig, Person, Lights, seg, lerp, clamp } from "./style/kit";
 import { Floor, WallDoor, Plant } from "./style/props";
+import { BrandFonts } from "./style/logos"; // v7: logo/caption typefaces load before any frame renders
 import words from "../public/words.json";
 import SCRIPT from "../public/script.json";
 
@@ -57,8 +58,10 @@ export const Main: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       {/* <Audio src={staticFile("mix.wav")} />  <- enable once public/mix.wav exists */}
-      <Scene first start={0} end={2} bg="#925b32">{(c) => <Demo {...c} />}</Scene>
-      <Captions />
+      <BrandFonts>
+        <Scene first start={0} end={2} bg="#925b32">{(c) => <Demo {...c} />}</Scene>
+        <Captions />
+      </BrandFonts>
     </AbsoluteFill>
   );
 };
