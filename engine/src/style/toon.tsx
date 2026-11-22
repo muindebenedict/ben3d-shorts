@@ -49,10 +49,11 @@ export const CanvasPlane: React.FC<{ p: [number, number, number]; s: [number, nu
 };
 
 // Upright (yaw-only) billboard: never tilts with camera pitch, so feet stay on the floor
-export const Billboard: React.FC<{ p: [number, number, number]; h: number; draw: (c: CanvasRenderingContext2D, W: number, H: number) => void }> = ({ p, h, draw }) => {
+// v8: `aspect` (W/H, default 2/3) widens the canvas for horizontal stances (crawl / lie / dive) without changing the drawing scale.
+export const Billboard: React.FC<{ p: [number, number, number]; h: number; draw: (c: CanvasRenderingContext2D, W: number, H: number) => void; aspect?: number }> = ({ p, h, draw, aspect }) => {
   const { camera } = useThree();
-  const W = 640, H = 960; // v6: sharper puppets for hero shots (layout is resolution-independent)
-  const { cv, tex } = useMemo(() => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, tex }; }, []);
+  const H = 960, W = aspect ? Math.round(H * aspect) : 640; // v6: sharper puppets for hero shots (layout is resolution-independent)
+  const { cv, tex } = useMemo(() => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, tex }; }, [W]);
   draw(cv.getContext("2d")!, W, H); tex.needsUpdate = true;
   const ref = React.useRef<THREE.Group>(null);
   React.useLayoutEffect(() => { if (ref.current) ref.current.rotation.y = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); });

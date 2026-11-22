@@ -4,7 +4,7 @@ import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, Easing, Audio, staticFile } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { Look } from "./style/puppet";
-import { Rig, Person, Lights, seg, lerp, clamp } from "./style/kit";
+import { Rig, Person, Lights, seg, lerp, clamp, MoodGrade, MoodName } from "./style/kit";
 import { Floor, WallDoor, Plant } from "./style/props";
 import { BrandFonts } from "./style/logos"; // v7: logo/caption typefaces load before any frame renders
 import words from "../public/words.json";
@@ -15,11 +15,12 @@ export const WALK = 3.4; // walk-cycle phase per world unit => feet never slide
 export const hero: Look = { skin: "#fbe3c8", body: "#3f7bff", outfit: "shirt", hair: "short", hairColor: "#1b1b2a", shoe: "#1b1b2a" };
 export type Ctx = { t: number; f: number };
 
-export const Scene: React.FC<{ start: number; end: number; first?: boolean; trans?: "ghost" | "zoom" | "flash"; bg: string; children: (c: Ctx) => React.ReactNode }> = ({ start, end, first, trans = "ghost", bg, children }) => {
+// v8: `mood` adds the screen-space MoodGrade (pair with <MoodLights mood/> inside the scene); `flashAt` = times of lightning/impact flashes
+export const Scene: React.FC<{ start: number; end: number; first?: boolean; trans?: "ghost" | "zoom" | "flash"; bg: string; mood?: MoodName; flashAt?: number[]; children: (c: Ctx) => React.ReactNode }> = ({ start, end, first, trans = "ghost", bg, mood, flashAt, children }) => {
   const from = Math.round(start * FPS) - (first ? 0 : LEAD), dur = Math.round(end * FPS) - from + TAIL;
-  return <Sequence from={from} durationInFrames={dur} layout="none"><Inner from={from} first={first} trans={trans} bg={bg} children={children} /></Sequence>;
+  return <Sequence from={from} durationInFrames={dur} layout="none"><Inner from={from} first={first} trans={trans} bg={bg} mood={mood} flashAt={flashAt} children={children} /></Sequence>;
 };
-const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string; children: (c: Ctx) => React.ReactNode }> = ({ from, first, trans, bg, children }) => {
+const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string; mood?: MoodName; flashAt?: number[]; children: (c: Ctx) => React.ReactNode }> = ({ from, first, trans, bg, mood, flashAt = [], children }) => {
   const f = useCurrentFrame(), t = (f + from) / FPS;
   const k = first ? 1 : clamp(f / (LEAD + 2));
   const sc = !first && trans === "zoom" ? lerp(1.35, 1, Easing.out(Easing.cubic)(k)) : 1;
@@ -28,6 +29,7 @@ const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string
       <ThreeCanvas width={720} height={1280} camera={{ fov: 64, position: [0, 2, 8], near: 0.1, far: 120 }} gl={{ antialias: true }}>
         <color attach="background" args={[bg]} />{children({ t, f })}
       </ThreeCanvas>
+      {mood ? <MoodGrade mood={mood} t={t} flash={flashAt.reduce((m, ft) => Math.max(m, t >= ft ? Math.exp(-(t - ft) * 9) : 0), 0)} /> : null}
       {!first && trans === "flash" ? <AbsoluteFill style={{ background: "#fff", opacity: 1 - clamp(f / 7) }} /> : null}
     </AbsoluteFill>
   );

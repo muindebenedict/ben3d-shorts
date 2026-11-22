@@ -12,3 +12,8 @@
 11. Hygiene: nothing overlapping captions' key area, nothing new in the last 0.9 s before a cut, no watermarks/debug, no clipped glyphs, palette discipline per scene.
 12. Process: setup once, ask only for script+voiceover, check stills yourself before showing, partial renders for fixes, report real progress, deliver files at every milestone.
 13. Honesty: state what is approximate or impossible; never promise Blender-grade realism.
+14. (v8) Frame-0 hook: open mid-action on a visual contradiction or physical moment; never an empty establishing shot.
+15. (v8) Camera: connected multi-beat moves (macro prop -> pull back to hero, exterior -> push into interior/windshield) plus POV variety (top-down flat-lay, first-person, foreground framing through desk edges/bars/glass/dash).
+16. (v8) Explanations are physical: 3D cross-section cut-aways, exploded views or in-world models/devices, never floating text overlays.
+17. (v8) Peak FX restraint: faceTint / steam / eyeFx / ImpactCrack / Shockwave only on 1-2 peak beats; characters clean ~90 % of the time; echo an opening prop/motif in the ending payoff when it fits.
+18. (v8) Light: one lighting mood per scene (MOODS preset), puppets' lightDir matches the key light, unlit textures tinted with moodTint, MoodGrade on top.
