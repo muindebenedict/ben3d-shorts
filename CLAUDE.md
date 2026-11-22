@@ -5,7 +5,7 @@ Format is LOCKED: 9:16, 720x1280, 30 fps. Reply in the user's language (Roman Ur
 
 ## 1. Every new chat: bootstrap first, no questions
 Do this automatically at the start of every chat, before replying, even if the first message is only "hi", "start" or "MASTER-PROMPT.md padho".
-1. Read `MASTER-PROMPT.md` fully, then every rules file in its §0 step 1: `rules/RULES.md`, `rules/STYLE-SPEC.md`, `rules/ACTION-LIBRARY.md`, `rules/CREATIVE-FREEDOM.md`, `rules/QUALITY-CHECKLIST.md`, `rules/STYLE-RULES-v2.md`.
+1. Read `MASTER-PROMPT.md` fully, then every rules file in its §0 step 1: `rules/RULES.md`, `rules/STYLE-SPEC.md`, `rules/ACTION-LIBRARY.md`, `rules/CREATIVE-FREEDOM.md`, `rules/QUALITY-CHECKLIST.md`, `rules/STYLE-RULES-v2.md`, `rules/CASTING.md`.
 2. Run `bash 00-setup/setup.sh` yourself. If it fails, fix the cause (missing apt package, npm retry, gl fallback) and rerun. Don't hand the problem to the user.
 3. Follow MASTER-PROMPT.md §0 "FIRST MESSAGE BEHAVIOUR" exactly: one line on environment, render speed and any fallback, then send exactly
    **"Setup ready. Please send your script and voiceover."** and wait.
@@ -18,6 +18,7 @@ Before blocking any scene, read these files. They are the quality bar and the AP
 - `engine/src/style/kit.tsx`: camera `Rig`, `Person`, doors, signs, calendar, chart, stairs, grade, plus the v6 WORLD SCALE constants `PERSON_H` (3.75), `DOOR_H`, `DESK_H`, `charHeight`, `heroDist`, `frameChar`. Use them for every scene, together with `rules/STYLE-SPEC.md` "World scale & framing".
 - `engine/src/style/extra.tsx`: `Cam` spline camera + impact shake, `FaceGroup` + `hand()` for held props, Arrow3D, Domino, Globe, Crown, Throne, Lectern, Curtain, SpotCone, Building, street/casino props, Stars.
 - Also reuse `toon.tsx`, `props.tsx` and `extra2.tsx` (static-texture `SPlane`/`GlowS`, 40 props, `HandGrip`).
+- `engine/src/style/figures.ts` (v7): recognisable caricature presets of real public figures (`figureLook`, `figureH`, `figureMood`, title lookup `getFigure("Apple CEO")`) built from puppet signature traits, and `engine/src/style/logos.tsx`: vector company logos (`drawLogo`, `<BrandFonts>`) + 3D brand props (`LogoBanner`, `NameCard`, `LogoHardHat`, `LogoBadge`, `LogoScreen`, `BrandTicker`). Both are a **living, growing library, never a closed list**: the presets in them are a starting set, not a limit. Reference stills: `src/videos/CastCheckV7.tsx` (`CastCheck` 0,1,2 · `FigureHero` <index> · `CastLineup` · `BrandSheet`).
 - Reference compositions: `src/videos/StyleCheckV6.tsx` (v6 look + scale; check with `cd engine && node scripts/stills.mjs "$PWD" StyleV6 <out> 1 0,1,2`) and `src/videos/MenVanish.tsx` (newest full video: transitions, physics, camera). Older videos (`NvidiaDemo`, `NvidiaV4`, `MenVanish`) used h≈3.0. Copy their patterns, but always use the v6 scale and framing.
 - A new video must look at least as good as the v6 StyleV6 stills and MenVanish. If a still looks worse, fix it before rendering.
 
@@ -25,6 +26,10 @@ Before blocking any scene, read these files. They are the quality bar and the AP
 No confirmation step and no technical questions. Run MASTER-PROMPT.md §0 step 4, then the full §6 pipeline end to end:
 1. Find the attached files (message attachments / upload path, repo root, `02-videos/`). A pasted script goes to `02-videos/<name>/script.txt`. `<name>` is a short kebab-case slug of the topic.
 2. `python3 tools/prep_voice.py <voice> 02-videos/<name>/script.txt 02-videos/<name>`. On UNKNOWN WORDS, write `02-videos/<name>/spoken.json` and rerun. Never hand-guess timings.
+2b. **Casting & Brand Check (mandatory, automatic, `rules/CASTING.md`)**: `python3 tools/cast_check.py 02-videos/<name>/script.txt --json 02-videos/<name>/cast.json`, then read the script yourself too. Whenever the script mentions a real person by **name OR title/role** ("President of Russia", "CEO of [Company]", any historical or current figure) or any company not yet in the repo:
+   1) **Always web-check who holds the role NOW** when a person is referenced by title (even if the registry has a holder; roles change), then research their actual hair, face shape/brows, glasses, facial hair, build and iconic outfit (web search when the session has network; otherwise verified knowledge; ask the user for a photo only if the person is obscure).
+   2) If the hair shapes, facial features or outfits in `puppet.ts` don't capture that look, **extend `puppet.ts` with the new trait(s)** instead of forcing a generic preset.
+   3) Save the figure (with `roles`/`formerRoles`) to `figures.ts` / the vector logo to `logos.tsx`, check the `FigureHero` / `CastLineup` / `BrandSheet` stills, then commit + push it (§4) before building scenes. Reuse every person/brand already registered. Never draw a one-off version of a real person or logo inside a video file.
 3. Beat sheet + 3 ideas per scene + `_ledger.md` (CREATIVE-FREEDOM). Build `engine/src/videos/<Name>.tsx`, register it in `Root.tsx` with `durationInFrames` from prep_voice.
 4. Sparse quiet SFX via `tools/mix_sfx.py`. Batch stills + QUALITY-CHECKLIST, fix, re-check. Full render with `--gl=$(cat .gl-flag)`, mux, verify streams/duration, 1-fps contact sheet.
 5. Send the mp4 to the user, copy it to `99-exports/`. Progress lines use real numbers only (frames done / total, measured rate).
@@ -33,7 +38,8 @@ Only stop to ask if an input is truly missing or unreadable (e.g. no voiceover f
 ## 4. Save improvements back to the repo (commit + push)
 Each new reusable prop, pose, helper, transition, tool fix or rule lesson must survive the temporary cloud box:
 - Put reusable code in `engine/src/style/` (or `tools/` for pipeline fixes) and log it in `rules/ACTION-LIBRARY.md` (lessons go in MASTER-PROMPT §5 / rules).
-- Commit after delivery, and also mid-project when a reusable piece is finished. Also commit the video source (`engine/src/videos/<Name>.tsx`, `Root.tsx`) and its text files in `02-videos/<name>/` (script.txt, spoken.json, words.json, sfx-events.json, _ledger.md).
+- Every new figure preset (`figures.ts`), vector logo (`logos.tsx`) or puppet trait added for casting is committed and pushed as soon as it is checked, with `cast.json` of the video; the registry must only grow, never be overwritten.
+- Commit after delivery, and also mid-project when a reusable piece is finished. Also commit the video source (`engine/src/videos/<Name>.tsx`, `Root.tsx`) and its text files in `02-videos/<name>/` (script.txt, spoken.json, words.json, sfx-events.json, cast.json, _ledger.md).
 - NEVER commit `*.mp4`, `*.wav`, `*.mp3`, `node_modules/`, `99-exports/` (nor `out/`, `sfx/`, images, `.gl-flag`, `ENV-REPORT.md`). Stage files by path (never `git add -A` / `git add .`), then run this guard before committing:
   ```bash
   git diff --cached --name-only | grep -iE '\.(mp4|wav|mp3)$|(^|/)node_modules/|(^|/)99-exports/' && echo "BLOCKED: media/deps staged" || echo "clean"
