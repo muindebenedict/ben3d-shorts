@@ -11,9 +11,10 @@ export type Hair = "none" | "short" | "bob" | "swept" | "grey" | "long" | "pony"
 export type Glasses = boolean /* true = round (v6) */ | "round" | "rect" | "wire" | "thick" | "aviator" | "shades";
 export type Look = {
   skin: string; /* kept for compatibility; heads are white in v6 (use headColor to tint) */ body: string;
-  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt"; tie?: string; shirt?: string;
+  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v7.2 */ "spacesuit"; tie?: string; shirt?: string;
   hair?: Hair; hairColor?: string; hairTemple?: string /* greying temples colour (brushup/slick/sidepart/tousled/pompadour/curly) */; glasses?: Glasses; glassesColor?: string; badge?: string;
   hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown"; hatBand?: string; shoe?: string;
+  helmet?: boolean | string; /* v7.2 astronaut glass bubble helmet (string = rim colour) */
   lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes"; patternColor?: string; mustache?: string; headColor?: string;
   /* ---- v7 signature traits (figures.ts presets) ---- */
   beard?: string; beardStyle?: "stubble" | "short" | "full" | "goatee"; // beard colour + cut
@@ -126,6 +127,14 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   drawFace(c, look, p, m, hx, hy, T, tsec, seed, talk, openK, a, b);
   // hats + accessories over the hair
   drawHat(c, look, hx, hy, a, b, T, OL);
+  if (look.helmet) { // glass bubble helmet: rim ring under the chin, tinted glass, two highlights
+    const R = Math.max(a, b) * 1.28, hcY = hy - 0.012 * T, rim = typeof look.helmet === "string" ? look.helmet : "#c9d2e2";
+    c.save(); c.fillStyle = "rgba(170,215,255,.16)"; c.beginPath(); c.arc(hx, hcY, R, 0, Math.PI * 2); c.fill();
+    c.lineWidth = OL * 1.1; c.strokeStyle = INK; c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 0.014 * T; c.lineCap = "round"; c.beginPath(); c.arc(hx, hcY, R * 0.8, Math.PI * 1.12, Math.PI * 1.42); c.stroke();
+    c.lineWidth = 0.008 * T; c.beginPath(); c.arc(hx, hcY, R * 0.8, Math.PI * 1.5, Math.PI * 1.56); c.stroke();
+    c.fillStyle = rim; c.strokeStyle = INK; c.lineWidth = OL * 0.8; c.beginPath(); c.ellipse(hx, hcY + R * 0.93, R * 0.62, 0.028 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+  }
   if (look.headset) { c.strokeStyle = "#2b3350"; c.lineWidth = 0.016 * T; c.beginPath(); c.ellipse(hx, hy, a * 1.04, b * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = INK; c.lineWidth = 0.007 * T; c.fillStyle = look.headset; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(hx + s * a * 0.98, hy + 0.005 * T, 0.022 * T, 0.034 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T; c.beginPath(); c.moveTo(hx + a * 0.98, hy + 0.025 * T); c.quadraticCurveTo(hx + a * 0.85, hy + 0.1 * T, hx + 0.05 * T, hy + 0.088 * T); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(hx + 0.048 * T, hy + 0.088 * T, 0.011 * T, 0, Math.PI * 2); c.fill(); }
   // sweat: drops sliding down + flung drops
   const sw = p.sweat ?? 0;
@@ -219,6 +228,14 @@ function drawOutfit(c: CanvasRenderingContext2D, look: Look, cx: number, tw: num
   } else if (o === "vest") {
     c.fillStyle = look.shirt ?? "#f4efe2"; c.beginPath(); c.moveTo(cx - 0.04 * T, y(0.76)); c.lineTo(cx + 0.04 * T, y(0.76)); c.lineTo(cx + 0.012 * T, y(0.3)); c.lineTo(cx - 0.012 * T, y(0.3)); c.closePath(); c.fill(); c.stroke();
     buttons([0.6, 0.52, 0.44], "#5a3420");
+  } else if (o === "spacesuit") { // puffy suit: neck ring, chest control box with buttons, life-support hose, mission patch, knee-less belt seams
+    c.lineWidth = 0.006 * T; c.strokeStyle = "rgba(0,0,0,.25)"; for (const f of [0.62, 0.5]) { c.beginPath(); c.moveTo(cx - tw, y(f)); c.quadraticCurveTo(cx, y(f - 0.015), cx + tw, y(f)); c.stroke(); }
+    c.strokeStyle = INK; c.lineWidth = 0.007 * T; c.fillStyle = "#d9dee8"; c.beginPath(); c.roundRect(cx - 0.065 * T, y(0.6), 0.13 * T, 0.075 * T, 0.012 * T); c.fill(); c.stroke();
+    ([["#e5233a", -0.035], ["#ffc23a", 0], ["#2fd46a", 0.035]] as [string, number][]).forEach(([cl, dx]) => { c.fillStyle = cl; c.beginPath(); c.arc(cx + dx * T, y(0.565), 0.01 * T, 0, Math.PI * 2); c.fill(); c.stroke(); });
+    c.fillStyle = "#2b3350"; c.fillRect(cx - 0.05 * T, y(0.592), 0.1 * T, 0.014 * T);
+    c.strokeStyle = "#7f8aa3"; c.lineWidth = 0.012 * T; c.beginPath(); c.moveTo(cx + 0.065 * T, y(0.55)); c.quadraticCurveTo(cx + 0.12 * T, y(0.47), cx + 0.08 * T, y(0.42)); c.stroke();
+    c.strokeStyle = INK; c.lineWidth = 0.006 * T; c.fillStyle = "#2f6bff"; c.beginPath(); c.arc(cx - 0.085 * T, y(0.68), 0.022 * T, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = "#ffffff"; c.beginPath(); c.arc(cx - 0.085 * T, y(0.68), 0.008 * T, 0, Math.PI * 2); c.fill();
+    belt(look.belt ?? "#9aa3b8");
   } else if (o === "moto") { // zippered black leather moto jacket over a tee (asymmetric zip, wide snap lapels, sheen)
     c.fillStyle = look.shirt ?? "#121318"; c.beginPath(); c.moveTo(cx - 0.07 * T, y(0.77)); c.lineTo(cx + 0.07 * T, y(0.77)); c.lineTo(cx + 0.03 * T, y(0.57)); c.lineTo(cx - 0.035 * T, y(0.585)); c.closePath(); c.fill(); c.stroke();
     c.fillStyle = "#3a3e4d";

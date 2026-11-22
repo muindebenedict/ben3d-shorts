@@ -7,6 +7,7 @@ import { MenVanish } from "./videos/MenVanish";
 import { StyleV6, PuppetLineup } from "./videos/StyleCheckV6";
 import { CastCheck, CastLineup, BrandSheet, FigureHero } from "./videos/CastCheckV7";
 import { FIGURES } from "./style/figures";
+import { OrbitalAI } from "./videos/OrbitalAI";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
   <Composition id="Main" component={Main} width={720} height={1280} fps={30} durationInFrames={60} />
@@ -18,4 +19,5 @@ export const Root: React.FC = () => <>
   <Composition id="CastLineup" component={CastLineup} width={1440} height={1280} fps={30} durationInFrames={1} />
   <Composition id="BrandSheet" component={BrandSheet} width={1440} height={1280} fps={30} durationInFrames={1} />
   <Composition id="FigureHero" component={FigureHero} width={720} height={1280} fps={30} durationInFrames={FIGURES.length} />
+  <Composition id="OrbitalAI" component={OrbitalAI} width={720} height={1280} fps={30} durationInFrames={1594} />
 </>;
