@@ -1,5 +1,6 @@
-// v7 casting & brand checks: CastCheck (3 verification stills), CastLineup (every figure preset, 2D), BrandSheet (every logo).
-// Stills: cd engine && node scripts/stills.mjs "$PWD" CastCheck <out> 1 0,1,2
+// v7 casting & brand checks: CastCheck (3 verification stills), FigureHero (hero test still of EVERY figure preset, frame =
+// index in FIGURES, printed by tools/cast_check.py), CastLineup (every figure preset, 2D), BrandSheet (every logo).
+// Stills: cd engine && node scripts/stills.mjs "$PWD" CastCheck <out> 1 0,1,2   ·   ... FigureHero <out> 1 <index>
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -9,15 +10,16 @@ import { Person, Lights, Grade, V3 } from "../style/kit";
 import { Shelf, Frame, WindowCity, Rug } from "../style/props";
 import { Cam, FaceGroup, hand, SpotCone, Barrier } from "../style/extra";
 import { SPlane, GlowS, Cloud, HandGrip, DustS, Wire } from "../style/extra2";
-import { BrandFonts, BRANDS, drawLogo, LogoBanner, NameCard, LogoHardHat, LogoBadge, LogoScreen, BrandTicker } from "../style/logos";
-import { FIGURES, figureLook, figureH } from "../style/figures";
+import { BrandFonts, BRANDS, drawLogo, LogoBanner, NameCard, LogoHardHat, LogoBadge, LogoScreen, BrandTicker, getBrand, glowColor } from "../style/logos";
+import { FIGURES, Figure, figureLook, figureH } from "../style/figures";
 
 const grad = (...cols: string[]) => (c: CanvasRenderingContext2D, W: number, H: number) => { const g = c.createLinearGradient(0, 0, 0, H); cols.forEach((col, i) => g.addColorStop(i / (cols.length - 1), col)); c.fillStyle = g; c.fillRect(0, 0, W, H); };
-const Cap: React.FC<{ text: string }> = ({ text }) => <div style={{ position: "absolute", left: 30, right: 30, top: 880, textAlign: "center", fontFamily: "Inter, Arial", fontWeight: 900, fontSize: 88, lineHeight: 1.05, color: "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", textShadow: "0 8px 0 rgba(0,0,0,.35)" }}>{text}</div>;
-const Shot: React.FC<{ bg: string; children: React.ReactNode; cap?: string; fov?: number }> = ({ bg, children, cap, fov = 50 }) => (
+const Cap: React.FC<{ text: string; size?: number }> = ({ text, size = 88 }) => <div style={{ position: "absolute", left: 30, right: 30, top: 880, textAlign: "center", fontFamily: "Inter, Arial", fontWeight: 900, fontSize: size, lineHeight: 1.05, color: "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", textShadow: "0 8px 0 rgba(0,0,0,.35)" }}>{text}</div>;
+const Shot: React.FC<{ bg: string; children: React.ReactNode; cap?: string; capSize?: number; sub?: string; fov?: number }> = ({ bg, children, cap, capSize, sub, fov = 50 }) => (
   <AbsoluteFill style={{ background: bg, filter: "saturate(1.32) contrast(1.07) brightness(1.02)" }}>
     <ThreeCanvas width={720} height={1280} camera={{ fov, position: [0, 2, 8], near: 0.1, far: 200 }} gl={{ antialias: true }}><color attach="background" args={[bg]} />{children}</ThreeCanvas>
-    <Grade t={0} shaft={false} />{cap ? <Cap text={cap} /> : null}
+    <Grade t={0} shaft={false} />{cap ? <Cap text={cap} size={capSize} /> : null}
+    {sub ? <div style={{ position: "absolute", left: 40, right: 40, top: 985, textAlign: "center", fontFamily: "Inter, Arial", fontWeight: 800, fontSize: 32, lineHeight: 1.2, color: "#fff", WebkitTextStroke: "7px #000", paintOrder: "stroke fill" }}>{sub}</div> : null}
   </AbsoluteFill>
 );
 
@@ -135,6 +137,43 @@ const Site: React.FC<{ f: number }> = ({ f }) => {
   </>);
 };
 
+/* ---------- casting test card: hero still of ANY figure preset in front of their company's LED wall ---------- */
+const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+const RoleWall: React.FC<{ p: V3; text: string }> = ({ p, text }) => (<group position={p}>
+  <Box p={[0, 0, -0.16]} s={[4.94, 4.24, 0.28]} color="#10131b" line={4} />
+  <SPlane k={"rolewall" + text} p={[0, 0, 0]} s={[4.6, 3.9]} px={[690, 585]} draw={(c, W, H) => { const g = c.createRadialGradient(W / 2, H / 2, 4, W / 2, H / 2, W * 0.7); g.addColorStop(0, "#1d2a4a"); g.addColorStop(1, "#070a12"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#ffd36a"; for (let i = 0; i < 5; i++) { const x = W * (0.3 + i * 0.1), y = H * 0.3; c.beginPath(); for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 9 : 22; c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); c.fill(); }
+    c.fillStyle = "#ffffff"; c.font = "900 64px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.shadowColor = "#9fc2ff"; c.shadowBlur = 24; c.fillText(text.toUpperCase(), W / 2, H * 0.55, W * 0.88); }} />
+</group>);
+const HeroCard: React.FC<{ fig: Figure; f: number }> = ({ fig, f }) => {
+  const b = fig.brands[0] ? getBrand(fig.brands[0]) : undefined, gc = b ? glowColor(b) : "#9fc2ff", h = figureH(fig.id), P: V3 = [0, 0, 0];
+  const role = fig.role.split(/[(;]/)[0].trim();
+  return (<>
+    <Cam t={0} keys={[{ t: 0, pos: [0.4, 1.7, 7.2], look: [0.05, 2.95, -1.0], fov: 48 }]} />
+    <Lights warm="#eef6ff" />
+    <SPlane k={"hero-back" + gc} p={[0, 6, -6]} s={[30, 16]} px={[16, 256]} draw={grad("#0b121c", rgba(gc, 0.18), "#080c12")} />
+    {[-4.5, -2.2, 2.2, 4.5].map((x, i) => <SPlane key={x} k={"hero-beam" + gc} p={[x, 6, -5.9]} rot={[0, 0, (i < 2 ? 1 : -1) * 0.12]} s={[0.9, 12]} px={[32, 256]} additive draw={(c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgba(gc, 0.3)); g.addColorStop(1, rgba(gc, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); }} />)}
+    <Surface p={[0, 0, -2]} s={[30, 24]} rot={[-Math.PI / 2, 0, 0]} kind="marble" a="#2a303c" b="#262b36" unit={1.6} />
+    <SPlane k="pool" p={[0, 0.015, 0.2]} rot={[-Math.PI / 2, 0, 0]} s={[4.6, 3.2]} px={[256, 256]} additive draw={pool} />
+    <Box p={[0, 0.01, 2.6]} s={[12, 0.04, 0.1]} color={gc} line={1} />
+    {b ? <LogoBanner brand={b.id} kind="led" layout="stack" p={[0, 6.25, -3.8]} w={4.6} h={3.9} glow={1} t={1.2} /> : <RoleWall p={[0, 6.25, -3.8]} text={role} />}
+    {[-1, 1].map((sd) => <React.Fragment key={sd}>
+      <Box p={[sd * 3.35, 3.6, -3.5]} s={[0.7, 7.2, 0.5]} color="#161b22" line={3} />
+      <Box p={[sd * 3.35, 3.6, -3.22]} s={[0.1, 6.8, 0.04]} color={gc} line={0} />
+      <GlowS p={[sd * 3.35, 3.6, -3.0]} r={1.8} color={gc} o={0.22} />
+      <SpotCone p={[sd * 2.2, 9.0, 0.4]} h={9.0} r={1.7} rot={[0, 0, sd * 0.24]} color="#f0f4ff" o={0.08} />
+    </React.Fragment>)}
+    <GlowS p={[0, 2.1, -0.7]} r={2.3} color={gc} o={0.34} />
+    <DustS t={1.3} n={8} c={[0, 3.8, -1.8]} area={[3.2, 2.6, 1.2]} color={rgba(gc, 0.5)} r={0.045} />
+    <Person p={P} h={h} look={figureLook(fig.id)} f={f} pose={{ mood: fig.mood, armL: [-0.26, 0.47], lookX: 0.1 }} />
+  </>);
+};
+export const FigureHero: React.FC = () => {
+  const f = useCurrentFrame(), fig = FIGURES[Math.min(f, FIGURES.length - 1)];
+  const sub = (() => { const t = fig.role.split(";")[0].trim(), open = (t.match(/\(/g) ?? []).length - (t.match(/\)/g) ?? []).length; return open > 0 ? t + ")".repeat(open) : t; })();
+  return <BrandFonts><Shot bg="#0b1018" cap={fig.name} capSize={fig.name.length > 12 ? 70 : 84} sub={sub} fov={48}><HeroCard fig={fig} f={30} /></Shot></BrandFonts>;
+};
+
 export const CastCheck: React.FC = () => {
   const f = useCurrentFrame();
   return (<BrandFonts>
@@ -156,7 +195,6 @@ const CastLineupInner: React.FC = () => {
       g.drawImage(tile, x - 40 + 160 * (1 - sc), y + 60 + 480 * (1 - sc), 320 * sc, 480 * sc);
       g.fillStyle = INK; g.font = "800 24px Inter, Arial"; g.textAlign = "center"; g.fillText(F.name, x + 120, y + 585);
       if (F.brands[0]) drawLogo(g, F.brands[0], x + 40, y + 598, 160, 30, { variant: "full" }); });
-    g.fillStyle = INK; g.font = "900 26px Inter, Arial"; g.textAlign = "center"; g.fillText("figures.ts", 1320, 960); g.font = "700 22px Inter, Arial"; g.fillText("v7 presets", 1320, 994);
   });
   return <AbsoluteFill style={{ background: "#dde9f5" }}><canvas ref={ref} width={1440} height={1280} style={{ width: 1440, height: 1280 }} /></AbsoluteFill>;
 };

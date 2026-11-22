@@ -339,6 +339,8 @@ const Halo: React.FC<{ p: V3; r: number; color: string; o?: number; sx?: number 
   if (o <= 0.002) return null;
   return <mesh ref={ref} position={p} scale={[sx, 1, 1]}><planeGeometry args={[r * 2, r * 2]} /><meshBasicMaterial map={tex} transparent opacity={Math.min(1, o)} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>;
 };
+// glow colour for a brand: its primary, or a cool white when the primary is near-black (Apple, X)
+export const glowColor = (b: Brand) => { const n = parseInt(b.primary.slice(1), 16), l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l < 0.22 ? "#dfe6ff" : b.primary; };
 const hexA = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 /* ------------------------------------------------------------------ 3D brand props ------------------------------------------------------------------ */
@@ -346,7 +348,7 @@ const hexA = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 // banner on a rod), "wall" (painted decal). Size w x h (h defaults to fit the logo). glow 0..1, t = seconds for a slow pulse.
 // layout "stack" puts the mark above the wordmark (best for tall 9:16 walls).
 export const LogoBanner: React.FC<{ brand: string; p: V3; w?: number; h?: number; rot?: V3; kind?: "led" | "neon" | "banner" | "wall"; glow?: number; t?: number; variant?: LogoVariant; tone?: LogoTone; bg?: string; tagline?: string; layout?: "row" | "stack" }> = ({ brand, p, w = 6, h, rot = [0, 0, 0], kind = "led", glow = 1, t = 0, variant = "full", tone, bg, tagline, layout = "row" }) => {
-  const b = brandOf(brand), dark = kind === "led" || kind === "neon", stack = layout === "stack";
+  const b = brandOf(brand), dark = kind === "led" || kind === "neon", stack = layout === "stack", gc = glowColor(b);
   const tn: LogoTone = tone ?? (dark ? "colorDark" : "color");
   const asp = logoAspect(b, { variant, tone: tn }), H = h ?? (stack ? w * 0.85 : Math.min(w * 0.6, (w * 0.78) / asp + (tagline ? w * 0.12 : 0) + w * 0.12));
   const pulse = glow * (0.92 + 0.08 * Math.sin(t * 2.2));
@@ -355,7 +357,7 @@ export const LogoBanner: React.FC<{ brand: string; p: V3; w?: number; h?: number
     if (kind === "led") {
       const g = c.createRadialGradient(W / 2, HH / 2, 4, W / 2, HH / 2, W * 0.7); g.addColorStop(0, bg ?? "#1a2230"); g.addColorStop(1, "#06080d"); c.fillStyle = g; c.fillRect(0, 0, W, HH);
       c.fillStyle = "rgba(255,255,255,.05)"; const st = Math.max(6, Math.round(W / 140)); for (let y = st / 2; y < HH; y += st) for (let x = st / 2; x < W; x += st) c.fillRect(x, y, 1.6, 1.6);
-      const gl = c.createRadialGradient(W / 2, HH / 2, 4, W / 2, HH / 2, W * 0.42); gl.addColorStop(0, hexA(b.primary, 0.35)); gl.addColorStop(1, hexA(b.primary, 0)); c.fillStyle = gl; c.fillRect(0, 0, W, HH);
+      const gl = c.createRadialGradient(W / 2, HH / 2, 4, W / 2, HH / 2, W * 0.42); gl.addColorStop(0, hexA(gc, 0.3)); gl.addColorStop(1, hexA(gc, 0)); c.fillStyle = gl; c.fillRect(0, 0, W, HH);
     } else if (kind === "neon") { c.fillStyle = bg ?? "#0d0f15"; c.fillRect(0, 0, W, HH); }
     else if (kind === "banner") {
       c.fillStyle = bg ?? b.light; c.fillRect(0, 0, W, HH);
@@ -364,7 +366,7 @@ export const LogoBanner: React.FC<{ brand: string; p: V3; w?: number; h?: number
     } else if (bg) { c.fillStyle = bg; c.fillRect(0, 0, W, HH); }
     const lw = W * 0.78, lh = (tagline ? HH * 0.62 : HH * 0.8), ly = HH * 0.1;
     const paint = () => { if (stack) { drawLogo(c, b, (W - lw) / 2, HH * 0.08, lw, HH * (tagline ? 0.48 : 0.56), { variant: "mark", tone: tn }); drawLogo(c, b, W * 0.14, HH * (tagline ? 0.6 : 0.69), W * 0.72, HH * 0.17, { variant: "word", tone: tn }); } else drawLogo(c, b, (W - lw) / 2, ly, lw, lh, { variant, tone: tn }); };
-    if (dark) { c.save(); c.shadowColor = b.primary; c.shadowBlur = HH * (kind === "neon" ? 0.12 : 0.05); paint(); c.restore(); }
+    if (dark) { c.save(); c.shadowColor = gc; c.shadowBlur = HH * (kind === "neon" ? 0.12 : 0.05); paint(); c.restore(); }
     paint();
     if (tagline) { const fs = Math.round(Math.min(HH * (stack ? 0.07 : 0.11), W * 0.07)); c.fillStyle = dark ? "rgba(255,255,255,.82)" : "#2b2f3a"; c.font = `700 ${fs}px Inter, Arial`; c.textAlign = "center"; c.textBaseline = "middle"; c.letterSpacing = `${Math.round(fs * 0.22)}px`; c.fillText(tagline.toUpperCase(), W / 2, HH * (stack ? 0.88 : 0.84)); }
   });
@@ -374,9 +376,9 @@ export const LogoBanner: React.FC<{ brand: string; p: V3; w?: number; h?: number
     {kind === "banner" ? <><Cyl p={[0, H / 2 + 0.06, 0.02]} rt={0.06} h={w + 0.5} rot={[0, 0, Math.PI / 2]} color="#c9a25a" line={2} />{[-1, 1].map((s) => <Cyl key={s} p={[s * (w / 2 + 0.25), H / 2 + 0.06, 0.02]} rt={0.1} h={0.12} rot={[0, 0, Math.PI / 2]} color="#e8c56a" line={2} />)}</> : null}
     <mesh><planeGeometry args={[w, H]} /><meshBasicMaterial map={tex} transparent={kind === "wall" && !bg} alphaTest={kind === "wall" && !bg ? 0.02 : 0} toneMapped={false} side={THREE.DoubleSide} /></mesh>
     {dark && glow > 0 ? <>
-      <Halo p={[0, 0, 0.25]} r={Math.max(w, H) * 0.62} color={b.primary} o={0.22 * pulse} sx={1} />
-      <Halo p={[0, H / 2 + 0.25, 0.2]} r={w * 0.45} color={b.primary} o={0.25 * pulse} />
-      {kind === "led" ? [-1, 1].map((s) => <mesh key={s} position={[0, s * (H / 2 + 0.2), 0.02]}><planeGeometry args={[w + 0.3, 0.06]} /><meshBasicMaterial color={b.primary} toneMapped={false} transparent opacity={0.6 + 0.4 * pulse} /></mesh>) : null}
+      <Halo p={[0, 0, 0.25]} r={Math.max(w, H) * 0.62} color={gc} o={0.22 * pulse} sx={1} />
+      <Halo p={[0, H / 2 + 0.25, 0.2]} r={w * 0.45} color={gc} o={0.25 * pulse} />
+      {kind === "led" ? [-1, 1].map((s) => <mesh key={s} position={[0, s * (H / 2 + 0.2), 0.02]}><planeGeometry args={[w + 0.3, 0.06]} /><meshBasicMaterial color={gc} toneMapped={false} transparent opacity={0.6 + 0.4 * pulse} /></mesh>) : null}
     </> : null}
   </group>);
 };
@@ -449,7 +451,7 @@ export const LogoScreen: React.FC<{ brand: string; p: V3; w?: number; h?: number
     <Box p={[0, 0, -0.07]} s={[w + 0.16, H + 0.16, 0.12]} color="#1a1d26" line={3} />
     <mesh><planeGeometry args={[w, H]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
     {stand ? <><Box p={[0, -H / 2 - 0.35, -0.1]} s={[0.16, 0.6, 0.1]} color="#2b2f3a" line={2} /><Box p={[0, -H / 2 - 0.66, -0.05]} s={[w * 0.4, 0.06, 0.5]} color="#2b2f3a" line={2} /></> : null}
-    {glow > 0 ? <Halo p={[0, 0, 0.15]} r={w * 0.55} color={b.primary} o={0.12 * glow} /> : null}
+    {glow > 0 ? <Halo p={[0, 0, 0.15]} r={w * 0.55} color={glowColor(b)} o={0.12 * glow} /> : null}
   </group>);
 };
 
