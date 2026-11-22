@@ -1,0 +1,1002 @@
+[
+ {
+  "word": "Big",
+  "start": 0.0,
+  "end": 0.31
+ },
+ {
+  "word": "Tech",
+  "start": 0.31,
+  "end": 0.61
+ },
+ {
+  "word": "is",
+  "start": 0.61,
+  "end": 0.76
+ },
+ {
+  "word": "running",
+  "start": 0.76,
+  "end": 1.07
+ },
+ {
+  "word": "out",
+  "start": 1.07,
+  "end": 1.15
+ },
+ {
+  "word": "of",
+  "start": 1.15,
+  "end": 1.22
+ },
+ {
+  "word": "electricity",
+  "start": 1.22,
+  "end": 1.92
+ },
+ {
+  "word": "to",
+  "start": 1.92,
+  "end": 2.0
+ },
+ {
+  "word": "power",
+  "start": 2.0,
+  "end": 2.35
+ },
+ {
+  "word": "AI",
+  "start": 2.35,
+  "end": 2.93
+ },
+ {
+  "word": "so",
+  "start": 3.25,
+  "end": 3.44
+ },
+ {
+  "word": "the",
+  "start": 3.44,
+  "end": 3.54
+ },
+ {
+  "word": "next",
+  "start": 3.54,
+  "end": 4.0
+ },
+ {
+  "word": "mega",
+  "start": 4.0,
+  "end": 4.25
+ },
+ {
+  "word": "data",
+  "start": 4.25,
+  "end": 4.5
+ },
+ {
+  "word": "center",
+  "start": 4.5,
+  "end": 4.81
+ },
+ {
+  "word": "might",
+  "start": 4.81,
+  "end": 5.12
+ },
+ {
+  "word": "not",
+  "start": 5.12,
+  "end": 5.29
+ },
+ {
+  "word": "even",
+  "start": 5.29,
+  "end": 5.52
+ },
+ {
+  "word": "be",
+  "start": 5.52,
+  "end": 5.66
+ },
+ {
+  "word": "on",
+  "start": 5.66,
+  "end": 5.8
+ },
+ {
+  "word": "Earth",
+  "start": 5.8,
+  "end": 6.36
+ },
+ {
+  "word": "Right",
+  "start": 6.57,
+  "end": 6.8
+ },
+ {
+  "word": "now",
+  "start": 6.8,
+  "end": 7.24
+ },
+ {
+  "word": "the",
+  "start": 7.24,
+  "end": 7.33
+ },
+ {
+  "word": "biggest",
+  "start": 7.33,
+  "end": 7.8
+ },
+ {
+  "word": "tech",
+  "start": 7.8,
+  "end": 7.99
+ },
+ {
+  "word": "companies",
+  "start": 7.99,
+  "end": 8.44
+ },
+ {
+  "word": "on",
+  "start": 8.44,
+  "end": 8.53
+ },
+ {
+  "word": "the",
+  "start": 8.53,
+  "end": 8.61
+ },
+ {
+  "word": "planet",
+  "start": 8.61,
+  "end": 9.15
+ },
+ {
+  "word": "are",
+  "start": 9.15,
+  "end": 9.27
+ },
+ {
+  "word": "stuck",
+  "start": 9.27,
+  "end": 9.63
+ },
+ {
+  "word": "in",
+  "start": 9.63,
+  "end": 9.72
+ },
+ {
+  "word": "a",
+  "start": 9.72,
+  "end": 9.76
+ },
+ {
+  "word": "brutal",
+  "start": 9.76,
+  "end": 10.36
+ },
+ {
+  "word": "bottleneck",
+  "start": 10.36,
+  "end": 11.06
+ },
+ {
+  "word": "Their",
+  "start": 11.4,
+  "end": 11.6
+ },
+ {
+  "word": "AI",
+  "start": 11.6,
+  "end": 11.97
+ },
+ {
+  "word": "chips",
+  "start": 11.97,
+  "end": 12.3
+ },
+ {
+  "word": "are",
+  "start": 12.3,
+  "end": 12.45
+ },
+ {
+  "word": "so",
+  "start": 12.45,
+  "end": 12.87
+ },
+ {
+  "word": "hungry",
+  "start": 12.87,
+  "end": 13.39
+ },
+ {
+  "word": "that",
+  "start": 13.39,
+  "end": 13.54
+ },
+ {
+  "word": "they're",
+  "start": 13.54,
+  "end": 13.66
+ },
+ {
+  "word": "draining",
+  "start": 13.66,
+  "end": 14.06
+ },
+ {
+  "word": "entire",
+  "start": 14.06,
+  "end": 14.63
+ },
+ {
+  "word": "city",
+  "start": 14.63,
+  "end": 14.93
+ },
+ {
+  "word": "power",
+  "start": 14.93,
+  "end": 15.3
+ },
+ {
+  "word": "grids",
+  "start": 15.3,
+  "end": 15.73
+ },
+ {
+  "word": "buying",
+  "start": 15.97,
+  "end": 16.28
+ },
+ {
+  "word": "up",
+  "start": 16.28,
+  "end": 16.51
+ },
+ {
+  "word": "old",
+  "start": 16.51,
+  "end": 16.78
+ },
+ {
+  "word": "nuclear",
+  "start": 16.78,
+  "end": 17.2
+ },
+ {
+  "word": "plants",
+  "start": 17.2,
+  "end": 17.64
+ },
+ {
+  "word": "and",
+  "start": 17.64,
+  "end": 18.01
+ },
+ {
+  "word": "burning",
+  "start": 18.01,
+  "end": 18.3
+ },
+ {
+  "word": "through",
+  "start": 18.3,
+  "end": 18.49
+ },
+ {
+  "word": "millions",
+  "start": 18.49,
+  "end": 19.14
+ },
+ {
+  "word": "of",
+  "start": 19.14,
+  "end": 19.21
+ },
+ {
+  "word": "gallons",
+  "start": 19.21,
+  "end": 19.61
+ },
+ {
+  "word": "of",
+  "start": 19.61,
+  "end": 19.73
+ },
+ {
+  "word": "water",
+  "start": 19.73,
+  "end": 20.07
+ },
+ {
+  "word": "just",
+  "start": 20.07,
+  "end": 20.46
+ },
+ {
+  "word": "to",
+  "start": 20.46,
+  "end": 20.54
+ },
+ {
+  "word": "keep",
+  "start": 20.54,
+  "end": 20.75
+ },
+ {
+  "word": "their",
+  "start": 20.75,
+  "end": 20.9
+ },
+ {
+  "word": "servers",
+  "start": 20.9,
+  "end": 21.47
+ },
+ {
+  "word": "from",
+  "start": 21.47,
+  "end": 21.68
+ },
+ {
+  "word": "melting",
+  "start": 21.68,
+  "end": 22.22
+ },
+ {
+  "word": "On",
+  "start": 22.41,
+  "end": 22.6
+ },
+ {
+  "word": "Earth",
+  "start": 22.6,
+  "end": 22.95
+ },
+ {
+  "word": "the",
+  "start": 23.17,
+  "end": 23.35
+ },
+ {
+  "word": "AI",
+  "start": 23.35,
+  "end": 23.67
+ },
+ {
+  "word": "race",
+  "start": 23.67,
+  "end": 24.06
+ },
+ {
+  "word": "is",
+  "start": 24.06,
+  "end": 24.26
+ },
+ {
+  "word": "hitting",
+  "start": 24.26,
+  "end": 24.55
+ },
+ {
+  "word": "a",
+  "start": 24.55,
+  "end": 24.59
+ },
+ {
+  "word": "wall",
+  "start": 24.59,
+  "end": 25.12
+ },
+ {
+  "word": "You",
+  "start": 25.3,
+  "end": 25.38
+ },
+ {
+  "word": "see",
+  "start": 25.38,
+  "end": 25.68
+ },
+ {
+  "word": "the",
+  "start": 25.79,
+  "end": 25.89
+ },
+ {
+  "word": "second",
+  "start": 25.89,
+  "end": 26.33
+ },
+ {
+  "word": "you",
+  "start": 26.33,
+  "end": 26.45
+ },
+ {
+  "word": "launch",
+  "start": 26.45,
+  "end": 26.77
+ },
+ {
+  "word": "those",
+  "start": 26.77,
+  "end": 26.95
+ },
+ {
+  "word": "servers",
+  "start": 26.95,
+  "end": 27.34
+ },
+ {
+  "word": "into",
+  "start": 27.34,
+  "end": 27.49
+ },
+ {
+  "word": "orbit",
+  "start": 27.49,
+  "end": 28.12
+ },
+ {
+  "word": "the",
+  "start": 28.12,
+  "end": 28.18
+ },
+ {
+  "word": "rules",
+  "start": 28.18,
+  "end": 28.65
+ },
+ {
+  "word": "completely",
+  "start": 28.65,
+  "end": 29.37
+ },
+ {
+  "word": "change",
+  "start": 29.37,
+  "end": 29.92
+ },
+ {
+  "word": "In",
+  "start": 30.22,
+  "end": 30.32
+ },
+ {
+  "word": "the",
+  "start": 30.32,
+  "end": 30.39
+ },
+ {
+  "word": "right",
+  "start": 30.39,
+  "end": 30.71
+ },
+ {
+  "word": "orbit",
+  "start": 30.71,
+  "end": 31.19
+ },
+ {
+  "word": "there",
+  "start": 31.19,
+  "end": 31.33
+ },
+ {
+  "word": "are",
+  "start": 31.33,
+  "end": 31.4
+ },
+ {
+  "word": "no",
+  "start": 31.4,
+  "end": 31.67
+ },
+ {
+  "word": "clouds",
+  "start": 31.67,
+  "end": 32.15
+ },
+ {
+  "word": "and",
+  "start": 32.15,
+  "end": 32.39
+ },
+ {
+  "word": "no",
+  "start": 32.39,
+  "end": 32.6
+ },
+ {
+  "word": "nighttime",
+  "start": 32.6,
+  "end": 33.2
+ },
+ {
+  "word": "meaning",
+  "start": 33.47,
+  "end": 33.71
+ },
+ {
+  "word": "solar",
+  "start": 33.71,
+  "end": 34.1
+ },
+ {
+  "word": "panels",
+  "start": 34.1,
+  "end": 34.5
+ },
+ {
+  "word": "can",
+  "start": 34.5,
+  "end": 34.66
+ },
+ {
+  "word": "pull",
+  "start": 34.66,
+  "end": 34.88
+ },
+ {
+  "word": "nonstop",
+  "start": 34.88,
+  "end": 35.71
+ },
+ {
+  "word": "unfiltered",
+  "start": 35.71,
+  "end": 36.31
+ },
+ {
+  "word": "energy",
+  "start": 36.31,
+  "end": 36.73
+ },
+ {
+  "word": "straight",
+  "start": 36.73,
+  "end": 37.21
+ },
+ {
+  "word": "from",
+  "start": 37.21,
+  "end": 37.35
+ },
+ {
+  "word": "the",
+  "start": 37.35,
+  "end": 37.46
+ },
+ {
+  "word": "sun",
+  "start": 37.46,
+  "end": 37.89
+ },
+ {
+  "word": "24-7",
+  "start": 37.89,
+  "end": 39.01
+ },
+ {
+  "word": "And",
+  "start": 39.26,
+  "end": 39.45
+ },
+ {
+  "word": "instead",
+  "start": 39.45,
+  "end": 39.81
+ },
+ {
+  "word": "of",
+  "start": 39.81,
+  "end": 39.87
+ },
+ {
+  "word": "draining",
+  "start": 39.87,
+  "end": 40.36
+ },
+ {
+  "word": "millions",
+  "start": 40.36,
+  "end": 40.8
+ },
+ {
+  "word": "of",
+  "start": 40.8,
+  "end": 40.87
+ },
+ {
+  "word": "gallons",
+  "start": 40.87,
+  "end": 41.27
+ },
+ {
+  "word": "of",
+  "start": 41.27,
+  "end": 41.36
+ },
+ {
+  "word": "Earth's",
+  "start": 41.36,
+  "end": 41.67
+ },
+ {
+  "word": "drinking",
+  "start": 41.67,
+  "end": 42.07
+ },
+ {
+  "word": "water",
+  "start": 42.07,
+  "end": 42.43
+ },
+ {
+  "word": "giant",
+  "start": 42.69,
+  "end": 43.12
+ },
+ {
+  "word": "radiator",
+  "start": 43.12,
+  "end": 43.7
+ },
+ {
+  "word": "panels",
+  "start": 43.7,
+  "end": 44.18
+ },
+ {
+  "word": "vent",
+  "start": 44.18,
+  "end": 44.47
+ },
+ {
+  "word": "the",
+  "start": 44.47,
+  "end": 44.54
+ },
+ {
+  "word": "heat",
+  "start": 44.54,
+  "end": 44.82
+ },
+ {
+  "word": "straight",
+  "start": 44.82,
+  "end": 45.33
+ },
+ {
+  "word": "into",
+  "start": 45.33,
+  "end": 45.56
+ },
+ {
+  "word": "the",
+  "start": 45.56,
+  "end": 45.64
+ },
+ {
+  "word": "void",
+  "start": 45.64,
+  "end": 45.96
+ },
+ {
+  "word": "of",
+  "start": 45.96,
+  "end": 46.04
+ },
+ {
+  "word": "space",
+  "start": 46.04,
+  "end": 46.67
+ },
+ {
+  "word": "With",
+  "start": 46.85,
+  "end": 47.01
+ },
+ {
+  "word": "reusable",
+  "start": 47.01,
+  "end": 47.57
+ },
+ {
+  "word": "rockets",
+  "start": 47.57,
+  "end": 48.07
+ },
+ {
+  "word": "dropping",
+  "start": 48.07,
+  "end": 48.49
+ },
+ {
+  "word": "the",
+  "start": 48.49,
+  "end": 48.57
+ },
+ {
+  "word": "cost",
+  "start": 48.57,
+  "end": 48.91
+ },
+ {
+  "word": "of",
+  "start": 48.91,
+  "end": 49.02
+ },
+ {
+  "word": "launches",
+  "start": 49.02,
+  "end": 49.58
+ },
+ {
+  "word": "and",
+  "start": 49.58,
+  "end": 49.78
+ },
+ {
+  "word": "satellite",
+  "start": 49.78,
+  "end": 50.29
+ },
+ {
+  "word": "networks",
+  "start": 50.29,
+  "end": 50.7
+ },
+ {
+  "word": "already",
+  "start": 50.7,
+  "end": 51.18
+ },
+ {
+  "word": "circling",
+  "start": 51.18,
+  "end": 51.63
+ },
+ {
+  "word": "the",
+  "start": 51.63,
+  "end": 51.7
+ },
+ {
+  "word": "globe",
+  "start": 51.7,
+  "end": 52.16
+ },
+ {
+  "word": "You",
+  "start": 52.31,
+  "end": 52.4
+ },
+ {
+  "word": "don't",
+  "start": 52.4,
+  "end": 52.57
+ },
+ {
+  "word": "just",
+  "start": 52.57,
+  "end": 52.82
+ },
+ {
+  "word": "build",
+  "start": 52.82,
+  "end": 53.2
+ },
+ {
+  "word": "a",
+  "start": 53.2,
+  "end": 53.25
+ },
+ {
+  "word": "faster",
+  "start": 53.25,
+  "end": 53.71
+ },
+ {
+  "word": "AI",
+  "start": 53.71,
+  "end": 54.23
+ },
+ {
+  "word": "You",
+  "start": 54.43,
+  "end": 54.59
+ },
+ {
+  "word": "build",
+  "start": 54.59,
+  "end": 54.84
+ },
+ {
+  "word": "a",
+  "start": 54.84,
+  "end": 54.89
+ },
+ {
+  "word": "supercomputer",
+  "start": 54.89,
+  "end": 55.82
+ },
+ {
+  "word": "powered",
+  "start": 55.82,
+  "end": 56.26
+ },
+ {
+  "word": "by",
+  "start": 56.26,
+  "end": 56.39
+ },
+ {
+  "word": "the",
+  "start": 56.39,
+  "end": 56.5
+ },
+ {
+  "word": "sun",
+  "start": 56.5,
+  "end": 56.92
+ },
+ {
+  "word": "itself",
+  "start": 56.92,
+  "end": 57.62
+ },
+ {
+  "word": "beaming",
+  "start": 57.9,
+  "end": 58.25
+ },
+ {
+  "word": "answers",
+  "start": 58.25,
+  "end": 58.64
+ },
+ {
+  "word": "straight",
+  "start": 58.64,
+  "end": 59.13
+ },
+ {
+  "word": "down",
+  "start": 59.13,
+  "end": 59.38
+ },
+ {
+  "word": "to",
+  "start": 59.38,
+  "end": 59.5
+ },
+ {
+  "word": "Earth",
+  "start": 59.5,
+  "end": 59.92
+ },
+ {
+  "word": "While",
+  "start": 60.12,
+  "end": 60.35
+ },
+ {
+  "word": "everyone",
+  "start": 60.35,
+  "end": 60.73
+ },
+ {
+  "word": "else",
+  "start": 60.73,
+  "end": 61.02
+ },
+ {
+  "word": "is",
+  "start": 61.02,
+  "end": 61.15
+ },
+ {
+  "word": "fighting",
+  "start": 61.15,
+  "end": 61.5
+ },
+ {
+  "word": "over",
+  "start": 61.5,
+  "end": 61.72
+ },
+ {
+  "word": "Earth's",
+  "start": 61.72,
+  "end": 61.99
+ },
+ {
+  "word": "power",
+  "start": 61.99,
+  "end": 62.38
+ },
+ {
+  "word": "outlets",
+  "start": 62.38,
+  "end": 62.88
+ },
+ {
+  "word": "the",
+  "start": 63.01,
+  "end": 63.07
+ },
+ {
+  "word": "real",
+  "start": 63.07,
+  "end": 63.47
+ },
+ {
+  "word": "winner",
+  "start": 63.47,
+  "end": 63.74
+ },
+ {
+  "word": "of",
+  "start": 63.74,
+  "end": 63.83
+ },
+ {
+  "word": "the",
+  "start": 63.83,
+  "end": 63.97
+ },
+ {
+  "word": "AI",
+  "start": 63.97,
+  "end": 64.27
+ },
+ {
+  "word": "race",
+  "start": 64.27,
+  "end": 64.75
+ },
+ {
+  "word": "might",
+  "start": 64.75,
+  "end": 65.01
+ },
+ {
+  "word": "be",
+  "start": 65.01,
+  "end": 65.14
+ },
+ {
+  "word": "floating",
+  "start": 65.14,
+  "end": 65.68
+ },
+ {
+  "word": "right",
+  "start": 65.68,
+  "end": 65.88
+ },
+ {
+  "word": "above",
+  "start": 65.88,
+  "end": 66.14
+ },
+ {
+  "word": "our",
+  "start": 66.14,
+  "end": 66.28
+ },
+ {
+  "word": "heads",
+  "start": 66.28,
+  "end": 66.86
+ }
+]

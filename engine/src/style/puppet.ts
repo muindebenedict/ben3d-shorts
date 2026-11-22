@@ -9,7 +9,7 @@ export type Look = {
   outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic"; tie?: string; shirt?: string;
   hair?: "none" | "short" | "bob" | "swept" | "grey" | "long" | "pony" | "messy"; hairColor?: string; glasses?: boolean; badge?: string;
   hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef"; hatBand?: string; shoe?: string;
-  lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes"; patternColor?: string; mustache?: string; headColor?: string;
+  lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes"; patternColor?: string; mustache?: string; headColor?: string; helmet?: string /* astronaut glass bubble; value = collar colour */;
 };
 export type Arms = "down" | "up" | "hold" | "point" | "head" | "chest" | "box" | "shrug";
 export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad";
@@ -104,6 +104,11 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   // hats + accessories over the hair
   drawHat(c, look, hx, hy, a, b, T, OL);
   if (look.headset) { c.strokeStyle = "#2b3350"; c.lineWidth = 0.016 * T; c.beginPath(); c.ellipse(hx, hy, a * 1.04, b * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = INK; c.lineWidth = 0.007 * T; c.fillStyle = look.headset; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(hx + s * a * 0.98, hy + 0.005 * T, 0.022 * T, 0.034 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T; c.beginPath(); c.moveTo(hx + a * 0.98, hy + 0.025 * T); c.quadraticCurveTo(hx + a * 0.85, hy + 0.1 * T, hx + 0.05 * T, hy + 0.088 * T); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(hx + 0.048 * T, hy + 0.088 * T, 0.011 * T, 0, Math.PI * 2); c.fill(); }
+  // astronaut helmet: glass bubble over the head + collar ring (v7, OrbitAI)
+  if (look.helmet) { const R = a * 1.24, cy = hy - 0.012 * T; c.fillStyle = "rgba(170,220,255,.16)"; c.beginPath(); c.arc(hx, cy, R, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 0.014 * T; c.beginPath(); c.arc(hx, cy, R * 0.8, Math.PI * 1.15, Math.PI * 1.42); c.stroke(); c.lineWidth = 0.008 * T; c.beginPath(); c.arc(hx, cy, R * 0.8, Math.PI * 1.5, Math.PI * 1.56); c.stroke();
+    c.strokeStyle = INK; c.lineWidth = OL * 0.95; c.beginPath(); c.arc(hx, cy, R, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = look.helmet; c.beginPath(); c.roundRect(hx - a * 0.78, cy + R * 0.86, a * 1.56, 0.04 * T, 0.012 * T); c.fill(); c.stroke(); }
   // sweat: drops sliding down + flung drops
   const sw = p.sweat ?? 0;
   if (sw > 0) {
