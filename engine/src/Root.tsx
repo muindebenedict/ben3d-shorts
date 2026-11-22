@@ -6,6 +6,7 @@ import { NvidiaV4 } from "./videos/NvidiaV4";
 import { MenVanish } from "./videos/MenVanish";
 import { StyleV6, PuppetLineup } from "./videos/StyleCheckV6";
 import { CastCheck, CastLineup, BrandSheet, FigureHero } from "./videos/CastCheckV7";
+import { StyleV8, PuppetLineupV8, FigureHeroLegacy, PropSheetV8 } from "./videos/StyleCheckV8";
 import { FIGURES } from "./style/figures";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
@@ -18,4 +19,8 @@ export const Root: React.FC = () => <>
   <Composition id="CastLineup" component={CastLineup} width={1440} height={1280} fps={30} durationInFrames={1} />
   <Composition id="BrandSheet" component={BrandSheet} width={1440} height={1280} fps={30} durationInFrames={1} />
   <Composition id="FigureHero" component={FigureHero} width={720} height={1280} fps={30} durationInFrames={FIGURES.length} />
+  <Composition id="StyleV8" component={StyleV8} width={720} height={1280} fps={30} durationInFrames={4} />
+  <Composition id="PuppetLineupV8" component={PuppetLineupV8} width={1440} height={1280} fps={30} durationInFrames={1} />
+  <Composition id="PropSheetV8" component={PropSheetV8} width={720} height={1280} fps={30} durationInFrames={2} />
+  <Composition id="FigureHeroLegacy" component={FigureHeroLegacy} width={720} height={1280} fps={30} durationInFrames={FIGURES.length} />
 </>;

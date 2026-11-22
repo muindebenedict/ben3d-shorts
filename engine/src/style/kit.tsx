@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { interpolate, Easing } from "remotion";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Box, BrickWall, Billboard, CanvasPlane, Shadow } from "./toon";
 import { drawPuppet, Look, Pose, INK } from "./puppet";
+import { AbsoluteFill } from "remotion";
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const seg = (t: number, a: number, b: number, e: (x: number) => number = Easing.out(Easing.cubic)) => e(clamp((t - a) / (b - a)));
@@ -41,10 +42,17 @@ export const frameChar = (p: V3, h: number = PERSON_H, fov = 50, fill = 0.68, ya
   return { pos: [p[0] + Math.sin(yaw) * d, p[1] + ch * camY, p[2] + Math.cos(yaw) * d], look: [p[0], lookY, p[2]], fov };
 };
 
-export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number }> = ({ p, h = PERSON_H, look, pose, f, shadow = true, sy }) => (
-  <>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * 0.27} /> : null}
-  <Billboard p={p} h={h} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>
-);
+// v8: horizontal stances (crawl / lie / dive) get a wide billboard (p = point under the hips) and a longer, fainter shadow.
+export const WIDE_STANCES = ["crawl", "lie", "dive", "prone"];
+export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number }> = ({ p, h = PERSON_H, look, pose, f, shadow = true, sy }) => {
+  const wide = !!pose.stance && WIDE_STANCES.includes(pose.stance) && pose.style !== "v7";
+  return (<>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * (wide ? 0.42 : 0.27)} o={wide && pose.stance === "dive" ? 0.3 : undefined} /> : null}
+  <Billboard p={p} h={h} aspect={wide ? 1.5 : undefined} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
+};
+// v8 sitting: world height of the seat top a character of billboard height h sits on for Pose.seat = frac, and the inverse
+export const SEAT_FRAC = 0.2;
+export const seatTop = (h: number = PERSON_H, frac = SEAT_FRAC) => charHeight(h) * frac;
+export const seatFrac = (seatWorldY: number, h: number = PERSON_H) => seatWorldY / charHeight(h);
 
 export const Lights: React.FC<{ warm?: string }> = ({ warm = "#fff2d8" }) => (<><ambientLight intensity={1.55} /><directionalLight position={[4, 8, 5]} intensity={1.3} color={warm} /><directionalLight position={[-5, 3, 2]} intensity={0.5} color="#9ab8ff" /></>);
 
@@ -133,3 +141,114 @@ export const Grade: React.FC<{ t: number; shaft?: boolean; tint?: string }> = ({
 export const CamSet: React.FC<{ t: number; pos: V3; look: V3; fov?: number; roll?: number; kicks?: number[]; hand?: number; shakeAt?: [number, number, number] }> = ({ t, pos, look, fov = 64, roll = 0, kicks = [], hand = 1, shakeAt }) => (
   <Rig t={t} t0={0} t1={1} from={pos} to={pos} lookFrom={look} lookTo={look} fov={fov} roll={[roll, roll]} kicks={kicks} hand={hand} shakeAt={shakeAt} />
 );
+
+
+/* =====================================================================================================
+   v8 LIGHTING MOODS: one rich colour mood per scene instead of flat primary light.
+   3D:  <MoodLights mood/>  <MoodSky mood/>  <LightShafts mood/>  <Rain/>  <Splashes/>  <Embers/>
+   2D:  <MoodGrade mood t/> inside the scene's AbsoluteFill, above the ThreeCanvas (grade + diagonal shafts + edge vignette + flash)
+   Puppets: pass pose.lightDir = MOODS[mood].lightDir so the crescent shading agrees with the key light.
+   Unlit surfaces (Surface / SPlane / CanvasPlane) ignore lights: tint their colours with moodTint(hex, mood) and let MoodGrade unify the rest.
+   ===================================================================================================== */
+export type MoodName = "golden" | "officeWarm" | "nightMoon" | "stormRain" | "dramatic";
+type LightDef = [string, number, V3];
+export type LightMood = {
+  bg: string; sky: [string, string, string]; ambient: [string, number]; hemi: [string, string, number]; key: LightDef; fill: LightDef; rim: LightDef;
+  lightDir: -1 | 0 | 1; shaft: string; shaftO: number; shaftDeg: number; tint: [string, string]; tintO: number; vignette: string; vigO: number; sun?: [string, number]; moon?: boolean;
+};
+export const MOODS: Record<MoodName, LightMood> = {
+  golden: { bg: "#ffb46a", sky: ["#5a6fd0", "#ff9a6a", "#ffd890"], ambient: ["#ffd2a0", 0.85], hemi: ["#ffcf8a", "#6a4a8a", 0.6], key: ["#ffb052", 1.9, [-9, 4, 6]], fill: ["#8aa0ff", 0.35, [6, 3, 4]], rim: ["#ff8a5a", 0.8, [4, 5, -8]],
+    lightDir: -1, shaft: "255,214,140", shaftO: 0.2, shaftDeg: 118, tint: ["rgba(255,165,70,.5)", "rgba(130,60,150,.32)"], tintO: 0.9, vignette: "60,25,10", vigO: 0.42, sun: ["#fff0b0", 1] },
+  officeWarm: { bg: "#f3dcc0", sky: ["#8ec4ff", "#cfe6ff", "#fff1d8"], ambient: ["#fff0dc", 1.15], hemi: ["#fff6e8", "#8a7060", 0.45], key: ["#ffe0b0", 1.35, [-6, 8, 5]], fill: ["#a8c4ff", 0.45, [6, 4, 4]], rim: ["#ffd8a0", 0.4, [0, 6, -8]],
+    lightDir: -1, shaft: "255,236,190", shaftO: 0.16, shaftDeg: 114, tint: ["rgba(255,200,140,.36)", "rgba(110,140,255,.14)"], tintO: 0.85, vignette: "45,26,14", vigO: 0.34 },
+  nightMoon: { bg: "#141a46", sky: ["#070a24", "#1b2466", "#3a3f8a"], ambient: ["#5a6ab8", 0.75], hemi: ["#7f9cff", "#1a1a40", 0.5], key: ["#c8d8ff", 1.0, [7, 9, 4]], fill: ["#ffb060", 0.35, [-5, 2, 4]], rim: ["#9ab8ff", 0.7, [-3, 6, -8]],
+    lightDir: 1, shaft: "170,200,255", shaftO: 0.12, shaftDeg: 66, tint: ["rgba(60,80,200,.45)", "rgba(20,16,70,.5)"], tintO: 0.9, vignette: "4,6,26", vigO: 0.58, moon: true },
+  stormRain: { bg: "#3d4a63", sky: ["#1c2232", "#3a4660", "#6a7890"], ambient: ["#7d8aa8", 0.95], hemi: ["#9aa8c8", "#2a3040", 0.5], key: ["#c8d4ff", 0.8, [-4, 9, 5]], fill: ["#5a6a8a", 0.3, [6, 3, 4]], rim: ["#b0c8ff", 0.6, [3, 6, -8]],
+    lightDir: -1, shaft: "200,215,255", shaftO: 0.05, shaftDeg: 105, tint: ["rgba(90,120,170,.45)", "rgba(30,40,70,.5)"], tintO: 0.9, vignette: "6,10,22", vigO: 0.56 },
+  dramatic: { bg: "#1c1424", sky: ["#0c0814", "#2a1a3a", "#4a2a4a"], ambient: ["#8a7aa8", 0.45], hemi: ["#6a5a8a", "#100818", 0.3], key: ["#ffd9a0", 2.4, [-5, 10, 4]], fill: ["#4a5aff", 0.25, [6, 2, 3]], rim: ["#ff4a6a", 1.0, [5, 5, -6]],
+    lightDir: -1, shaft: "255,230,180", shaftO: 0.26, shaftDeg: 108, tint: ["rgba(255,140,60,.28)", "rgba(60,20,90,.48)"], tintO: 0.9, vignette: "10,4,16", vigO: 0.64 },
+};
+const hexRgb = (h: string) => { const x = h.replace("#", ""); const n = parseInt(x.length === 3 ? x.split("").map((ch) => ch + ch).join("") : x, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+// multiply a base colour toward the mood's ambient colour (for unlit textures / canvases), k = 0..1
+export const moodTint = (hex: string, mood: MoodName, k = 0.35) => { const [r, g, b] = hexRgb(hex), [ar, ag, ab] = hexRgb(MOODS[mood].ambient[0]); const f = (v: number, a: number) => Math.round(lerp(v, (v * a) / 255, k)); return `rgb(${f(r, ar)},${f(g, ag)},${f(b, ab)})`; };
+
+export const MoodLights: React.FC<{ mood: MoodName; flash?: number; key?: number }> = ({ mood, flash = 0, key = 1 }) => {
+  const M = MOODS[mood];
+  return (<>
+    <ambientLight color={M.ambient[0]} intensity={M.ambient[1] + flash * 1.2} />
+    <hemisphereLight args={[M.hemi[0], M.hemi[1], M.hemi[2]]} />
+    <directionalLight position={M.key[2]} color={M.key[0]} intensity={M.key[1] * key + flash * 2.5} />
+    <directionalLight position={M.fill[2]} color={M.fill[0]} intensity={M.fill[1]} />
+    <directionalLight position={M.rim[2]} color={M.rim[0]} intensity={M.rim[1]} />
+  </>);
+};
+
+// cached static canvas textures for the mood helpers (kept local so kit.tsx stays import-cycle free)
+const kitTex = new Map<string, THREE.CanvasTexture>();
+const kTex = (key: string, px: [number, number], draw: (c: CanvasRenderingContext2D, W: number, H: number) => void, wrap = false) => {
+  const hit = kitTex.get(key); if (hit) return hit; const cv = document.createElement("canvas"); cv.width = px[0]; cv.height = px[1]; draw(cv.getContext("2d")!, px[0], px[1]);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } kitTex.set(key, t); return t;
+};
+const glowTex = (rgb: string) => kTex("kglow" + rgb, [128, 128], (c, W, H) => { const g = c.createRadialGradient(W / 2, H / 2, 1, W / 2, H / 2, W / 2); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.35, `rgba(${rgb},.45)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+
+// far sky plane (gradient + optional sun / moon) for exteriors and windows
+export const MoodSky: React.FC<{ mood: MoodName; p?: V3; s?: [number, number]; body?: [number, number] /* sun/moon position in uv */ }> = ({ mood, p = [0, 14, -60], s = [160, 70], body = [0.3, 0.62] }) => {
+  const M = MOODS[mood];
+  const tex = kTex("ksky" + mood + body.join(","), [64, 512], (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, M.sky[0]); g.addColorStop(0.55, M.sky[1]); g.addColorStop(1, M.sky[2]); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+  const bx = p[0] + (body[0] - 0.5) * s[0], by = p[1] + (body[1] - 0.5) * s[1];
+  return (<group>
+    <mesh position={p}><planeGeometry args={s} /><meshBasicMaterial map={tex} fog={false} /></mesh>
+    {M.sun ? <><mesh position={[bx, by, p[2] + 0.2]}><circleGeometry args={[4.2, 40]} /><meshBasicMaterial color={M.sun[0]} fog={false} /></mesh><mesh position={[bx, by, p[2] + 0.1]}><planeGeometry args={[30, 30]} /><meshBasicMaterial map={glowTex("255,190,110")} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.85} fog={false} /></mesh></> : null}
+    {M.moon ? <><mesh position={[bx, by, p[2] + 0.2]}><circleGeometry args={[3.2, 40]} /><meshBasicMaterial color="#f4f1dc" fog={false} /></mesh><mesh position={[bx + 1.1, by + 0.6, p[2] + 0.25]}><circleGeometry args={[2.7, 40]} /><meshBasicMaterial color={M.sky[1]} fog={false} /></mesh><mesh position={[bx, by, p[2] + 0.1]}><planeGeometry args={[18, 18]} /><meshBasicMaterial map={glowTex("170,190,255")} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.6} fog={false} /></mesh></> : null}
+  </group>);
+};
+
+// in-world diagonal light shafts (additive soft beams) from a window / door / gap, with a slow shimmer
+export const LightShafts: React.FC<{ mood?: MoodName; rgb?: string; p: V3; t?: number; n?: number; len?: number; w?: number; tiltZ?: number; yaw?: number; o?: number; spread?: number }> = ({ mood, rgb, p, t = 0, n = 3, len = 9, w = 1.1, tiltZ, yaw = 0, o, spread = 1.3 }) => {
+  const M = mood ? MOODS[mood] : undefined, col = rgb ?? M?.shaft ?? "255,236,190", op = o ?? (M ? M.shaftO * 2.2 : 0.35), tz = tiltZ ?? (M && M.lightDir > 0 ? -0.55 : 0.55); // key from the left -> beams fall down-right
+  const tex = kTex("kshaft" + col, [64, 256], (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(${col},.95)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const g2 = c.createLinearGradient(0, 0, W, 0); g2.addColorStop(0, "rgba(0,0,0,1)"); g2.addColorStop(0.5, "rgba(0,0,0,0)"); g2.addColorStop(1, "rgba(0,0,0,1)"); c.globalCompositeOperation = "destination-out"; c.fillStyle = g2; c.fillRect(0, 0, W, H); });
+  return (<group position={p} rotation={[0, yaw, 0]}>
+    {Array.from({ length: n }, (_, i) => { const k = n === 1 ? 0 : i / (n - 1) - 0.5, wi = w * (0.7 + 0.5 * ((i * 37) % 10) / 10);
+      return <group key={i} position={[k * spread * 2, 0, -i * 0.15]} rotation={[0, 0, tz]}><mesh position={[0, -len / 2, 0]}><planeGeometry args={[wi, len]} /><meshBasicMaterial map={tex} transparent opacity={op * (0.75 + 0.25 * Math.sin(t * 0.9 + i * 2.1))} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} fog={false} /></mesh></group>; })}
+  </group>);
+};
+
+// screen-space mood grade (put after the ThreeCanvas): colour wash, diagonal shafts, subtle edge vignette, lightning/impact flash
+export const MoodGrade: React.FC<{ mood: MoodName; t: number; shafts?: boolean; flash?: number; strength?: number }> = ({ mood, t, shafts, flash = 0, strength = 1 }) => {
+  const M = MOODS[mood], sh = shafts ?? M.shaftO > 0.1, d = M.shaftDeg + Math.sin(t * 0.4) * 1.5;
+  return (<>
+    <AbsoluteFill style={{ background: `linear-gradient(165deg, ${M.tint[0]}, ${M.tint[1]})`, mixBlendMode: "soft-light", opacity: M.tintO * strength }} />
+    {sh ? <AbsoluteFill style={{ background: `linear-gradient(${d}deg, transparent 22%, rgba(${M.shaft},${M.shaftO}) 30%, transparent 37%, transparent 44%, rgba(${M.shaft},${M.shaftO * 0.7}) 50%, transparent 56%, rgba(${M.shaft},${M.shaftO * 0.45}) 62%, transparent 68%)`, mixBlendMode: "screen", opacity: strength }} /> : null}
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse 78% 64% at 50% 44%, rgba(${M.vignette},0) 58%, rgba(${M.vignette},${M.vigO * strength}) 100%)` }} />
+    {flash > 0 ? <AbsoluteFill style={{ background: "#eef4ff", mixBlendMode: "screen", opacity: Math.min(1, flash) * 0.85 }} /> : null}
+  </>);
+};
+
+// lightweight rain: layered streak sheets (one cached texture, scrolled per sheet) + optional ground splashes
+const rainTex = () => kTex("krain", [256, 512], (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 90; i++) { const x = ((i * 7919) % 997) / 997 * W, y = ((i * 104729) % 991) / 991 * H, L = 26 + (i % 5) * 9; c.strokeStyle = `rgba(215,228,255,${0.35 + (i % 4) * 0.13})`; c.lineWidth = 1.6 + (i % 3) * 0.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x - L * 0.18, y + L); c.stroke(); if (y + L > H) { c.beginPath(); c.moveTo(x, y - H); c.lineTo(x - L * 0.18, y - H + L); c.stroke(); } } }, true);
+export const Rain: React.FC<{ t: number; c: V3; area: [number, number, number]; sheets?: number; speed?: number; o?: number; scale?: number }> = ({ t, c, area, sheets = 4, speed = 1, o = 0.75, scale = 1 }) => {
+  const base = rainTex();
+  const texs = useMemo(() => Array.from({ length: sheets }, () => { const x = base.clone(); x.needsUpdate = true; return x; }), [base, sheets]);
+  return (<group position={c}>{texs.map((tx, i) => { const k = sheets === 1 ? 0.5 : i / (sheets - 1), z = (k - 0.5) * area[2];
+    tx.repeat.set((area[0] / 6) / scale, (area[1] / 9) / scale); tx.offset.set(i * 0.37, (t * speed * (1.6 + i * 0.35)) % 1);
+    return <mesh key={i} position={[0, area[1] / 2, z]}><planeGeometry args={[area[0], area[1]]} /><meshBasicMaterial map={tx} transparent opacity={o * (0.55 + 0.45 * k)} depthWrite={false} side={THREE.DoubleSide} /></mesh>; })}</group>);
+};
+export const Splashes: React.FC<{ t: number; c: V3; area: [number, number]; n?: number; color?: string }> = ({ t, c, area, n = 18, color = "rgba(225,235,255,.9)" }) => {
+  const tex = kTex("ksplash" + color, [128, 64], (g, W, H) => { g.clearRect(0, 0, W, H); g.strokeStyle = color; g.lineWidth = 6; g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - 4, H / 2 - 4, 0, 0, Math.PI * 2); g.stroke(); });
+  return (<group position={c}>{Array.from({ length: n }, (_, i) => { const u = (t * 1.7 + i * 0.618) % 1, cyc = Math.floor(t * 1.7 + i * 0.618), x = (((i * 7.3 + cyc * 3.1) % 10) / 10 - 0.5) * area[0], z = (((i * 3.7 + cyc * 5.3) % 10) / 10 - 0.5) * area[1], r = 0.08 + u * 0.32;
+    return <mesh key={i} position={[x, 0.03, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[r * 2, r * 2]} /><meshBasicMaterial map={tex} transparent opacity={(1 - u) * 0.8} depthWrite={false} /></mesh>; })}</group>);
+};
+// rising embers / sparks / dust motes (additive sprites, deterministic in t)
+export const Embers: React.FC<{ t: number; c: V3; area: [number, number, number]; n?: number; rgb?: string; r?: number; rise?: number; o?: number }> = ({ t, c, area, n = 22, rgb = "255,180,90", r = 0.07, rise = 0.35, o = 0.9 }) => {
+  const tex = glowTex(rgb);
+  return (<group position={c}>{Array.from({ length: n }, (_, i) => { const u = (t * rise * (0.6 + (i % 5) * 0.12) + i * 0.137) % 1, x = Math.sin(i * 12.9) * area[0] / 2 + Math.sin(t * 1.3 + i) * 0.12, z = Math.cos(i * 7.7) * area[2] / 2;
+    return <Sprite key={i} p={[x, u * area[1], z]} s={r * 2 * (1.2 - u * 0.5)} tex={tex} o={o * Math.sin(u * Math.PI)} />; })}</group>);
+};
+// camera-facing additive sprite (quaternion copied after the camera moved this frame)
+export const Sprite: React.FC<{ p: V3; s: number; tex: THREE.Texture; o?: number; additive?: boolean }> = ({ p, s, tex, o = 1, additive = true }) => {
+  const { camera } = useThree(); const ref = React.useRef<THREE.Mesh>(null);
+  React.useLayoutEffect(() => { if (ref.current) ref.current.quaternion.copy(camera.quaternion); });
+  if (o <= 0.002) return null;
+  return <mesh ref={ref} position={p}><planeGeometry args={[s, s]} /><meshBasicMaterial map={tex} transparent opacity={Math.min(1, o)} blending={additive ? THREE.AdditiveBlending : THREE.NormalBlending} depthWrite={false} /></mesh>;
+};
