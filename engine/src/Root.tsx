@@ -8,6 +8,8 @@ import { StyleV6, PuppetLineup } from "./videos/StyleCheckV6";
 import { CastCheck, CastLineup, BrandSheet, FigureHero } from "./videos/CastCheckV7";
 import { StyleV8, PuppetLineupV8, FigureHeroLegacy, PropSheetV8 } from "./videos/StyleCheckV8";
 import { FIGURES } from "./style/figures";
+import { OrbitProps } from "./videos/OrbitPropCheck";
+import { OrbitAI, ORBIT_AI_FRAMES } from "./videos/OrbitAI";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
   <Composition id="Main" component={Main} width={720} height={1280} fps={30} durationInFrames={60} />
@@ -23,4 +25,6 @@ export const Root: React.FC = () => <>
   <Composition id="PuppetLineupV8" component={PuppetLineupV8} width={1440} height={1280} fps={30} durationInFrames={1} />
   <Composition id="PropSheetV8" component={PropSheetV8} width={720} height={1280} fps={30} durationInFrames={2} />
   <Composition id="FigureHeroLegacy" component={FigureHeroLegacy} width={720} height={1280} fps={30} durationInFrames={FIGURES.length} />
+  <Composition id="OrbitAI" component={OrbitAI} width={720} height={1280} fps={30} durationInFrames={ORBIT_AI_FRAMES} />
+  <Composition id="OrbitProps" component={OrbitProps} width={720} height={1280} fps={30} durationInFrames={5} />
 </>;

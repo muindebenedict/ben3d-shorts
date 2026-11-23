@@ -38,6 +38,7 @@ export type Look = {
   torso?: "capsule" | "bean";              // v8 body shape: bean = egg torso, narrow shoulders + round wide bottom
   lower?: string;                          // v8 two-tone: trousers / tied-down jumpsuit colour below the waist (tank-top look)
   headlamp?: string;                       // v8 headlamp band colour (lamp + glowing lens on the forehead)
+  helmet?: string;                         // orbit-ai: astronaut glass bubble helmet over the head, value = neck-ring colour
 };
 export type Arms = "down" | "up" | "hold" | "point" | "head" | "chest" | "box" | "shrug";
 export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad" | "pout" | "beam";
@@ -217,6 +218,7 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   drawHat(c, look, hx, hy, a, b, T, OL);
   if (look.headlamp) drawHeadlamp(c, look.headlamp, hx, hy, a, b, T, OL);
   if (look.headset) { c.strokeStyle = "#2b3350"; c.lineWidth = 0.016 * T; c.beginPath(); c.ellipse(hx, hy, a * 1.04, b * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = K; c.lineWidth = 0.007 * T; c.fillStyle = look.headset; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(hx + s * a * 0.98, hy + 0.005 * T, 0.022 * T, 0.034 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T; c.beginPath(); c.moveTo(hx + a * 0.98, hy + 0.025 * T); c.quadraticCurveTo(hx + a * 0.85, hy + 0.1 * T, hx + 0.05 * T, hy + 0.088 * T); c.stroke(); c.fillStyle = K; c.beginPath(); c.arc(hx + 0.048 * T, hy + 0.088 * T, 0.011 * T, 0, Math.PI * 2); c.fill(); }
+  if (look.helmet) drawHelmet(c, look.helmet, hx, hy, a, T, OL);
   // sweat: drops sliding down + flung drops
   const sw = p.sweat ?? 0;
   if (sw > 0) {
@@ -762,4 +764,20 @@ function drawHeadlamp(c: CanvasRenderingContext2D, band: string, hx: number, hy:
   const g = c.createRadialGradient(hx, hy - 0.108 * T, 0, hx, hy - 0.108 * T, 0.11 * T); g.addColorStop(0, "rgba(255,244,190,.85)"); g.addColorStop(1, "rgba(255,244,190,0)"); c.fillStyle = g; c.fillRect(hx - 0.11 * T, hy - 0.22 * T, 0.22 * T, 0.22 * T);
   c.fillStyle = "#3a3d4a"; c.lineWidth = OL * 0.6; c.beginPath(); c.roundRect(hx - 0.036 * T, hy - 0.134 * T, 0.072 * T, 0.054 * T, 0.012 * T); c.fill(); c.stroke();
   c.fillStyle = "#fff6c0"; c.beginPath(); c.arc(hx, hy - 0.107 * T, 0.019 * T, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = "#ffffff"; c.beginPath(); c.arc(hx - 0.006 * T, hy - 0.112 * T, 0.006 * T, 0, Math.PI * 2); c.fill();
+}
+
+/* ---------------- orbit-ai: astronaut glass bubble helmet (neck ring + tinted glass + highlight streaks) ---------------- */
+function drawHelmet(c: CanvasRenderingContext2D, ring: string, hx: number, hy: number, a: number, T: number, OL: number) {
+  const r = a * 1.24, cy = hy - 0.012 * T;
+  c.save();
+  c.fillStyle = "rgba(185,222,255,.16)"; c.beginPath(); c.arc(hx, cy, r, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(hx + r * 0.25, cy + r * 0.3, r * 0.2, hx, cy, r); g.addColorStop(0, "rgba(120,170,255,0)"); g.addColorStop(1, "rgba(120,170,255,.28)"); c.fillStyle = g; c.fill();
+  c.strokeStyle = K; c.lineWidth = OL * 0.95; c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.85)"; c.lineCap = "round"; c.lineWidth = 0.016 * T; c.beginPath(); c.arc(hx, cy, r * 0.8, Math.PI * 1.08, Math.PI * 1.42); c.stroke();
+  c.lineWidth = 0.009 * T; c.beginPath(); c.arc(hx, cy, r * 0.8, Math.PI * 1.5, Math.PI * 1.58); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.arc(hx + r * 0.55, cy + r * 0.45, 0.01 * T, 0, Math.PI * 2); c.fill();
+  // neck ring (sits on the shoulders, in front of the glass bottom)
+  c.fillStyle = ring; c.strokeStyle = K; c.lineWidth = OL * 0.8; c.beginPath(); c.roundRect(hx - r * 0.78, cy + r * 0.82, r * 1.56, 0.05 * T, 0.02 * T); c.fill(); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(hx - r * 0.7, cy + r * 0.82 + 0.008 * T, r * 1.4, 0.012 * T);
+  c.restore();
 }

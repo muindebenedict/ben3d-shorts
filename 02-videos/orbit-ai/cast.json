@@ -1,0 +1,24 @@
+{
+ "people": [
+  "jensen-huang",
+  "mark-zuckerberg",
+  "sam-altman",
+  "elon-musk",
+  "sundar-pichai",
+  "satya-nadella",
+  "jeff-bezos"
+ ],
+ "roles": [],
+ "brands": [
+  "nvidia",
+  "meta",
+  "openai",
+  "google",
+  "microsoft"
+ ],
+ "review": [
+  "Earth",
+  "Tech"
+ ],
+ "warnings": []
+}
