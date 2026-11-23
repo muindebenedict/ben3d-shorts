@@ -72,3 +72,11 @@ orbit-ai | S7 | orbit around core | heat pulses -> glowing radiators -> heat wav
 orbit-ai | S8 | pad wide through lattice -> pan | booster landing on legs, price slash | iris | bright day pad, sea | pan right | Elon smirk, Bezos push
 orbit-ai | S9 | space -> dive -> POV hands | beam travels down, answer types | zoom | sun + clouds + city | vertical dive to first-person | Dev's hands
 orbit-ai | S10 | tug-of-war -> low angle up | power strip callback, satellite shadow | ghost | golden street | crane to low angle | 4 CEOs + Dev look up
+
+## Delivery
+- Rendered with 4 parallel frame-range processes (see tools/render_parallel.sh): 1594 frames in ~11 min (~140 frames/min measured);
+  a single `--concurrency=4` render ran at ~12 frames/min (load 1.07 on 4 cores) and was stopped.
+- Final: 99-exports/orbit-ai.mp4 — h264 720x1280 30 fps, 1591 frames (cut to the 53.06 s mix with -shortest), aac 192k, 19 SFX events.
+- QA: three still batches + 1-fps contact sheet of the exported file; fixes made: depth-writing glass hid Sundar (GridGlass), POV dive
+  spline overshoot (manual eased dive), top-down hold key, night sweep timing, callouts in frame, booster start height, plume fade.
+- FigureHeroLegacy after the puppet `helmet` trait: 0 differing pixels vs the v7 baseline (frames 0, 4, 11).
