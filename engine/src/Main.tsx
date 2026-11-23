@@ -38,8 +38,10 @@ const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string
 type G = { text: string; a: number };
 const groups: G[] = (() => {
   const g: G[] = []; let cur: number[] = [];
-  const flush = () => { if (cur.length) { g.push({ text: cur.map((i) => String(SCRIPT[i]).replace(/[.,!?;:]$/, "")).join(" "), a: words[cur[0]].start }); cur = []; } };
-  words.forEach((_, i) => { cur.push(i); if (cur.length === 2 || /[.,!?;:]$/.test(String(SCRIPT[i]))) flush(); });
+  // caption text: drop wrapping quotes and trailing punctuation runs ("ship..." -> ship, "insane?!" -> insane, '"Open' -> Open)
+  const clean = (w: string) => w.replace(/^["“”'(]+/, "").replace(/[.,!?;:"“”')…]+$/, "");
+  const flush = () => { if (cur.length) { g.push({ text: cur.map((i) => clean(String(SCRIPT[i]))).join(" "), a: words[cur[0]].start }); cur = []; } };
+  words.forEach((_, i) => { cur.push(i); if (cur.length === 2 || /[.,!?;:…]["”')]?$/.test(String(SCRIPT[i]))) flush(); });
   flush(); return g;
 })();
 export const Captions: React.FC = () => {

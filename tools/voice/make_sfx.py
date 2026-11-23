@@ -73,3 +73,21 @@ save('heart',y)
 # slash: quick blade swipe
 x=t(.3); save('slash',bp(rng.standard_normal(len(x)),2500,9000)*np.exp(-x*14)*np.clip(x/.02,0,1)+np.sin(2*np.pi*3200*x)*np.exp(-x*30)*.25)
 print('sfx ok')
+# ---- v8.1 sea/storm set (first used in flooded-ship) ----
+# thunder: distant crack + long low rumble
+x=t(2.4); n=rng.standard_normal(len(x)); rum=bp(n,30,180)*np.exp(-x*1.4)*(0.6+0.4*np.sin(2*np.pi*3.1*x)**2); crack=bp(rng.standard_normal(len(x)),600,4000)*np.exp(-x*14)
+save('thunder',rum*1.6+crack*0.35)
+# splash: water burst (bright noise burst with a falling body)
+x=t(.9); n=rng.standard_normal(len(x)); y=bp(n,500,6000)*np.exp(-x*5)*(1-np.exp(-x*60))+bp(rng.standard_normal(len(x)),120,700)*np.exp(-x*3)*0.6
+save('splash',y)
+# rush: sustained water torrent (band-limited noise with slow swell)
+x=t(1.8); n=rng.standard_normal(len(x)); y=bp(n,200,3500)*(0.7+0.3*np.sin(2*np.pi*0.9*x))*np.sin(np.pi*np.clip(x/1.8,0,1))**0.6
+save('rush',y)
+# groan: hull creak (low detuned saws with slow pitch bend)
+x=t(1.6); f=58+10*np.sin(2*np.pi*0.7*x); ph=2*np.pi*np.cumsum(f)/SR; y=np.zeros_like(x)
+for k in range(1,9): y+=np.sin(k*ph*1.003)/k
+y*=np.sin(np.pi*np.clip(x/1.6,0,1))**1.2*(0.8+0.2*bp(rng.standard_normal(len(x)),2,12)); save('groan',y)
+# rewind: fast descending warble
+x=t(.6); f=1800*np.exp(-x*3.2)+200; ph=2*np.pi*np.cumsum(f*(1+0.08*np.sin(2*np.pi*31*x)))/SR; save('rewind',np.sin(ph)*0.6+bp(rng.standard_normal(len(x)),1500,6000)*0.25*np.sin(np.pi*x/.6))
+# clank: heavy metal lever (thump + ringing partials)
+x=t(.8); save('clank',np.sin(2*np.pi*(90+80*np.exp(-x*50))*x)*np.exp(-x*14)+0.45*(np.sin(2*np.pi*620*x)+0.7*np.sin(2*np.pi*1410*x)+0.4*np.sin(2*np.pi*2290*x))*np.exp(-x*6)+bp(rng.standard_normal(len(x)),1500,7000)*np.exp(-x*90)*.5)

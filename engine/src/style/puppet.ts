@@ -15,7 +15,7 @@ export type Hair = "none" | "short" | "bob" | "swept" | "grey" | "long" | "pony"
 export type Glasses = boolean /* true = round (v6) */ | "round" | "rect" | "wire" | "thick" | "aviator" | "shades";
 export type Look = {
   skin: string; /* kept for compatibility; heads are white in v6 (use headColor to tint) */ body: string;
-  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit"; tie?: string; shirt?: string;
+  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit" | /* v8.1 sea */ "reefer" | "slicker"; tie?: string; shirt?: string;
   hair?: Hair; hairColor?: string; hairTemple?: string /* greying temples colour (brushup/slick/sidepart/tousled/pompadour/curly) */; glasses?: Glasses; glassesColor?: string; badge?: string;
   hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown" | /* v8 */ "peaked"; hatBand?: string; shoe?: string;
   lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes"; patternColor?: string; mustache?: string; headColor?: string;
@@ -38,6 +38,10 @@ export type Look = {
   torso?: "capsule" | "bean";              // v8 body shape: bean = egg torso, narrow shoulders + round wide bottom
   lower?: string;                          // v8 two-tone: trousers / tied-down jumpsuit colour below the waist (tank-top look)
   headlamp?: string;                       // v8 headlamp band colour (lamp + glowing lens on the forehead)
+  /* ---- v8.1 sea / rescue ---- */
+  lifevest?: string;                       // inflatable life vest over any outfit (colour, e.g. "#ff7a1a"): front panels, reflective strips, buckle strap
+  hatBraid?: string;                       // peaked cap: gold chin-cord across the band + oak-leaf braid on the visor (ship captain / senior officer)
+  rankStripes?: number;                    // reefer: gold rank stripes on the chest board (4 = captain, 3 = chief/first officer)
 };
 export type Arms = "down" | "up" | "hold" | "point" | "head" | "chest" | "box" | "shrug";
 export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad" | "pout" | "beam";
@@ -433,6 +437,23 @@ function drawOutfit(c: CanvasRenderingContext2D, look: Look, cx: number, tw: num
     c.lineWidth = 0.006 * T; c.strokeRect(cx - 0.016 * T, y(0.7), 0.032 * T, 0.095 * T); c.fillStyle = "#f4f4f4"; for (const f of [0.678, 0.632]) { c.beginPath(); c.arc(cx, y(f), 0.006 * T, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T;
   } else if (o === "turtleneck") {
     c.strokeStyle = "rgba(0,0,0,.42)"; c.lineWidth = 0.008 * T; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(cx, y(0.745 - k * 0.017), 0.088 * T, 0.024 * T, 0, 0.1, Math.PI - 0.1); c.stroke(); } c.strokeStyle = K;
+  } else if (o === "reefer") { // ship officer's double-breasted reefer jacket: white shirt + black tie V, wide lapels, 2x3 gold buttons, gold rank board
+    c.fillStyle = look.shirt ?? "#f4f4f4"; c.beginPath(); c.moveTo(cx - 0.05 * T, y(0.745)); c.lineTo(cx + 0.05 * T, y(0.745)); c.lineTo(cx, y(0.6)); c.closePath(); c.fill(); c.stroke();
+    if (look.tie) { c.fillStyle = look.tie; c.beginPath(); c.moveTo(cx - 0.012 * T, y(0.72)); c.lineTo(cx + 0.012 * T, y(0.72)); c.lineTo(cx + 0.016 * T, y(0.625)); c.lineTo(cx, y(0.605)); c.lineTo(cx - 0.016 * T, y(0.625)); c.closePath(); c.fill(); c.stroke(); }
+    c.fillStyle = "rgba(255,255,255,.1)"; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(cx + sd * 0.115 * T, y(0.76)); c.lineTo(cx + sd * 0.05 * T, y(0.745)); c.lineTo(cx + sd * 0.004 * T, y(0.6)); c.lineTo(cx + sd * 0.07 * T, y(0.64)); c.closePath(); c.fill(); c.stroke();
+      if (v8) { c.lineWidth = 0.0055 * T; c.beginPath(); c.moveTo(cx + sd * 0.104 * T, y(0.726)); c.lineTo(cx + sd * 0.078 * T, y(0.71)); c.lineTo(cx + sd * 0.096 * T, y(0.694)); c.stroke(); c.lineWidth = 0.008 * T; } }
+    c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 0.005 * T; c.beginPath(); c.moveTo(cx + 0.004 * T, y(0.6)); c.lineTo(cx - 0.03 * T, y(0.34)); c.stroke(); c.strokeStyle = K; // overlap edge
+    c.fillStyle = "#f1c24a"; c.lineWidth = 0.004 * T; for (const f of [0.56, 0.49, 0.42]) for (const sd of [-1, 1]) { c.beginPath(); c.arc(cx + sd * 0.047 * T - 0.012 * T, y(f), 0.0105 * T, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    const n = look.rankStripes ?? 4; if (n > 0) { const bx = cx + 0.04 * T, by = y(0.672), bw = 0.062 * T, bh = (0.01 + n * 0.009) * T; c.fillStyle = "#15151d"; c.fillRect(bx, by, bw, bh); c.strokeRect(bx, by, bw, bh); c.fillStyle = "#f1c24a"; for (let k = 0; k < n; k++) c.fillRect(bx + 0.006 * T, by + 0.006 * T + k * 0.009 * T, bw - 0.012 * T, 0.005 * T); }
+    c.lineWidth = 0.008 * T;
+  } else if (o === "slicker") { // yellow foul-weather rain jacket: rolled hood at the neck, storm flap with silver snaps, reflective band, wet sheen
+    c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(cx, y(0.738), 0.125 * T, 0.042 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = "rgba(0,0,0,.1)"; c.fillRect(cx - 0.018 * T, y(0.71), 0.036 * T, 0.37 * T); c.strokeRect(cx - 0.018 * T, y(0.71), 0.036 * T, 0.37 * T);
+    c.fillStyle = "#e9edf5"; c.lineWidth = 0.004 * T; for (const f of [0.67, 0.6, 0.53, 0.46, 0.39]) { c.beginPath(); c.arc(cx, y(f), 0.009 * T, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    c.fillStyle = "#d9dde6"; c.lineWidth = 0.005 * T; c.fillRect(cx - tw, y(0.5), tw * 2, 0.026 * T); c.strokeRect(cx - tw, y(0.5), tw * 2, 0.026 * T);
+    c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 0.01 * T; c.beginPath(); c.moveTo(cx - 0.08 * T, y(0.68)); c.quadraticCurveTo(cx - 0.095 * T, y(0.6), cx - 0.085 * T, y(0.52)); c.stroke();
+    c.strokeStyle = K; c.lineWidth = 0.006 * T; for (const sd of [-1, 1]) { c.strokeRect(cx + sd * 0.07 * T - 0.03 * T, y(0.44), 0.06 * T, 0.05 * T); c.fillStyle = "rgba(0,0,0,.14)"; c.fillRect(cx + sd * 0.07 * T - 0.03 * T, y(0.44), 0.06 * T, 0.015 * T); }
+    c.lineWidth = 0.008 * T;
   } else if (o === "tunic") {
     c.fillStyle = "rgba(0,0,0,.15)"; c.beginPath(); c.ellipse(cx, y(0.74), 0.09 * T, 0.03 * T, 0, 0, Math.PI * 2); c.fill();
     if (!look.pattern) pattern("quilt", "rgba(0,0,0,.6)"); belt(look.belt ?? "#5a3420");
@@ -451,6 +472,13 @@ function drawOutfit(c: CanvasRenderingContext2D, look: Look, cx: number, tw: num
   if (look.chestLogo && getBrand(look.chestLogo)) { const tone = lum(look.body) < 0.45 ? "colorDark" : "color";
     if (look.chestLogoBig) drawLogo(c, look.chestLogo, cx - tw * 0.36, y(0.65), tw * 0.72, 0.12 * T, { variant: "full", tone });
     else drawLogo(c, look.chestLogo, cx + 0.022 * T, y(0.672), 0.07 * T, 0.042 * T, { variant: "mark", tone }); }
+  if (look.lifevest) { // inflatable life vest: two front panels (gap shows the outfit), reflective strips, buckle strap, puffy collar edge
+    const lv = look.lifevest; c.lineWidth = 0.007 * T;
+    for (const sd of [-1, 1]) { c.fillStyle = lv; c.beginPath(); c.moveTo(cx + sd * 0.026 * T, y(0.75)); c.quadraticCurveTo(cx + sd * 0.03 * T, y(0.55), cx + sd * 0.04 * T, y(0.4)); c.lineTo(cx + sd * tw * 1.2, y(0.4)); c.lineTo(cx + sd * tw * 1.2, y(0.78)); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.22)"; c.beginPath(); c.ellipse(cx + sd * 0.06 * T, y(0.66), 0.012 * T, 0.05 * T, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#e3e7ee"; for (const f of [0.6, 0.5]) { c.beginPath(); c.rect(cx + sd * 0.034 * T, y(f), sd * (tw * 1.2 - 0.034 * T), 0.024 * T); c.fill(); c.stroke(); } }
+    c.fillStyle = "#1b1b2a"; c.fillRect(cx - tw, y(0.445), tw * 2, 0.022 * T); c.fillStyle = "#c9cdd8"; c.fillRect(cx - 0.02 * T, y(0.452), 0.04 * T, 0.036 * T); c.strokeRect(cx - 0.02 * T, y(0.452), 0.04 * T, 0.036 * T);
+    c.lineWidth = 0.008 * T; }
   if (look.chain) { // chunky neck chain hanging below the chin
     const x0 = cx - 0.1 * T, y0 = y(0.735), xc = cx, yc = y(0.575), x1 = cx + 0.1 * T, n = 17; c.lineWidth = 0.0028 * T;
     for (let k = 0; k <= n; k++) { const u = k / n, px = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * xc + u * u * x1, py = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * yc + u * u * y0;
@@ -637,6 +665,8 @@ function drawHat(c: CanvasRenderingContext2D, look: Look, hx: number, hy: number
     c.fillStyle = look.hatBand ?? "#15151d"; c.beginPath(); c.rect(hx - a * 0.98, hy - 0.135 * T, a * 1.96, 0.04 * T); c.fill(); c.stroke();
     c.fillStyle = "#101018"; c.beginPath(); c.ellipse(hx, hy - 0.096 * T, a * 1.0, 0.045 * T, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
     c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 0.006 * T; c.beginPath(); c.ellipse(hx, hy - 0.094 * T, a * 0.8, 0.03 * T, 0, 0.35, Math.PI - 0.35); c.stroke(); c.strokeStyle = K; c.lineWidth = OL * 0.6;
+    if (look.hatBraid) { c.strokeStyle = look.hatBraid; c.lineWidth = 0.009 * T; c.beginPath(); c.moveTo(hx - a * 0.92, hy - 0.113 * T); c.quadraticCurveTo(hx, hy - 0.122 * T, hx + a * 0.92, hy - 0.113 * T); c.stroke();
+      c.fillStyle = look.hatBraid; c.strokeStyle = K; c.lineWidth = 0.003 * T; for (let k = -3; k <= 3; k++) { if (!k) continue; const lx = hx + k * a * 0.22, ly = hy - 0.082 * T + Math.abs(k) * 0.002 * T; c.beginPath(); c.ellipse(lx, ly, 0.02 * T, 0.008 * T, k * 0.12, 0, Math.PI * 2); c.fill(); c.stroke(); } c.strokeStyle = K; c.lineWidth = OL * 0.6; }
     c.fillStyle = "#e9b93a"; const bx = hx, by = hy - 0.165 * T; c.beginPath(); c.moveTo(bx, by - 0.03 * T); c.lineTo(bx + 0.024 * T, by - 0.018 * T); c.lineTo(bx + 0.02 * T, by + 0.012 * T); c.lineTo(bx, by + 0.026 * T); c.lineTo(bx - 0.02 * T, by + 0.012 * T); c.lineTo(bx - 0.024 * T, by - 0.018 * T); c.closePath(); c.fill(); c.stroke(); c.lineWidth = OL * 0.9; }
   if (st === "brim") { c.beginPath(); c.moveTo(hx - 0.13 * T, hy - 0.11 * T); c.quadraticCurveTo(hx - 0.14 * T, hy - 0.25 * T, hx - 0.04 * T, hy - 0.245 * T); c.quadraticCurveTo(hx, hy - 0.225 * T, hx + 0.04 * T, hy - 0.245 * T); c.quadraticCurveTo(hx + 0.14 * T, hy - 0.25 * T, hx + 0.13 * T, hy - 0.11 * T); c.closePath(); c.fill(); c.stroke();
     c.fillStyle = look.hatBand ?? "#1b1b2a"; c.fillRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T); c.strokeRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T);

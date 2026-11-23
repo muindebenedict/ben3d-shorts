@@ -1,0 +1,5 @@
+[{"t":0.30,"sfx":"clank","db":-2},{"t":1.44,"sfx":"splash","db":-3},{"t":3.38,"sfx":"whoosh","db":-7},
+ {"t":8.00,"sfx":"thunder","db":-4},{"t":9.70,"sfx":"impact","db":-1},{"t":12.45,"sfx":"rush","db":-5},{"t":17.95,"sfx":"lock","db":-7},
+ {"t":21.20,"sfx":"thunder","db":-9},{"t":31.45,"sfx":"thunder","db":-6},{"t":37.60,"sfx":"clank","db":-1},{"t":39.10,"sfx":"rush","db":-5},
+ {"t":44.75,"sfx":"groan","db":-1},{"t":54.00,"sfx":"splash","db":-9},{"t":58.70,"sfx":"swing","db":-6},{"t":62.10,"sfx":"rewind","db":-5},
+ {"t":64.25,"sfx":"chime","db":-9},{"t":69.05,"sfx":"roll","db":-9},{"t":71.79,"sfx":"thunder","db":-3},{"t":73.76,"sfx":"whoosh","db":-7},{"t":75.30,"sfx":"success","db":-11}]
