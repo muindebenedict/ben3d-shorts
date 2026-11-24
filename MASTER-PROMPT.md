@@ -55,6 +55,7 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - (v8) Additive light shafts vanish on pale walls: give shaft scenes a mid/dark wall (warm light on teal reads best). Split-flap counters read best caught near the END of a flip (u ~0.9); at u ~0.6 the half digits combine into a wrong number ("0" top + "7" bottom = "9").
 - (v8) Never shrink a person to fit a set (also in cut-aways): a prone full-size character needs a tunnel of radius ~1.0 (h 3.75). Sit: the billboard p is the point under the hips, seat top = `seatTop(h, frac)`; put the billboard plane at the seat's front edge so the seat slab does not hide the thighs.
 - (v8) `Pose.style: "v7"` / `setPuppetStyle("v7")` is the regression switch: `FigureHeroLegacy` must stay pixel-identical to the v7 FigureHero baseline after any puppet change (compare with numpy; 0 differing pixels).
+- (v8.1) Strong lean / `tilt` (> ~0.13 rad, e.g. bracing on a listing deck) swings the head out of the 2/3 billboard canvas and cuts it in half: `kit.Person` now widens the billboard automatically for |tilt| > 0.13 (same drawing scale). If you draw puppets yourself (`feedPuppet`, 2D sheets), give tilted ones a wider canvas too. Check tilted characters in stills before rendering.
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
 
 ## 6. PIPELINE PER VIDEO

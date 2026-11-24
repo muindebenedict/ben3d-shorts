@@ -46,8 +46,11 @@ export const frameChar = (p: V3, h: number = PERSON_H, fov = 50, fill = 0.68, ya
 export const WIDE_STANCES = ["crawl", "lie", "dive", "prone"];
 export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number }> = ({ p, h = PERSON_H, look, pose, f, shadow = true, sy }) => {
   const wide = !!pose.stance && WIDE_STANCES.includes(pose.stance) && pose.style !== "v7";
+  // v8.1: a strong lean (tilt rotates the drawing about the feet) swings the head sideways out of the 2/3 canvas -> widen the billboard
+  // (same drawing scale, centred). Only for |tilt| > 0.13 so older videos (small wobbles <= 0.12) stay pixel-identical.
+  const tl = Math.abs(pose.tilt ?? 0), lean = !wide && tl > 0.13 ? Math.max(2 / 3, Math.ceil(20 * CHAR_FRAC * (0.92 * Math.sin(Math.min(tl, 1.2)) + 0.26)) / 10) : undefined; // quantised: the canvas is rebuilt only when the step changes
   return (<>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * (wide ? 0.42 : 0.27)} o={wide && pose.stance === "dive" ? 0.3 : undefined} /> : null}
-  <Billboard p={p} h={h} aspect={wide ? 1.5 : undefined} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
+  <Billboard p={p} h={h} aspect={wide ? 1.5 : lean} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
 };
 // v8 sitting: world height of the seat top a character of billboard height h sits on for Pose.seat = frac, and the inverse
 export const SEAT_FRAC = 0.2;
