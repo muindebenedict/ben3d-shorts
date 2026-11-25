@@ -388,3 +388,103 @@ export const Spigot: React.FC<{ p: V3; rotY?: number; s?: number; wheel?: number
     {split > 0 ? <group position={[0, 0, 0.18]}>{[-1, 1].map((k) => <mesh key={k} position={[0, k * 0.06 * split, 0]} rotation={[0, 0, k * 0.6 * split]}><coneGeometry args={[0.04, 0.16 * split, 3]} /><meshToonMaterial color="#c8723c" gradientMap={ramp} /></mesh>)}</group> : null}
   </group>
 );
+
+/* =====================================================================================================
+   ValveCutaway: a deck-mounted compression tap cut in half (front half removed), mechanism visible.
+   Supply pipe comes up from below -> lower chamber -> valve SEAT (hole in a partition) -> upper chamber -> spout -> mouth.
+   The cross handle turns the threaded stem: lift = turn / 2π * pitch, so a quarter turn raises the rubber washer
+   off the seat by pitch / 4. Water only passes the seat once the washer has lifted (fillU fills the upper chamber,
+   fillO runs it along the spout); flow 0..1 animates flow dashes. Local units: body centre x = 0, seat top y = 0.
+   Helpers: valveLift(turn), valveGrip(turn, armIndex) = world-local position of a cross-arm tip (for a hand / IK).
+   ===================================================================================================== */
+export const VALVE = { pitch: 0.26, maxLift: 0.2, armR: 0.55, handleY: 1.72, mouth: [1.6, -0.55] as [number, number] };
+export const valveLift = (turn: number) => clamp(turn / (Math.PI * 2) * VALVE.pitch, 0, VALVE.maxLift);
+// tip of cross arm k (0 = +x, 1 = +z toward camera, 2 = -x, 3 = -z) after `turn` radians (CCW seen from above = opening)
+export const valveGrip = (turn: number, k: number): V3 => { const a = turn + k * Math.PI / 2; return [VALVE.armR * Math.cos(a), VALVE.handleY + valveLift(turn), -VALVE.armR * Math.sin(a)]; };
+// back half (z <= 0) of a tube of radius r along a 2D path in the xy plane
+export function halfTubeGeo(path: [number, number][], r: number, seg = 18) {
+  const pos: number[] = [], idx: number[] = [], n = path.length;
+  for (let i = 0; i < n; i++) {
+    const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1]; const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+    for (let j = 0; j <= seg; j++) { const u = (j / seg) * Math.PI, c = Math.cos(u), s = Math.sin(u); pos.push(path[i][0] - ty * r * c, path[i][1] + tx * r * c, -r * s); }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const HalfTube: React.FC<{ path: [number, number][]; r: number; color: string; line?: number }> = ({ path, r, color, line = 3 }) => {
+  const geo = useMemo(() => halfTubeGeo(path, r), [JSON.stringify(path), r]); const ink = useInk(geo, line, 40);
+  return <group><mesh geometry={geo}><meshToonMaterial color={color} side={THREE.DoubleSide} gradientMap={ramp} /></mesh><primitive object={ink} /></group>;
+};
+// flat polygon in the cut plane (z), optional ink outline
+const Flat: React.FC<{ pts: [number, number][]; color: string; z?: number; line?: number; o?: number }> = ({ pts, color, z = 0, line = 3, o = 1 }) => {
+  const geo = useMemo(() => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); return new THREE.ShapeGeometry(s); }, [JSON.stringify(pts)]);
+  const ink = useInk(geo, line, 1);
+  return <group position={[0, 0, z]}><mesh geometry={geo}><meshBasicMaterial color={color} transparent={o < 1} opacity={o} side={THREE.DoubleSide} /></mesh>{line > 0 ? <primitive object={ink} /> : null}</group>;
+};
+const rect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// sample a path (polyline of straight segments + one quarter arc) by arc length
+const OUT_PATH: [number, number][] = (() => { const p: [number, number][] = []; for (let i = 0; i <= 6; i++) p.push([0.46 + (1.2 - 0.46) * i / 6, 0.3]); for (let i = 1; i <= 12; i++) { const a = Math.PI / 2 - (i / 12) * Math.PI / 2; p.push([1.2 + 0.4 * Math.cos(a), -0.1 + 0.4 * Math.sin(a)]); } for (let i = 1; i <= 5; i++) p.push([1.6, -0.1 - 0.45 * i / 5]); return p; })();
+const pathLen = (p: [number, number][]) => { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return L; };
+const OUT_L = pathLen(OUT_PATH);
+const subPath = (p: [number, number][], L: number[], k: number): [number, number][] => { const tot = L[L.length - 1] * clamp(k), out: [number, number][] = [p[0]]; for (let i = 1; i < p.length; i++) { if (L[i] <= tot) out.push(p[i]); else { const u = (tot - L[i - 1]) / (L[i] - L[i - 1]); out.push([lerp(p[i - 1][0], p[i][0], u), lerp(p[i - 1][1], p[i][1], u)]); break; } } return out; };
+const pointAt = (p: [number, number][], L: number[], k: number): [number, number] => { const sp = subPath(p, L, k); return sp[sp.length - 1]; };
+// band along a path between offsets a and b (normal side), as a polygon
+const band = (p: [number, number][], a: number, b: number): [number, number][] => { const nrm = p.map((_, i) => { const q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)]; const tx = q1[0] - q0[0], ty = q1[1] - q0[1], L = Math.hypot(tx, ty) || 1; return [-ty / L, tx / L]; });
+  return [...p.map((q, i) => [q[0] + nrm[i][0] * a, q[1] + nrm[i][1] * a] as [number, number]), ...p.map((q, i) => [q[0] + nrm[i][0] * b, q[1] + nrm[i][1] * b] as [number, number]).reverse()]; };
+
+export const ValveCutaway: React.FC<{ p?: V3; s?: number; t: number; turn: number; fillU: number; fillO: number; flow?: number; chrome?: string; cut?: string; water?: string; cap?: string; deck?: boolean }> = ({ p = [0, 0, 0], s = 1, t, turn, fillU, fillO, flow = 0, chrome = "#c9d2e0", cut = "#e9c46a", water = "#3d9bff", cap = "#2f8cff", deck = true }) => {
+  const lift = valveLift(turn), inner = "#7d8798", z = 0.004, zw = 0.002;
+  const wOut = fillO > 0.01 ? subPath(OUT_PATH, OUT_L, fillO) : null;
+  return (<group position={p} scale={s}>
+    {/* ---- back half-shells (depth) ---- */}
+    <HalfTube path={[[0, -6], [0, -0.75]]} r={0.34} color={chrome} /><HalfTube path={[[0, -6], [0, -0.75]]} r={0.24} color={inner} line={2} />
+    <HalfTube path={[[0, -0.89], [0, 0.6]]} r={0.6} color={chrome} /><HalfTube path={[[0, -0.75], [0, 0.6]]} r={0.46} color={inner} line={2} />
+    <HalfTube path={[[0, 0.6], [0, 1.0]]} r={0.36} color={chrome} /><HalfTube path={[[0, 0.6], [0, 1.0]]} r={0.12} color={inner} line={2} />
+    <HalfTube path={[[0, 1.0], [0, 1.2]]} r={0.28} color="#b8c2d2" /><HalfTube path={OUT_PATH} r={0.28} color={chrome} /><HalfTube path={OUT_PATH} r={0.18} color={inner} line={2} />
+    {/* seat partition (back half ring, top face) + body floor */}
+    <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.17, 0.46, 32, 1, 0, Math.PI]} /><meshToonMaterial color="#b8c2d2" side={THREE.DoubleSide} gradientMap={ramp} /></mesh>
+    {/* ---- water (cut-plane faces) ---- */}
+    <Flat pts={rect(-0.24, -6, 0.24, -0.75)} color={water} z={zw} line={0} />
+    <Flat pts={rect(-0.46, -0.75, 0.46, -0.12)} color={water} z={zw} line={0} />
+    <Flat pts={rect(-0.17, -0.12, 0.17, 0.0)} color={water} z={zw} line={0} />
+    {lift > 0.004 ? <Flat pts={rect(-0.34, 0.0, 0.34, lift + 0.01)} color={water} z={zw} line={0} /> : null}
+    {fillU > 0.01 ? <Flat pts={rect(-0.46, 0.0, 0.46, 0.6 * clamp(fillU))} color={water} z={zw} line={0} /> : null}
+    {wOut && wOut.length > 1 ? <Flat pts={band(wOut, 0.18, -0.18)} color={water} z={zw} line={0} /> : null}
+    {/* flow dashes: up through the gap and along the spout */}
+    {flow > 0 ? Array.from({ length: 7 }, (_, i) => { const u = (t * 0.45 * flow + i / 7) % 1; if (u > fillO) return null; const [x, y] = pointAt(OUT_PATH, OUT_L, u); return <mesh key={i} position={[x, y, 0.01]}><circleGeometry args={[0.035, 10]} /><meshBasicMaterial color="#e6f6ff" /></mesh>; }) : null}
+    {flow > 0 && lift > 0.004 ? [-1, 1].map((sd) => { const u = (t * 1.3 + (sd > 0 ? 0.5 : 0)) % 1; return <mesh key={sd} position={[sd * (0.18 + u * 0.2), lift * 0.5 + u * 0.35 * fillU, 0.01]}><circleGeometry args={[0.03, 10]} /><meshBasicMaterial color="#e6f6ff" /></mesh>; }) : null}
+    {/* ---- metal cut faces (brass) ---- */}
+    {[rect(-0.34, -6, -0.24, -0.89), rect(0.24, -6, 0.34, -0.89),
+      rect(-0.6, -0.89, -0.24, -0.75), rect(0.24, -0.89, 0.6, -0.75),
+      rect(-0.6, -0.75, -0.46, 0.6), rect(0.46, -0.75, 0.6, 0.12), rect(0.46, 0.48, 0.6, 0.6),
+      rect(-0.46, -0.12, -0.17, 0.0), rect(0.17, -0.12, 0.46, 0.0),
+      rect(-0.36, 0.6, -0.12, 1.0), rect(0.12, 0.6, 0.36, 1.0), rect(-0.6, 0.56, -0.36, 0.64), rect(0.36, 0.56, 0.6, 0.64),
+      rect(-0.28, 1.0, -0.12, 1.2), rect(0.12, 1.0, 0.28, 1.2),
+      band(OUT_PATH.slice(1), 0.18, 0.28), band(OUT_PATH.slice(1), -0.18, -0.28)].map((q, i) => <Flat key={i} pts={q} color={cut} z={z} line={3} />)}
+    {/* bonnet thread lines on the cut face */}
+    {Array.from({ length: 6 }, (_, i) => <React.Fragment key={i}><mesh position={[-0.13, 0.66 + i * 0.06, z + 0.003]}><planeGeometry args={[0.04, 0.012]} /><meshBasicMaterial color={W8} /></mesh><mesh position={[0.13, 0.66 + i * 0.06, z + 0.003]}><planeGeometry args={[0.04, 0.012]} /><meshBasicMaterial color={W8} /></mesh></React.Fragment>)}
+    {/* ---- moving parts (whole, not cut): washer + screw, threaded stem, cross handle ---- */}
+    <group position={[0, lift, 0]}>
+      <Cyl p={[0, 0.045, 0]} rt={0.27} h={0.09} color="#2b2236" line={2} />
+      <Cyl p={[0, 0.0, 0]} rt={0.05} h={0.04} color="#d9a24a" line={1} />
+      <Cyl p={[0, 0.17, 0]} rt={0.16} h={0.16} color="#b8c2d2" line={2} />
+      <Cyl p={[0, 0.95, 0]} rt={0.1} h={1.5} color="#dfe6f0" line={2} />
+      {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0, 0.52 + i * 0.055, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.016, 6, 20]} /><meshToonMaterial color="#a8b2c4" gradientMap={ramp} /></mesh>)}
+      <group position={[0, VALVE.handleY, 0]} rotation={[0, turn, 0]}>
+        <Cyl p={[0, 0, 0]} rt={0.17} h={0.18} color={chrome} line={2} />
+        {[0, 1, 2, 3].map((k) => <group key={k} rotation={[0, k * Math.PI / 2, 0]}><Cyl p={[0.28, 0, 0]} rt={0.055} rb={0.075} h={0.44} rot={[0, 0, Math.PI / 2]} color={chrome} line={2} /><Ball p={[VALVE.armR, 0, 0]} r={0.085} color={chrome} ink={0.025} /></group>)}
+        <Cyl p={[0, 0.11, 0]} rt={0.12} h={0.05} color={cap} line={2} />
+      </group>
+    </group>
+    {/* ---- countertop + basin (cut) ---- */}
+    {deck ? <>
+      {[rect(-1.6, -1.15, -0.34, -0.89), rect(0.34, -1.15, 1.05, -0.89), rect(2.45, -1.15, 3.2, -0.89)].map((q, i) => <Flat key={i} pts={q} color="#f2efe8" z={z} line={3} />)}
+      <Box p={[-0.97, -1.02, -0.75]} s={[1.26, 0.26, 1.5]} color="#f2efe8" line={3} /><Box p={[0.7, -1.02, -0.75]} s={[0.7, 0.26, 1.5]} color="#f2efe8" line={3} /><Box p={[2.82, -1.02, -0.75]} s={[0.75, 0.26, 1.5]} color="#f2efe8" line={3} />
+      {[rect(1.05, -1.62, 1.15, -0.89), rect(1.05, -1.62, 2.45, -1.52), rect(2.35, -1.62, 2.45, -0.89)].map((q, i) => <Flat key={"b" + i} pts={q} color="#b8c2d2" z={z} line={3} />)}
+      <mesh position={[1.75, -1.52, -0.75]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.2, 1.5]} /><meshToonMaterial color="#9aa6b8" gradientMap={ramp} /></mesh>
+      <mesh position={[1.75, -1.2, -1.5]}><planeGeometry args={[1.2, 0.64]} /><meshToonMaterial color="#8a96aa" gradientMap={ramp} /></mesh>
+      <mesh position={[1.75, -1.515, -0.7]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.1, 16]} /><meshBasicMaterial color={W8} /></mesh>
+      <Box p={[-0.97, -1.5, -0.75]} s={[1.2, 0.7, 1.45]} color="#2f7a6a" line={3} />
+    </> : null}
+  </group>);
+};

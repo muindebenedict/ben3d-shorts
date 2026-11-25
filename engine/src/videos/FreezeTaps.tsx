@@ -2,7 +2,9 @@
 // S1  kitchen island macro: drip falls from the faucet while frost grows over the window -> pull back to the hero (hook).
 // S2  night street wide: both houses in the snow; "didn't flood" -> the neighbour's windows fill with water (flash-forward tease).
 // S3  thermometer macro on the porch plunges below 0 °F -> pan to the front window, the hero walks past inside.
-// S4  dollhouse cut-away: hero walks room to room, cracks the kitchen + bathroom taps, flops into bed (truck right).
+// S4a dollhouse cut-away: hero walks into the kitchen and reaches for the tap (push toward the sink).
+// S4b cut-away macro of the tap: hand turns the cross handle a quarter turn, stem rises, washer lifts off the seat, water fills the spout, steady drip.
+// S4c dollhouse: both taps dripping, he walks to bed and flops in (truck right).
 // S5  between the houses: hero at his sink -> camera turns to the neighbour's frosty window, he bursts out laughing.
 // S6  low angle: neighbour leans out of his open window yelling, waves his water bill -> tilt down to the hero's icy spigot.
 // S7a first-person POV: neighbour cranks his faucet shut (stream thins to nothing) -> whip to the door, deadbolt + chain.
@@ -22,7 +24,7 @@ import { Person, V3, PERSON_H, seg, lerp, clamp, MoodLights, MoodGrade, MoodSky,
 import { Plant, Frame, Rug, Shelf } from "../style/props";
 import { Cam, Key, camAt, FaceGroup, hand, Mug, StreetLamp, ImpactCrack, Shockwave, Callout, GlassPane, Arrow3D, CutawayBlock } from "../style/extra";
 import { SPlane, GlowS, HandGrip, ClockFace, Poof } from "../style/extra2";
-import { Snow, GableHouse9, Icicles, Stick, FPArm, Faucet, spoutTip, Drip, Stream, Thermometer, WaterBox, IceBlock, PressureGauge, CutPipe, WaterJet, PineTree, Snowman, Mailbox, PicketFence, SnowCar, Counter, Bed, Nightstand, Sofa, Bathtub, Toilet, PedestalSink, Wardrobe, Fridge, TVSet, Spigot, HoleWall, wTex } from "../style/winter";
+import { ValveCutaway, valveGrip, valveLift, VALVE, Snow, GableHouse9, Icicles, Stick, FPArm, Faucet, spoutTip, Drip, Stream, Thermometer, WaterBox, IceBlock, PressureGauge, CutPipe, WaterJet, PineTree, Snowman, Mailbox, PicketFence, SnowCar, Counter, Bed, Nightstand, Sofa, Bathtub, Toilet, PedestalSink, Wardrobe, Fridge, TVSet, Spigot, HoleWall, wTex } from "../style/winter";
 import { Captions } from "../Main";
 import { BrandFonts } from "../style/logos";
 
@@ -249,7 +251,7 @@ const Dollhouse: React.FC<{ t: number; M: MoodName; night: boolean; kitchenOn: n
     <Icicles p={[-7.0, DK.ceil + 0.55, 1.6]} len={2} n={4} rotY={PI / 2} /><Icicles p={[7.0, DK.ceil + 0.55, 1.6]} len={2} n={4} rotY={PI / 2} />
     {/* kitchen: counter + sink + faucet, window, cabinets, fridge, stove, lamp */}
     <Counter p={[-4.6, 0, -0.9]} w={2.4} d={1.1} sink={0} body="#2f7a6a" />
-    <Faucet p={kTap} s={1.0} cold={kitchenOn * 1.2} />
+    <Faucet p={kTap} s={1.0} cold={kitchenOn * PI / 2} />
     <Drip p={[kTap[0] + kTip[0], DESK_K + kTip[1], kTap[2] + kTip[2]]} t={t} rate={1.3} fall={kTip[1] - 0.02} on={kitchenOn > 0.5 ? 1 : 0} />
     <Fridge p={[-5.9, 0, -1.4]} h={3.4} />
     <Box p={[-4.0, 4.0, -1.8]} s={[2.4, 1.1, 0.5]} color="#2f7a6a" line={3} /><Box p={[-4.0, 4.0, -1.54]} s={[0.04, 1.0, 0.02]} color={INK8} line={1} />
@@ -258,7 +260,7 @@ const Dollhouse: React.FC<{ t: number; M: MoodName; night: boolean; kitchenOn: n
     <Cyl p={[-4.6, 4.6, -0.6]} rt={0.02} h={0.8} color={INK8} line={1} /><Cyl p={[-4.6, 4.1, -0.6]} rt={0.12} rb={0.36} h={0.3} color="#ffc23a" line={2} /><GlowS p={[-4.6, 3.8, -0.5]} r={1.6} color="rgba(255,214,140,1)" o={0.45 * (night ? 0.8 : 1)} />
     {/* bathroom: pedestal sink + mirror, tub, toilet, towel, duck */}
     <PedestalSink p={[-1.2, 0, -0.95]} />
-    <Faucet p={bTap} s={0.9} kind="short" cold={bathOn * 1.2} />
+    <Faucet p={bTap} s={0.9} kind="short" cold={bathOn * PI / 2} />
     <Drip p={[bTap[0] + bTip[0], 1.44 + bTip[1], bTap[2] + bTip[2]]} t={t} rate={1.1} phase={0.3} fall={bTip[1] + 0.02} r={0.07} color="#8fd4ff" on={bathOn > 0.5 ? 1 : 0} />
     <SPlane k="mirror9" p={[-1.2, 2.9, DK.back + 0.04]} s={[1.0, 1.2]} px={[100, 120]} frame="#c9d2e0" draw={grad("#dff1ff", "#a9cbe6")} />
     <Bathtub p={[0.15, 0, -1.25]} L={1.4} rotY={PI / 2} /><Toilet p={[-2.0, 0, -1.4]} />
@@ -330,7 +332,9 @@ const Lab: React.FC<{ t: number; M: MoodName; ice: [number, number]; iceK: numbe
 const S1: React.FC<Ctx> = ({ t, f }) => {
   const M = "officeWarm" as const, FP: V3 = [0, DESK_K, -0.42], fs = 1.15, tip = spoutTip(fs), TIP: V3 = [FP[0] + tip[0], FP[1] + tip[1], FP[2] + tip[2]];
   const P: V3 = [0.85, 0, -0.95]; const frost = kf(t, [[0, 0.25], [3.0, 0.42], [3.75, 1.0]]), gust = seg(t, 3.6, 3.9);
-  const handT: [number, number] = [(0.37 - 0.85) / h, (DESK_K + 0.27) / h], tw = Math.sin(clamp((t - 1.55) / 0.3) * PI) * 0.015;
+  const cold = 0.35 + seg(t, 1.5, 1.9, Easing.inOut(Easing.cubic)) * 0.45; // he gives the cold handle a little more turn on "tap"
+  const tipW: V3 = [FP[0] + fs * (0.32 + 0.18 * Math.sin(cold)), FP[1] + fs * 0.2, FP[2] - fs * 0.18 * Math.cos(cold)]; // back bar tip (his side)
+  const handT: [number, number] = [(tipW[0] - P[0]) / h, tipW[1] / h], gripDz = tipW[2] - P[2] + 0.04;
   const look = t < 3.3 ? 0.15 : t < 3.95 ? -0.7 : 0.25, holdK = 1 - seg(t, 2.1, 2.5);
   return (<>
     <Cam t={t} keys={[{ t: 0, pos: [0.95, 2.6, 3.9], look: [0.45, 2.2, -0.45], fov: 38 }, { t: 2.3, pos: [0.85, 2.8, 7.4], look: [0.45, 2.2, -0.9], fov: 46 }, { t: 4.7, pos: [0.65, 2.7, 6.3], look: [0.4, 2.3, -1.0], fov: 44 }]} fovKick={[3.68]} />
@@ -358,13 +362,13 @@ const S1: React.FC<Ctx> = ({ t, f }) => {
     <Cyl p={[0.2, 6.2, -0.4]} rt={0.02} h={1.6} color={INK8} line={1} /><Cyl p={[0.2, 5.3, -0.4]} rt={0.16} rb={0.5} h={0.4} color="#ffc23a" line={2} /><GlowS p={[0.2, 4.9, -0.3]} r={2.6} color="rgba(255,214,140,1)" o={0.5 + 0.12 * Math.sin(t * 40) * gust} />
     {/* island with the dripping faucet */}
     <Counter p={[0, 0, 0]} w={3.4} d={1.3} body="#2f6f8a" sink={0} />
-    <Faucet p={FP} s={fs} cold={0.35 + seg(t, 1.55, 1.85) * 0.25} />
+    <Faucet p={FP} s={fs} cold={cold} />
     <Drip p={TIP} t={t} rate={1.25} phase={0.62} fall={TIP[1] - DESK_K - 0.03} r={0.07} color="#8fd4ff" />
     <Box p={[-1.2, DESK_K + 0.06, 0.25]} s={[0.7, 0.04, 0.45]} color="#e9e2d2" line={2} /><Box p={[-1.25, DESK_K + 0.12, 0.2]} s={[0.35, 0.08, 0.22]} color="#ffd23a" line={1} />
     <Cyl p={[1.25, DESK_K + 0.2, 0.3]} rt={0.11} h={0.4} color="#2fd46a" line={2} />
     {/* hero: hand on the cold tap, knowing smirk; glances back at the window on "freeze" */}
-    <Person p={P} h={h} look={hero} f={f} pose={{ mood: t < 3.95 ? "smirk" : "smile", lookX: look, lightDir: -1, armL: [handT[0] + tw, handT[1]], armLK: holdK, armR: [0.2, 0.43], armRK: 0.5 * holdK }} />
-    <FaceGroup p={P}>{holdK > 0.5 ? <HandGrip h={h} tgt={[handT[0] + tw, handT[1]]} dz={0.5} /> : null}</FaceGroup>
+    <Person p={P} h={h} look={hero} f={f} pose={{ mood: t < 3.95 ? "smirk" : "smile", lookX: look, lightDir: -1, armL: handT, armLK: holdK, armR: [0.2, 0.43], armRK: 0.5 * holdK }} />
+    <FaceGroup p={P}>{holdK > 0.5 ? <HandGrip h={h} tgt={handT} dz={gripDz} /> : null}</FaceGroup>
   </>);
 };
 
@@ -392,21 +396,48 @@ const S3: React.FC<Ctx> = ({ t, f }) => {
 };
 const livingRoomHero = (c: CanvasRenderingContext2D, W: number, H: number) => { c.fillStyle = "#e9b25a"; c.fillRect(0, 0, W, H); c.fillStyle = "rgba(255,255,255,.15)"; for (let x = 0; x < W; x += 28) c.fillRect(x, 0, 10, H); c.fillStyle = "#6a4026"; c.fillRect(0, H * 0.8, W, H * 0.2); c.fillStyle = "#2f7a6a"; c.fillRect(W * 0.1, H * 0.55, W * 0.35, H * 0.25); c.fillStyle = "#c9a04a"; c.fillRect(W * 0.6, H * 0.18, W * 0.22, H * 0.16); c.fillStyle = "#7aa0d8"; c.fillRect(W * 0.62, H * 0.2, W * 0.18, H * 0.12); c.strokeStyle = INK8; c.lineWidth = 5; c.strokeRect(W * 0.6, H * 0.18, W * 0.22, H * 0.16); c.strokeRect(W * 0.1, H * 0.55, W * 0.35, H * 0.25); };
 
-// S4 9.50-14.62: dollhouse walk: kitchen tap -> bathroom tap -> flop into bed
-const S4: React.FC<Ctx> = ({ t, f }) => {
-  const z = 0.55;
-  const w = track(t, [[9.3, [-6.2, 0, z]], [10.45, [-3.4, 0, z]], [11.15, [-3.4, 0, z]], [12.15, [-0.35, 0, z]], [12.65, [-0.35, 0, z]], [13.75, [2.35, 0, z]]]);
-  const kOn = seg(t, 10.83, 11.1), bOn = seg(t, 12.25, 12.5);
-  const reachK = clamp(seg(t, 10.5, 10.75) - seg(t, 11.05, 11.25)), reachB = clamp(seg(t, 11.95, 12.2) - seg(t, 12.55, 12.75));
-  const tw = Math.sin(clamp((t - 10.83) / 0.25) * PI) * 0.01 + Math.sin(clamp((t - 12.25) / 0.25) * PI) * 0.01;
+// S4a 9.50-10.80: dollhouse: he walks into the kitchen and reaches for the cold tap (camera pushes toward the sink)
+const S4a: React.FC<Ctx> = ({ t, f }) => {
+  const z = 0.55, w = track(t, [[9.3, [-6.2, 0, z]], [10.45, [-3.4, 0, z]]]);
+  const reach = seg(t, 10.45, 10.78), tgt: [number, number] = [(-4.6 + 0.32 - w.p[0]) / h, (DESK_K + 0.25) / h];
+  return (<>
+    <Cam t={t} keys={[{ t: 9.3, pos: [-4.8, 2.9, 8.7], look: [-4.6, 2.2, -0.3], fov: 52 }, { t: 10.0, pos: [-4.5, 2.85, 8.3], look: [-4.4, 2.15, -0.35], fov: 52 }, { t: 11.0, pos: [-4.1, 2.4, 5.6], look: [-4.3, 1.75, -0.7], fov: 50 }]} />
+    <Dollhouse t={t} M="officeWarm" night={false} kitchenOn={0} bathOn={0} lamp={1} />
+    <Person p={w.p} h={h} look={hero} f={f} pose={{ mood: "smile", walk: w.ph, speed: w.sp, lightDir: -1, flip: reach > 0.05, armR: reach > 0.05 ? [-tgt[0], tgt[1]] : undefined, armRK: reach, lookX: reach > 0.05 ? 0.55 : 0.25 }} />
+  </>);
+};
+
+// S4b 10.80-13.20: cut-away macro of the tap: his hand gives the cross handle a quarter turn (counter-clockwise),
+// the threaded stem rises, the washer lifts off the seat, water squeezes through, fills the spout, then a steady drip
+const S4b: React.FC<Ctx> = ({ t }) => {
+  const M = "officeWarm" as const;
+  const turn = seg(t, 10.95, 11.5, Easing.inOut(Easing.cubic)) * PI / 2;
+  const grip = valveGrip(turn, 2), G: V3 = [grip[0] - 0.02, grip[1] + 0.07, grip[2] + 0.06];
+  const away: V3 = [-2.0, 2.3, 1.3], appr = seg(t, 10.78, 10.95, Easing.out(Easing.quad)), back = seg(t, 11.55, 11.95, Easing.in(Easing.quad));
+  const handP: V3 = back > 0 ? [lerp(G[0], away[0], back), lerp(G[1], away[1], back), lerp(G[2], away[2], back)] : [lerp(away[0], G[0], appr), lerp(away[1], G[1], appr), lerp(away[2], G[2], appr)];
+  const fillU = seg(t, 11.02, 11.45), fillO = seg(t, 11.38, 11.82), rate = 1.5;
+  return (<>
+    <Cam t={t} keys={[{ t: 10.6, pos: [1.55, 1.0, 9.2], look: [0.62, -0.45, 0], fov: 46 }, { t: 12.0, pos: [1.5, 0.85, 8.7], look: [0.68, -0.5, 0], fov: 46 }, { t: 13.4, pos: [1.4, 0.7, 8.1], look: [0.75, -0.55, 0], fov: 46 }]} />
+    <MoodLights mood={M} />
+    <Surface p={[0.6, 0.2, -1.55]} s={[12, 10]} kind="tile" a={moodTint("#9fd0c8", M)} b={moodTint("#8cc4bb", M)} unit={0.8} />
+    <GlowS p={[-1.2, 2.6, -1.2]} r={2.6} color="rgba(255,214,140,1)" o={0.35} />
+    <Plant p={[-1.3, -0.89, -1.0]} s={0.55} /><Mug p={[2.85, -0.68, -0.9]} s={1.0} color="#e5483f" />
+    <ValveCutaway t={t} turn={turn} fillU={fillU} fillO={fillO} flow={t > 11.0 ? 0.6 : 0} />
+    <Drip p={[VALVE.mouth[0], VALVE.mouth[1], 0]} t={t} rate={rate} phase={-11.82 + 10 / rate} fall={VALVE.mouth[1] + 1.52} r={0.075} color="#8fd4ff" on={t > 11.82 ? 1 : 0} />
+    {appr > 0 && back < 1 ? <FPArm sh={[-3.1, 2.5, 1.3]} hand={handP} sleeve="#2f9a6a" bend={0.18} r={0.055} /> : null}
+    <Callout to={[0.27, valveLift(turn) + 0.05, 0.05]} at={[1.75, 1.15, 0.6]} text="WASHER LIFTS" color="#ffc23a" s={0.72} k={seg(t, 11.15, 11.4) * (1 - seg(t, 12.7, 12.9))} />
+  </>);
+};
+
+// S4c 13.20-14.62: dollhouse again: both taps dripping, he heads from the bathroom door to bed and flops in, lamp off
+const S4c: React.FC<Ctx> = ({ t, f }) => {
+  const z = 0.55, w = track(t, [[13.15, [0.9, 0, z]], [13.75, [2.35, 0, z]]]);
   const flop = t >= 14.05, j = jumpBack(t, 13.88, 0.2, 0.55), lampOn = 1 - seg(t, 14.4, 14.5, Easing.linear);
-  const armK = reachK > 0 ? reachK : reachB;
-  const tgt: [number, number] = reachK > 0 ? [(-4.6 + 0.32 - w.p[0]) / h + tw, (DESK_K + 0.25) / h] : [(-1.2 + 0.27 - w.p[0]) / h + tw, (1.44 + 0.22) / h];
-  const camX = kf(t, [[9.5, -4.6], [11.2, -3.6], [12.4, -1.2], [13.5, 1.6], [14.62, 3.0]]);
+  const camX = kf(t, [[13.0, 1.2], [14.62, 3.0]]);
   return (<>
     <CamX x={camX} />
-    <Dollhouse t={t} M="officeWarm" night={false} kitchenOn={kOn} bathOn={bOn} lamp={lampOn} />
-    {!flop ? <Person p={[w.p[0] + (t > 13.75 ? seg(t, 13.88, 14.05) * 0.7 : 0), j.air, w.p[2] - (t > 13.75 ? seg(t, 13.88, 14.05) * 0.9 : 0)]} h={h} look={hero} f={f} sy={0} pose={{ mood: t > 13.6 ? "beam" : "smile", walk: w.ph, speed: w.sp, lightDir: -1, squash: j.sq, flip: armK > 0.05, armR: armK > 0.05 ? [-tgt[0], tgt[1]] : undefined, armRK: armK, lookX: armK > 0.05 ? 0.5 : 0.25 }} />
+    <Dollhouse t={t} M="officeWarm" night={false} kitchenOn={1} bathOn={1} lamp={lampOn} />
+    {!flop ? <Person p={[w.p[0] + (t > 13.75 ? seg(t, 13.88, 14.05) * 0.7 : 0), j.air, w.p[2] - (t > 13.75 ? seg(t, 13.88, 14.05) * 0.9 : 0)]} h={h} look={hero} f={f} sy={0} pose={{ mood: t > 13.6 ? "beam" : "smile", walk: w.ph, speed: w.sp, lightDir: -1, squash: j.sq, lookX: 0.25 }} />
       : <Person p={[3.1, 1.12 - 0.08 * Math.sin(clamp((t - 14.05) / 0.25) * PI), -0.35]} h={h} look={hero} f={f} shadow={false} pose={{ stance: "lie", mood: "smile", lightDir: -1, squash: -0.12 * Math.max(0, 1 - (t - 14.05) / 0.25) }} />}
   </>);
 };
@@ -666,7 +697,7 @@ const S12b: React.FC<Ctx> = ({ t, f }) => {
 /* =====================================================================================================
    ROOT
    ===================================================================================================== */
-export const CUTS = [0, 4.55, 7.22, 9.5, 14.62, 17.8, 22.5, 26.4, 28.85, 32.15, 39.9, 46.3, 61.0, 64.05, 68.77];
+export const CUTS = [0, 4.55, 7.22, 9.5, 10.8, 13.2, 14.62, 17.8, 22.5, 26.4, 28.85, 32.15, 39.9, 46.3, 61.0, 64.05, 68.77];
 export const FreezeTaps: React.FC = () => {
   setPuppetStyle("v8"); const f = useCurrentFrame(); void f;
   const C = CUTS;
@@ -677,17 +708,19 @@ export const FreezeTaps: React.FC = () => {
         <Scene first start={C[0]} end={C[1]} bg="#e9d2b4" mood="officeWarm">{(c) => <S1 {...c} />}</Scene>
         <Scene start={C[1]} end={C[2]} bg="#141a46" mood="nightMoon" trans="zoom">{(c) => <S2 {...c} />}</Scene>
         <Scene start={C[2]} end={C[3]} bg="#3d4a63" mood="stormRain">{(c) => <S3 {...c} />}</Scene>
-        <Scene start={C[3]} end={C[4]} bg="#3a4660" mood="officeWarm" trans="zoom">{(c) => <S4 {...c} />}</Scene>
-        <Scene start={C[4]} end={C[5]} bg="#141a46" mood="nightMoon" trans="whip">{(c) => <S5 {...c} />}</Scene>
-        <Scene start={C[5]} end={C[6]} bg="#1c1424" mood="dramatic">{(c) => <S6 {...c} />}</Scene>
-        <Scene start={C[6]} end={C[7]} bg="#2a1a10" mood="officeWarm" trans="whip">{(c) => <S7a {...c} />}</Scene>
-        <Scene start={C[7]} end={C[8]} bg="#1c1424" mood="dramatic" dim={(t) => seg(t, 28.45, 28.6) * 0.45}>{(c) => <S7b {...c} />}</Scene>
-        <Scene start={C[8]} end={C[9]} bg="#141a46" mood="nightMoon" trans="iris">{(c) => <S8 {...c} />}</Scene>
-        <Scene start={C[9]} end={C[10]} bg="#2a3040" mood="stormRain" flashAt={[34.01, 37.45]}>{(c) => <S9 {...c} />}</Scene>
-        <Scene start={C[10]} end={C[11]} bg="#ffb46a" mood="golden" trans="flash">{(c) => <S10 {...c} />}</Scene>
-        <Scene start={C[11]} end={C[12]} bg="#1c1424" mood="dramatic" trans="zoom" flashAt={[60.0]}>{(c) => <S11 {...c} />}</Scene>
-        <Scene start={C[12]} end={C[13]} bg="#f3dcc0" mood="officeWarm" trans="whip">{(c) => <S12a {...c} />}</Scene>
-        <Scene start={C[13]} end={C[14]} bg="#ffb46a" mood="golden">{(c) => <S12b {...c} />}</Scene>
+        <Scene start={C[3]} end={C[4]} bg="#3a4660" mood="officeWarm" trans="zoom">{(c) => <S4a {...c} />}</Scene>
+        <Scene start={C[4]} end={C[5]} bg="#9fd0c8" mood="officeWarm" trans="iris">{(c) => <S4b {...c} />}</Scene>
+        <Scene start={C[5]} end={C[6]} bg="#3a4660" mood="officeWarm">{(c) => <S4c {...c} />}</Scene>
+        <Scene start={C[6]} end={C[7]} bg="#141a46" mood="nightMoon" trans="whip">{(c) => <S5 {...c} />}</Scene>
+        <Scene start={C[7]} end={C[8]} bg="#1c1424" mood="dramatic">{(c) => <S6 {...c} />}</Scene>
+        <Scene start={C[8]} end={C[9]} bg="#2a1a10" mood="officeWarm" trans="whip">{(c) => <S7a {...c} />}</Scene>
+        <Scene start={C[9]} end={C[10]} bg="#1c1424" mood="dramatic" dim={(t) => seg(t, 28.45, 28.6) * 0.45}>{(c) => <S7b {...c} />}</Scene>
+        <Scene start={C[10]} end={C[11]} bg="#141a46" mood="nightMoon" trans="iris">{(c) => <S8 {...c} />}</Scene>
+        <Scene start={C[11]} end={C[12]} bg="#2a3040" mood="stormRain" flashAt={[34.01, 37.45]}>{(c) => <S9 {...c} />}</Scene>
+        <Scene start={C[12]} end={C[13]} bg="#ffb46a" mood="golden" trans="flash">{(c) => <S10 {...c} />}</Scene>
+        <Scene start={C[13]} end={C[14]} bg="#1c1424" mood="dramatic" trans="zoom" flashAt={[60.0]}>{(c) => <S11 {...c} />}</Scene>
+        <Scene start={C[14]} end={C[15]} bg="#f3dcc0" mood="officeWarm" trans="whip">{(c) => <S12a {...c} />}</Scene>
+        <Scene start={C[15]} end={C[16]} bg="#ffb46a" mood="golden">{(c) => <S12b {...c} />}</Scene>
         <Captions />
       </BrandFonts>
     </AbsoluteFill>
