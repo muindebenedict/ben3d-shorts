@@ -61,13 +61,14 @@ const hotGuy: Look = { skin: "", body: "#e5483f", outfit: "tee", torso: "bean", 
 const iceGuy: Look = { skin: "", body: "#8fd3ff", outfit: "hoodie", torso: "bean", lower: "#2b4a7a", hair: "short", hairColor: "#2a1a12", hat: "#f4f8ff", hatStyle: "dome", hatBand: "#2f6bff", scarf: "#2f6bff" };
 
 /* ---------- shared yard geometry: car at the origin (front +z), hero beside the front fender ---------- */
-const G: V3 = [2.35, 0, 2.6];
+const CS = 1.2, KS = 0.85; // hero car + kettle scale (cartoon-sized so the windshield reads)
+const G: V3 = [2.6, 0, 3.0];
 const HIT_UV: [number, number] = [0.86, 0.72];
-const HIT = shieldPoint(HIT_UV[0], HIT_UV[1], 0.04);
-const POUR: [number, number] = [0.3, 0.68];
+const HIT = shieldPoint(HIT_UV[0], HIT_UV[1], 0.04, CS);
+const POUR: [number, number] = [0.3, 0.84];
 const rightOf = (k: Key | ReturnType<typeof camAt>): V3 => { const fx = k.look[0] - k.pos[0], fz = k.look[2] - k.pos[2], L = Math.hypot(fx, fz) || 1; return [-fz / L, 0, fx / L]; };
 // hero pours toward HIT: flip from the camera side, hand in world space, kettle yaw toward the glass, spout tip
-const pourRig = (t: number, keys: Key[], tgt: [number, number], tilt: number, p: V3 = G, aim: V3 = HIT, s = 0.6) => {
+const pourRig = (t: number, keys: Key[], tgt: [number, number], tilt: number, p: V3 = G, aim: V3 = HIT, s = KS) => {
   const ck = camAt(t, keys), r = rightOf(ck), flip = (aim[0] - p[0]) * r[0] + (aim[2] - p[2]) * r[2] < 0;
   // billboard hands only move in the screen plane: push the held kettle along the view axis toward the target (dz)
   const yawB = Math.atan2(ck.pos[0] - p[0], ck.pos[2] - p[2]), dz = clamp(((aim[0] - p[0]) * Math.sin(yawB) + (aim[2] - p[2]) * Math.cos(yawB)) * 0.55, -0.45, 1.6);
@@ -118,25 +119,29 @@ const Yard: React.FC<{ t: number; M: MoodName; snow?: number; across?: boolean }
 
 /* ======================= S1: hook — mid-pour macro -> pull back ======================= */
 const K1: Key[] = [
-  { t: 0, pos: [0.3, 3.1, 8.6], look: [1.45, 2.25, 1.9], fov: 45 },
-  { t: 3.2, pos: [0.5, 3.0, 7.2], look: [1.35, 2.3, 1.8], fov: 43 },
-  { t: 5.95, pos: [0.6, 2.95, 6.6], look: [1.3, 2.3, 1.7], fov: 42 },
+  { t: 0, pos: [1.0, 3.5, 9.6], look: [1.9, 2.6, 2.2], fov: 44 },
+  { t: 3.2, pos: [1.15, 3.45, 8.7], look: [1.88, 2.65, 2.1], fov: 42 },
+  { t: 5.95, pos: [1.2, 3.4, 8.3], look: [1.86, 2.65, 2.1], fov: 41 },
 ];
 const S1: React.FC<Ctx> = ({ t, f }) => {
-  const M = "golden" as const, ld = MOODS[M].lightDir;
-  const R = pourRig(t, K1, POUR, 0.78);
-  const tick = seg(t, W.destroyed, W.destroyed + 0.12, Easing.out(Easing.quad)) * 0.045;
-  const st: ShieldState = { frost: 1, melt: lerp(0.08, 0.42, seg(t, 0, 5.9, Easing.inOut(Easing.quad))), wet: 1, crack: tick, at: HIT_UV, t };
+  const M = "golden" as const, ld = MOODS[M].lightDir, hitT = 4.21; // crack lands on "instantly"
+  const hit = t >= hitT, dt = t - hitT, tilt = hit ? lerp(0.78, 0.12, seg(t, hitT + 0.05, hitT + 0.35)) : 0.78;
+  const arm: [number, number] = POUR;
+  const R = pourRig(t, K1, arm, tilt);
+  const crack = hit ? 0.14 * seg(t, hitT, hitT + 0.1, Easing.out(Easing.quad)) + 0.04 * seg(t, hitT + 0.1, 5.95) : 0;
+  const st: ShieldState = { frost: 1, melt: lerp(0.08, 0.42, seg(t, 0, 5.9, Easing.inOut(Easing.quad))), wet: 1, crack, at: HIT_UV, t };
+  // reaction: anticipation squash -> small hop back -> landing squash, then frozen in shock
+  const squash = hit ? (dt < 0.08 ? -0.1 : dt < 0.4 ? 0.06 : dt < 0.55 ? -0.08 * (1 - (dt - 0.4) / 0.15) : 0) : 0, air = hit ? Math.sin(clamp((dt - 0.08) / 0.32) * PI) * 0.18 : 0;
   return (<>
-    <Cam t={t} keys={K1} fovKick={[W.destroyed]} />
+    <Cam t={t} keys={K1} fovKick={[hitT]} impacts={[[hitT, 0.02]]} />
     <MoodLights mood={M} />
     <Yard t={t} M={M} />
-    <Sedan p={[0, 0, 0]} shield={st} snow={1} sideFrost={0.75} />
-    <Person p={G} h={H} look={hero} f={f} pose={{ mood: t < W.destroyed + 0.1 ? "grin" : "beam", flip: R.flip, armR: POUR, armRK: 1, lightDir: ld, stance: "lean", lean: 0.12, lookX: 0.4 }} />
-    <Kettle p={R.hand} yaw={R.yaw} tilt={0.78} s={R.s} />
-    <WaterStream a={R.spout} b={HIT} t={t} r={0.05} />
-    <Steam p={HIT} t={t} n={14} rate={0.9} r={0.5} rise={1.8} spread={0.5} o={0.85} />
-    <Steam p={R.spout} t={t + 0.4} n={6} rate={0.8} r={0.25} rise={0.9} spread={0.2} o={0.6} />
+    <Sedan p={[0, 0, 0]} s={CS} shield={st} snow={1} sideFrost={0.75} />
+    <Person p={G} h={H} look={hero} f={f} pose={{ mood: hit ? "shock" : "grin", flip: R.flip, armR: arm, armRK: 1, lightDir: ld, stance: hit ? "stand" : "lean", lean: 0.12, lookX: hit ? 0.7 : 0.4, squash, air, nerv: hit ? 0.65 : 0, sweat: hit ? seg(t, hitT + 0.1, hitT + 0.4) * 0.8 : 0 }} />
+    <Kettle p={R.hand} yaw={R.yaw} tilt={tilt} s={R.s} />
+    {!hit || dt < 0.3 ? <WaterStream a={R.spout} b={HIT} t={t} r={0.06} k={hit ? 1 - seg(t, hitT, hitT + 0.3) : 1} /> : null}
+    <Steam p={HIT} t={t} n={14} rate={0.9} r={0.55} rise={1.8} spread={0.5} o={0.85} />
+    <Steam p={R.spout} t={t + 0.4} n={6} rate={0.8} r={0.28} rise={0.9} spread={0.2} o={0.6} />
     <Breath p={[G[0] + (R.flip ? -0.25 : 0.25), 2.75, G[2]]} t={t} dir={R.flip ? -1 : 1} />
     <LightShafts mood={M} p={[-6, 9, -4]} t={t} n={3} len={12} w={1.6} spread={2.2} o={0.3} />
   </>);
@@ -195,7 +200,7 @@ const S2: React.FC<Ctx> = ({ t, f }) => {
       <Plant p={[-3.7, 0.3, 1.2]} s={0.9} />
     </group>
     {/* iced car in the drive, front toward the house side of the frame */}
-    <Sedan p={[5.6, 0, -0.6]} yaw={-0.55} shield={st} snow={1.2} sideFrost={1} />
+    <Sedan p={[5.6, 0, 0.6]} yaw={-0.55} s={CS} shield={st} snow={1.2} sideFrost={1} />
     <Pine p={[-7.5, 0, -2]} s={1.4} /><Pine p={[11, 0, -3]} s={1.6} /><Snowman p={[-5.2, 0, 2.8]} s={1} /><Mailbox p={[-1.2, 0, 5.8]} />
     <Person p={P} h={H} look={hero} f={f} pose={{ mood: turn ? (t > W.ultimate ? "smirk" : "focus") : "worry", flip: turn, lookX: turn ? 0.6 : 0.5, nerv: turn ? 0 : 0.35, armL: watch > 0.01 ? [0.04, 0.66] : undefined, armLK: watch, arms: turn ? "down" : "chest", armK: turn ? 0 : 0.8, lightDir: ld, blink: true }} />
     <Breath p={[P[0] + (turn ? -0.3 : 0.3), 2.75, P[2] + 0.1]} t={t} dir={turn ? -1 : 1} period={1.1} />
@@ -205,15 +210,15 @@ const S2: React.FC<Ctx> = ({ t, f }) => {
 };
 
 /* ======================= S3: driver's-seat POV — frost melts, hero appears, CRACK ======================= */
-const K3: Key[] = [
+const K3: Key[] = ([
   { t: 11.0, pos: [-0.85, 2.45, -0.75], look: [2.0, 2.25, 2.9], fov: 58 },
   { t: 14.5, pos: [-0.8, 2.45, -0.55], look: [2.05, 2.3, 2.9], fov: 54 },
   { t: 17.9, pos: [-0.75, 2.46, -0.3], look: [2.1, 2.35, 2.9], fov: 48 },
   { t: 18.6, pos: [-0.75, 2.46, -0.32], look: [2.1, 2.35, 2.9], fov: 50 },
-];
+] as Key[]).map((k) => ({ ...k, pos: k.pos.map((v) => v * CS) as V3, look: [2.95, 2.85, 3.0] as V3 }))
 const S3: React.FC<Ctx> = ({ t, f }) => {
   const M = "golden" as const, ld = MOODS[M].lightDir;
-  const R = pourRig(t, K3, [0.14, 0.74], 0.78);
+  const R = pourRig(t, K3, [0.14, 0.86], 0.78);
   const melt = seg(t, 11.3, 15.4, Easing.inOut(Easing.quad)), frost = 1 - seg(t, 14.2, 16.2, Easing.inOut(Easing.quad)) * 0.93;
   const crack = t < W.crack ? 0 : 0.1 * seg(t, W.crack, W.crack + 0.07) + 0.08 * seg(t, W.crack + 0.07, 18.55);
   const sun = seg(t, W.glorious - 0.2, W.glorious + 0.6), sparkle = seg(t, W.magic - 0.1, W.magic + 0.3) * (1 - seg(t, 16.3, 16.9));
@@ -223,7 +228,7 @@ const S3: React.FC<Ctx> = ({ t, f }) => {
     <Cam t={t} keys={K3} impacts={[[W.crack, 0.05]]} fovKick={[W.crack]} />
     <MoodLights mood={M} />
     <Yard t={t} M={M} snow={1} />
-    <Sedan p={[0, 0, 0]} shield={st} snow={1} sideFrost={0.85} />
+    <Sedan p={[0, 0, 0]} s={CS} shield={st} snow={1} sideFrost={0.85} />
     <Person p={G} h={H} look={hero} f={f} pose={{ mood, flip: R.flip, armR: POUR, armRK: 1, lightDir: ld, stance: "lean", lean: 0.12, lookX: 0.2, squash: t > W.crack ? -0.06 * Math.exp(-(t - W.crack) * 6) : 0 }} />
     <Kettle p={R.hand} yaw={R.yaw} tilt={t < W.then ? 0.78 : lerp(0.78, 0.3, seg(t, W.then, W.then + 0.5))} s={R.s} />
     {t < W.then + 0.3 ? <WaterStream a={R.spout} b={HIT} t={t} r={0.05} k={1 - seg(t, W.then, W.then + 0.3)} /> : null}
@@ -236,13 +241,13 @@ const S3: React.FC<Ctx> = ({ t, f }) => {
 };
 
 /* ======================= S4: flat-lay on the glass -> spiderweb -> swing to the hero (jump-back, kettle drop) ======================= */
-const SC = shieldPoint(0.5, 0.5);
+const SC = shieldPoint(0.5, 0.5, 0, CS);
 const SN: V3 = [0, -Math.sin(-0.84), Math.cos(-0.84)]; // approx windshield normal (matches SHIELD.normal)
 const K4: Key[] = [
-  { t: 18.55, pos: [SC[0] + SN[0] * 5.4, SC[1] + SN[1] * 5.4, SC[2] + SN[2] * 5.4], look: SC, fov: 34, up: [0, 0.67, -0.74] },
-  { t: 21.2, pos: [SC[0] + SN[0] * 6.2 + 0.4, SC[1] + SN[1] * 6.2, SC[2] + SN[2] * 6.2], look: [SC[0] + 0.2, SC[1], SC[2]], fov: 38, up: [0, 0.67, -0.74] },
-  { t: 22.6, pos: [-0.4, 3.2, 9.8], look: [1.6, 2.3, 2.4], fov: 46, up: [0, 1, 0] },
-  { t: 24.6, pos: [0.2, 3.0, 8.8], look: [1.8, 2.4, 2.6], fov: 44, up: [0, 1, 0] },
+  { t: 18.55, pos: [SC[0] + SN[0] * 6.5, SC[1] + SN[1] * 6.5, SC[2] + SN[2] * 6.5], look: SC, fov: 34, up: [0, 0.67, -0.74] },
+  { t: 21.2, pos: [SC[0] + SN[0] * 7.4 + 0.4, SC[1] + SN[1] * 7.4, SC[2] + SN[2] * 7.4], look: [SC[0] + 0.2, SC[1], SC[2]], fov: 38, up: [0, 0.67, -0.74] },
+  { t: 22.6, pos: [0.2, 3.3, 10.4], look: [2.2, 2.4, 2.6], fov: 46, up: [0, 1, 0] },
+  { t: 24.6, pos: [0.8, 3.1, 9.4], look: [2.4, 2.5, 2.8], fov: 44, up: [0, 1, 0] },
 ];
 const S4: React.FC<Ctx> = ({ t, f }) => {
   const M = "stormRain" as const, ld = MOODS[M].lightDir;
@@ -255,8 +260,8 @@ const S4: React.FC<Ctx> = ({ t, f }) => {
   const R = pourRig(Math.min(t, t0), K4, [0.28, 0.6], 0.2);
   const rel = t0 + 0.2, kt = t - rel, holding = t < rel;
   const k0 = pourRig(rel, K4, [0.28, 0.6], 0.2).hand;
-  const g = 9.8 * 1.9, vy = 2.2, vx = 0.9, vz = 0.7, land = (vy + Math.sqrt(vy * vy + 2 * g * (k0[1] - 0.42))) / g;
-  const kp: V3 = holding ? R.hand : kt < land ? [k0[0] + vx * kt, k0[1] + vy * kt - 0.5 * g * kt * kt, k0[2] + vz * kt] : [k0[0] + vx * land, 0.42 + Math.abs(Math.sin((kt - land) * 9)) * 0.25 * Math.exp(-(kt - land) * 6), k0[2] + vz * land];
+  const g = 9.8 * 1.9, vy = 2.2, vx = 0.9, vz = 0.7, land = (vy + Math.sqrt(vy * vy + 2 * g * (k0[1] - 0.38))) / g;
+  const kp: V3 = holding ? R.hand : kt < land ? [k0[0] + vx * kt, k0[1] + vy * kt - 0.5 * g * kt * kt, k0[2] + vz * kt] : [k0[0] + vx * land, 0.38 + Math.abs(Math.sin((kt - land) * 9)) * 0.25 * Math.exp(-(kt - land) * 6), k0[2] + vz * land];
   const kTilt = holding ? 0.2 : Math.min(kt, land) * 7 + (kt > land ? 0 : 0);
   const restTilt = kt > land ? lerp(Math.min(kt, land) * 7, PI / 2, seg(t, rel + land, rel + land + 0.25)) : kTilt;
   const head = t > t0 + 0.4;
@@ -264,9 +269,9 @@ const S4: React.FC<Ctx> = ({ t, f }) => {
     <Cam t={t} keys={K4} />
     <MoodLights mood={M} />
     <Yard t={t} M={M} />
-    <Sedan p={[0, 0, 0]} shield={st} snow={1} sideFrost={0.85} />
+    <Sedan p={[0, 0, 0]} s={CS} shield={st} snow={1} sideFrost={0.85} />
     <Person p={P} h={H} look={hero} f={f} pose={{ mood: "shock", flip: R.flip, air: air, squash: ant, arms: head ? "head" : "down", armK: head ? seg(t, t0 + 0.4, t0 + 0.6) : 0, armR: holding ? [0.28, 0.6] : undefined, armRK: holding ? 1 : 0, nerv: head ? 0.6 : 0.2, sweat: head ? 0.7 : 0, lightDir: ld, lookX: -0.3 }} />
-    <Kettle p={kp} yaw={R.yaw} tilt={restTilt} s={0.6} />
+    <Kettle p={kp} yaw={R.yaw} tilt={restTilt} s={KS} />
     {!holding && kt > land ? <Steam p={[kp[0] + 0.2, 0.3, kp[2]]} t={t} n={6} rate={0.7} r={0.3} rise={0.9} o={0.5} /> : null}
     {!holding && kt > land && kt < land + 0.6 ? <Snowfall t={kt} c={[kp[0], 0, kp[2]]} area={[0.8, 0.6, 0.8]} n={10} r={0.07} speed={-0.6} /> : null}
     <Breath p={[P[0] + (R.flip ? -0.3 : 0.3), 2.75 + air * H * 0.3, P[2]]} t={t} dir={R.flip ? -1 : 1} period={0.8} />
@@ -438,23 +443,23 @@ const S7: React.FC<Ctx> = ({ t, f }) => {
 
 /* ======================= S8: payoff — kettle in the snow -> deflated hero holding the $500 bill ======================= */
 const K8: Key[] = [
-  { t: 43.7, pos: [0.2, 1.0, 7.6], look: [1.2, 0.45, 5.2], fov: 40 },
-  { t: 45.6, pos: [0.4, 2.2, 9.8], look: [1.8, 1.8, 3.4], fov: 46 },
-  { t: 48.6, pos: [0.2, 2.5, 11.2], look: [1.7, 1.75, 3.0], fov: 48 },
+  { t: 43.7, pos: [0.5, 2.4, 10.8], look: [0.45, 0.45, 6.6], fov: 36 },
+  { t: 45.6, pos: [1.3, 2.4, 12.8], look: [2.3, 1.85, 5.2], fov: 46 },
+  { t: 48.6, pos: [1.3, 2.7, 14.0], look: [2.3, 1.95, 5.0], fov: 48 },
 ];
 const S8: React.FC<Ctx> = ({ t, f }) => {
-  const M = "golden" as const, ld = MOODS[M].lightDir, P: V3 = [3.0, 0, 3.2];
+  const M = "golden" as const, ld = MOODS[M].lightDir, P: V3 = [3.05, 0, 5.7];
   const st: ShieldState = { frost: 0.05, melt: 1, wet: 0.2, crack: 1, at: HIT_UV, t };
   const unroll = seg(t, W.dollar - 0.15, W.dollar + 0.35, Easing.out(Easing.back(1.2)));
-  const hr: [number, number] = [0.3, 0.88];
+  const hr: [number, number] = [0.42, 0.88];
   const rc = hand(H, hr, 0, true, 0.3);
   return (<>
     <Cam t={t} keys={K8} />
     <MoodLights mood={M} />
     <Yard t={t} M={M} snow={0} />
-    <Sedan p={[0, 0, 0]} shield={st} snow={1} sideFrost={0.3} />
-    <Kettle p={[1.2, 0.42, 5.2]} yaw={0.15} tilt={PI / 2} s={0.6} />
-    <Steam p={[1.5, 0.3, 5.4]} t={t} n={5} rate={0.5} r={0.25} rise={0.7} o={0.35 * (1 - seg(t, 45, 47))} />
+    <Sedan p={[0, 0, 0]} s={CS} shield={st} snow={1} sideFrost={0.3} />
+    <Kettle p={[1.0, 0.38, 6.6]} yaw={0.15} tilt={PI / 2} s={KS} />
+    <Steam p={[1.4, 0.3, 6.8]} t={t} n={5} rate={0.5} r={0.25} rise={0.7} o={0.35 * (1 - seg(t, 45, 47))} />
     <Person p={P} h={H} look={hero} f={f} pose={{ mood: "sad", hunch: 0.3, flip: true, armR: hr, armRK: 1, lightDir: ld, lookX: 0.5, nerv: 0 }} />
     <FaceGroup p={P}>
       <Receipt p={[rc[0], rc[1] + 0.1, rc[2]]} s={[1.3, 1.65]} k={lerp(0.22, 1, unroll)} head="AUTO GLASS CO." lines={unroll > 0.6 ? [["Windshield", "$420"], ["Labor", "$60"], ["Calibration", "$20"]] : [["Windshield", "$420"]]} total={unroll > 0.6 ? "$500" : ""} stamp={t > W.windshield ? "KETTLE DAMAGE" : undefined} />

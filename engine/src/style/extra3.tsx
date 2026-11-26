@@ -95,13 +95,13 @@ export const drawShield = (c: CanvasRenderingContext2D, W: number, H: number, st
   if (crack > 0.001) {
     const net = crackNet(Math.round(ax), Math.round(ay), W, H, seed), maxL = Math.hypot(W, H) * 1.05;
     const reach = net.rays.map((_, i) => crack * maxL * (0.82 + rnd(seed + i * 5.1) * 0.3));
-    const stroke = (draw: () => void, wd: number) => { c.strokeStyle = "rgba(20,26,44,.8)"; c.lineWidth = wd * 0.55; c.save(); c.translate(1.5, 1.5); draw(); c.restore(); c.strokeStyle = "rgba(255,255,255,.96)"; c.lineWidth = wd; draw(); };
+    const stroke = (draw: () => void, wd: number) => { c.strokeStyle = "rgba(10,14,30,.85)"; c.lineWidth = wd * 1.9; draw(); c.strokeStyle = "rgba(255,255,255,.98)"; c.lineWidth = wd; draw(); }; // dark edge + bright core: reads on frost, clear glass and bright sky
     c.lineCap = "round"; c.lineJoin = "round";
-    net.rays.forEach((pts, i) => { const L = reach[i], path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); let acc = 0; for (let s = 1; s < pts.length; s++) { const sl = Math.hypot(pts[s][0] - pts[s - 1][0], pts[s][1] - pts[s - 1][1]); if (acc + sl >= L) { const q = along(pts, L); c.lineTo(q[0], q[1]); break; } c.lineTo(pts[s][0], pts[s][1]); acc += sl; } c.stroke(); }; stroke(path, 4.6); });
+    net.rays.forEach((pts, i) => { const L = reach[i], path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); let acc = 0; for (let s = 1; s < pts.length; s++) { const sl = Math.hypot(pts[s][0] - pts[s - 1][0], pts[s][1] - pts[s - 1][1]); if (acc + sl >= L) { const q = along(pts, L); c.lineTo(q[0], q[1]); break; } c.lineTo(pts[s][0], pts[s][1]); acc += sl; } c.stroke(); }; stroke(path, 6.5); });
     net.rings.forEach((rg) => rg.segs.forEach(([i, j, sag]) => { if (reach[i] < rg.r || reach[j] < rg.r) return; const a = along(net.rays[i], rg.r), b = along(net.rays[j], rg.r), mx = (a[0] + b[0]) / 2 - (ay - (a[1] + b[1]) / 2) * 0 + sag * 0.3, my = (a[1] + b[1]) / 2 + sag * 0.3;
-      stroke(() => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, b[0], b[1]); c.stroke(); }, 3.4); }));
+      stroke(() => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, b[0], b[1]); c.stroke(); }, 4.8); }));
     // crushed pit at the impact point
-    const pr = H * 0.035 * Math.min(1, crack * 8); c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.arc(ax, ay, pr, 0, 7); c.fill(); c.strokeStyle = "rgba(20,26,44,.7)"; c.lineWidth = 2; c.stroke();
+    const pr = H * 0.05 * Math.min(1, crack * 8); c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.arc(ax, ay, pr, 0, 7); c.fill(); c.strokeStyle = "rgba(20,26,44,.7)"; c.lineWidth = 2; c.stroke();
   }
   c.restore();
 };
@@ -120,11 +120,12 @@ const SB = [0, 1.78, 1.55] as V3, ST = [0, 2.95, 0.25] as V3;
 const SL = Math.hypot(ST[1] - SB[1], ST[2] - SB[2]), SANG = -Math.atan2(SB[2] - ST[2], ST[1] - SB[1]);
 export const SHIELD = { center: [0, (SB[1] + ST[1]) / 2, (SB[2] + ST[2]) / 2] as V3, up: [0, Math.cos(SANG), Math.sin(SANG)] as V3, normal: [0, -Math.sin(SANG), Math.cos(SANG)] as V3, wb: 3.1, wt: 2.62, L: SL, ang: SANG };
 // world point on the windshield (car-local) from uv (u 0..1 left->right seen from the front, v 0 top .. 1 base)
-export const shieldPoint = (u: number, v: number, lift = 0): V3 => { const x = (u - 0.5) * SHIELD.wb, y = (0.5 - v) * SHIELD.L; return [x + SHIELD.normal[0] * lift, SHIELD.center[1] + SHIELD.up[1] * y + SHIELD.normal[1] * lift, SHIELD.center[2] + SHIELD.up[2] * y + SHIELD.normal[2] * lift]; };
+// s = the Sedan scale (car at the origin, yaw 0)
+export const shieldPoint = (u: number, v: number, lift = 0, s = 1): V3 => { const x = (u - 0.5) * SHIELD.wb, y = (0.5 - v) * SHIELD.L; return [(x + SHIELD.normal[0] * lift) * s, (SHIELD.center[1] + SHIELD.up[1] * y + SHIELD.normal[1] * lift) * s, (SHIELD.center[2] + SHIELD.up[2] * y + SHIELD.normal[2] * lift) * s]; };
 const sideGlass = (frost: number) => (c: CanvasRenderingContext2D, W: number, H: number) => { c.clearRect(0, 0, W, H); c.beginPath(); c.moveTo(W * 0.14, 0); c.lineTo(W * 0.78, 0); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fillStyle = `rgba(${lerp(60, 225, frost)},${lerp(90, 238, frost)},${lerp(130, 252, frost)},${lerp(0.42, 0.9, frost)})`; c.fill(); c.save(); c.clip(); c.fillStyle = "rgba(255,255,255,.22)"; c.beginPath(); c.moveTo(W * 0.3, 0); c.lineTo(W * 0.45, 0); c.lineTo(W * 0.3, H); c.lineTo(W * 0.15, H); c.fill(); c.restore(); c.strokeStyle = W8; c.lineWidth = 6; c.beginPath(); c.moveTo(W * 0.14, 0); c.lineTo(W * 0.78, 0); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.stroke(); };
-export const Sedan: React.FC<{ p: V3; yaw?: number; color?: string; trim?: string; shield: ShieldState; snow?: number; sideFrost?: number; plate?: string; lights?: number; wiper?: number; interior?: boolean; dash?: string }> = ({ p, yaw = 0, color = "#d8323a", trim = "#2b2f3e", shield, snow = 0, sideFrost = 0.6, plate = "BRR 500", lights = 0, wiper = 0, interior = true, dash }) => {
+export const Sedan: React.FC<{ p: V3; yaw?: number; color?: string; trim?: string; shield: ShieldState; snow?: number; sideFrost?: number; plate?: string; lights?: number; wiper?: number; interior?: boolean; dash?: string; s?: number /* cartoon scale-up (1.2 = hero car) */ }> = ({ p, yaw = 0, s = 1, color = "#d8323a", trim = "#2b2f3e", shield, snow = 0, sideFrost = 0.6, plate = "BRR 500", lights = 0, wiper = 0, interior = true, dash }) => {
   const W = 3.4, sf = Math.round(sideFrost * 10) / 10, snowC = "#f3f8ff";
-  return (<group position={p} rotation={[0, yaw, 0]}>
+  return (<group position={p} rotation={[0, yaw, 0]} scale={s}>
     {/* wheels */}
     {[-1.62, 1.62].map((x) => [-2.75, 2.75].map((z) => <group key={x + "," + z} position={[x, 0.62, z]} rotation={[0, 0, Math.PI / 2]}><Cyl p={[0, 0, 0]} rt={0.62} h={0.46} color="#1f1f29" line={3} /><Cyl p={[0, x > 0 ? 0.24 : -0.24, 0]} rt={0.32} h={0.03} color="#c9ced8" line={2} /></group>))}
     {[-2.75, 2.75].map((z) => [-1, 1].map((sd) => <Box key={z + "a" + sd} p={[sd * 1.66, 1.2, z]} s={[0.12, 0.3, 1.7]} color={trim} line={2} />))}
