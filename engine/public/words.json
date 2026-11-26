@@ -1,487 +1,652 @@
 [
  {
-  "word": "At",
+  "word": "He",
   "start": 0.0,
-  "end": 0.16
+  "end": 0.19
  },
  {
-  "word": "exactly",
-  "start": 0.16,
-  "end": 0.87
+  "word": "poured",
+  "start": 0.19,
+  "end": 0.57
  },
  {
-  "word": "6:14",
-  "start": 0.87,
-  "end": 2.07
+  "word": "boiling",
+  "start": 0.57,
+  "end": 1.18
  },
  {
-  "word": "AM",
-  "start": 2.07,
-  "end": 2.82
+  "word": "water",
+  "start": 1.18,
+  "end": 1.56
  },
  {
-  "word": "every",
-  "start": 3.05,
-  "end": 3.45
+  "word": "straight",
+  "start": 1.56,
+  "end": 2.08
  },
  {
-  "word": "man",
-  "start": 3.45,
-  "end": 3.83
+  "word": "onto",
+  "start": 2.08,
+  "end": 2.35
  },
  {
-  "word": "on",
-  "start": 3.83,
-  "end": 4.06
- },
- {
-  "word": "Earth",
-  "start": 4.06,
-  "end": 4.75
- },
- {
-  "word": "vanished",
-  "start": 4.75,
-  "end": 5.69
- },
- {
-  "word": "Mid-sentence",
-  "start": 5.69,
-  "end": 6.87
- },
- {
-  "word": "Mid-drive",
-  "start": 6.87,
-  "end": 7.71
- },
- {
-  "word": "Mid-flight",
-  "start": 7.89,
-  "end": 8.79
- },
- {
-  "word": "Air",
-  "start": 9.11,
-  "end": 9.26
- },
- {
-  "word": "traffic",
-  "start": 9.26,
-  "end": 9.64
- },
- {
-  "word": "controllers",
-  "start": 9.64,
-  "end": 10.15
- },
- {
-  "word": "kept",
-  "start": 10.15,
-  "end": 10.42
- },
- {
-  "word": "calling",
-  "start": 10.42,
-  "end": 10.77
- },
- {
-  "word": "pilots",
-  "start": 10.77,
-  "end": 11.31
- },
- {
-  "word": "but",
-  "start": 11.31,
-  "end": 11.58
- },
- {
-  "word": "some",
-  "start": 11.58,
-  "end": 11.89
- },
- {
-  "word": "cockpits",
-  "start": 11.89,
-  "end": 12.4
- },
- {
-  "word": "were",
-  "start": 12.4,
-  "end": 12.52
- },
- {
-  "word": "completely",
-  "start": 12.52,
-  "end": 13.23
- },
- {
-  "word": "empty",
-  "start": 13.23,
-  "end": 13.72
- },
- {
-  "word": "Cars",
-  "start": 13.99,
-  "end": 14.45
- },
- {
-  "word": "drifted",
-  "start": 14.45,
-  "end": 14.86
- },
- {
-  "word": "across",
-  "start": 14.86,
-  "end": 15.21
- },
- {
-  "word": "highways",
-  "start": 15.21,
-  "end": 15.73
- },
- {
-  "word": "with",
-  "start": 15.73,
-  "end": 15.9
- },
- {
-  "word": "nobody",
-  "start": 15.9,
-  "end": 16.38
- },
- {
-  "word": "behind",
-  "start": 16.38,
-  "end": 16.71
- },
- {
-  "word": "the",
-  "start": 16.71,
-  "end": 16.78
- },
- {
-  "word": "wheel",
-  "start": 16.78,
-  "end": 17.27
- },
- {
-  "word": "By",
-  "start": 17.43,
-  "end": 17.62
- },
- {
-  "word": "noon",
-  "start": 17.62,
-  "end": 18.08
- },
- {
-  "word": "power",
-  "start": 18.23,
-  "end": 18.58
- },
- {
-  "word": "grids",
-  "start": 18.58,
-  "end": 18.89
- },
- {
-  "word": "began",
-  "start": 18.89,
-  "end": 19.23
- },
- {
-  "word": "failing",
-  "start": 19.23,
-  "end": 19.78
- },
- {
-  "word": "Food",
-  "start": 19.97,
-  "end": 20.27
- },
- {
-  "word": "trucks",
-  "start": 20.27,
-  "end": 20.59
- },
- {
-  "word": "stopped",
-  "start": 20.59,
-  "end": 20.9
- },
- {
-  "word": "moving",
-  "start": 20.9,
-  "end": 21.34
- },
- {
-  "word": "Hospitals",
-  "start": 21.34,
-  "end": 22.07
- },
- {
-  "word": "lost",
-  "start": 22.07,
-  "end": 22.37
- },
- {
-  "word": "thousands",
-  "start": 22.37,
-  "end": 22.94
- },
- {
-  "word": "of",
-  "start": 22.94,
-  "end": 23.03
- },
- {
-  "word": "surgeons",
-  "start": 23.03,
-  "end": 23.69
- },
- {
-  "word": "Women",
-  "start": 23.86,
-  "end": 24.27
- },
- {
-  "word": "stepped",
-  "start": 24.27,
-  "end": 24.65
- },
- {
-  "word": "into",
-  "start": 24.65,
-  "end": 24.84
- },
- {
-  "word": "the",
-  "start": 24.84,
-  "end": 25.0
- },
- {
-  "word": "abandoned",
-  "start": 25.0,
-  "end": 25.47
- },
- {
-  "word": "jobs",
-  "start": 25.47,
-  "end": 26.15
- },
- {
-  "word": "and",
-  "start": 26.15,
-  "end": 26.33
- },
- {
-  "word": "the",
-  "start": 26.33,
-  "end": 26.39
- },
- {
-  "word": "world",
-  "start": 26.39,
-  "end": 26.85
- },
- {
-  "word": "bent",
-  "start": 26.85,
-  "end": 27.39
- },
- {
-  "word": "but",
-  "start": 27.39,
-  "end": 27.67
- },
- {
-  "word": "didn\u2019t",
-  "start": 27.67,
-  "end": 27.98
- },
- {
-  "word": "break",
-  "start": 27.98,
-  "end": 28.47
- },
- {
-  "word": "Until",
-  "start": 28.65,
-  "end": 28.96
- },
- {
-  "word": "one",
-  "start": 28.96,
-  "end": 29.24
- },
- {
-  "word": "scientist",
-  "start": 29.24,
-  "end": 29.87
- },
- {
-  "word": "in",
-  "start": 29.87,
-  "end": 29.97
- },
- {
-  "word": "Copenhagen",
-  "start": 29.97,
-  "end": 30.73
- },
- {
-  "word": "opened",
-  "start": 30.73,
-  "end": 31.08
- },
- {
-  "word": "a",
-  "start": 31.08,
-  "end": 31.13
- },
- {
-  "word": "freezer",
-  "start": 31.13,
-  "end": 31.95
- },
- {
-  "word": "Inside",
-  "start": 31.95,
-  "end": 32.63
- },
- {
-  "word": "were",
-  "start": 32.63,
-  "end": 32.82
- },
- {
-  "word": "rows",
-  "start": 32.82,
-  "end": 33.34
- },
- {
-  "word": "of",
-  "start": 33.34,
-  "end": 33.42
+  "word": "his",
+  "start": 2.35,
+  "end": 2.49
  },
  {
   "word": "frozen",
-  "start": 33.42,
-  "end": 33.99
+  "start": 2.49,
+  "end": 2.98
  },
  {
-  "word": "vials",
-  "start": 33.99,
-  "end": 34.71
- },
- {
-  "word": "These",
-  "start": 34.84,
-  "end": 35.23
- },
- {
-  "word": "tiny",
-  "start": 35.23,
-  "end": 35.62
- },
- {
-  "word": "samples",
-  "start": 35.62,
-  "end": 36.18
- },
- {
-  "word": "had",
-  "start": 36.18,
-  "end": 36.36
- },
- {
-  "word": "just",
-  "start": 36.36,
-  "end": 36.7
- },
- {
-  "word": "become",
-  "start": 36.7,
-  "end": 37.08
- },
- {
-  "word": "humanity\u2019s",
-  "start": 37.08,
-  "end": 37.78
- },
- {
-  "word": "most",
-  "start": 37.78,
-  "end": 38.02
- },
- {
-  "word": "valuable",
-  "start": 38.02,
-  "end": 38.65
- },
- {
-  "word": "resource",
-  "start": 38.65,
-  "end": 39.33
+  "word": "windshield",
+  "start": 2.98,
+  "end": 3.6
  },
  {
   "word": "and",
+  "start": 3.93,
+  "end": 4.21
+ },
+ {
+  "word": "instantly",
+  "start": 4.21,
+  "end": 4.73
+ },
+ {
+  "word": "destroyed",
+  "start": 4.73,
+  "end": 5.28
+ },
+ {
+  "word": "his",
+  "start": 5.28,
+  "end": 5.42
+ },
+ {
+  "word": "car",
+  "start": 5.42,
+  "end": 5.92
+ },
+ {
+  "word": "Late",
+  "start": 6.15,
+  "end": 6.37
+ },
+ {
+  "word": "for",
+  "start": 6.37,
+  "end": 6.51
+ },
+ {
+  "word": "work",
+  "start": 6.51,
+  "end": 6.87
+ },
+ {
+  "word": "and",
+  "start": 6.87,
+  "end": 7.02
+ },
+ {
+  "word": "staring",
+  "start": 7.02,
+  "end": 7.48
+ },
+ {
+  "word": "at",
+  "start": 7.48,
+  "end": 7.57
+ },
+ {
+  "word": "a",
+  "start": 7.57,
+  "end": 7.61
+ },
+ {
+  "word": "thick",
+  "start": 7.61,
+  "end": 7.97
+ },
+ {
+  "word": "sheet",
+  "start": 7.97,
+  "end": 8.22
+ },
+ {
+  "word": "of",
+  "start": 8.22,
+  "end": 8.32
+ },
+ {
+  "word": "ice",
+  "start": 8.32,
+  "end": 8.67
+ },
+ {
+  "word": "he",
+  "start": 8.83,
+  "end": 8.94
+ },
+ {
+  "word": "thought",
+  "start": 8.94,
+  "end": 9.19
+ },
+ {
+  "word": "he'd",
+  "start": 9.19,
+  "end": 9.33
+ },
+ {
+  "word": "found",
+  "start": 9.33,
+  "end": 9.62
+ },
+ {
+  "word": "the",
+  "start": 9.62,
+  "end": 9.76
+ },
+ {
+  "word": "ultimate",
+  "start": 9.9,
+  "end": 10.33
+ },
+ {
+  "word": "shortcut",
+  "start": 10.33,
+  "end": 11.04
+ },
+ {
+  "word": "For",
+  "start": 11.04,
+  "end": 11.26
+ },
+ {
+  "word": "one",
+  "start": 11.26,
+  "end": 11.66
+ },
+ {
+  "word": "glorious",
+  "start": 11.66,
+  "end": 12.39
+ },
+ {
+  "word": "second",
+  "start": 12.39,
+  "end": 12.94
+ },
+ {
+  "word": "it",
+  "start": 12.94,
+  "end": 13.06
+ },
+ {
+  "word": "looked",
+  "start": 13.06,
+  "end": 13.27
+ },
+ {
+  "word": "like",
+  "start": 13.27,
+  "end": 13.42
+ },
+ {
+  "word": "pure",
+  "start": 13.42,
+  "end": 13.91
+ },
+ {
+  "word": "magic",
+  "start": 13.91,
+  "end": 14.67
+ },
+ {
+  "word": "the",
+  "start": 14.88,
+  "end": 14.96
+ },
+ {
+  "word": "frost",
+  "start": 14.96,
+  "end": 15.46
+ },
+ {
+  "word": "melted",
+  "start": 15.46,
+  "end": 16.01
+ },
+ {
+  "word": "right",
+  "start": 16.01,
+  "end": 16.22
+ },
+ {
+  "word": "off",
+  "start": 16.22,
+  "end": 16.38
+ },
+ {
+  "word": "the",
+  "start": 16.38,
+  "end": 16.45
+ },
+ {
+  "word": "glass",
+  "start": 16.45,
+  "end": 17.01
+ },
+ {
+  "word": "Then",
+  "start": 17.19,
+  "end": 17.62
+ },
+ {
+  "word": "CRACK",
+  "start": 17.95,
+  "end": 18.47
+ },
+ {
+  "word": "A",
+  "start": 18.64,
+  "end": 18.71
+ },
+ {
+  "word": "giant",
+  "start": 18.71,
+  "end": 19.33
+ },
+ {
+  "word": "spiderweb",
+  "start": 19.33,
+  "end": 20.1
+ },
+ {
+  "word": "of",
+  "start": 20.1,
+  "end": 20.18
+ },
+ {
+  "word": "fractures",
+  "start": 20.18,
+  "end": 20.78
+ },
+ {
+  "word": "exploded",
+  "start": 20.78,
+  "end": 21.56
+ },
+ {
+  "word": "across",
+  "start": 21.56,
+  "end": 21.9
+ },
+ {
+  "word": "the",
+  "start": 21.9,
+  "end": 22.02
+ },
+ {
+  "word": "entire",
+  "start": 22.02,
+  "end": 22.54
+ },
+ {
+  "word": "windshield",
+  "start": 22.54,
+  "end": 23.26
+ },
+ {
+  "word": "right",
+  "start": 23.26,
+  "end": 23.46
+ },
+ {
+  "word": "in",
+  "start": 23.46,
+  "end": 23.56
+ },
+ {
+  "word": "front",
+  "start": 23.56,
+  "end": 23.77
+ },
+ {
+  "word": "of",
+  "start": 23.77,
+  "end": 23.83
+ },
+ {
+  "word": "his",
+  "start": 23.83,
+  "end": 23.99
+ },
+ {
+  "word": "eyes",
+  "start": 23.99,
+  "end": 24.48
+ },
+ {
+  "word": "You",
+  "start": 24.65,
+  "end": 24.74
+ },
+ {
+  "word": "see",
+  "start": 24.74,
+  "end": 25.13
+ },
+ {
+  "word": "glass",
+  "start": 25.34,
+  "end": 25.72
+ },
+ {
+  "word": "expands",
+  "start": 25.72,
+  "end": 26.42
+ },
+ {
+  "word": "when",
+  "start": 26.42,
+  "end": 26.56
+ },
+ {
+  "word": "it",
+  "start": 26.56,
+  "end": 26.67
+ },
+ {
+  "word": "heats",
+  "start": 26.67,
+  "end": 26.98
+ },
+ {
+  "word": "up",
+  "start": 26.98,
+  "end": 27.42
+ },
+ {
+  "word": "and",
+  "start": 27.42,
+  "end": 27.55
+ },
+ {
+  "word": "shrinks",
+  "start": 27.55,
+  "end": 28.11
+ },
+ {
+  "word": "when",
+  "start": 28.11,
+  "end": 28.27
+ },
+ {
+  "word": "it",
+  "start": 28.27,
+  "end": 28.35
+ },
+ {
+  "word": "freezes",
+  "start": 28.35,
+  "end": 29.02
+ },
+ {
+  "word": "When",
+  "start": 29.17,
+  "end": 29.36
+ },
+ {
+  "word": "boiling",
+  "start": 29.36,
+  "end": 29.75
+ },
+ {
+  "word": "water",
+  "start": 29.75,
+  "end": 30.1
+ },
+ {
+  "word": "slams",
+  "start": 30.1,
+  "end": 30.74
+ },
+ {
+  "word": "into",
+  "start": 30.74,
+  "end": 30.92
+ },
+ {
+  "word": "freezing",
+  "start": 30.92,
+  "end": 31.45
+ },
+ {
+  "word": "glass",
+  "start": 31.45,
+  "end": 31.94
+ },
+ {
+  "word": "the",
+  "start": 32.05,
+  "end": 32.13
+ },
+ {
+  "word": "top",
+  "start": 32.13,
+  "end": 32.49
+ },
+ {
+  "word": "layer",
+  "start": 32.49,
+  "end": 32.76
+ },
+ {
+  "word": "tries",
+  "start": 32.76,
+  "end": 33.1
+ },
+ {
+  "word": "to",
+  "start": 33.1,
+  "end": 33.22
+ },
+ {
+  "word": "expand",
+  "start": 33.22,
+  "end": 33.85
+ },
+ {
+  "word": "instantly",
+  "start": 33.85,
+  "end": 34.48
+ },
+ {
+  "word": "while",
+  "start": 34.7,
+  "end": 34.82
+ },
+ {
+  "word": "the",
+  "start": 34.82,
+  "end": 34.97
+ },
+ {
+  "word": "icy",
+  "start": 34.97,
+  "end": 35.34
+ },
+ {
+  "word": "layer",
+  "start": 35.34,
+  "end": 35.65
+ },
+ {
+  "word": "underneath",
+  "start": 35.65,
+  "end": 36.36
+ },
+ {
+  "word": "stays",
+  "start": 36.36,
+  "end": 36.74
+ },
+ {
+  "word": "frozen",
+  "start": 36.74,
+  "end": 37.2
+ },
+ {
+  "word": "solid",
+  "start": 37.2,
+  "end": 37.81
+ },
+ {
+  "word": "That",
+  "start": 37.9,
+  "end": 38.13
+ },
+ {
+  "word": "violent",
+  "start": 38.13,
+  "end": 38.71
+ },
+ {
+  "word": "tug-of-war",
+  "start": 38.71,
+  "end": 39.33
+ },
+ {
+  "word": "is",
   "start": 39.33,
-  "end": 39.86
+  "end": 39.48
  },
  {
-  "word": "every",
-  "start": 39.86,
-  "end": 40.26
+  "word": "called",
+  "start": 39.48,
+  "end": 39.77
  },
  {
-  "word": "future",
-  "start": 40.26,
-  "end": 40.67
+  "word": "thermal",
+  "start": 39.77,
+  "end": 40.24
  },
  {
-  "word": "generation",
-  "start": 40.67,
-  "end": 41.31
+  "word": "shock",
+  "start": 40.24,
+  "end": 40.97
  },
  {
-  "word": "now",
-  "start": 41.31,
-  "end": 41.58
+  "word": "and",
+  "start": 40.97,
+  "end": 41.13
  },
  {
-  "word": "depended",
-  "start": 41.58,
-  "end": 42.15
+  "word": "it",
+  "start": 41.13,
+  "end": 41.21
  },
  {
-  "word": "on",
-  "start": 42.15,
-  "end": 42.45
+  "word": "rips",
+  "start": 41.21,
+  "end": 41.65
  },
  {
-  "word": "what",
-  "start": 42.45,
-  "end": 42.68
+  "word": "the",
+  "start": 41.65,
+  "end": 41.75
  },
  {
-  "word": "was",
-  "start": 42.68,
-  "end": 42.84
+  "word": "glass",
+  "start": 41.75,
+  "end": 42.07
  },
  {
-  "word": "stored",
-  "start": 42.84,
-  "end": 43.27
+  "word": "apart",
+  "start": 42.07,
+  "end": 42.48
  },
  {
-  "word": "inside",
-  "start": 43.27,
-  "end": 43.74
+  "word": "in",
+  "start": 42.48,
+  "end": 42.62
  },
  {
-  "word": "them",
-  "start": 43.74,
-  "end": 43.99
+  "word": "milliseconds",
+  "start": 42.62,
+  "end": 43.72
+ },
+ {
+  "word": "Trying",
+  "start": 43.72,
+  "end": 44.16
+ },
+ {
+  "word": "to",
+  "start": 44.16,
+  "end": 44.24
+ },
+ {
+  "word": "save",
+  "start": 44.24,
+  "end": 44.53
+ },
+ {
+  "word": "five",
+  "start": 44.53,
+  "end": 44.9
+ },
+ {
+  "word": "minutes",
+  "start": 44.9,
+  "end": 45.24
+ },
+ {
+  "word": "with",
+  "start": 45.24,
+  "end": 45.39
+ },
+ {
+  "word": "a",
+  "start": 45.39,
+  "end": 45.43
+ },
+ {
+  "word": "kettle",
+  "start": 45.43,
+  "end": 45.88
+ },
+ {
+  "word": "just",
+  "start": 46.09,
+  "end": 46.42
+ },
+ {
+  "word": "cost",
+  "start": 46.42,
+  "end": 46.75
+ },
+ {
+  "word": "him",
+  "start": 46.75,
+  "end": 46.86
+ },
+ {
+  "word": "a",
+  "start": 46.86,
+  "end": 46.94
+ },
+ {
+  "word": "five-hundred-dollar",
+  "start": 46.94,
+  "end": 47.87
+ },
+ {
+  "word": "windshield",
+  "start": 47.87,
+  "end": 48.54
  }
 ]

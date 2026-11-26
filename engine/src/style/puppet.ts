@@ -38,6 +38,7 @@ export type Look = {
   torso?: "capsule" | "bean";              // v8 body shape: bean = egg torso, narrow shoulders + round wide bottom
   lower?: string;                          // v8 two-tone: trousers / tied-down jumpsuit colour below the waist (tank-top look)
   headlamp?: string;                       // v8 headlamp band colour (lamp + glowing lens on the forehead)
+  scarf?: string; scarfStripe?: string;    // v8.1 winter scarf: knitted band under the chin + one hanging tail (sways), optional stripe colour
 };
 export type Arms = "down" | "up" | "hold" | "point" | "head" | "chest" | "box" | "shrug";
 export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad" | "pout" | "beam";
@@ -182,6 +183,15 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   if (look.badge && look.outfit !== "uniform") { const bx = cx + 0.025 * T, by = Y(0.64) - bob; c.fillStyle = "#fff"; c.lineWidth = 0.006 * T; c.fillRect(bx, by, 0.05 * T, 0.064 * T); c.strokeRect(bx, by, 0.05 * T, 0.064 * T); c.fillStyle = look.badge; c.fillRect(bx + 0.006 * T, by + 0.006 * T, 0.038 * T, 0.016 * T); c.fillStyle = "#99a"; c.fillRect(bx + 0.008 * T, by + 0.032 * T, 0.034 * T, 0.006 * T); c.fillRect(bx + 0.008 * T, by + 0.045 * T, 0.022 * T, 0.006 * T);
     if (v8) { c.fillStyle = "#c9cdd8"; c.lineWidth = 0.004 * T; c.beginPath(); c.roundRect(bx + 0.017 * T, by - 0.012 * T, 0.016 * T, 0.016 * T, 0.004 * T); c.fill(); c.stroke(); } }
 
+  if (look.scarf) { // v8.1 winter scarf: wrapped band tucked under the head + a tail hanging over the chest (sways with breath/walk)
+    const yb = Y(0.705) - bob - breath * 0.5, sway = Math.sin(p.t * 0.16) * 0.012 * T + (moving ? Math.sin(w!) * 0.012 * T : 0), sd = p.flip ? -1 : 1;
+    c.lineWidth = OL * 0.8; c.strokeStyle = K; c.fillStyle = look.scarf;
+    c.beginPath(); c.roundRect(cx - 0.135 * T, yb - 0.035 * T, 0.27 * T, 0.07 * T, 0.03 * T); c.fill(); c.stroke();
+    const tx = cx + sd * 0.07 * T; c.beginPath(); c.moveTo(tx - 0.03 * T, yb + 0.01 * T); c.lineTo(tx + 0.03 * T, yb + 0.01 * T); c.lineTo(tx + 0.034 * T + sway, yb + 0.17 * T); c.lineTo(tx - 0.026 * T + sway, yb + 0.17 * T); c.closePath(); c.fill(); c.stroke();
+    if (look.scarfStripe) { c.save(); c.clip(); c.fillStyle = look.scarfStripe; for (const k of [0.07, 0.12]) c.fillRect(tx - 0.06 * T + sway, yb + k * T, 0.12 * T, 0.018 * T); c.restore(); }
+    c.lineWidth = 0.004 * T; for (let i = 0; i < 4; i++) { const fx = tx - 0.022 * T + sway + i * 0.016 * T; c.beginPath(); c.moveTo(fx, yb + 0.17 * T); c.lineTo(fx + sway * 0.2, yb + 0.195 * T); c.stroke(); }
+    c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 0.004 * T; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(cx + i * 0.034 * T, yb - 0.028 * T); c.lineTo(cx + i * 0.034 * T + 0.01 * T, yb + 0.028 * T); c.stroke(); }
+  }
   /* ---------------- head ---------------- */
   c.save(); c.translate(hx, hy); c.rotate(headTilt + headRot); c.translate(-hx, -hy);
   // back hair (behind the head)
