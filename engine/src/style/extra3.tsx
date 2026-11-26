@@ -59,6 +59,7 @@ const crackNet = (cx: number, cy: number, W: number, H: number, seed: number): C
 };
 // point at distance d along a polyline ray
 const along = (pts: [number, number][], d: number): [number, number] => { let acc = 0; for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc + L >= d) { const u = (d - acc) / L; return [lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)]; } acc += L; } return pts[pts.length - 1]; };
+const maskCv = typeof document !== "undefined" ? document.createElement("canvas") : (null as unknown as HTMLCanvasElement);
 export const drawShield = (c: CanvasRenderingContext2D, W: number, H: number, st: ShieldState, tmp: HTMLCanvasElement) => {
   const { frost = 0, melt = 0, wet = 0, crack = 0, at = [0.5, 0.3], seed = 1, t = 0, inset = 0.08 } = st;
   const ix = inset * W, R = 0.07 * H, ax = at[0] * W, ay = at[1] * H;
@@ -71,11 +72,14 @@ export const drawShield = (c: CanvasRenderingContext2D, W: number, H: number, st
   if (frost > 0.005) {
     tmp.width = W; tmp.height = H; const g = tmp.getContext("2d")!; g.clearRect(0, 0, W, H); g.drawImage(frostArt(W, H, seed), 0, 0);
     if (melt > 0.001) {
-      g.save(); g.globalCompositeOperation = "destination-out"; g.filter = `blur(${Math.round(H * 0.025)}px)`; g.lineCap = "round"; g.strokeStyle = "#000"; g.fillStyle = "#000";
-      g.beginPath(); g.arc(ax, ay, H * (0.08 + melt * 0.5), 0, 7); g.fill();
+      // soft-edged melt mask drawn at 1/4 resolution (cheap blur), then punched out of the frost at full size
+      const mw = Math.ceil(W / 4), mh = Math.ceil(H / 4); maskCv.width = mw; maskCv.height = mh; const m = maskCv.getContext("2d")!;
+      m.clearRect(0, 0, mw, mh); m.save(); m.scale(0.25, 0.25); m.filter = `blur(${Math.round(H * 0.025 / 4)}px)`; m.lineCap = "round"; m.strokeStyle = "#000"; m.fillStyle = "#000";
+      m.beginPath(); m.arc(ax, ay, H * (0.08 + melt * 0.5), 0, 7); m.fill();
       for (let i = 0; i < 7; i++) { const off = (i - 3) / 3, len = H * (0.25 + melt * 1.25) * (0.75 + rnd(seed + i) * 0.4), wd = H * (0.05 + melt * 0.42) * (0.6 + rnd(i * 3) * 0.5);
-        g.lineWidth = wd; g.beginPath(); g.moveTo(ax + off * H * 0.05, ay); g.bezierCurveTo(ax + off * W * 0.12 * melt + Math.sin(i * 2) * 10, ay + len * 0.4, ax + off * W * 0.45 * melt, ay + len * 0.7, ax + off * W * 0.6 * melt + off * 20, ay + len); g.stroke(); }
-      g.restore();
+        m.lineWidth = wd; m.beginPath(); m.moveTo(ax + off * H * 0.05, ay); m.bezierCurveTo(ax + off * W * 0.12 * melt + Math.sin(i * 2) * 10, ay + len * 0.4, ax + off * W * 0.45 * melt, ay + len * 0.7, ax + off * W * 0.6 * melt + off * 20, ay + len); m.stroke(); }
+      m.restore();
+      g.save(); g.globalCompositeOperation = "destination-out"; g.drawImage(maskCv, 0, 0, W, H); g.restore();
     }
     c.globalAlpha = clamp(frost); c.drawImage(tmp, 0, 0); c.globalAlpha = 1;
   }
