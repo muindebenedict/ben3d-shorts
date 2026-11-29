@@ -55,6 +55,7 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - (v8) Additive light shafts vanish on pale walls: give shaft scenes a mid/dark wall (warm light on teal reads best). Split-flap counters read best caught near the END of a flip (u ~0.9); at u ~0.6 the half digits combine into a wrong number ("0" top + "7" bottom = "9").
 - (v8) Never shrink a person to fit a set (also in cut-aways): a prone full-size character needs a tunnel of radius ~1.0 (h 3.75). Sit: the billboard p is the point under the hips, seat top = `seatTop(h, frac)`; put the billboard plane at the seat's front edge so the seat slab does not hide the thighs.
 - (v8) `Pose.style: "v7"` / `setPuppetStyle("v7")` is the regression switch: `FigureHeroLegacy` must stay pixel-identical to the v7 FigureHero baseline after any puppet change (compare with numpy; 0 differing pixels).
+- (v9, backburn) CPU render budget: repeated small outlined props (picket fences, railings) as hundreds of `Box`es dropped speed to ~9 frames/min; one textured plane per run (`fire.PicketFence`) brought it back to ~45/min. Benchmark `--frames=0-29` before the full render. Simulations that feed Dijkstra/heaps must use Float64 arrays. Use `style/fire.tsx` for any fire/wildfire/water-hose story and one shared `World` component per video for continuity.
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
 
 ## 6. PIPELINE PER VIDEO

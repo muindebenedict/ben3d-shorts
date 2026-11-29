@@ -1,0 +1,987 @@
+[
+ {
+  "word": "This",
+  "start": 0.0,
+  "end": 0.32
+ },
+ {
+  "word": "man",
+  "start": 0.32,
+  "end": 0.54
+ },
+ {
+  "word": "set",
+  "start": 0.54,
+  "end": 0.76
+ },
+ {
+  "word": "his",
+  "start": 0.76,
+  "end": 0.94
+ },
+ {
+  "word": "own",
+  "start": 1.06,
+  "end": 1.35
+ },
+ {
+  "word": "yard",
+  "start": 1.35,
+  "end": 1.71
+ },
+ {
+  "word": "on",
+  "start": 1.71,
+  "end": 1.87
+ },
+ {
+  "word": "fire",
+  "start": 1.87,
+  "end": 2.22
+ },
+ {
+  "word": "right",
+  "start": 2.22,
+  "end": 2.56
+ },
+ {
+  "word": "before",
+  "start": 2.56,
+  "end": 2.92
+ },
+ {
+  "word": "a",
+  "start": 2.92,
+  "end": 2.97
+ },
+ {
+  "word": "massive",
+  "start": 2.97,
+  "end": 3.56
+ },
+ {
+  "word": "wildfire",
+  "start": 3.56,
+  "end": 4.38
+ },
+ {
+  "word": "and",
+  "start": 4.64,
+  "end": 4.8
+ },
+ {
+  "word": "it's",
+  "start": 4.8,
+  "end": 4.96
+ },
+ {
+  "word": "the",
+  "start": 4.96,
+  "end": 5.12
+ },
+ {
+  "word": "only",
+  "start": 5.12,
+  "end": 5.55
+ },
+ {
+  "word": "reason",
+  "start": 5.55,
+  "end": 5.91
+ },
+ {
+  "word": "his",
+  "start": 5.91,
+  "end": 6.1
+ },
+ {
+  "word": "house",
+  "start": 6.1,
+  "end": 6.33
+ },
+ {
+  "word": "survived",
+  "start": 6.33,
+  "end": 7.13
+ },
+ {
+  "word": "As",
+  "start": 7.3,
+  "end": 7.42
+ },
+ {
+  "word": "a",
+  "start": 7.42,
+  "end": 7.46
+ },
+ {
+  "word": "wall",
+  "start": 7.46,
+  "end": 7.87
+ },
+ {
+  "word": "of",
+  "start": 7.87,
+  "end": 7.93
+ },
+ {
+  "word": "flames",
+  "start": 7.93,
+  "end": 8.36
+ },
+ {
+  "word": "roared",
+  "start": 8.36,
+  "end": 8.81
+ },
+ {
+  "word": "over",
+  "start": 8.81,
+  "end": 8.99
+ },
+ {
+  "word": "the",
+  "start": 8.99,
+  "end": 9.08
+ },
+ {
+  "word": "hill",
+  "start": 9.08,
+  "end": 9.45
+ },
+ {
+  "word": "he",
+  "start": 9.45,
+  "end": 9.72
+ },
+ {
+  "word": "grabbed",
+  "start": 9.72,
+  "end": 10.11
+ },
+ {
+  "word": "a",
+  "start": 10.11,
+  "end": 10.18
+ },
+ {
+  "word": "torch",
+  "start": 10.18,
+  "end": 10.54
+ },
+ {
+  "word": "and",
+  "start": 10.54,
+  "end": 10.75
+ },
+ {
+  "word": "burned",
+  "start": 10.75,
+  "end": 10.96
+ },
+ {
+  "word": "a",
+  "start": 10.96,
+  "end": 10.99
+ },
+ {
+  "word": "wide",
+  "start": 10.99,
+  "end": 11.44
+ },
+ {
+  "word": "black",
+  "start": 11.44,
+  "end": 11.79
+ },
+ {
+  "word": "ring",
+  "start": 11.79,
+  "end": 11.97
+ },
+ {
+  "word": "of",
+  "start": 11.97,
+  "end": 12.07
+ },
+ {
+  "word": "grass",
+  "start": 12.07,
+  "end": 12.44
+ },
+ {
+  "word": "all",
+  "start": 12.44,
+  "end": 12.8
+ },
+ {
+  "word": "the",
+  "start": 12.8,
+  "end": 12.86
+ },
+ {
+  "word": "way",
+  "start": 12.86,
+  "end": 13.07
+ },
+ {
+  "word": "around",
+  "start": 13.07,
+  "end": 13.34
+ },
+ {
+  "word": "his",
+  "start": 13.34,
+  "end": 13.5
+ },
+ {
+  "word": "house",
+  "start": 13.5,
+  "end": 13.98
+ },
+ {
+  "word": "His",
+  "start": 14.13,
+  "end": 14.35
+ },
+ {
+  "word": "neighbor",
+  "start": 14.35,
+  "end": 14.71
+ },
+ {
+  "word": "leaned",
+  "start": 14.71,
+  "end": 15.01
+ },
+ {
+  "word": "over",
+  "start": 15.01,
+  "end": 15.18
+ },
+ {
+  "word": "the",
+  "start": 15.18,
+  "end": 15.28
+ },
+ {
+  "word": "fence",
+  "start": 15.28,
+  "end": 15.68
+ },
+ {
+  "word": "laughing",
+  "start": 15.68,
+  "end": 16.4
+ },
+ {
+  "word": "Have",
+  "start": 16.53,
+  "end": 16.64
+ },
+ {
+  "word": "you",
+  "start": 16.64,
+  "end": 16.82
+ },
+ {
+  "word": "lost",
+  "start": 16.82,
+  "end": 17.19
+ },
+ {
+  "word": "your",
+  "start": 17.19,
+  "end": 17.31
+ },
+ {
+  "word": "mind",
+  "start": 17.31,
+  "end": 18.02
+ },
+ {
+  "word": "You're",
+  "start": 18.02,
+  "end": 18.13
+ },
+ {
+  "word": "doing",
+  "start": 18.13,
+  "end": 18.41
+ },
+ {
+  "word": "the",
+  "start": 18.41,
+  "end": 18.48
+ },
+ {
+  "word": "wildfire's",
+  "start": 18.48,
+  "end": 19.25
+ },
+ {
+  "word": "job",
+  "start": 19.25,
+  "end": 19.54
+ },
+ {
+  "word": "for",
+  "start": 19.54,
+  "end": 19.92
+ },
+ {
+  "word": "it",
+  "start": 19.92,
+  "end": 20.32
+ },
+ {
+  "word": "His",
+  "start": 20.32,
+  "end": 20.5
+ },
+ {
+  "word": "neighbor",
+  "start": 20.5,
+  "end": 20.83
+ },
+ {
+  "word": "cranked",
+  "start": 20.83,
+  "end": 21.2
+ },
+ {
+  "word": "up",
+  "start": 21.2,
+  "end": 21.31
+ },
+ {
+  "word": "three",
+  "start": 21.31,
+  "end": 21.72
+ },
+ {
+  "word": "garden",
+  "start": 21.72,
+  "end": 22.11
+ },
+ {
+  "word": "hoses",
+  "start": 22.11,
+  "end": 22.69
+ },
+ {
+  "word": "soaking",
+  "start": 22.69,
+  "end": 23.18
+ },
+ {
+  "word": "his",
+  "start": 23.18,
+  "end": 23.36
+ },
+ {
+  "word": "green",
+  "start": 23.36,
+  "end": 23.7
+ },
+ {
+  "word": "lawn",
+  "start": 23.7,
+  "end": 24.01
+ },
+ {
+  "word": "and",
+  "start": 24.01,
+  "end": 24.16
+ },
+ {
+  "word": "roof",
+  "start": 24.16,
+  "end": 24.47
+ },
+ {
+  "word": "until",
+  "start": 24.47,
+  "end": 24.79
+ },
+ {
+  "word": "water",
+  "start": 24.79,
+  "end": 25.17
+ },
+ {
+  "word": "poured",
+  "start": 25.17,
+  "end": 25.6
+ },
+ {
+  "word": "down",
+  "start": 25.6,
+  "end": 25.8
+ },
+ {
+  "word": "the",
+  "start": 25.8,
+  "end": 25.88
+ },
+ {
+  "word": "driveway",
+  "start": 25.88,
+  "end": 26.52
+ },
+ {
+  "word": "He",
+  "start": 26.62,
+  "end": 26.72
+ },
+ {
+  "word": "didn't",
+  "start": 26.72,
+  "end": 26.98
+ },
+ {
+  "word": "argue",
+  "start": 26.98,
+  "end": 27.44
+ },
+ {
+  "word": "He",
+  "start": 27.54,
+  "end": 27.66
+ },
+ {
+  "word": "put",
+  "start": 27.66,
+  "end": 27.89
+ },
+ {
+  "word": "out",
+  "start": 27.89,
+  "end": 28.05
+ },
+ {
+  "word": "his",
+  "start": 28.05,
+  "end": 28.21
+ },
+ {
+  "word": "controlled",
+  "start": 28.21,
+  "end": 28.75
+ },
+ {
+  "word": "ring",
+  "start": 28.75,
+  "end": 28.92
+ },
+ {
+  "word": "of",
+  "start": 28.92,
+  "end": 29.0
+ },
+ {
+  "word": "fire",
+  "start": 29.0,
+  "end": 29.46
+ },
+ {
+  "word": "locked",
+  "start": 29.67,
+  "end": 29.98
+ },
+ {
+  "word": "his",
+  "start": 29.98,
+  "end": 30.15
+ },
+ {
+  "word": "doors",
+  "start": 30.15,
+  "end": 30.67
+ },
+ {
+  "word": "and",
+  "start": 30.81,
+  "end": 30.93
+ },
+ {
+  "word": "evacuated",
+  "start": 30.93,
+  "end": 31.69
+ },
+ {
+  "word": "That",
+  "start": 31.84,
+  "end": 32.12
+ },
+ {
+  "word": "night",
+  "start": 32.12,
+  "end": 32.49
+ },
+ {
+  "word": "a",
+  "start": 32.6,
+  "end": 32.65
+ },
+ {
+  "word": "fifty-foot",
+  "start": 32.65,
+  "end": 33.49
+ },
+ {
+  "word": "wall",
+  "start": 33.49,
+  "end": 33.82
+ },
+ {
+  "word": "of",
+  "start": 33.82,
+  "end": 33.9
+ },
+ {
+  "word": "flames",
+  "start": 33.9,
+  "end": 34.41
+ },
+ {
+  "word": "tore",
+  "start": 34.41,
+  "end": 34.65
+ },
+ {
+  "word": "straight",
+  "start": 34.65,
+  "end": 35.18
+ },
+ {
+  "word": "through",
+  "start": 35.18,
+  "end": 35.38
+ },
+ {
+  "word": "the",
+  "start": 35.38,
+  "end": 35.47
+ },
+ {
+  "word": "neighborhood",
+  "start": 35.47,
+  "end": 36.03
+ },
+ {
+  "word": "By",
+  "start": 36.22,
+  "end": 36.34
+ },
+ {
+  "word": "morning",
+  "start": 36.34,
+  "end": 36.87
+ },
+ {
+  "word": "his",
+  "start": 37.0,
+  "end": 37.16
+ },
+ {
+  "word": "neighbor's",
+  "start": 37.16,
+  "end": 37.54
+ },
+ {
+  "word": "house",
+  "start": 37.54,
+  "end": 37.86
+ },
+ {
+  "word": "was",
+  "start": 37.86,
+  "end": 38.04
+ },
+ {
+  "word": "nothing",
+  "start": 38.04,
+  "end": 38.46
+ },
+ {
+  "word": "but",
+  "start": 38.46,
+  "end": 38.6
+ },
+ {
+  "word": "smoldering",
+  "start": 38.6,
+  "end": 39.29
+ },
+ {
+  "word": "rubble",
+  "start": 39.29,
+  "end": 39.79
+ },
+ {
+  "word": "while",
+  "start": 39.79,
+  "end": 39.94
+ },
+ {
+  "word": "his",
+  "start": 39.94,
+  "end": 40.24
+ },
+ {
+  "word": "home",
+  "start": 40.24,
+  "end": 40.51
+ },
+ {
+  "word": "stood",
+  "start": 40.51,
+  "end": 40.89
+ },
+ {
+  "word": "untouched",
+  "start": 40.89,
+  "end": 41.54
+ },
+ {
+  "word": "in",
+  "start": 41.54,
+  "end": 41.63
+ },
+ {
+  "word": "the",
+  "start": 41.63,
+  "end": 41.69
+ },
+ {
+  "word": "middle",
+  "start": 41.69,
+  "end": 42.04
+ },
+ {
+  "word": "of",
+  "start": 42.04,
+  "end": 42.13
+ },
+ {
+  "word": "the",
+  "start": 42.13,
+  "end": 42.28
+ },
+ {
+  "word": "ashes",
+  "start": 42.28,
+  "end": 42.85
+ },
+ {
+  "word": "You",
+  "start": 43.03,
+  "end": 43.11
+ },
+ {
+  "word": "see",
+  "start": 43.11,
+  "end": 43.44
+ },
+ {
+  "word": "fire",
+  "start": 43.61,
+  "end": 44.07
+ },
+ {
+  "word": "is",
+  "start": 44.07,
+  "end": 44.23
+ },
+ {
+  "word": "alive",
+  "start": 44.23,
+  "end": 44.77
+ },
+ {
+  "word": "and",
+  "start": 44.99,
+  "end": 45.1
+ },
+ {
+  "word": "it",
+  "start": 45.1,
+  "end": 45.19
+ },
+ {
+  "word": "needs",
+  "start": 45.19,
+  "end": 45.49
+ },
+ {
+  "word": "fuel",
+  "start": 45.49,
+  "end": 45.91
+ },
+ {
+  "word": "to",
+  "start": 45.91,
+  "end": 46.02
+ },
+ {
+  "word": "move",
+  "start": 46.02,
+  "end": 46.54
+ },
+ {
+  "word": "When",
+  "start": 46.69,
+  "end": 46.82
+ },
+ {
+  "word": "the",
+  "start": 46.82,
+  "end": 46.91
+ },
+ {
+  "word": "wildfire",
+  "start": 46.91,
+  "end": 47.57
+ },
+ {
+  "word": "roared",
+  "start": 47.57,
+  "end": 48.0
+ },
+ {
+  "word": "up",
+  "start": 48.0,
+  "end": 48.13
+ },
+ {
+  "word": "to",
+  "start": 48.13,
+  "end": 48.27
+ },
+ {
+  "word": "his",
+  "start": 48.27,
+  "end": 48.41
+ },
+ {
+  "word": "property",
+  "start": 48.41,
+  "end": 48.94
+ },
+ {
+  "word": "it",
+  "start": 49.14,
+  "end": 49.25
+ },
+ {
+  "word": "hit",
+  "start": 49.25,
+  "end": 49.54
+ },
+ {
+  "word": "that",
+  "start": 49.54,
+  "end": 49.73
+ },
+ {
+  "word": "already-burned",
+  "start": 49.73,
+  "end": 50.52
+ },
+ {
+  "word": "ring",
+  "start": 50.52,
+  "end": 50.76
+ },
+ {
+  "word": "of",
+  "start": 50.76,
+  "end": 50.85
+ },
+ {
+  "word": "black",
+  "start": 50.85,
+  "end": 51.16
+ },
+ {
+  "word": "dirt",
+  "start": 51.16,
+  "end": 51.66
+ },
+ {
+  "word": "With",
+  "start": 51.66,
+  "end": 51.85
+ },
+ {
+  "word": "nothing",
+  "start": 51.85,
+  "end": 52.24
+ },
+ {
+  "word": "left",
+  "start": 52.24,
+  "end": 52.43
+ },
+ {
+  "word": "to",
+  "start": 52.43,
+  "end": 52.53
+ },
+ {
+  "word": "eat",
+  "start": 52.53,
+  "end": 52.95
+ },
+ {
+  "word": "the",
+  "start": 52.95,
+  "end": 53.02
+ },
+ {
+  "word": "flames",
+  "start": 53.02,
+  "end": 53.48
+ },
+ {
+  "word": "literally",
+  "start": 53.48,
+  "end": 54.03
+ },
+ {
+  "word": "starved",
+  "start": 54.03,
+  "end": 54.57
+ },
+ {
+  "word": "to",
+  "start": 54.57,
+  "end": 54.66
+ },
+ {
+  "word": "death",
+  "start": 54.66,
+  "end": 54.98
+ },
+ {
+  "word": "and",
+  "start": 54.98,
+  "end": 55.18
+ },
+ {
+  "word": "split",
+  "start": 55.18,
+  "end": 55.65
+ },
+ {
+  "word": "right",
+  "start": 55.65,
+  "end": 55.95
+ },
+ {
+  "word": "around",
+  "start": 55.95,
+  "end": 56.21
+ },
+ {
+  "word": "his",
+  "start": 56.21,
+  "end": 56.38
+ },
+ {
+  "word": "house",
+  "start": 56.38,
+  "end": 56.84
+ },
+ {
+  "word": "His",
+  "start": 56.99,
+  "end": 57.17
+ },
+ {
+  "word": "neighbor",
+  "start": 57.17,
+  "end": 57.54
+ },
+ {
+  "word": "saved",
+  "start": 57.54,
+  "end": 57.98
+ },
+ {
+  "word": "his",
+  "start": 57.98,
+  "end": 58.16
+ },
+ {
+  "word": "green",
+  "start": 58.16,
+  "end": 58.46
+ },
+ {
+  "word": "grass",
+  "start": 58.46,
+  "end": 59.02
+ },
+ {
+  "word": "and",
+  "start": 59.18,
+  "end": 59.31
+ },
+ {
+  "word": "lost",
+  "start": 59.31,
+  "end": 59.67
+ },
+ {
+  "word": "his",
+  "start": 59.67,
+  "end": 59.82
+ },
+ {
+  "word": "home",
+  "start": 59.82,
+  "end": 60.23
+ },
+ {
+  "word": "He",
+  "start": 60.34,
+  "end": 60.46
+ },
+ {
+  "word": "burned",
+  "start": 60.46,
+  "end": 60.79
+ },
+ {
+  "word": "his",
+  "start": 60.79,
+  "end": 61.04
+ },
+ {
+  "word": "own",
+  "start": 61.04,
+  "end": 61.3
+ },
+ {
+  "word": "yard",
+  "start": 61.3,
+  "end": 61.78
+ },
+ {
+  "word": "and",
+  "start": 61.9,
+  "end": 62.0
+ },
+ {
+  "word": "saved",
+  "start": 62.0,
+  "end": 62.51
+ },
+ {
+  "word": "everything",
+  "start": 62.61,
+  "end": 63.16
+ }
+]
