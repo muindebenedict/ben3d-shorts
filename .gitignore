@@ -12,3 +12,5 @@ ENV-REPORT.md
 # v9.1 fetched asset library (CC0/CC-BY textures, HDRIs, GLBs) IS committed
 !assets/**/*.jpg
 !assets/**/*.png
+__pycache__/
+*.pyc
