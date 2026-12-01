@@ -341,10 +341,10 @@ export const Loaf: React.FC<{ p: V3; rot?: V3; L?: number }> = ({ p, rot, L = 1.
 
 /* ---------- v10: deterministic turbulent particles (motion.turbulentParticles) ----------
    kind spark = additive hot glows that arc + fall (welding, grinding); smoke / steam / dust = inked puffs that rise, curl, grow and fade. */
-export const TurbulentFX: React.FC<{ p: V3; t: number; seed?: number; count?: number; kind?: "spark" | "smoke" | "steam" | "dust"; riseSpeed?: number; spread?: number; maxLife?: number; gravity?: number; size?: number; color?: string; o?: number }> = ({ p, t, seed = 1, count = 18, kind = "smoke", riseSpeed, spread, maxLife, gravity, size, color, o = 1 }) => {
+export const TurbulentFX: React.FC<{ p: V3; t: number; seed?: number; count?: number; kind?: "spark" | "smoke" | "steam" | "dust"; riseSpeed?: number; spread?: number; maxLife?: number; gravity?: number; size?: number; color?: string; o?: number; wind?: number }> = ({ p, t, seed = 1, count = 18, kind = "smoke", riseSpeed, spread, maxLife, gravity, size, color, o = 1, wind = 0 }) => {
   const spark = kind === "spark";
   const D = spark ? { rise: 1.6, spread: 3.2, life: 0.6, g: 9, size: 0.07, color: "rgba(255,226,130,1)" } : kind === "steam" ? { rise: 1.4, spread: 0.5, life: 1.6, g: 0, size: 0.22, color: "#f4f6fb" } : kind === "dust" ? { rise: 0.35, spread: 1.6, life: 1.2, g: 0, size: 0.2, color: "#d9c7a6" } : { rise: 1.2, spread: 0.6, life: 2.2, g: 0, size: 0.32, color: "#6c717c" };
-  const ps = turbulentParticles(t, seed, count, { riseSpeed: riseSpeed ?? D.rise, spread: spread ?? D.spread, maxLife: maxLife ?? D.life, gravity: gravity ?? D.g });
+  const ps = turbulentParticles(t, seed, count, { riseSpeed: riseSpeed ?? D.rise, spread: spread ?? D.spread, maxLife: maxLife ?? D.life, gravity: gravity ?? D.g, wind });
   return (<group position={p}>{ps.map((q) => spark
     ? <GlowS key={q.i} p={[q.x, q.y, q.z]} r={(size ?? D.size) * (2.2 - q.scale * 0.8)} color={color ?? D.color} o={q.opacity * o} />
     : <group key={q.i} position={[q.x, q.y, q.z]}><mesh><sphereGeometry args={[(size ?? D.size) * q.scale, 12, 9]} /><meshToonMaterial color={color ?? D.color} gradientMap={ramp} transparent opacity={q.opacity * o * 0.9} depthWrite={false} /></mesh></group>)}</group>);

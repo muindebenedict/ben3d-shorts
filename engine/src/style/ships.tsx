@@ -49,23 +49,23 @@ const hullGeo = () => cached("warhull", () => {
   for (let i = 0; i < pos.count; i++) uv.push(0.5, (pos.getY(i) + 5) / 13); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); return g;
 });
 // vertical paint scheme along uv.v = (y + 5) / 13: red antifouling below the waterline, black boot-top, haze grey above, dark deck edge
-const hullTex = (grey: string, red: string) => staticTex(`warhullTex${grey}${red}`, [8, 1040], (c, W, H) => {
+const hullTex = (grey: string, red: string) => staticTex(`warhullTex2${grey}${red}`, [8, 1040], (c, W, H) => {
   const yv = (y: number) => H - ((y + 5) / 13) * H; c.fillStyle = grey; c.fillRect(0, 0, W, H);
-  c.fillStyle = red; c.fillRect(0, yv(-0.05), W, H); c.fillStyle = "#1c1b20"; c.fillRect(0, yv(0.45), W, yv(-0.05) - yv(0.45));
+  c.fillStyle = red; c.fillRect(0, yv(-0.05), W, H); c.fillStyle = "#1c1b20"; c.fillRect(0, yv(0.45), W, yv(-0.05) - yv(0.45)); c.fillStyle = "#f4f3ee"; c.fillRect(0, yv(0.62), W, yv(0.45) - yv(0.62));
   c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(0, 0, W, yv(7.4));
 });
-const NumTex = (num: string) => staticTex("hullnum" + num, [256, 160], (c, W, H) => { c.clearRect(0, 0, W, H); c.font = "900 150px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 10; c.strokeStyle = "#1c1b20"; c.strokeText(num, W / 2, H / 2 + 6); c.fillStyle = "#f4f3ee"; c.fillText(num, W / 2, H / 2 + 6); });
+const NumTex = (num: string) => staticTex("hullnum2" + num, [256, 160], (c, W, H) => { c.clearRect(0, 0, W, H); c.font = "900 150px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 10; c.strokeStyle = "#1c1b20"; c.strokeText(num, W / 2, H / 2 + 6); c.fillStyle = "#f4f3ee"; c.fillText(num, W / 2, H / 2 + 6); });
 const TexDecal: React.FC<{ tex: THREE.Texture; p: V3; s: [number, number]; rot?: V3 }> = ({ tex, p, s, rot }) => (
   <mesh position={p} rotation={rot} userData={{ noInk: true }}><planeGeometry args={s} /><meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} /></mesh>
 );
 
-export type WarshipProps = { p?: V3; yaw?: number; s?: number; pitch?: number; roll?: number; grey?: string; red?: string; num?: string; bulb?: number; bulbColor?: string; weld?: number; bolts?: boolean; radar?: number; pennant?: string; t?: number; deckColor?: string; simple?: boolean };
-export const Warship: React.FC<WarshipProps> = ({ p = [0, 0, 0], yaw = 0, s = 1, pitch = 0, roll = 0, grey = "#8796a8", red = "#b33a2e", num = "27", bulb = 0, bulbColor, weld = 0, bolts = false, radar = 0, pennant, t = 0, deckColor = "#6f7783", simple }) => {
+export type WarshipProps = { p?: V3; yaw?: number; s?: number; pitch?: number; roll?: number; grey?: string; red?: string; num?: string; bulb?: number; bulbColor?: string; weld?: number; bolts?: boolean; radar?: number; pennant?: string; t?: number; deckColor?: string; simple?: boolean; sup?: string /* superstructure */; glow?: number /* self-glow that keeps the paint colour under warm / cold moods */ };
+export const Warship: React.FC<WarshipProps> = ({ p = [0, 0, 0], yaw = 0, s = 1, pitch = 0, roll = 0, grey = "#4a78bd", red = "#c83a2c", num = "27", bulb = 0, bulbColor, weld = 0, bolts = false, radar = 0, pennant, t = 0, deckColor = "#43505f", simple, sup: supC = "#e9eef4", glow = 0.3 }) => {
   const { size } = useThree(); const res: [number, number] = [size.width, size.height];
-  const g = hullGeo(), hm = hullMaterial(worldInk(), inkW(3) * 0.5, res), dk = "#5b636e", sup = "#b4bcc6", B = SHIP.bulb;
+  const g = hullGeo(), hm = hullMaterial(worldInk(), inkW(3) * 0.5, res), dk = "#34404f", sup = supC, B = SHIP.bulb;
   const zN = (x: number, y: number) => hullHW(x, y) + 0.03;
   return (<group position={p} rotation={[0, yaw, 0]} scale={s}><group rotation={[roll, 0, pitch]}>
-    <mesh geometry={g} userData={{ inked: true }}><meshToonMaterial map={hullTex(grey, red)} gradientMap={TOON_RAMP} /></mesh>
+    <mesh geometry={g} userData={{ inked: true }}><meshToonMaterial map={hullTex(grey, red)} gradientMap={TOON_RAMP} emissiveMap={hullTex(grey, red)} emissive="#ffffff" emissiveIntensity={glow} /></mesh>
     <mesh geometry={g} material={hm} userData={{ inked: true }} />
     {/* deck plate + edge */}
     <Box p={[-4, 5.05, 0]} s={[52, 0.12, 7.6]} color={deckColor} line={2} />
@@ -83,8 +83,8 @@ export const Warship: React.FC<WarshipProps> = ({ p = [0, 0, 0], yaw = 0, s = 1,
       <Box p={[16.5, 5.45, 0]} s={[3.6, 0.5, 3.8]} color="#7e8794" line={2} />
       {Array.from({ length: 8 }, (_, i) => <Box key={i} p={[15.3 + (i % 4) * 0.8, 5.72, i < 4 ? -0.85 : 0.85]} s={[0.62, 0.05, 1.5]} color="#5a626d" line={1.5} />)}
       {/* superstructure */}
-      <RBox p={[6.5, 6.8, 0]} s={[11, 3.4, 7.2]} r={0.25} color={grey} crease={25} />
-      <RBox p={[10.0, 9.4, 0]} s={[5.6, 2.6, 6.2]} r={0.25} color={sup} crease={25} />
+      <RBox p={[6.5, 6.8, 0]} s={[11, 3.4, 7.2]} r={0.25} color={grey} crease={25} emissive={grey} ei={glow} />
+      <RBox p={[10.0, 9.4, 0]} s={[5.6, 2.6, 6.2]} r={0.25} color={sup} crease={25} emissive={sup} ei={glow * 0.6} />
       <Box p={[12.82, 9.75, 0]} s={[0.08, 0.95, 5.4]} color="#1d2a3a" line={2} />
       {[-2, -1, 0, 1, 2].map((k) => <Box key={k} p={[12.86, 9.75, k * 1.08]} s={[0.06, 0.95, 0.09]} color={sup} line={0} />)}
       <Box p={[10.6, 8.7, 0]} s={[2.0, 0.22, 9.6]} color={sup} line={2} />
@@ -96,9 +96,9 @@ export const Warship: React.FC<WarshipProps> = ({ p = [0, 0, 0], yaw = 0, s = 1,
       <Cyl p={[8.6, 17.6, 0]} rt={0.06} h={1.4} color={dk} line={1.5} />
       {pennant ? <group position={[8.6, 18.2, 0]} rotation={[0, 0, 0]}>{Array.from({ length: 5 }, (_, i) => <Box key={i} p={[-0.35 - i * 0.55, -0.1 * i, Math.sin(t * 9 - i) * 0.12 * i]} s={[0.56, 0.62 - i * 0.1, 0.03]} color={pennant} line={1.5} />)}</group> : null}
       {/* funnel (raked) */}
-      <group position={[-1.5, 8.4, 0]} rotation={[0, 0, 0.12]}><RBox p={[0, 0, 0]} s={[3.6, 4.8, 2.8]} r={0.5} color={sup} /><RBox p={[0, 2.5, 0]} s={[3.7, 0.45, 2.9]} r={0.15} color="#2a2c33" /></group>
+      <group position={[-1.5, 8.4, 0]} rotation={[0, 0, 0.12]}><RBox p={[0, 0, 0]} s={[3.6, 4.8, 2.8]} r={0.5} color={sup} emissive={sup} ei={glow * 0.6} /><RBox p={[0, 1.45, 0]} s={[3.68, 0.55, 2.88]} r={0.2} color="#ffc23a" emissive="#ffc23a" ei={glow} /><RBox p={[0, 2.5, 0]} s={[3.7, 0.45, 2.9]} r={0.15} color="#22262e" /></group>
       {/* hangar + helipad */}
-      <RBox p={[-14, 6.9, 0]} s={[9.5, 3.6, 6.8]} r={0.2} color={grey} crease={25} />
+      <RBox p={[-14, 6.9, 0]} s={[9.5, 3.6, 6.8]} r={0.2} color={grey} crease={25} emissive={grey} ei={glow} />
       <Box p={[-9.2, 6.6, 0]} s={[0.06, 2.6, 4.6]} color="#7e8794" line={2} />
       <SPlane k="helipad" p={[-24.5, 5.13, 0]} s={[8.5, 6.4]} rot={[-PI / 2, 0, 0]} draw={(c, W, H) => { c.fillStyle = "#5d6570"; c.fillRect(0, 0, W, H); c.strokeStyle = "#f4f3ee"; c.lineWidth = 8; c.beginPath(); c.arc(W / 2, H / 2, H * 0.36, 0, 7); c.stroke(); c.fillStyle = "#f4f3ee"; c.font = "900 110px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("H", W / 2, H / 2 + 6); c.strokeStyle = "#ffd23a"; c.lineWidth = 5; c.strokeRect(10, 10, W - 20, H - 20); }} />
       {/* deck rail (stanchions along both edges, fore deck) */}

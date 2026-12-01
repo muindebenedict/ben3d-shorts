@@ -48,11 +48,11 @@ export const shakeAt = (t: number, impacts: [number, number][], duration = 0.28)
 
 /* ------------------------------ turbulent particles ------------------------------ */
 export type Particle = { x: number; y: number; z: number; scale: number; opacity: number; age: number; i: number };
-export type ParticleOpts = { riseSpeed?: number; spread?: number; maxLife?: number; gravity?: number; rate?: number };
+export type ParticleOpts = { riseSpeed?: number; spread?: number; maxLife?: number; gravity?: number; rate?: number; wind?: number /* x drift per second (smoke behind a moving ship) */ };
 const h1 = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // deterministic emitter at the origin: particle i is born every maxLife/count seconds (looping); position from radial drag,
 // curl drift and rise (negative gravity = sparks that arc and fall). Positions in local units; add the emitter position yourself.
-export const turbulentParticles = (t: number, seed: number, count: number, { riseSpeed = 1.2, spread = 1, maxLife = 1.4, gravity = 0 }: ParticleOpts = {}): Particle[] => {
+export const turbulentParticles = (t: number, seed: number, count: number, { riseSpeed = 1.2, spread = 1, maxLife = 1.4, gravity = 0, wind = 0 }: ParticleOpts = {}): Particle[] => {
   const out: Particle[] = [];
   for (let i = 0; i < count; i++) {
     const r = (k: number) => h1(seed * 13.7 + i * 7.31 + k * 1.93);
@@ -60,7 +60,7 @@ export const turbulentParticles = (t: number, seed: number, count: number, { ris
     const ang = r(3) * Math.PI * 2, el = r(4) * 2 - 1, v = spread * (0.6 + 0.8 * r(5)), phase = r(6) * Math.PI * 2;
     const drag = (1 - Math.exp(-3.2 * age)) / 3.2; // integral of exp(-3.2 age): radial velocity decays
     const curl = 0.18 * Math.sin(4.5 * age + phase);
-    const x = Math.cos(ang) * v * drag + curl, z = Math.sin(ang) * v * drag + 0.18 * Math.cos(4.5 * age + phase * 1.3);
+    const x = Math.cos(ang) * v * drag + curl + wind * age, z = Math.sin(ang) * v * drag + 0.18 * Math.cos(4.5 * age + phase * 1.3);
     const y = el * v * drag * 0.5 + riseSpeed * age - 0.5 * gravity * age * age;
     out.push({ x, y, z, scale: 0.45 + 1.45 * (age / life), opacity: Math.pow(1 - age / life, 1.6), age, i });
   }

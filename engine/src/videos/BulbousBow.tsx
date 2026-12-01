@@ -18,9 +18,9 @@ import { AbsoluteFill, Sequence, useCurrentFrame, Easing, Audio, staticFile } fr
 import { ThreeCanvas } from "@remotion/three";
 import { Box, Cyl, Ball, RBox } from "../style/toon";
 import { Look } from "../style/puppet";
-import { Person, PERSON_H, seg, lerp, clamp, V3, MOODS, MoodName, MoodLights, MoodSky, MoodGrade, ikFromWorld, setStyleV9, LightShafts } from "../style/kit";
+import { Person, PERSON_H, seg, lerp, clamp, V3, MOODS, MoodName, MoodLights, MoodSky, MoodGrade, ikFromWorld, setStyleV10, LightShafts, slamPropIK, STRIKE_IMPACT_U, easeInOutCubic } from "../style/kit";
 import { Cam, Key, camAt, FaceGroup, hand, Stars, FlipCounter, Arrow3D, Callout, GlassPane, topDown, Shockwave, Mug } from "../style/extra";
-import { SPlane, GlowS, Spark, Ring, ClockFace, Cloud, HandGrip, Poof } from "../style/extra2";
+import { SPlane, GlowS, Spark, Ring, ClockFace, Cloud, HandGrip, Poof, TurbulentFX } from "../style/extra2";
 import { CoiledHose, OilDrum, ToolChest, FireExtinguisher, BlueprintPoster, ShopLight, Monitor, Plant, CableSpool, Workbench, Chair } from "../style/props";
 import { Rod, Gauge } from "../style/vehicles";
 import { Warship, SHIP, Sea, WaterCut, LiveLine, bowWaves, swell, Spray, SmokePuffs, LifeRing, Brick, Telegraph, blueprintDraw, TowTank, Carriage } from "../style/ships";
@@ -57,8 +57,9 @@ const Inner: React.FC<{ from: number; first?: boolean; trans: Trans; bg: string;
 /* ---------- cast ---------- */
 const captain: Look = { skin: "", body: "#1d2b55", outfit: "uniform", hair: "grey", hairColor: "#dcdcdc", mustache: "#e9e9e9", hat: "#f6f6f2", hatStyle: "peaked", hatBand: "#1d2b55", badge: "#ffc23a", belt: "#15151c", torso: "bean", bodyScale: 1.08, shoe: "#15151c" };
 const captainBare: Look = { ...captain, hat: undefined, hatStyle: undefined };
-const engineer: Look = { skin: "", body: "#f2ead8", outfit: "overalls", over: "#e0742a", pattern: "check", patternColor: "#3a6ab0", hair: "spiky", hairColor: "#2a1a12", hat: "#ffd23a", hatStyle: "hardhat", shoe: "#2a1a12" };
-const welder: Look = { ...engineer, glasses: "shades" };
+// costume lock (v10): ONE look per character for the whole video
+const engineer: Look = { skin: "", body: "#f2ead8", outfit: "overalls", over: "#e0742a", pattern: "check", patternColor: "#3a6ab0", hair: "spiky", hairColor: "#2a1a12", hat: "#ffd23a", hatStyle: "hardhat", shoe: "#2a1a12", glasses: "shades" };
+const welder = engineer;
 const H = PERSON_H;
 const camPos = (t: number, keys: Key[]) => camAt(t, keys).pos as V3;
 const ease = Easing.inOut(Easing.cubic);
@@ -119,8 +120,9 @@ const S1 = ({ t, f }: Ctx) => {
     <pointLight position={[WELD[0] + 0.3, WELD[1] + 0.2, WELD[2] + 0.8]} color="#a8d8ff" intensity={3 * fl} distance={10} decay={1.6} />
     <GlowS p={[WELD[0] + 0.05, WELD[1], WELD[2] + 0.1]} r={0.55 + 0.3 * fl} color="rgba(190,230,255,1)" o={0.9} />
     <GlowS p={[WELD[0], WELD[1], WELD[2] + 0.1]} r={2.0} color="rgba(120,180,255,1)" o={0.22 * fl} />
-    {Array.from({ length: 12 }, (_, k) => <Spark key={k} p={[WELD[0], WELD[1], WELD[2] + 0.1]} t={t} t0={k * 0.34 - 0.5} dur={0.3} s={0.55} />)}
-    <Person p={ENG1} h={H} look={welder} f={f} pose={{ mood: "focus", lightDir: 1, stance: "wide", armR: ikFromWorld(cp, ENG1, H, TORCH), armL: ikFromWorld(cp, ENG1, H, [28.6, -2.25, 2.4]), hunch: 0.15 }} />
+    <TurbulentFX p={[WELD[0], WELD[1], WELD[2] + 0.1]} t={t} seed={7} count={26} kind="spark" spread={3.4} />
+    <TurbulentFX p={[WELD[0], WELD[1] + 0.3, WELD[2]]} t={t} seed={9} count={8} kind="smoke" size={0.2} color="#8d93a0" o={0.5} />
+    <Person p={ENG1} h={H} look={welder} f={f} action="weld" pose={{ mood: "focus", lightDir: 1, stance: "wide", armR: ikFromWorld(cp, ENG1, H, TORCH), armL: ikFromWorld(cp, ENG1, H, [28.6, -2.25, 2.4]), hunch: 0.15 }} />
   </>);
 };
 
@@ -135,7 +137,7 @@ const S2 = ({ t, f }: Ctx) => {
     {[[-30, -70], [30, -95], [80, -80]].map(([x, z], i) => <Warship key={i} p={[x, 0.5, z]} s={0.9} yaw={0.2 * i} num={String(31 + i * 4)} simple={i > 0} />)}
     {[-1, 1].map((sd) => <Box key={sd} p={[30.6 + sd * 3, 3.05, -12.05]} s={[0.1, 1.1, 0.1]} color="#ffc23a" line={1.5} />)}
     <Box p={[30.6, 3.55, -12.05]} s={[6.2, 0.1, 0.1]} color="#ffc23a" line={1.5} />
-    <Person p={CAPT2} h={H} look={captain} f={f} pose={{ mood: "angry", talking: true, gesture: 0.5 + rage * 0.4, lightDir: 1, lean: -0.08, armR: rage > 0 ? [lerp(0.2, 0.42, rage), lerp(0.45, 0.62, rage)] : undefined, armRK: rage, flip: true, steam: 0 }} />
+    <Person p={CAPT2} h={H} look={captain} f={f} action="talk" pose={{ mood: "angry", talking: true, gesture: 0.5 + rage * 0.4, lightDir: 1, lean: -0.08, armR: rage > 0 ? [lerp(0.2, 0.42, rage), lerp(0.45, 0.62, rage)] : undefined, armRK: rage, flip: true, steam: 0 }} />
     <GlowS p={[CAPT2[0], CAPT2[1] + 2.0, CAPT2[2] - 0.6]} r={4.5} color="rgba(120,150,255,1)" o={0.28} />
   </>);
 };
@@ -180,7 +182,7 @@ const S3 = ({ t, f }: Ctx) => {
     <group position={[RAFT[0], RAFT[1] + bob, RAFT[2]]}><Box p={[0, 0.1, 0]} s={[3.2, 0.36, 1.9]} color="#b07a44" line={2} />{[-1, 0, 1].map((k) => <Cyl key={k} p={[k * 1.1, -0.08, 0]} rt={0.24} h={1.9} color="#e5483f" rot={[PI / 2, 0, 0]} line={1.5} />)}<ToolChest p={[1.1, 0.28, -0.3]} w={0.7} h={0.6} rot={[0, -0.3, 0]} /></group>
     <Rod a={BOLT} b={hTop} r={0.06} color="#9aa3b0" />
     <Rod a={[hTop[0] - 0.55, hTop[1] + 0.02, hTop[2] + 0.1]} b={[hTop[0] + 0.55, hTop[1] - 0.02, hTop[2] - 0.1]} r={0.06} color="#c9ced8" />
-    <Person p={[ENG3[0], ENG3[1] + bob, ENG3[2]]} h={H} look={engineer} f={f} pose={{ mood: t > 10 ? "grin" : "focus", lightDir: -1, stance: "wide", hunch: 0.25, flip: true,
+    <Person p={[ENG3[0], ENG3[1] + bob, ENG3[2]]} h={H} look={engineer} f={f} action="push" actStop={13.0} pose={{ mood: t > 10 ? "grin" : "focus", lightDir: -1, stance: "wide", hunch: 0.25, flip: true,
       armR: ikFromWorld(cp, [ENG3[0], ENG3[1] + bob, ENG3[2]], H, [hTop[0] - 0.45, hTop[1], hTop[2] + 0.08], true), armL: ikFromWorld(cp, [ENG3[0], ENG3[1] + bob, ENG3[2]], H, [hTop[0] + 0.45, hTop[1], hTop[2] - 0.08], true) }} />
     {Array.from({ length: 8 }, (_, i) => { const q = ((t * 0.5 + i * 0.13) % 1); return <Ball key={i} p={[29.6 + (i % 3) * 0.4, -2.0 + q * 2.0, 0.9 + (i % 2) * 0.4]} r={0.06 + (i % 3) * 0.03} color="#e8f8ff" ink={0.02} />; })}
   </>);
@@ -221,9 +223,9 @@ const Bridge: React.FC<{ t: number; mood: MoodName; sky?: [number, number] }> = 
   <MoodSky mood={mood} p={[0, 10, -160]} s={[420, 180]} body={sky} />
   <Sea x={[-40, 40]} z={[-110, -8]} y={-8} nx={40} nz={50} fn={(x, z) => swell(x, z, t, 0.3)} t={t} color={mood === "golden" ? "#2f86b0" : "#2a7fa8"} floor={false} far />
   {/* foredeck seen through the windows (ship heads -z) */}
-  <Box p={[0, -2.2, -22]} s={[7.5, 0.4, 28]} color="#6f7783" line={2} />
-  <Box p={[0, -4.6, -22]} s={[7.8, 4.4, 28]} color="#9aa4b0" line={2} />
-  <RBox p={[0, -1.2, -17]} s={[2.4, 1.2, 2.8]} r={0.4} color="#b4bcc6" />
+  <Box p={[0, -2.2, -22]} s={[7.5, 0.4, 28]} color="#43505f" line={2} />
+  <Box p={[0, -4.6, -22]} s={[7.8, 4.4, 28]} color="#4a78bd" line={2} />
+  <RBox p={[0, -1.2, -17]} s={[2.4, 1.2, 2.8]} r={0.4} color="#e9eef4" />
   <Cyl p={[0, -1.15, -19.6]} rt={0.12} rb={0.18} h={4.2} color="#5b636e" rot={[PI / 2, 0, 0]} />
   <Box p={[0, -1.9, -11]} s={[3.8, 0.5, 3.6]} color="#7e8794" line={2} />
   {/* room */}
@@ -253,35 +255,41 @@ const Bridge: React.FC<{ t: number; mood: MoodName; sky?: [number, number] }> = 
   {[-5, 0, 5].map((x) => <GlowS key={x} p={[x, 5.8, 0]} r={1.4} color="rgba(255,240,210,1)" o={0.35} />)}
 </>);
 
-/* =================== S5 16.25 – 21.15  rage + brick slam =================== */
-const CAPT5: V3 = [-1.7, 0, 0.5], ENG5: V3 = [2.3, 0, 0.4], TABLE5: V3 = [0.3, 0, 2.2];
+/* =================== S5 16.25 – 21.15  rage + brick slam (v10 anticipationStrike) =================== */
+const CAPT5: V3 = [-1.7, 0, 0.45], ENG5: V3 = [2.3, 0, 0.4], TABLE5: V3 = [-0.55, 0, 1.15], TTOP5 = 1.18;
+const SLAM0 = 18.19, SLAMD = 1.2, SLAMI = SLAM0 + STRIKE_IMPACT_U * SLAMD; // impact frame = 18.62 ("brick")
 const S5keys: Key[] = [
   { t: 16.25, pos: [0.6, 3.1, 10.0], look: [0.2, 2.45, 0.8], fov: 48 },
   { t: 17.2, pos: [-0.9, 3.15, 7.4], look: [-1.4, 2.8, 0.6], fov: 44 },
-  { t: 18.2, pos: [0.0, 3.3, 9.4], look: [-0.2, 2.3, 1.0], fov: 47 },
+  { t: 18.2, pos: [0.0, 3.3, 9.4], look: [-0.4, 2.3, 1.0], fov: 47 },
   { t: 21.2, pos: [1.4, 3.1, 8.8], look: [1.1, 2.4, 0.8], fov: 46 },
 ];
-const brickPath = (t: number): V3 => {
-  const B0: V3 = [-0.55, 1.29, 2.3], B1: V3 = [-1.15, 4.85, 1.1], B2: V3 = [0.05, 1.29, 2.3];
-  if (t < 17.75) return B0; if (t < 18.4) { const k = seg(t, 17.75, 18.4, Easing.out(Easing.cubic)); return [lerp(B0[0], B1[0], k), lerp(B0[1], B1[1], k) + Math.sin(k * PI) * 0.4, lerp(B0[2], B1[2], k)]; }
-  if (t < 18.62) { const k = seg(t, 18.4, 18.62, Easing.in(Easing.quad)); return [lerp(B1[0], B2[0], k), lerp(B1[1], B2[1], k), lerp(B1[2], B2[2], k)]; } return B2;
-};
+// billboard-local point (FaceGroup space) -> world, for the camera at time t
+const faceWorld = (P: V3, loc: V3, cam: V3): V3 => { const y = Math.atan2(cam[0] - P[0], cam[2] - P[2]); return [P[0] + loc[0] * Math.cos(y) + loc[2] * Math.sin(y), P[1] + loc[1], P[2] - loc[0] * Math.sin(y) + loc[2] * Math.cos(y)]; };
+const B05: V3 = [-1.05, TTOP5 + 0.15, 1.05];
 const S5 = ({ t, f }: Ctx) => {
-  const cp = camPos(t, S5keys), B = brickPath(t), holding = t > 17.6 && t < 18.75, reach = seg(t, 17.45, 17.75);
-  const tint = seg(t, 16.45, 17.0) * (1 - seg(t, 19.4, 20.2)), steam = t > 16.6 && t < 18.3 ? 1 : seg(t, 18.3, 18.8) < 1 ? 1 - seg(t, 18.3, 18.8) : 0;
-  const shrug = seg(t, 20.15, 20.45) * (1 - seg(t, 20.9, 21.2));
+  const cp = camPos(t, S5keys), u = (t - SLAM0) / SLAMD, slamming = t >= SLAM0, landed = t >= SLAMI;
+  const startW = faceWorld(CAPT5, hand(H, slamPropIK(0)), camPos(SLAM0, S5keys)), landW = faceWorld(CAPT5, hand(H, slamPropIK(STRIKE_IMPACT_U)), camPos(SLAMI, S5keys));
+  const lift = easeInOutCubic((t - 17.75) / (SLAM0 - 17.75)), reach = seg(t, 17.45, 17.75);
+  const B: V3 = [lerp(B05[0], startW[0], lift), lerp(B05[1], startW[1], lift) + Math.sin(lift * PI) * 0.25, lerp(B05[2], startW[2], lift)];
+  const tint = seg(t, 16.45, 17.0) * (1 - seg(t, 19.4, 20.2)), steam = t > 16.6 && t < 18.3 ? 1 : 1 - seg(t, 18.3, 18.8);
+  const shrug = seg(t, 20.15, 20.45) * (1 - seg(t, 20.9, 21.2)), bp = slamPropIK(Math.min(u, STRIKE_IMPACT_U));
+  const face = { mood: "angry" as const, talking: true, lightDir: -1 as const, faceTint: tint > 0 ? "#c8102e" : undefined, steam: steam * 0.9 };
   return (<>
-    <Cam t={t} keys={S5keys} fovKick={[16.69]} impacts={[[18.62, 0.05]]} />
+    <Cam t={t} keys={S5keys} fovKick={[16.69]} shakes={[[SLAMI, 0.07]]} />
     <Bridge t={t} mood="dramatic" />
-    <RBox p={[TABLE5[0], 0.55, TABLE5[2]]} s={[2.8, 1.1, 1.5]} r={0.08} color="#7a5232" crease={25} />
-    <SPlane k="bp-table" p={[TABLE5[0], 1.115, TABLE5[2]]} s={[2.6, 1.4]} px={[1024, 552]} rot={[-PI / 2, 0, 0.05]} draw={blueprintDraw()} />
-    <Mug p={[1.25, 1.1, 2.55]} s={0.8} color="#f4f3ee" />
-    <Brick p={B} rot={[0, 0.3, holding ? Math.sin(t * 9) * 0.05 : 0]} />
-    <Poof p={[B[0], 1.35, B[2]]} t={t} t0={18.62} s={0.7} color="#f2e3c8" />
-    <Person p={CAPT5} h={H} look={captain} f={f} pose={{ mood: "angry", talking: t > 16.3 && t < 21.1, lightDir: -1, faceTint: tint > 0 ? "#c8102e" : undefined, steam: steam * 0.9, tilt: -0.04,
-      armR: holding || reach > 0 ? ikFromWorld(cp, CAPT5, H, [B[0] - 0.25, B[1] + 0.15, B[2]]) : undefined, armRK: Math.max(reach, holding ? 1 : 0) * (t > 18.95 ? 1 - seg(t, 18.95, 19.3) : 1),
-      armL: holding ? ikFromWorld(cp, CAPT5, H, [B[0] + 0.25, B[1] + 0.15, B[2]]) : undefined, armLK: holding ? 1 : 0, gesture: holding ? 0 : 0.7, squash: t > 18.55 && t < 18.8 ? -0.06 : 0 }} />
-    <Person p={ENG5} h={H} look={engineer} f={f} pose={{ mood: t < 18.6 ? "smirk" : t < 19.6 ? "shock" : "smirk", lightDir: -1, hipHand: shrug > 0.05 ? undefined : "both", arms: shrug > 0.05 ? "shrug" : undefined, armK: shrug, flip: true, tilt: 0.03, squash: t > 18.62 && t < 18.85 ? 0.06 : 0 }} />
+    <RBox p={[TABLE5[0], TTOP5 / 2, TABLE5[2]]} s={[3.0, TTOP5, 1.3]} r={0.08} color="#7a5232" crease={25} />
+    <SPlane k="bp-table" p={[TABLE5[0] + 0.2, TTOP5 + 0.005, TABLE5[2] + 0.1]} s={[2.4, 1.1]} px={[1024, 470]} rot={[-PI / 2, 0, 0.05]} draw={blueprintDraw()} />
+    <Mug p={[0.55, TTOP5, 1.45]} s={0.8} color="#f4f3ee" />
+    {!slamming ? <Brick p={t < 17.75 ? B05 : B} rot={[0, 0.3, 0]} /> : null}
+    {landed ? <Brick p={[landW[0], TTOP5 + 0.15, landW[2]]} rot={[0, 0.3, 0]} /> : null}
+    {slamming && !landed ? <FaceGroup p={CAPT5}><group position={hand(H, bp)}><Brick p={[0, 0, 0.05]} rot={[0, 0, u < 0.22 ? -0.3 - u * 3 : -0.96 + (u - 0.22) * 6.9]} /></group><HandGrip h={H} tgt={bp} dz={0.3} /></FaceGroup> : null}
+    <TurbulentFX p={[landW[0], TTOP5 + 0.05, landW[2]]} t={t - SLAMI} seed={4} count={12} kind="dust" o={landed ? 1 - seg(t, SLAMI + 0.6, SLAMI + 1.2) : 0} />
+    <Poof p={[landW[0], TTOP5 + 0.2, landW[2]]} t={t} t0={SLAMI} s={0.7} color="#f2e3c8" />
+    {slamming
+      ? <Person p={CAPT5} h={H} look={captain} f={f} action="slam" actT={t - SLAM0} actDur={SLAMD} pose={face} />
+      : <Person p={CAPT5} h={H} look={captain} f={f} action="talk" pose={{ ...face, armR: reach > 0 ? ikFromWorld(cp, CAPT5, H, [B[0] - 0.22, B[1] + 0.12, B[2]]) : undefined, armRK: reach, armL: t > 17.75 ? ikFromWorld(cp, CAPT5, H, [B[0] + 0.22, B[1] + 0.12, B[2]]) : undefined, armLK: seg(t, 17.75, 17.9) }} />}
+    <Person p={ENG5} h={H} look={engineer} f={f} action="talk" pose={{ talking: t > 19.8, mood: t < 18.6 ? "smirk" : t < 19.6 ? "shock" : "smirk", lightDir: -1, hipHand: shrug > 0.05 ? undefined : "both", arms: shrug > 0.05 ? "shrug" : undefined, armK: shrug, flip: true, tilt: 0.03 }} />
   </>);
 };
 
@@ -293,12 +301,12 @@ const S6 = ({ t, f }: Ctx) => {
   const lever = -k - over, a = lever * (PI / 2) * (6 / 7), knob: V3 = [TEL[0] + Math.sin(-a) * 1.3, TEL[1] + 2.0 + Math.cos(-a) * 1.3, TEL[2] + 0.5];
   const grab = seg(t, 22.3, 22.85);
   return (<>
-    <Cam t={t} keys={S6keys} impacts={[[23.55, 0.035]]} fovKick={[23.55]} />
+    <Cam t={t} keys={S6keys} shakes={[[23.55, 0.045]]} fovKick={[23.55]} />
     <Bridge t={t} mood="officeWarm" />
     <FlipCounter p={[-1.9, 3.2, -5.5]} s={0.62} t={t} t0={21.3} from={1} to={0} label={"HOURS TO\nSPEED TRIAL"} sub="NO TIME LEFT" head="BRIDGE" band="#e5483f" />
     <GlowS p={[TEL[0], TEL[1] + 2.0, TEL[2] + 0.6]} r={1.8} color="rgba(255,220,140,1)" o={t > 23.55 ? 0.8 * Math.exp(-(t - 23.55) * 3) : 0} />
     <Telegraph p={[TEL[0], TEL[1], TEL[2] + 0.001]} lever={lever} />
-    <Person p={CAPT6} h={H} look={captain} f={f} pose={{ mood: t > 23.4 ? "grin" : "angry", lightDir: -1, armR: grab > 0 ? ikFromWorld(cp, CAPT6, H, [knob[0], knob[1] - 0.05, knob[2]]) : undefined, armRK: grab, stance: t > 23.3 ? "lean" : undefined, lean: 0.12 }} />
+    <Person p={CAPT6} h={H} look={captain} f={f} action={grab > 0 ? "push" : "talk"} actStop={23.55} pose={{ actK: Math.max(0.01, grab), mood: t > 23.4 ? "grin" : "angry", talking: grab <= 0, lightDir: -1, armR: grab > 0 ? ikFromWorld(cp, CAPT6, H, [knob[0], knob[1] - 0.05, knob[2]]) : undefined, armRK: grab, armL: grab > 0 ? ikFromWorld(cp, CAPT6, H, [knob[0] - 0.12, knob[1] - 0.25, knob[2]]) : undefined, armLK: grab }} />
   </>);
 };
 
@@ -313,7 +321,7 @@ const OpenSea: React.FC<{ t: number; mood: MoodName; fn: (x: number, z: number) 
 </>);
 const ShipFX: React.FC<{ t: number; kb: number; pitch?: number; s?: number; bulb?: number; pennant?: string; x?: number }> = ({ t, kb, pitch = 0, bulb = 1, pennant, x = 0 }) => (<>
   <Warship p={[x, Math.sin(t * 1.1) * 0.12, 0]} pitch={pitch + Math.sin(t * 0.9) * 0.004} roll={Math.sin(t * 0.7) * 0.01} bulb={bulb} radar={t * 2.2} t={t} pennant={pennant} />
-  <SmokePuffs p={[x - 1.2, 11.3, 0]} t={t} wind={-7} />
+  <TurbulentFX p={[x - 1.5, 11.0, 0]} t={t} seed={11} count={16} kind="smoke" size={0.75} riseSpeed={1.8} spread={0.8} maxLife={2.6} wind={-7} color="#70757f" o={0.9} />
   <Spray p={[x + SHIP.stem + 0.6, 0.6, 0]} t={t} k={kb} n={22} spread={[3, 7]} up={5.5} />
   {[-1, 1].map((sd) => <Spray key={sd} p={[x - 31, 0.2, sd * 3.4]} t={t + sd} k={0.8} n={8} spread={[-4, sd * 2]} up={2.6} seed={3 + sd} />)}
 </>);
@@ -359,7 +367,7 @@ const S9a = ({ t, f }: Ctx) => {
     <Bridge t={t} mood="dramatic" />
     <GlassPane p={[-1.5, 3.4, -6.5]} s={[2.76, 2.4]} t={t} drops={70} />
     <Box p={[-1.5, 2.1, -6.5]} s={[3.2, 0.2, 0.5]} color="#aeb6c0" line={2} />
-    <Person p={[CAPT9[0], CAPT9[1] + air * 0, CAPT9[2] + back]} h={H} look={captain} f={f} pose={{ mood: t < j0 - 0.1 ? "focus" : "shock", lightDir: -1, arms: t > j0 ? "head" : "hold", armK: t > j0 ? seg(t, j0, j0 + 0.25) : 1, air: air / H, squash: sq, sweat: t > j0 ? 0.6 : 0 }} />
+    <Person p={[CAPT9[0], CAPT9[1] + air * 0, CAPT9[2] + back]} h={H} look={captain} f={f} action="talk" pose={{ talking: true, mood: t < j0 - 0.1 ? "focus" : "shock", lightDir: -1, arms: t > j0 ? "head" : "hold", armK: t > j0 ? seg(t, j0, j0 + 0.25) : 1, air: air / H, squash: sq, sweat: t > j0 ? 0.6 : 0 }} />
     {t < j0 ? <group position={[CAPT9[0], 3.05, CAPT9[2] + 0.4]}>{[-1, 1].map((sd) => <Cyl key={sd} p={[sd * 0.2, 0, 0]} rt={0.12} h={0.4} color="#2b2d36" rot={[PI / 2, 0, 0]} />)}</group> : null}
   </>);
 };
@@ -409,7 +417,7 @@ const Lab: React.FC<{ t: number; xm: number; fn: (x: number, z: number) => numbe
 const ENG10: V3 = [-4.9, 0, 3.6];
 const S10keys: Key[] = [{ t: 39.4, pos: [-4.2, 6.2, 15.5], look: [-3.8, 4.2, 0], fov: 52 }, { t: 43.9, pos: [-2.6, 5.9, 14.2], look: [-2.4, 4.3, 0], fov: 50 }];
 const S10 = ({ t, f }: Ctx) => {
-  const xm = lerp(-8.5, -3.0, seg(t, 39.4, 43.9, Easing.linear)), stem = xm + SHIP.stem * TK.s, fn = tankFn(t, xm, { kb: 1, kt: 0, amp: 4.2 });
+  const xm = lerp(-8.5, -3.0, easeInOutCubic((t - 39.4) / 4.5)), stem = xm + SHIP.stem * TK.s, fn = tankFn(t, xm, { kb: 1, kt: 0, amp: 4.2 });
   const drain = seg(t, 42.35, 43.6);
   return (<>
     <Cam t={t} keys={S10keys} />
@@ -417,13 +425,13 @@ const S10 = ({ t, f }: Ctx) => {
     <FlipCounter p={[-2.4, 8.2, -5.2]} s={1.25} t={t} t0={42.4} from={100} to={61} digits={3} label={"MODEL\nENERGY"} sub="% LEFT" head="TOW TANK 1" band="#e5483f" />
     {drain > 0 && drain < 1 ? Array.from({ length: 8 }, (_, i) => { const q = ((t * 1.6 + i / 8) % 1); return <GlowS key={i} p={[lerp(xm - 1, stem + 0.3, q), WL + 0.6 + Math.sin(q * PI) * 0.8, 0.4]} r={0.32} color="rgba(255,214,60,1)" o={0.9 * Math.sin(q * PI)} />; }) : null}
     <Callout to={[stem + 0.2, WL + 0.6, TK.D / 2]} at={[stem + 2.4, WL + 2.6, TK.D / 2 + 0.6]} text="BOW WAVE" color="#ff8a3a" s={1.1} k={seg(t, 40.7, 41.2)} />
-    <Person p={ENG10} h={H} look={engineer} f={f} pose={{ mood: "smile", talking: true, gesture: 0.8, lightDir: -1, armR: t > 40.6 && t < 42.2 ? [0.42, 0.62] : undefined, armRK: seg(t, 40.6, 40.9) * (1 - seg(t, 41.9, 42.2)) }} />
+    <Person p={ENG10} h={H} look={engineer} f={f} action="talk" pose={{ mood: "smile", talking: true, gesture: 0.8, lightDir: -1, armR: t > 40.6 && t < 42.2 ? [0.42, 0.62] : undefined, armRK: seg(t, 40.6, 40.9) * (1 - seg(t, 41.9, 42.2)) }} />
   </>);
 };
 
 /* =================== S11 43.85 – 52.55  bulb wave collides + cancels =================== */
 const S11 = ({ t }: Ctx) => {
-  const xm = lerp(-6.0, -3.6, seg(t, 43.85, 52.6, Easing.linear)), stem = xm + SHIP.stem * TK.s;
+  const xm = lerp(-6.0, -3.6, easeInOutCubic((t - 43.85) / 8.75)), stem = xm + SHIP.stem * TK.s;
   const kt = seg(t, 45.5, 46.6, Easing.out(Easing.cubic)), off = lerp(3.2, 0, seg(t, 48.7, 50.4, Easing.inOut(Easing.cubic)));
   const fn = tankFn(t, xm, { kb: 1, kt, trough: off, amp: 4.2 });
   const lines = 1 - seg(t, 51.4, 52.1);
@@ -463,7 +471,7 @@ const S12 = ({ t, f }: Ctx) => {
     {[-1, 1].map((sd) => <Cyl key={sd} p={[sd * 8.5, 3.5, 0]} rt={0.5} h={0.6} color="#c9ced8" />)}
     <FlipCounter p={[-0.7, 4.6, -3.1]} s={1.2} t={t} t0={52.9} from={100} to={85} digits={3} step dur={0.085} label={"FUEL\nBURN"} sub="% OF NORMAL" head="ENGINE ROOM" band="#1f7a4a" />
     <GlowS p={[-0.7, 4.6, -2.6]} r={3.4} color="rgba(120,255,170,1)" o={0.18 + 0.25 * seg(t, 54.1, 54.4) * (1 - seg(t, 54.6, 55.3))} />
-    <Person p={ENG12} h={H} look={engineer} f={f} pose={{ mood: t > 54.1 ? "beam" : "smirk", lightDir: -1, hipHand: "both", stance: "wide", flip: true, squash: t > 54.15 && t < 54.4 ? 0.05 : 0 }} />
+    <Person p={ENG12} h={H} look={engineer} f={f} action="talk" pose={{ talking: true, mood: t > 54.1 ? "beam" : "smirk", lightDir: -1, hipHand: "both", stance: "wide", flip: true, squash: t > 54.15 && t < 54.4 ? 0.05 : 0 }} />
     <ShopLight p={[0, 9.0, 0]} w={3} />
   </>);
 };
@@ -477,7 +485,7 @@ const S13 = ({ t, f }: Ctx) => {
     <Cam t={t} keys={keys} />
     <Bridge t={t} mood="golden" sky={[0.5, 0.36]} />
     <FlipCounter p={[1.25, 4.0, -5.4]} s={0.58} t={t} t0={56.1} from={31} to={38} step dur={0.16} label={"SHIP\nSPEED"} sub="KNOTS" head="TRIAL RUN" band="#1d2b55" />
-    <Person p={CAPT13} h={H} look={captainBare} f={f} pose={{ mood: t < 56.9 ? "gulp" : "sad", lightDir: -1, hunch: 0.25, armR: ikFromWorld(cp, CAPT13, H, [capW[0] + 0.3, capW[1], capW[2]]), armL: ikFromWorld(cp, CAPT13, H, [capW[0] - 0.3, capW[1], capW[2]]), sweat: 0.4, lookX: 0.4 }} />
+    <Person p={CAPT13} h={H} look={captainBare} f={f} action="talk" pose={{ talking: true, mood: t < 56.9 ? "gulp" : "sad", lightDir: -1, hunch: 0.25, armR: ikFromWorld(cp, CAPT13, H, [capW[0] + 0.3, capW[1], capW[2]]), armL: ikFromWorld(cp, CAPT13, H, [capW[0] - 0.3, capW[1], capW[2]]), sweat: 0.4, lookX: 0.4 }} />
     <group position={capW} rotation={[0.35, 0, 0.25]} scale={0.72}><Cyl p={[0, 0, 0]} rt={0.6} rb={0.64} h={0.45} color="#f6f6f2" /><Box p={[0, -0.2, 0.5]} s={[0.9, 0.06, 0.5]} color="#15151c" line={1.5} /><Box p={[0, 0.0, 0.62]} s={[0.6, 0.16, 0.04]} color="#ffc23a" line={1} /></group>
   </>);
 };
@@ -494,14 +502,14 @@ const S14 = ({ t }: Ctx) => {
     <Cam t={t} keys={S14keys} />
     <OpenSea t={t} mood="golden" fn={fn} o={0.72} sky={[0.42, 0.33]} flow={10} />
     <ShipFX t={t} kb={0.15} pennant="#ffc23a" />
-    {[[-24, -30, 33], [-70, -36, 35], [-118, -30, 41]].map(([x0, z, num], i) => { const x = x0 + 30 - 12 * (t - 57.75); return <group key={i}><Warship p={[x, Math.sin(t + i) * 0.1, z]} s={0.9} num={String(num)} grey="#8a939e" simple={i > 0} radar={t * 2 + i} /><SmokePuffs p={[x - 1.2, 10.4, z]} t={t + i} wind={-3} s={0.9} color="#7a7f88" /></group>; })}
+    {[[-24, -30, 33], [-70, -36, 35], [-118, -30, 41]].map(([x0, z, num], i) => { const x = x0 + 30 - 32 * easeInOutCubic((t - 57.75) / 2.65); return <group key={i}><Warship p={[x, Math.sin(t + i) * 0.1, z]} s={0.9} num={String(num)} grey="#6f8fbf" simple={i > 0} radar={t * 2 + i} /><TurbulentFX p={[x - 1.4, 10.0, z]} t={t + i} seed={20 + i} count={10} kind="smoke" size={0.65} riseSpeed={1.6} spread={0.7} maxLife={2.4} wind={-3} color="#7a7f88" o={0.85} /></group>; })}
     <GlowS p={[SHIP.bulb.x + 0.5, SHIP.bulb.y + 0.4, 2.2]} r={2.4} color="rgba(255,226,140,1)" o={0.45 * seg(t, 59.6, 60.2)} />
   </>);
 };
 
 /* =================== root =================== */
 export const BulbousBow: React.FC = () => {
-  setStyleV9();
+  setStyleV10();
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Audio src={staticFile("mix.wav")} />
@@ -526,4 +534,4 @@ export const BulbousBow: React.FC = () => {
     </AbsoluteFill>
   );
 };
-void THREE; void FaceGroup; void hand; void HandGrip; void LightShafts;
+void THREE; void LightShafts; void Spark; void SmokePuffs;
