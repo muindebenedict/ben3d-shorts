@@ -14,6 +14,8 @@ export type Hair = "none" | "short" | "bob" | "swept" | "grey" | "long" | "pony"
   /* v8 */ | "tuft" | "bun"
   /* v9 shaded silhouettes */ | "spiky" | "afro";
 export type Glasses = boolean /* true = round (v6) */ | "round" | "rect" | "wire" | "thick" | "aviator" | "shades";
+import { anticipationStrike, easeOutCubic, springOver, breathSy, swayHipX, swayTorsoDeg, kneeFlexDeg, nodImpulse, workOsc, GAIT, LAG, DEG, STRIKE_IMPACT_U, Action } from "./motion";
+export type { Action } from "./motion";
 export type Look = {
   skin: string; /* kept for compatibility; heads are white in v6 (use headColor to tint) */ body: string;
   outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit" | /* v9 layered workwear */ "overalls" | "hivis" | "dress"; tie?: string; shirt?: string;
@@ -63,8 +65,12 @@ export type Pose = {
   eyeFx?: EyeFx /* PEAK FX: glowRed | glowGold | spiral | arrows (replaces the eyes) */;
   /* ---- v9 ---- */
   hipHand?: "L" | "R" | "both" /* v9: knuckles on the hip, elbow out (asymmetric working pose; the other hand can grip a part with armR/armL) */;
+  /* ---- v10 kinematic action drivers (style "v10" only; see motion.ts) ---- */
+  action?: Action /* idle | talk | weld | saw | hammer | work | slam | throw | pull | push | walk | run */;
+  actT?: number /* seconds since the action started (slam / throw: u = actT / actDur) */; actDur?: number /* slam / throw length, s (default 1) */;
+  actStop?: number /* pull / push: time (s, same clock as Pose.t / 30) when the lever / object hits its stop -> spring snap-back */; actK?: number /* 0..1 action weight */;
 };
-export type PuppetStyle = "v7" | "v8";
+export type PuppetStyle = "v7" | "v8" | /* v10 = v8 drawing + living kinematic rig */ "v10";
 export type Stance = "stand" | "lean" | "sit" | "crawl" | "lie" | "dive" | "prone" | /* v9 */ "wide" | "run";
 export type EyeFx = "glowRed" | "glowGold" | "spiral" | "arrows";
 type P2 = [number, number];
@@ -82,7 +88,7 @@ const strHash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h
 export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, look: Look, p: Pose) {
   c.clearRect(0, 0, W, H); c.save();
   const vk = p.vanish ?? 0; if (vk >= 1) { c.restore(); return; }
-  const v8 = (p.style ?? STYLE) === "v8"; K = v8 ? INK8 : INK;
+  const sty = p.style ?? STYLE, v8 = sty !== "v7", v10 = sty === "v10"; K = v8 ? INK8 : INK;
   const feetY = H * 0.983, T = H * 0.898, cx = W / 2;
   if (vk > 0) { c.globalAlpha = 1 - vk * vk; c.translate(cx, feetY - vk * H * 0.12); c.scale(1 - 0.85 * vk, 1 + 0.55 * vk); c.translate(-cx, -feetY); }
   if (p.flip) { c.translate(W, 0); c.scale(-1, 1); }
@@ -99,9 +105,11 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   const bob = moving ? Math.abs(Math.sin(w!)) * 0.014 * T * amp : 0;
   const LW = (v8 ? 0.0185 : 0.016) * T, OL = (v8 ? 0.0165 : 0.013) * T, m = (p.mood ?? "smile") as Mood;
   const tw = 0.23 * T * bs, torsoTop = Y(0.76) - bob - breath, torsoBot = Y(0.355) - bob, hipY = Y(0.385) - bob;
+  const R10 = v10 ? rigV10(p, tsec, seed) : null; // v10 living rig
+  if (R10 && (R10.sx !== 1 || R10.sy !== 1)) { c.translate(cx, feetY); c.scale(R10.sx, R10.sy); c.translate(-cx, -feetY); }
 
   /* ---------------- v8 stances: whole-figure turn (lie / dive) + upper-body transform (sit / lean / crawl) ---------------- */
-  const st: Stance = v8 ? (p.stance ?? "stand") : "stand";
+  const st: Stance = v8 ? (p.stance ?? (R10?.wide ? "wide" : "stand")) : "stand";
   const bean = v8 && look.torso === "bean", half = bean ? tw * 0.58 : tw / 2; // widest half-width of the torso
   const hipL: P2 = [cx, hipY]; let wr = 0, wpC: P2 = hipL, ub = 0, hipC: P2 = hipL, headRot = 0, headDX = 0;
   const a0 = 0.165 * T * (look.headW ?? 1) * (1 + (bs - 1) * 0.15);
@@ -114,6 +122,8 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   if (st === "wide") { hipC = [cx, hipY + 0.024 * T]; } // v9 planted: feet apart, hips dropped, knees bowed out
   const runLift = st === "run" && moving ? 0.016 * T * amp * Math.abs(Math.cos(w!)) : 0;
   if (st === "run") { hipC = [cx, hipY - runLift + 0.012 * T]; ub = p.lean ?? 0.2; headRot = -ub * 0.55; } // v9 run: forward lean, flight bounce
+  if (R10) { hipC = [hipC[0] + R10.hipX * T, hipC[1] + (R10.hipDrop - R10.bob) * T]; ub += R10.ub; headRot += R10.headRot; }
+  const gait = R10?.gait && (st === "stand") ? R10.gait : undefined;
   // U: upper-body local -> leg frame, W: leg frame -> canvas. IK targets are canvas points, so arms use toLocal().
   const uf = (x: number, y: number): P2 => { const [u, v] = rot2(x - hipL[0], y - hipL[1], ub); return [u + hipC[0], v + hipC[1]]; };
   const toLocal = (x: number, y: number): P2 => { const [a2, b2] = rot2(x - wpC[0], y - wpC[1], -wr); const [u, v] = rot2(a2 + hipL[0] - hipC[0], b2 + hipL[1] - hipC[1], -ub); return [u + hipL[0], v + hipL[1]]; };
@@ -146,23 +156,28 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     else if (st === "wide") { ax = hx0 + s * 0.095 * T; ay = feetY - 0.012 * T; fa = s > 0 ? 0.12 : Math.PI - 0.12; pref = [s, -0.35]; }
     else if (st === "run") { const q = (w ?? 0) + (s > 0 ? Math.PI : 0), ph2 = Math.sin(q), up2 = Math.min(1, Math.max(0, (Math.cos(q) + 0.3) / 1.3)), k2 = moving ? amp : 0;
       ax = hx0 - 0.015 * T + ph2 * 0.16 * T * k2 - up2 * 0.05 * T * k2; ay = feetY - 0.012 * T - up2 * 0.15 * T * k2 - runLift * 0.4; fa = 0.07 + 0.75 * up2 * k2; pref = [1, -0.25]; }
+    else if (gait) { // v10 gait FK: hip swing, swing-phase knee bend, stance foot planted on the floor
+      const q = gait.phi + (s > 0 ? Math.PI : 0), th = gait.hip * Math.sin(q) * DEG, kn = (gait.knee * Math.pow(Math.max(0, Math.cos(q)), 1.3) + 4) * DEG, floor = feetY - 0.012 * T;
+      const kx0 = hx0 + LL * Math.sin(th), ky0 = hy0 + LL * Math.cos(th); ax = kx0 + LL * Math.sin(th - kn); ay = ky0 + LL * Math.cos(th - kn);
+      if (Math.cos(q) <= 0 || ay > floor) { ay = floor; } else knee = [kx0, ky0]; fa = 0.07 + 0.55 * Math.max(0, Math.cos(q)); }
     else { ax = moving ? hx0 + ph * 0.12 * T * amp : hx0 + (s > 0 ? 0.03 : -0.015) * T; ay = feetY - 0.012 * T - (moving ? up * 0.06 * T * amp : 0) - air * 0.08 * T; if (air) ax = hx0 + s * 0.02 * T; fa = moving ? -0.35 * up : 0.07; }
+    if (R10 && !gait && !moving && (st === "stand" || st === "wide")) ax += cx + s * 0.05 * T * (0.7 + 0.3 * bs) - hx0; // v10: feet stay planted while the hips sway / lean
     const [kx, ky] = knee ?? limb2(hx0, hy0, ax, ay, LL, LL, pref[0], pref[1]);
     c.strokeStyle = K; c.lineWidth = LW; c.beginPath(); c.moveTo(hx0, hy0); c.lineTo(kx, ky); c.lineTo(ax, ay);
     if (toe) c.lineTo(toe[0], toe[1]); else c.lineTo(ax + 0.072 * T * Math.cos(fa), ay + 0.072 * T * Math.sin(fa)); c.stroke();
   }
 
-  c.save(); if (ub || hipC[1] !== hipL[1]) { c.translate(hipC[0], hipC[1]); c.rotate(ub); c.translate(-hipL[0], -hipL[1]); }
+  c.save(); if (ub || hipC[1] !== hipL[1] || hipC[0] !== hipL[0]) { c.translate(hipC[0], hipC[1]); c.rotate(ub); c.translate(-hipL[0], -hipL[1]); }
   /* ---------------- head geometry (needed for back hair) ---------------- */
   const talk = !!p.talking;
   const syl = talk ? Math.floor(p.t / 3.4) : 0;
-  const openK = talk ? [0, 0.45, 0.8, 1, 0.65, 0.35][Math.floor(hash(syl + seed) * 6)] : 0;
+  const openK = talk ? [0, 0.45, 0.8, 1, 0.65, 0.35][Math.floor(hash(syl + seed) * 6)] * (R10 ? R10.mouth : 1) : 0;
   const nod = talk ? Math.sin(tsec * 5.2 + seed) * 0.004 * T * openK + Math.sin(tsec * 1.3 + seed) * 0.005 * T : 0;
   const headTilt = talk ? Math.sin(tsec * 1.1 + seed) * 0.045 : 0;
   const a = 0.165 * T * (look.headW ?? 1) * (1 + (bs - 1) * 0.15), b = 0.15 * T * (look.headH ?? 1);
-  const hx = cx + hunch * 0.02 * T + (p.lookX ?? 0) * 0.008 * T + headDX, hy = Y(0.85) - bob * 0.8 - breath + hunch * 0.015 * T + nod;
+  const hx = cx + hunch * 0.02 * T + (p.lookX ?? 0) * 0.008 * T + headDX, hy = Y(0.85) - bob * 0.8 - breath + hunch * 0.015 * T + nod + (R10 ? R10.headDY * T : 0);
   const hc = look.hairColor ?? "#2a1a12", hair = look.hair ?? "none", hairFill = hair === "grey" ? "#a9aab4" : hc;
-  const lag = Math.sin(p.t * 0.2) * 0.006 * T + (moving ? Math.sin(w! * 2) * 0.012 * T * amp : 0) - air * 0.012 * T;
+  const lag = Math.sin(p.t * 0.2) * 0.006 * T + (moving ? Math.sin(w! * 2) * 0.012 * T * amp : 0) - air * 0.012 * T - (R10 ? R10.hairTilt * 0.5 * T : 0);
   const ell = (rx: number, ry: number) => { c.beginPath(); c.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2); };
   // key-light side, kept world-consistent when the puppet is mirrored
   const ld = ((p.lightDir ?? -1) as number) * (p.flip ? -1 : 1); LD = ld;
@@ -173,6 +188,7 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     c.moveTo(x, t0); c.bezierCurveTo(x + wT * 1.25, t0, x + wB, my - Hh * 0.32, x + wB, my); c.bezierCurveTo(x + wB, my + Hh * 0.3, x + wB * 0.6, b0, x, b0);
     c.bezierCurveTo(x - wB * 0.6, b0, x - wB, my + Hh * 0.3, x - wB, my); c.bezierCurveTo(x - wB, my - Hh * 0.32, x - wT * 1.25, t0, x, t0); c.closePath(); };
   const capsule = () => { c.beginPath(); torsoPath(); };
+  c.save(); if (R10) { c.translate(cx, hipY); c.scale(1 / Math.sqrt(R10.bSy), R10.bSy); c.translate(-cx, -hipY); } // v10 chest breathing (volume-preserving)
   c.fillStyle = look.body; capsule(); c.fill();
   c.save(); capsule(); c.clip();
   drawOutfit(c, look, cx, tw, T, Y, bob + breath, p, moving ? w! : 0, amp, v8);
@@ -223,12 +239,13 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     c.lineTo(hx + a * 1.2, hy + b * 1.3); c.closePath(); c.fill(); c.restore(); }
   c.restore();
   c.strokeStyle = K; c.lineWidth = OL * 1.05; ell(a, b); c.stroke();
-  // front hair
-  drawHairFront(c, hair, hairFill, hx, hy, a, b, T, OL, seed, look.hairTemple);
+  // front hair (v10: hair + hat trail the body by 3.5 frames, pivoting on the crown)
+  const ht = R10 ? R10.hairTilt : 0, hatTilt = () => { if (ht) { c.translate(hx, hy + b * 0.3); c.rotate(ht); c.translate(-hx, -(hy + b * 0.3)); } };
+  c.save(); hatTilt(); drawHairFront(c, hair, hairFill, hx, hy, a, b, T, OL, seed, look.hairTemple); c.restore();
   // face
   drawFace(c, look, p, m, hx, hy, T, tsec, seed, talk, openK, a, b);
   // hats + accessories over the hair
-  drawHat(c, look, hx, hy, a, b, T, OL);
+  c.save(); hatTilt(); drawHat(c, look, hx, hy, a, b, T, OL); c.restore();
   if (look.headlamp) drawHeadlamp(c, look.headlamp, hx, hy, a, b, T, OL);
   if (look.headset) { c.strokeStyle = "#2b3350"; c.lineWidth = 0.016 * T; c.beginPath(); c.ellipse(hx, hy, a * 1.04, b * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = K; c.lineWidth = 0.007 * T; c.fillStyle = look.headset; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(hx + s * a * 0.98, hy + 0.005 * T, 0.022 * T, 0.034 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T; c.beginPath(); c.moveTo(hx + a * 0.98, hy + 0.025 * T); c.quadraticCurveTo(hx + a * 0.85, hy + 0.1 * T, hx + 0.05 * T, hy + 0.088 * T); c.stroke(); c.fillStyle = K; c.beginPath(); c.arc(hx + 0.048 * T, hy + 0.088 * T, 0.011 * T, 0, Math.PI * 2); c.fill(); }
   // sweat: drops sliding down + flung drops
@@ -240,10 +257,11 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   }
   if ((p.steam ?? 0) > 0) drawSteam(c, p.steam!, hx, hy, a, T, p.t);
   c.restore();
+  c.restore(); // breathing scale
 
   /* ---------------- arms (in front) + small rounded hands ---------------- */
   const mode = p.arms ?? "down", ak = p.armK ?? 1;
-  const shY = Y(0.655) - bob - breath;
+  const shY = R10 ? hipY + (Y(0.655) - bob - breath - hipY) * R10.bSy : Y(0.655) - bob - breath;
   for (const s of [-1, 1]) {
     const sx = cx + s * ((bean ? tw * 0.46 : tw / 2) - 0.012 * T);
     const swing = moving ? Math.sin(w! + (s > 0 ? 0 : Math.PI)) * 0.06 * T * amp : 0;
@@ -270,19 +288,27 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     }
     const hipArm = v8 && !ik && mode === "down" && (p.hipHand === "both" || (p.hipHand === "R" && s > 0) || (p.hipHand === "L" && s < 0));
     if (hipArm) { ex = cx + s * (half + 0.004 * T); ey = Y(0.455) - bob; }
-    if (talk && gest > 0 && !ik && mode === "down") { // talking beat gestures: right hand rises on open syllables, left drifts
+    if (!v10 && talk && gest > 0 && !ik && mode === "down") { // talking beat gestures: right hand rises on open syllables, left drifts
       const sw2 = Math.sin(tsec * 2.3 + seed + (s > 0 ? 0 : 1.7));
       const gx = s > 0 ? cx + 0.19 * T + sw2 * 0.02 * T : cx - 0.15 * T + sw2 * 0.015 * T, gy = s > 0 ? Y(0.5 + 0.06 * openK + 0.02 * sw2) - bob : Y(0.44 + 0.03 * sw2) - bob;
       const gk = s > 0 ? gest : gest * 0.55; ex += (gx - ex) * gk; ey += (gy - ey) * gk; bend = 0.04 * T;
     }
     if (ik) { const [tx, ty] = v8 ? toLocal(cx + ik[0] * H, (0.983 - ik[1]) * H) : [cx + ik[0] * H, (0.983 - ik[1]) * H]; ex += (tx - ex) * ikK; ey += (ty - ey) * ikK; bend = 0.03 * T; }
+    let rigArm = false;
+    if (R10 && !ik && mode === "down" && !hipArm) { // v10 rig hands (talk gestures, work stroke, pull / push grip, gait swing, slam arc)
+      const tg = s > 0 ? R10.armR : R10.armL, isTalk = (p.action ?? (talk ? "talk" : "idle")) === "talk";
+      if (gait) { const q = gait.phi + (s > 0 ? Math.PI : 0), al = -gait.arm * Math.sin(q) * DEG, el = al + gait.elbow * DEG, LA = 0.136 * T; ex = sx + LA * (Math.sin(al) + Math.sin(el)); ey = shY + LA * (Math.cos(al) + Math.cos(el)); rigArm = true; }
+      else if (p.action === "slam" || p.action === "throw") { const [ix, iy] = slamHandIK(actU(p), s > 0 ? 1 : -1); [ex, ey] = toLocal(cx + ix * H, (0.983 - iy) * H); rigArm = true; }
+      else if (tg) { ex = sx + (isTalk ? s : 1) * tg[0] * T; ey = shY + tg[1] * T; bend = 0.04 * T; }
+    }
+    if (R10 && R10.osc && s > 0) { const [ox, oy] = rot2(ex - sx, ey - shY, -R10.osc); ex = sx + ox; ey = shY + oy; } // working shoulder oscillation
     const tremble = nerv ? Math.sin(p.t * 3.1 + s) * 0.006 * T * nerv : 0; ex += tremble; ey += tremble * 0.6;
     if (!v8) {
       const mx = (sx + ex) / 2, my2 = (shY + ey) / 2; // elbow bends outward (away from the body) and slightly down
       c.strokeStyle = K; c.lineWidth = LW * 0.92; c.beginPath(); c.moveTo(sx, shY); c.quadraticCurveTo(mx + s * bend, my2 + bend * 0.35, ex, ey); c.stroke();
       c.fillStyle = K; c.beginPath(); c.ellipse(ex, ey, 0.02 * T, 0.018 * T, 0, 0, Math.PI * 2); c.fill();
     } else { // v8: upper arm + forearm with a clean elbow (outward + down), mitten hand along the forearm
-      const LA = 0.136 * T, [elx, ely] = st === "prone" ? limb2(sx, shY, ex, ey, LA, LA, 1, 0.2) : hipArm ? limb2(sx, shY, ex, ey, LA, LA, s, -0.25) : st === "run" && mode === "down" && !ik ? limb2(sx, shY, ex, ey, LA, LA, -1, 0.7) : limb2(sx, shY, ex, ey, LA, LA, s, 0.55);
+      const LA = 0.136 * T, [elx, ely] = st === "prone" ? limb2(sx, shY, ex, ey, LA, LA, 1, 0.2) : hipArm ? limb2(sx, shY, ex, ey, LA, LA, s, -0.25) : (st === "run" && mode === "down" && !ik) || (rigArm && gait) ? limb2(sx, shY, ex, ey, LA, LA, -1, 0.7) : limb2(sx, shY, ex, ey, LA, LA, s, 0.55);
       c.strokeStyle = K; c.lineWidth = LW * 0.92; c.beginPath(); c.moveTo(sx, shY); c.lineTo(elx, ely); c.lineTo(ex, ey); c.stroke();
       c.fillStyle = K; c.beginPath(); c.ellipse(ex, ey, 0.023 * T, 0.019 * T, Math.atan2(ey - ely, ex - elx), 0, Math.PI * 2); c.fill();
     }
@@ -872,4 +898,69 @@ function drawHeadlamp(c: CanvasRenderingContext2D, band: string, hx: number, hy:
   const g = c.createRadialGradient(hx, hy - 0.108 * T, 0, hx, hy - 0.108 * T, 0.11 * T); g.addColorStop(0, "rgba(255,244,190,.85)"); g.addColorStop(1, "rgba(255,244,190,0)"); c.fillStyle = g; c.fillRect(hx - 0.11 * T, hy - 0.22 * T, 0.22 * T, 0.22 * T);
   c.fillStyle = "#3a3d4a"; c.lineWidth = OL * 0.6; c.beginPath(); c.roundRect(hx - 0.036 * T, hy - 0.134 * T, 0.072 * T, 0.054 * T, 0.012 * T); c.fill(); c.stroke();
   c.fillStyle = "#fff6c0"; c.beginPath(); c.arc(hx, hy - 0.107 * T, 0.019 * T, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = "#ffffff"; c.beginPath(); c.arc(hx - 0.006 * T, hy - 0.112 * T, 0.006 * T, 0, Math.PI * 2); c.fill();
+}
+
+/* =========================== v10 living kinematic rig (motion.ts) ===========================
+   Pure function of (pose, time): alive baseline (breathing, weight-shift sway, knee flex), action drivers (talk / work / slam / pull /
+   walk ...), and 3.5-frame follow-through lag for head, hair and hats. Only used when the puppet style is "v10". Lengths are fractions
+   of the drawn character height T (world values from the spec are divided by WU_T = 3.37, the PERSON_H character height). */
+const WU_T = 1 / 3.37;
+type Rig10 = { hipX: number; hipDrop: number; bob: number; ub: number; headRot: number; headDY: number; hairTilt: number; sx: number; sy: number; bSy: number;
+  armR?: P2; armL?: P2; osc: number; gait?: { phi: number; hip: number; knee: number; arm: number; elbow: number }; wide: boolean; mouth: number; armPrefBack: boolean };
+const actU = (p: Pose) => Math.min(1, Math.max(0, (p.actT ?? 0) / (p.actDur ?? 1)));
+// slam / throw hand arc in IK units ([x from body centre, y from feet] in billboard-height units, like Pose.armR); before squash
+export function slamHandIK(u: number, hand: 1 | -1 = 1): P2 {
+  const s = anticipationStrike(u), x = Math.min(1, Math.max(0, u)); let th: number;
+  // backswing low behind the body (never across the face while slow), then one fast overhead arc down onto the target
+  if (x <= 0.22) th = lerpN(150, 262, easeOutCubic(x / 0.22)); else if (x <= 0.36) th = lerpN(262, 500, Math.pow((x - 0.22) / 0.14, 4)); else th = 500 + (s.deg - 16) * 1.6;
+  const R = 0.235, shx = 0.075, shy = 0.588, a = th * DEG;
+  return [shx + R * Math.sin(a) - (hand < 0 ? 0.035 : 0), shy + R * Math.cos(a) - (hand < 0 ? 0.02 : 0)];
+}
+// where the drawn slam hand (and a held prop) actually is, after the volume-preserving squash about the feet
+export function slamPropIK(u: number): P2 { const s = anticipationStrike(u), [x, y] = slamHandIK(u); return [x * s.scaleX, (y - 0.017) * s.scaleY + 0.017]; }
+const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
+function rigCore(p: Pose, t: number, seed: number): Rig10 {
+  const act = p.action ?? (p.talking ? "talk" : "idle"), k = p.actK ?? 1, upright = !p.stance || p.stance === "stand" || p.stance === "wide";
+  const r: Rig10 = { hipX: 0, hipDrop: 0, bob: 0, ub: 0, headRot: 0, headDY: 0, hairTilt: 0, sx: 1, sy: 1, bSy: breathSy(t), osc: 0, wide: false, mouth: 1, armPrefBack: false };
+  let knee = kneeFlexDeg(t), torso = upright ? swayTorsoDeg(t) : 0;
+  if (upright) r.hipX = swayHipX(t) * WU_T;
+  if (act === "talk" || p.talking) { // syllable mouth envelope + stressed-beat nod impulses + alternating bent-elbow gestures every 1.5 s
+    r.mouth = 0.55 + 0.45 * Math.abs(Math.sin(Math.PI * 4.2 * t + seed));
+    const beat = 0.62, kb = Math.floor(t / beat); let nod = 0;
+    for (let j = kb - 1; j <= kb; j++) if (j >= 0 && hash(j * 3.7 + seed) > 0.35) nod += nodImpulse(t - j * beat);
+    r.headDY += nod * 0.0022; r.headRot += nod * 0.25 * DEG;
+    const g = p.gesture ?? 1, slot = Math.floor(t / 1.5), fr = t / 1.5 - slot, env = Math.pow(Math.sin(Math.PI * fr), 2) * g, up = slot % 2 === 0;
+    const lift = (on: boolean): P2 => on ? [0.06 + 0.1 * env, 0.2 - 0.1 * env] : [0.035, 0.235];
+    r.armR = lift(up); r.armL = lift(!up);
+  }
+  if (act === "weld" || act === "saw" || act === "hammer" || act === "work") {
+    const osc = workOsc(act, t) * k, oscLag = workOsc(act, t - 0.1) * k, amp = act === "weld" ? 4 : act === "work" ? 9 : 18;
+    torso += 11 * k - 0.25 * osc; knee = lerpN(knee, 14, k); r.osc = osc * DEG; r.headDY += 0.006 * (oscLag / amp) * k;
+    if (act !== "weld") r.armR = [0.2 + 0.03 * Math.sin(osc * DEG), 0.12 - 0.05 * (osc / amp)];
+  }
+  if (act === "slam" || act === "throw") {
+    const s = anticipationStrike(actU(p)); torso += s.deg * k; r.sy = lerpN(1, s.scaleY, k); r.sx = lerpN(1, s.scaleX, k); knee = lerpN(knee, 10 + Math.max(0, s.deg) * 0.6, k);
+  }
+  if (act === "pull" || act === "push") {
+    const L = (act === "pull" ? -15 : 15) * k, ds = t - (p.actStop ?? 1e9);
+    torso += ds < 0 ? L : L * (0.45 + 0.55 * springOver(ds)); knee = lerpN(knee, 18, k); r.wide = true;
+    r.armR = r.armR ?? [0.24, 0.1]; r.armL = r.armL ?? [0.2, 0.13];
+  }
+  if ((act === "walk" || act === "run") && upright) {
+    const G = GAIT[act], phi = p.walk ?? 2 * Math.PI * G.f * t;
+    r.gait = { phi, hip: G.hip, knee: G.knee, arm: G.arm, elbow: G.elbow }; torso = G.lean + torso * 0.3; knee = 0;
+    r.bob = G.bob * WU_T * (p.walk !== undefined ? Math.abs(Math.sin(phi / 2)) : Math.abs(Math.sin(Math.PI * G.f * t))); r.hipX = 0; r.armPrefBack = true;
+  }
+  r.hipDrop = upright && !r.gait ? 0.373 - 0.376 * Math.cos((knee * DEG) / 2) : 0;
+  r.ub = torso * DEG;
+  return r;
+}
+function rigV10(p: Pose, t: number, seed: number): Rig10 {
+  const r = rigCore(p, t, seed), d = rigCore(p, t - LAG, seed), lagTorso = d.ub - r.ub;
+  r.headRot += 0.65 * lagTorso; r.hairTilt = 1.4 * lagTorso;
+  const act = p.action;
+  if (act === "slam" || act === "throw") { const ti = (p.actT ?? 0) - STRIKE_IMPACT_U * (p.actDur ?? 1); r.hairTilt += springOver(ti, { amp: 0.16 }); r.headRot += springOver(ti, { amp: 0.05 }); }
+  if ((act === "pull" || act === "push") && p.actStop !== undefined) r.hairTilt += springOver(t - p.actStop, { amp: act === "pull" ? -0.12 : 0.12 });
+  if (act === "walk" || act === "run") r.hairTilt += -0.05 * Math.sin((r.gait?.phi ?? 0) * 2) * (act === "run" ? 1.6 : 1);
+  return r;
 }

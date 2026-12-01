@@ -17,3 +17,6 @@
 16. (v8) Explanations are physical: 3D cross-section cut-aways, exploded views or in-world models/devices, never floating text overlays.
 17. (v8) Peak FX restraint: faceTint / steam / eyeFx / ImpactCrack / Shockwave only on 1-2 peak beats; characters clean ~90 % of the time; echo an opening prop/motif in the ending payoff when it fits.
 18. (v8) Light: one lighting mood per scene (MOODS preset), puppets' lightDir matches the key light, unlit textures tinted with moodTint, MoodGrade on top.
+19. (v10) No static characters: every character in every shot has an active `action` (talk / work / weld / saw / hammer / slam / throw / pull / push / walk / run, or idle with talking) on the v10 living rig (breathing, sway, knee flex, head/hair/hat lag). No linear motion: cameras and props move on easeOutCubic / easeInOutCubic / springs / anticipationStrike (motion.ts).
+20. (v10) Costume & hat continuity lock: one Look constant per character per video; hair, outfit and headwear (caps, hard hats, glasses) never change or vanish between cuts unless the story shows it happen.
+21. English only: all replies, status updates, prompts and rules are strictly English.
