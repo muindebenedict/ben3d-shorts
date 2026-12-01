@@ -1,0 +1,13 @@
+{
+  "name": "Asphalt 02",
+  "maps": {
+    "diff": "diff.jpg",
+    "nor_gl": "nor_gl.jpg",
+    "rough": "rough.jpg",
+    "ao": "ao.jpg",
+    "arm": "arm.jpg"
+  },
+  "tileMeters": 3.0,
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/asphalt_02"
+}

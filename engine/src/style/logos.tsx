@@ -269,7 +269,7 @@ export function brandsIn(textIn: string): Brand[] {
 }
 
 /* ------------------------------------------------------------------ fonts + bitmap cache ------------------------------------------------------------------ */
-const FONT_SPECS = [500, 600, 700, 800, 900].map((w) => `${w} 100px Inter`);
+const FONT_SPECS = [...[500, 600, 700, 800, 900].map((w) => `${w} 100px Inter`), "900 100px Nunito" /* v9 caption face */];
 let fontsReady = false, fontEpoch = 0, fontsPromise: Promise<void> | null = null;
 export function loadBrandFonts(): Promise<void> {
   if (!fontsPromise) fontsPromise = Promise.race([

@@ -4,7 +4,7 @@ import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, Easing, Audio, staticFile } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { Look } from "./style/puppet";
-import { Rig, Person, Lights, seg, lerp, clamp, MoodGrade, MoodName } from "./style/kit";
+import { Rig, Person, Lights, seg, lerp, clamp, MoodGrade, MoodName, CaptionV9, setStyleV9 } from "./style/kit";
 import { Floor, WallDoor, Plant } from "./style/props";
 import { BrandFonts } from "./style/logos"; // v7: logo/caption typefaces load before any frame renders
 import words from "../public/words.json";
@@ -45,8 +45,8 @@ const groups: G[] = (() => {
 export const Captions: React.FC = () => {
   const f = useCurrentFrame(), t = f / FPS;
   const idx = groups.findIndex((g, i) => t >= g.a - 0.02 && t < (groups[i + 1]?.a ?? 99) - 0.02); const g = groups[Math.max(0, idx)];
-  const sc = interpolate(t - g.a, [0, 0.12], [0.75, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.back(2.6)) });
-  return <div style={{ position: "absolute", left: 30, right: 30, top: 880, textAlign: "center", fontFamily: "Inter, Arial", fontWeight: 900, fontSize: 88, lineHeight: 1.05, color: "#fff", WebkitTextStroke: "12px #000", paintOrder: "stroke fill", transform: `scale(${sc})`, textShadow: "0 8px 0 rgba(0,0,0,.35)" }}>{g.text}</div>;
+  // v9: rounded Nunito Black, round-joined outline, one line auto-fit, inside the Shorts safe zone (kit.tsx CAPTION)
+  return <CaptionV9 text={g.text} pop={(t - g.a) / 0.12} />;
 };
 
 const Demo = ({ t, f }: Ctx) => (<>
@@ -56,7 +56,8 @@ const Demo = ({ t, f }: Ctx) => (<>
 </>);
 
 export const Main: React.FC = () => {
-  const f = useCurrentFrame(); void f; void seg;
+  setStyleV9(); // v9 default: v8 puppets + warm toon ink on every 3D prop / vehicle
+  const f = useCurrentFrame(); void f; void seg; void interpolate;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       {/* <Audio src={staticFile("mix.wav")} />  <- enable once public/mix.wav exists */}
