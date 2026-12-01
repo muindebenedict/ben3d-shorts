@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
-import { Box, Cyl, Ball, CanvasPlane, INK } from "./toon";
+import { Box, Cyl, Ball, CanvasPlane, INK, worldInk, worldStyle } from "./toon";
 import { V3, lerp, clamp } from "./kit";
 import { Extrude } from "./extra";
 
@@ -67,7 +67,7 @@ export const Bubble: React.FC<{ p: V3; s: [number, number]; text: string; n: num
 export const Ring: React.FC<{ p: V3; r: number; tube: number; color: string; rot?: V3; arc?: number }> = ({ p, r, tube, color, rot, arc = Math.PI * 2 }) => (
   <group position={p} rotation={rot}>
     <mesh><torusGeometry args={[r, tube, 10, 32, arc]} /><meshToonMaterial color={color} gradientMap={ramp} /></mesh>
-    <mesh><torusGeometry args={[r, tube + 0.035, 10, 32, arc]} /><meshBasicMaterial color={INK} side={THREE.BackSide} /></mesh>
+    <mesh><torusGeometry args={[r, tube + (worldStyle() === "v9" ? 0.045 : 0.035), 10, 32, arc]} /><meshBasicMaterial color={worldInk()} side={THREE.BackSide} /></mesh>
   </group>
 );
 

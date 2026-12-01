@@ -2,7 +2,13 @@ import React, { useMemo } from "react";
 import { interpolate, Easing } from "remotion";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Box, BrickWall, Billboard, CanvasPlane, Shadow } from "./toon";
+import { Box, BrickWall, Billboard, CanvasPlane, Shadow, setWorldStyle } from "./toon";
+import { setPuppetStyle } from "./puppet";
+// v9: toon ink outline API lives in toon.tsx (next to Box/Cyl); re-exported here so scenes can import it from the kit.
+export { ToonMesh, RBox, InkGroup, rboxGeo, hullMaterial, inkEdges, setWorldStyle, worldInk, worldStyle, INK9 } from "./toon";
+/* v9 = default style for every NEW video: call setStyleV9() first thing in the video's root component (sets the v8 puppets + the v9 warm,
+   heavier world ink on every Box/Cyl/Ball/Ring/ToonMesh/RBox). Older comps never call it, so they stay pixel-identical. */
+export const setStyleV9 = () => { setPuppetStyle("v8"); setWorldStyle("v9"); };
 import { drawPuppet, Look, Pose, INK } from "./puppet";
 import { AbsoluteFill } from "remotion";
 
@@ -48,6 +54,15 @@ export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, 
   const wide = !!pose.stance && WIDE_STANCES.includes(pose.stance) && pose.style !== "v7";
   return (<>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * (wide ? 0.42 : 0.27)} o={wide && pose.stance === "dive" ? 0.3 : undefined} /> : null}
   <Billboard p={p} h={h} aspect={wide ? 1.5 : undefined} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
+};
+/* v9: IK target for a camera-facing (yaw-only billboard) puppet whose hand must land on a 3D point W (a steering-wheel rim, a suspension
+   coil-over, a door handle) that is NOT on the billboard plane: W is projected along the camera ray onto the billboard plane, so on screen
+   the drawn hand sits exactly over W. P = Person p (feet), h = Person h, flip = Pose.flip. Use the result as Pose.armR / armL. */
+export const ikFromWorld = (cam: V3, P: V3, h: number, W: V3, flip = false): [number, number] => {
+  let nx = cam[0] - P[0], nz = cam[2] - P[2]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+  const d = [W[0] - cam[0], W[1] - cam[1], W[2] - cam[2]], s = ((P[0] - cam[0]) * nx + (P[2] - cam[2]) * nz) / (d[0] * nx + d[2] * nz || 1e-6);
+  const X = [cam[0] + d[0] * s, cam[1] + d[1] * s, cam[2] + d[2] * s], lx = (X[0] - P[0]) * nz - (X[2] - P[2]) * nx;
+  return [(flip ? -lx : lx) / h, (X[1] - P[1]) / h];
 };
 // v8 sitting: world height of the seat top a character of billboard height h sits on for Pose.seat = frac, and the inverse
 export const SEAT_FRAC = 0.2;
@@ -251,4 +266,19 @@ export const Sprite: React.FC<{ p: V3; s: number; tex: THREE.Texture; o?: number
   React.useLayoutEffect(() => { if (ref.current) ref.current.quaternion.copy(camera.quaternion); });
   if (o <= 0.002) return null;
   return <mesh ref={ref} position={p}><planeGeometry args={[s, s]} /><meshBasicMaterial map={tex} transparent opacity={Math.min(1, o)} blending={additive ? THREE.AdditiveBlending : THREE.NormalBlending} depthWrite={false} /></mesh>;
+};
+
+/* =====================================================================================================
+   v9 CAPTIONS: clean bold white ROUNDED sans (Nunito Black, loaded in Root.tsx) with a thick round-joined black outline + soft drop,
+   1-2 words per beat, one line (auto-fit), centred on y ~69 % inside the YouTube-Shorts safe zone: clear of the bottom title/subscribe
+   strip (y > ~1010) and the right-hand action column (x > ~640, y 560-1160), so the text box is offset slightly left.
+   ===================================================================================================== */
+export const CAPTION = { centerY: 884, left: 56, right: 112, maxSize: 100, minSize: 58, font: "Nunito, Inter, Arial", outline: 7 };
+const ring = (r: number, n = 16) => Array.from({ length: n }, (_, k) => `${(Math.cos((k / n) * Math.PI * 2) * r).toFixed(2)}px ${(Math.sin((k / n) * Math.PI * 2) * r).toFixed(2)}px 0 #000`).join(",");
+const CAP_SHADOW = `${ring(CAPTION.outline)},${ring(CAPTION.outline * 0.55, 10)},0 ${CAPTION.outline + 5}px 0 rgba(0,0,0,.38)`;
+export const captionSize = (text: string) => clamp((CAPTION_W() * 1.72) / Math.max(1, text.length), CAPTION.minSize, CAPTION.maxSize);
+const CAPTION_W = () => 720 - CAPTION.left - CAPTION.right;
+export const CaptionV9: React.FC<{ text: string; pop?: number /* 0..1 pop-in progress */ }> = ({ text, pop = 1 }) => {
+  const fs = captionSize(text), sc = 0.72 + 0.28 * Easing.out(Easing.back(2.4))(clamp(pop));
+  return <div style={{ position: "absolute", left: CAPTION.left, right: CAPTION.right, top: CAPTION.centerY - fs * 0.62, height: fs * 1.24, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: CAPTION.font, fontWeight: 900, fontSize: fs, lineHeight: 1, color: "#fff", whiteSpace: "nowrap", letterSpacing: 0.5, WebkitTextStroke: `${CAPTION.outline * 0.9}px #000`, paintOrder: "stroke fill", textShadow: CAP_SHADOW, transform: `scale(${sc})` }}>{text}</div>;
 };

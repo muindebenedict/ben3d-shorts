@@ -4,8 +4,20 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { useThree } from "@react-three/fiber";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export const INK = "#0b0d1a";
+/* ---------- v9 world ink (opt-in per video: setWorldStyle("v9") or kit.setStyleV9()) ----------
+   v8 (default, pixel-identical legacy): cool navy INK, linewidths as passed.
+   v9: every outlined primitive (Box, Cyl, Ball, Ring, ToonMesh, RBox, InkGroup) uses the puppets' warm charcoal INK9 (#1e1714 = puppet INK8)
+   at 1.3x the line weight, so 3D props, vehicles and furniture read as the same hand-inked world as the stick figures. */
+export type WorldStyle = "v8" | "v9";
+export const INK9 = "#1e1714";
+let WSTYLE: WorldStyle = "v8";
+export const setWorldStyle = (s: WorldStyle) => { WSTYLE = s; };
+export const worldStyle = () => WSTYLE;
+export const worldInk = () => (WSTYLE === "v9" ? INK9 : INK);
+export const inkW = (line: number) => (WSTYLE === "v9" ? line * 1.3 : line);
 const ramp = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 
 // Toon box with thick ink outline (fat lines, width in px)
@@ -13,7 +25,8 @@ export const Box: React.FC<{ p: [number, number, number]; s: [number, number, nu
   const { size } = useThree();
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const edges = useMemo(() => { const g = new LineSegmentsGeometry(); g.setPositions(new THREE.EdgesGeometry(geo).attributes.position.array as Float32Array); return g; }, [geo]);
-  const mat = useMemo(() => new LineMaterial({ color: new THREE.Color(INK).getHex(), linewidth: line, resolution: new THREE.Vector2(size.width, size.height) }), [size, line]);
+  const ws = WSTYLE;
+  const mat = useMemo(() => new LineMaterial({ color: new THREE.Color(worldInk()).getHex(), linewidth: inkW(line), resolution: new THREE.Vector2(size.width, size.height) }), [size, line, ws]);
   const seg = useMemo(() => new LineSegments2(edges, mat), [edges, mat]);
   return (
     <group position={p} rotation={rot} scale={s}>
@@ -69,14 +82,15 @@ export const Shadow: React.FC<{ p: [number, number, number]; r: number; o?: numb
 export const Ball: React.FC<{ p: [number, number, number]; r: number; color: string; s?: [number, number, number]; ink?: number }> = ({ p, r, color, s = [1, 1, 1], ink = 0.07 }) => (
   <group position={p} scale={s}>
     <mesh><sphereGeometry args={[r, 20, 16]} /><meshToonMaterial color={color} gradientMap={ramp} /></mesh>
-    <mesh><sphereGeometry args={[r + ink, 20, 16]} /><meshBasicMaterial color={INK} side={THREE.BackSide} /></mesh>
+    {ink > 0 || WSTYLE !== "v9" ? <mesh><sphereGeometry args={[r + ink * (WSTYLE === "v9" ? 1.25 : 1), 20, 16]} /><meshBasicMaterial color={worldInk()} side={THREE.BackSide} /></mesh> : null}
   </group>
 );
 export const Cyl: React.FC<{ p: [number, number, number]; rt: number; rb?: number; h: number; color: string; line?: number; rot?: [number, number, number] }> = ({ p, rt, rb, h, color, line = 3, rot = [0, 0, 0] }) => {
   const { size } = useThree();
   const geo = useMemo(() => new THREE.CylinderGeometry(rt, rb ?? rt, h, 20), [rt, rb, h]);
   const edges = useMemo(() => { const g = new LineSegmentsGeometry(); g.setPositions(new THREE.EdgesGeometry(geo, 35).attributes.position.array as Float32Array); return g; }, [geo]);
-  const mat = useMemo(() => new LineMaterial({ color: new THREE.Color(INK).getHex(), linewidth: line, resolution: new THREE.Vector2(size.width, size.height) }), [size, line]);
+  const ws = WSTYLE;
+  const mat = useMemo(() => new LineMaterial({ color: new THREE.Color(worldInk()).getHex(), linewidth: inkW(line), resolution: new THREE.Vector2(size.width, size.height) }), [size, line, ws]);
   const seg = useMemo(() => new LineSegments2(edges, mat), [edges, mat]);
   return <group position={p} rotation={rot}><mesh geometry={geo}><meshToonMaterial color={color} gradientMap={ramp} /></mesh><primitive object={seg} /></group>;
 };
@@ -98,4 +112,79 @@ export function patternTex(kind: Kind, a: string, b: string, rep: [number, numbe
 export const Surface: React.FC<{ p: [number, number, number]; s: [number, number]; rot?: [number, number, number]; kind: Kind; a: string; b: string; unit?: number }> = ({ p, s, rot = [0, 0, 0], kind, a, b, unit = 1.6 }) => {
   const tex = patternTex(kind, a, b, [s[0] / unit, s[1] / unit]);
   return <mesh position={p} rotation={rot}><planeGeometry args={s} /><meshBasicMaterial map={tex} /></mesh>;
+};
+
+/* =====================================================================================================
+   v9 TOON INK OUTLINES for any geometry (vehicles, mechanical parts, furniture, props)
+   - hullMaterial(): screen-space inverted hull (back faces pushed out along the normal by a constant PIXEL width,
+     so the silhouette line has the same weight near and far, matching LineMaterial edge widths).
+   - <ToonMesh geo color/>: toon-shaded mesh + silhouette hull + crease edges (EdgesGeometry, angle threshold `crease`).
+   - <RBox/>: rounded box (car bodies, cabs, phones, seats) with hull + optional crease lines.
+   - <InkGroup>: automatic pass. Every opaque lit mesh inside it (raw <mesh> with meshToon/Standard/Lambert/Phong material)
+     gets a hull + crease edges added once (userData.inked). Basic/transparent/additive meshes (glass, glows, canvases) are skipped,
+     as is anything with userData.noInk. Meshes made by Box/Cyl/Ball/ToonMesh are already inked and are skipped too.
+   ===================================================================================================== */
+export const TOON_RAMP = ramp;
+const hullCache = new Map<string, THREE.ShaderMaterial>();
+export function hullMaterial(color: string, px: number, res: [number, number]) {
+  const key = `${color}|${px.toFixed(2)}|${res.join("x")}`; const hit = hullCache.get(key); if (hit) return hit;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uWidth: { value: px }, uRes: { value: new THREE.Vector2(res[0], res[1]) } },
+    vertexShader: `uniform float uWidth; uniform vec2 uRes;
+      void main() {
+        vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec3 n = normalize(normalMatrix * normal);
+        vec2 d = (projectionMatrix * vec4(n, 0.0)).xy; float L = length(d); if (L > 1e-5) d /= L;
+        clip.xy += d * uWidth * 2.0 / uRes * clip.w;
+        gl_Position = clip;
+      }`,
+    fragmentShader: `uniform vec3 uColor;
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.BackSide,
+  });
+  hullCache.set(key, m); return m;
+}
+const edgeCache = new Map<string, Float32Array>();
+const edgePositions = (geo: THREE.BufferGeometry, crease: number) => { const key = geo.uuid + "|" + crease; let a = edgeCache.get(key); if (!a) { a = new THREE.EdgesGeometry(geo, crease).attributes.position.array as Float32Array; edgeCache.set(key, a); } return a; };
+const lineMatCache = new Map<string, LineMaterial>();
+const lineMat = (color: string, px: number, res: [number, number]) => { const key = `${color}|${px}|${res.join("x")}`; let m = lineMatCache.get(key); if (!m) { m = new LineMaterial({ color: new THREE.Color(color).getHex(), linewidth: px, resolution: new THREE.Vector2(res[0], res[1]) }); lineMatCache.set(key, m); } return m; };
+// crease-edge line object for a geometry (shared material per colour/width)
+export function inkEdges(geo: THREE.BufferGeometry, crease: number, px: number, res: [number, number], color = worldInk()) {
+  const g = new LineSegmentsGeometry(); g.setPositions(edgePositions(geo, crease)); const seg = new LineSegments2(g, lineMat(color, px, res)); seg.userData.inked = true; return seg;
+}
+type MatKind = "toon" | "standard";
+export const ToonMesh: React.FC<{ geo: THREE.BufferGeometry; color: string; p?: V3t; rot?: V3t; s?: number | V3t; line?: number; hull?: number; crease?: number; metal?: number; rough?: number; emissive?: string; ei?: number; kind?: MatKind; noHull?: boolean; ink?: string }> = ({ geo, color, p = [0, 0, 0], rot = [0, 0, 0], s = 1, line = 3, hull, crease = 40, metal = 0.6, rough = 0.35, emissive, ei = 0.6, kind = "toon", noHull, ink }) => {
+  const { size } = useThree(); const res: [number, number] = [size.width, size.height]; const col = ink ?? worldInk(), ws = WSTYLE;
+  const seg = useMemo(() => (crease > 0 ? inkEdges(geo, crease, inkW(line), res, col) : null), [geo, crease, line, size.width, size.height, col, ws]);
+  const hm = hullMaterial(col, inkW(hull ?? line) * 0.5, res);
+  return (<group position={p} rotation={rot} scale={typeof s === "number" ? [s, s, s] : s}>
+    <mesh geometry={geo} userData={{ inked: true }}>{kind === "standard" ? <meshStandardMaterial color={color} metalness={metal} roughness={rough} emissive={emissive ?? "#000000"} emissiveIntensity={emissive ? ei : 0} /> : <meshToonMaterial color={color} gradientMap={ramp} emissive={emissive ?? "#000000"} emissiveIntensity={emissive ? ei : 0} />}</mesh>
+    {noHull ? null : <mesh geometry={geo} material={hm} userData={{ inked: true }} />}
+    {seg ? <primitive object={seg} /> : null}
+  </group>);
+};
+type V3t = [number, number, number];
+const rboxCache = new Map<string, THREE.BufferGeometry>();
+export const rboxGeo = (w: number, h: number, d: number, r: number, seg = 3) => { const key = [w, h, d, r, seg].map((v) => v.toFixed(3)).join(","); let g = rboxCache.get(key); if (!g) { g = new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)); rboxCache.set(key, g); } return g; };
+// rounded box: s = [w, h, d], r = corner radius. crease 0 = silhouette only (soft car-body look); 25 = also the flat-face borders
+export const RBox: React.FC<{ p: V3t; s: V3t; r?: number; color: string; rot?: V3t; line?: number; crease?: number; kind?: MatKind; metal?: number; rough?: number; emissive?: string; ei?: number }> = ({ p, s, r = 0.08, color, rot, line = 3, crease = 0, kind, metal, rough, emissive, ei }) => (
+  <ToonMesh geo={rboxGeo(s[0], s[1], s[2], r)} color={color} p={p} rot={rot} line={line} crease={crease} kind={kind} metal={metal} rough={rough} emissive={emissive} ei={ei} />
+);
+// automatic ink pass over raw meshes (see header). line = crease-edge px, hull = silhouette px, crease = edge angle (deg)
+export const InkGroup: React.FC<{ children: React.ReactNode; line?: number; hull?: number; crease?: number; p?: V3t; rot?: V3t; s?: number }> = ({ children, line = 3, hull, crease = 40, p, rot, s }) => {
+  const ref = React.useRef<THREE.Group>(null); const { size } = useThree();
+  React.useLayoutEffect(() => {
+    const g = ref.current; if (!g) return; const res: [number, number] = [size.width, size.height], col = worldInk(), add: [THREE.Mesh, THREE.Object3D[]][] = [];
+    g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || m.userData.inked || m.userData.noInk) return; let skip = false; o.traverseAncestors((a) => { if (a.userData.inked || a.userData.noInk) skip = true; }); if (skip) return;
+      const mat = m.material as THREE.Material & { transparent?: boolean; blending?: number }; if (Array.isArray(m.material) || !mat || mat.transparent || mat.blending === THREE.AdditiveBlending) return;
+      if (!((mat as THREE.MeshToonMaterial).isMeshToonMaterial || (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial || (mat as THREE.MeshLambertMaterial).isMeshLambertMaterial || (mat as THREE.MeshPhongMaterial).isMeshPhongMaterial)) return;
+      if (m.parent && m.parent.children.some((sib) => (sib as LineSegments2).isLineSegments2)) { m.userData.inked = true; return; } // a Box/Cyl body: already outlined
+      const hullM = new THREE.Mesh(m.geometry, hullMaterial(col, inkW(hull ?? line) * 0.5, res)); hullM.userData.inked = true;
+      add.push([m, crease > 0 ? [hullM, inkEdges(m.geometry, crease, inkW(line), res, col)] : [hullM]]); });
+    for (const [m, objs] of add) { m.userData.inked = true; for (const o of objs) m.add(o); }
+  });
+  return <group ref={ref} position={p} rotation={rot} scale={s}>{children}</group>;
 };
