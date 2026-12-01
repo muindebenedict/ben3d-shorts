@@ -4,10 +4,13 @@
 // full-size seated puppet fits under the roof). Never scale a person down to fit a vehicle; scale the vehicle with `s` only for distant traffic.
 //   RaceCar   open-wheel racer: lofted monocoque + racing stripes, front wing (main plane, flap, endplates), rear wing, sidepods with intake grilles,
 //             roll hoop + braces, exposed upper/lower wishbones, uprights, coil-over springs + dampers, rivets, number roundels, detailed wheels (lug nuts).
-//   Sedan     sedan / coupe: rounded body, recessed window frames, glass with reflection streaks (front windows can be lowered), panel seams,
+//   Sedan     sedan / coupe (v9.1 sculpted loft): sloped hood + raked windshield, curved roofline, trunk deck, wheel-arch lips, rounded bumpers,
+//             chrome-ringed grille, swept projector headlights + DRL, wraparound taillights + light bar, character crease, recessed window frames, glass with reflection streaks (front windows can be lowered), panel seams,
 //             sculpted door handles, side mirrors with reflective glass, exhaust, grille, lights, plates; interior seats, dash with chrome gauges, wheel.
-//   TruckCab  cab-over lorry: see-through windshield with streaks, ribbed seats with armrests, steering wheel(s), dashboard, clipboard, coffee cup,
-//             hanging tree air freshener, amber roof markers, mirrors on arms, steps, fuel tank; `cutaway` removes the near side wall.
+//   TruckCab  (= Lorry) cab-over lorry: 4.1-wide cab (wide hair stays inside: seats at z +-1.0, use cabPerson()), see-through windshield,
+//             ribbed seats + armrests, wheel(s), dash cup, clipboard, tree freshener, amber markers, roof spoiler, mirrors on arms; full rear body
+//             `body` box (ribbed panels, rails, label, rear doors + lock bars, tail/marker lights) | flatbed (planks, stake pockets, headboard, `cargo`)
+//             | none; tandem rear axle with dual wheels, mudguards + flaps, air/fuel tanks, underride bar; `cutaway` removes the near side wall.
 // Seat / grip helpers return VEHICLE-LOCAL points; vehicleToWorld() converts them for a vehicle placed at p with yaw.
 // Camera presets (return Cam keys): mirrorMacro, handleMacro, windshieldShot, windshieldPierce, cabPOV.
 import React, { useMemo } from "react";
@@ -211,46 +214,67 @@ export const RaceCar: React.FC<RaceCarProps> = ({ p = [0, 0, 0], yaw = 0, color 
   </group>);
 };
 
-/* =========================== sedan / coupe =========================== */
+/* =========================== sedan / coupe (v9.1: sculpted, lofted body) =========================== */
 export type SedanProps = { p?: V3; yaw?: number; color?: string; trim?: string; seat?: string; interior?: string; wheelRot?: number; steer?: number; windowDown?: [number, number] /* near (+z) front, rear: 0 closed .. 1 fully down */; coupe?: boolean; cutaway?: boolean; plate?: string; s?: number; rim?: string };
-export const SEDAN = { L: 8.6, HW: 1.65, belt: 2.0, roof: 3.62, glassZ: 1.52, Rw: 0.78, wx: 2.75, seatTop: 1.22, floor: 0.95 };
+export const SEDAN = { L: 8.7, HW: 1.65, belt: 2.04, roof: 3.62, glassZ: 1.5, Rw: 0.78, wx: 2.75, seatTop: 1.22, floor: 0.95 };
 // seat points (vehicle-local): Person p = [x, floor, z] with stance "sit" + seat = seatFrac(seatTop - floor)
 export const sedanSeat = (row: 0 | 1 = 0, side: 1 | -1 = 1): V3 => [row === 0 ? 0.25 : -1.75, SEDAN.floor, side * 0.78];
 export const sedanMirror = (side: 1 | -1 = 1): V3 => [1.78, 2.5, side * 2.05];
-export const sedanHandle = (side: 1 | -1 = 1, rear = false): V3 => [rear ? -1.62 : -0.12, 1.84, side * 1.66];
+export const sedanHandle = (side: 1 | -1 = 1, rear = false): V3 => [rear ? -1.62 : -0.12, 1.86, side * 1.655];
+// lower-body side profile: x station -> [bottom, top] (sloped hood, flat beltline, short rising trunk deck, rounded bumpers)
+const SED_PROFILE: [number, number, number, number][] = [ // x, bottom, top, half-width
+  [4.36, 0.66, 1.3, 1.36], [4.22, 0.56, 1.62, 1.55], [3.9, 0.52, 1.78, 1.63], [3.2, 0.5, 1.9, 1.65], [2.3, 0.5, 2.02, 1.65], [0.0, 0.5, 2.04, 1.65],
+  [-2.4, 0.5, 2.05, 1.65], [-3.35, 0.5, 2.1, 1.64], [-3.95, 0.54, 2.04, 1.6], [-4.25, 0.6, 1.8, 1.5], [-4.38, 0.68, 1.42, 1.32]];
+const sedTop = (x: number) => { const P = SED_PROFILE; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if (x <= a[0] && x >= b[0]) { const k = (a[0] - x) / (a[0] - b[0]); return a[2] + (b[2] - a[2]) * k; } } return P[P.length - 1][2]; };
+// curved roofline (greenhouse top) from the windshield header to the rear-glass header
+const ROOF: [number, number][] = [[1.32, 3.44], [0.7, 3.58], [-0.4, 3.62], [-1.5, 3.57], [-2.18, 3.44]];
+const roofAt = (x: number) => { for (let i = 0; i < ROOF.length - 1; i++) { const a = ROOF[i], b = ROOF[i + 1]; if (x <= a[0] && x >= b[0]) { const k = (a[0] - x) / (a[0] - b[0]); return a[1] + (b[1] - a[1]) * k; } } return x > ROOF[0][0] ? ROOF[0][1] : ROOF[ROOF.length - 1][1]; };
 export const Sedan: React.FC<SedanProps> = ({ p = [0, 0, 0], yaw = 0, color = "#d9452f", trim = "#c9cdd8", seat = "#2b2236", interior = "#3a3440", wheelRot = 0, steer = 0, windowDown = [0, 0], coupe, cutaway, plate = "V9 TOON", s = 1, rim }) => {
-  const { HW, belt, roof, glassZ: gz, Rw, wx } = SEDAN, wt = roof - 0.17, dark = "#1e1d24";
-  const fw: [number, number][] = coupe ? [[2.12, belt + 0.08], [1.5, wt], [-1.4, wt], [-2.3, belt + 0.08]] : [[2.12, belt + 0.08], [1.5, wt], [-0.3, wt], [-0.3, belt + 0.08]];
-  const rw: [number, number][] = [[-0.52, belt + 0.08], [-0.52, wt], [-2.0, wt], [-2.95, belt + 0.08]];
+  const { HW, belt, glassZ: gz, Rw, wx } = SEDAN, dark = "#1e1d24";
+  const body = loftGeo(SED_PROFILE.map(([x, b, t, w]) => ({ x, y: (b + t) / 2, h: t - b, w: w * 2, n: 4.2 })), 48);
+  const roofG = loftGeo(ROOF.map(([x, y], i) => ({ x, y: y - 0.05, h: 0.14, w: (gz + 0.06) * 2 - (i === 0 || i === ROOF.length - 1 ? 0.12 : 0), n: 6 })), 28);
+  const wt = (x: number) => roofAt(x) - 0.1, wb = belt + 0.07;
+  const fw: [number, number][] = coupe ? [[2.12, wb], [1.38, wt(1.38)], [0.2, wt(0.2)], [-1.0, wt(-1.0)], [-2.0, wb + 0.5], [-2.3, wb]] : [[2.12, wb], [1.38, wt(1.38)], [0.4, wt(0.4)], [-0.32, wt(-0.32)], [-0.32, wb]];
+  const rw: [number, number][] = [[-0.52, wb], [-0.52, wt(-0.52)], [-1.4, wt(-1.4)], [-2.08, wt(-2.08)], [-2.95, wb]];
   const wins = coupe ? [fw] : [fw, rw];
-  const doorSeams = (sd: number): V3[][] => { const z = sd * (HW + 0.004), y0 = 1.0; return coupe ? [[[1.75, belt, z], [1.75, y0 + 0.1, z], [1.55, y0, z], [-1.55, y0, z], [-1.75, y0 + 0.2, z], [-1.75, belt, z]]] : [[[1.75, belt, z], [1.75, y0 + 0.1, z], [1.6, y0, z], [-0.38, y0, z], [-0.38, belt, z]], [[-0.46, belt, z], [-0.46, y0, z], [-1.6, y0, z], [-1.92, y0 + 0.4, z], [-1.92, belt, z]]]; };
+  const seamY = (x: number) => sedTop(x) + 0.004;
+  const doorSeams = (sd: number): V3[][] => { const z = sd * (HW + 0.006), y0 = 0.98; return coupe ? [[[1.78, belt, z], [1.78, y0 + 0.1, z], [1.58, y0, z], [-1.6, y0, z], [-1.8, y0 + 0.3, z], [-1.8, belt, z]]]
+    : [[[1.78, belt, z], [1.78, y0 + 0.1, z], [1.6, y0, z], [-0.38, y0, z], [-0.38, belt, z]], [[-0.46, belt, z], [-0.46, y0, z], [-1.6, y0, z], [-1.95, y0 + 0.45, z], [-1.95, belt, z]]]; };
   return (<group position={p} rotation={[0, yaw, 0]} scale={s}>
-    {/* lower body, rocker, bumpers, arches */}
-    <RBox p={[0, 1.47, 0]} s={[8.6, 1.06, HW * 2]} r={0.42} color={color} line={3} />
-    <RBox p={[0, 0.86, 0]} s={[4.2, 0.26, HW * 2 - 0.2]} r={0.08} color={dark} line={2.5} />
-    {[1, -1].map((e) => <RBox key={e} p={[e * 4.25, 1.06, 0]} s={[0.4, 0.4, HW * 2 - 0.1]} r={0.15} color={trim} line={2.5} kind="standard" metal={0.6} rough={0.35} />)}
-    {[wx, -wx].map((x) => [1, -1].map((sd) => <group key={x + "," + sd} position={[x, Rw, sd * (HW + 0.02)]}><Ring p={[0, 0, 0]} r={Rw + 0.12} tube={0.1} color={dark} arc={PI} /></group>))}
-    {[wx, -wx].map((x) => [1, -1].map((sd) => <mesh key={"well" + x + sd} position={[x, Rw + 0.05, sd * (HW + 0.002)]} userData={{ noInk: true }}><circleGeometry args={[Rw + 0.1, 24, 0, PI]} /><meshBasicMaterial color="#121116" side={THREE.DoubleSide} /></mesh>))}
-    {/* front: grille, headlights, plate; rear: taillights, plate, exhaust */}
-    <RBox p={[4.31, 1.42, 0]} s={[0.06, 0.42, 1.5]} r={0.04} color={dark} line={2.5} />
-    {[-0.12, 0, 0.12].map((y) => <Box key={y} p={[4.35, 1.42 + y, 0]} s={[0.03, 0.04, 1.4]} color={trim} line={1} />)}
+    {/* sculpted lower body: sloped hood, beltline, trunk deck, rounded bumpers */}
+    <ToonMesh geo={body} color={color} line={3} crease={55} />
+    <RBox p={[0, 0.66, 0]} s={[4.6, 0.3, HW * 2 - 0.08]} r={0.12} color={dark} line={2.5} />
+    {/* bumpers: lower lips + side skirts */}
+    <RBox p={[4.18, 0.72, 0]} s={[0.4, 0.24, 2.7]} r={0.1} color={dark} line={2.5} />
+    <RBox p={[-4.2, 0.74, 0]} s={[0.36, 0.22, 2.6]} r={0.1} color={dark} line={2.5} />
+    {/* wheel arches: body-colour lips + dark wells */}
+    {[wx, -wx].map((x) => [1, -1].map((sd) => <group key={x + "," + sd} position={[x, Rw, sd * (HW - 0.03)]}><Ring p={[0, 0, 0]} r={Rw + 0.14} tube={0.09} color={color} arc={PI} /></group>))}
+    {[wx, -wx].map((x) => [1, -1].map((sd) => <mesh key={"well" + x + sd} position={[x, Rw + 0.02, sd * (HW + 0.004)]} userData={{ noInk: true }}><circleGeometry args={[Rw + 0.1, 28, 0, PI]} /><meshBasicMaterial color="#121116" side={THREE.DoubleSide} /></mesh>))}
+    {/* front: grille with chrome surround + slats, swept headlights (projector + DRL), plate */}
+    <RBox p={[4.27, 1.12, 0]} s={[0.12, 0.42, 1.5]} r={0.12} color="#16151b" line={2.5} />
+    <RBox p={[4.3, 1.12, 0]} s={[0.06, 0.5, 1.6]} r={0.14} color={trim} kind="standard" metal={0.8} rough={0.3} line={2} crease={0} />
+    {[-0.12, 0, 0.12].map((y) => <Box key={y} p={[4.34, 1.12 + y, 0]} s={[0.03, 0.035, 1.36]} color="#3a3d4a" line={1} />)}
     {[1, -1].map((sd) => <React.Fragment key={"l" + sd}>
-      <RBox p={[4.26, 1.62, sd * 1.16]} s={[0.1, 0.26, 0.62]} r={0.06} color="#fff6c8" emissive="#fff1b0" ei={0.5} line={2.5} />
-      <RBox p={[-4.26, 1.62, sd * 1.16]} s={[0.1, 0.24, 0.6]} r={0.06} color="#e5233a" emissive="#ff2a2a" ei={0.35} line={2.5} />
+      <group position={[4.02, 1.6, sd * 1.12]} rotation={[0, -sd * 0.42, -0.12]}><RBox p={[0, 0, 0]} s={[0.12, 0.2, 0.7]} r={0.08} color="#2a2f3a" line={2.5} /><RBox p={[0.04, 0.01, -sd * 0.12]} s={[0.06, 0.13, 0.26]} r={0.06} color="#fff8d8" emissive="#fff1b0" ei={0.75} line={1.5} /><RBox p={[0.05, -0.07, sd * 0.12]} s={[0.04, 0.035, 0.36]} r={0.015} color="#e8f6ff" emissive="#dff2ff" ei={0.9} line={1} /></group>
+      <group position={[-4.08, 1.78, sd * 1.05]} rotation={[0, sd * 0.32, 0]}><RBox p={[0, 0, 0]} s={[0.12, 0.2, 0.8]} r={0.07} color="#b8141f" emissive="#ff1f2a" ei={0.45} line={2.5} /><RBox p={[-0.04, 0, -sd * 0.18]} s={[0.05, 0.08, 0.3]} r={0.03} color="#ffd8d8" emissive="#ff6a6a" ei={0.5} line={1} /></group>
     </React.Fragment>)}
-    {[1, -1].map((e) => <SPlane key={"pl" + e} k={"plate" + plate} p={[e * 4.47, 1.06, 0]} rot={[0, e * PI / 2, 0]} s={[0.95, 0.28]} px={[285, 84]} draw={(c, W, H) => { c.fillStyle = "#fffdf4"; c.fillRect(0, 0, W, H); c.strokeStyle = "#1e1714"; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8); c.fillStyle = "#1e1714"; c.font = "900 50px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(plate, W / 2, H / 2 + 3); }} />)}
-    <group position={[-4.48, 0.72, 0.95]} rotation={[0, 0, PI / 2]}><ToonMesh geo={cylGeo(0.09, 0.1, 0.5, 14)} color="#c9cdd8" kind="standard" metal={0.9} rough={0.25} line={2} crease={50} /><mesh position={[0, -0.255, 0]} rotation={[PI / 2, 0, 0]} userData={{ noInk: true }}><circleGeometry args={[0.07, 14]} /><meshBasicMaterial color="#121116" /></mesh></group>
-    {/* hood + trunk seams, door seams, sculpted handles */}
-    <Seam pts={[[2.35, belt + 0.002, -1.35], [2.35, belt + 0.002, 1.35]]} /><Seam pts={[[-3.4, belt + 0.002, -1.35], [-3.4, belt + 0.002, 1.35]]} />
+    <RBox p={[-4.25, 1.78, 0]} s={[0.06, 0.07, 1.4]} r={0.03} color="#b8141f" emissive="#ff1f2a" ei={0.4} line={1.5} />
+    {[1, -1].map((e) => <SPlane key={"pl" + e} k={"plate" + plate} p={[e * (e > 0 ? 4.395 : 4.4), e > 0 ? 0.88 : 1.12, 0]} rot={[0, e * PI / 2, 0]} s={[0.95, 0.28]} px={[285, 84]} draw={(c, W, H) => { c.fillStyle = "#fffdf4"; c.fillRect(0, 0, W, H); c.strokeStyle = "#1e1714"; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8); c.fillStyle = "#1e1714"; c.font = "900 50px Inter, Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(plate, W / 2, H / 2 + 3); }} />)}
+    <group position={[-4.32, 0.66, 0.92]} rotation={[0, 0, PI / 2]}><ToonMesh geo={cylGeo(0.09, 0.1, 0.42, 14)} color="#c9cdd8" kind="standard" metal={0.9} rough={0.25} line={2} crease={50} /><mesh position={[0, -0.215, 0]} rotation={[PI / 2, 0, 0]} userData={{ noInk: true }}><circleGeometry args={[0.07, 14]} /><meshBasicMaterial color="#121116" /></mesh></group>
+    {/* panel seams: hood shut lines follow the sloped hood, cowl, trunk lid, doors */}
+    {[1, -1].map((sd) => <Seam key={"hood" + sd} pts={[2.3, 2.8, 3.3, 3.8, 4.1].map((x) => [x, seamY(x), sd * 1.28] as V3)} />)}
+    <Seam pts={[[2.3, seamY(2.3), -1.28], [2.3, seamY(2.3), 1.28]]} />
+    <Seam pts={[[-3.2, seamY(-3.2), -1.3], [-3.2, seamY(-3.2), 1.3]]} />{[1, -1].map((sd) => <Seam key={"tr" + sd} pts={[-3.2, -3.6, -3.95].map((x) => [x, seamY(x), sd * 1.3] as V3)} />)}
     {[1, -1].map((sd) => doorSeams(sd).map((pts, i) => <Seam key={sd + "s" + i} pts={pts} line={2.4} />))}
+    {[1, -1].map((sd) => <Seam key={"crease" + sd} pts={[[3.9, 1.62, sd * (HW + 0.004)], [0, 1.66, sd * (HW + 0.006)], [-3.9, 1.7, sd * (HW + 0.004)]]} line={1.4} color="#7a2018" />)}
     {[1, -1].map((sd) => (coupe ? [false] : [false, true]).map((rr) => { const [hx, hy, hz] = sedanHandle(sd as 1 | -1, rr); return <React.Fragment key={sd + "h" + rr}>
-      <RBox p={[hx, hy, hz]} s={[0.46, 0.16, 0.03]} r={0.012} color="#2a1e22" line={1.5} />
-      <RBox p={[hx, hy + 0.01, hz + sd * 0.035]} s={[0.38, 0.085, 0.06]} r={0.03} color={color} line={2.2} crease={0} />
+      <RBox p={[hx, hy, hz]} s={[0.46, 0.15, 0.03]} r={0.012} color="#2a1e22" line={1.5} />
+      <RBox p={[hx, hy + 0.01, hz + sd * 0.035]} s={[0.38, 0.08, 0.06]} r={0.03} color={color} line={2.2} crease={0} />
       <RBox p={[hx + 0.17, hy + 0.01, hz + sd * 0.045]} s={[0.06, 0.06, 0.04]} r={0.02} color={trim} kind="standard" metal={0.8} rough={0.3} line={1.5} />
     </React.Fragment>; }))}
     {/* side mirrors with reflective glass */}
     {[1, -1].map((sd) => { const [mx, my, mz] = sedanMirror(sd as 1 | -1); return <React.Fragment key={"m" + sd}>
-      <Rod a={[1.98, belt + 0.12, sd * 1.5]} b={[mx + 0.05, my - 0.08, mz - sd * 0.2]} r={0.05} color={dark} />
+      <Rod a={[1.98, belt + 0.1, sd * 1.5]} b={[mx + 0.05, my - 0.08, mz - sd * 0.2]} r={0.05} color={dark} />
       <RBox p={[mx, my, mz]} s={[0.34, 0.44, 0.62]} r={0.16} color={color} line={3} />
       <RBox p={[mx + 0.03, my - 0.13, mz + sd * 0.2]} s={[0.24, 0.06, 0.26]} r={0.025} color="#ffb02a" emissive="#ff9a1a" ei={0.55} line={2} />
       <RBox p={[mx, my - 0.21, mz]} s={[0.3, 0.035, 0.56]} r={0.015} color={trim} kind="standard" metal={0.8} rough={0.3} line={1.5} />
@@ -258,17 +282,19 @@ export const Sedan: React.FC<SedanProps> = ({ p = [0, 0, 0], yaw = 0, color = "#
       <RBox p={[mx - 0.16, my, mz]} s={[0.04, 0.38, 0.54]} r={0.02} color={trim} kind="standard" metal={0.8} rough={0.3} line={2} />
       <SPlane k="mirror-glass" p={[mx - 0.19, my, mz]} rot={[0, -PI / 2, 0]} s={[0.5, 0.34]} px={[150, 102]} draw={(c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#9fd4ff"); g.addColorStop(0.6, "#e8f4ff"); g.addColorStop(0.61, "#8a8f9c"); g.addColorStop(1, "#5a5f6c"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = "rgba(255,255,255,.6)"; c.save(); c.rotate(-0.5); c.fillRect(20, 30, 14, 160); c.fillRect(46, 30, 5, 160); c.restore(); }} />
     </React.Fragment>; })}
-    {/* greenhouse: roof, pillars, window frames, glass */}
-    {cutaway ? null : <RBox p={[coupe ? -0.2 : -0.3, roof - 0.06, 0]} s={[coupe ? 3.4 : 3.9, 0.16, gz * 2 + 0.1]} r={0.08} color={color} line={3} />}
+    {/* greenhouse: curved roof, raked A-pillars, sail C-pillars, window frames, glass */}
+    {cutaway ? null : <ToonMesh geo={roofG} color={color} line={3} crease={55} />}
     {[1, -1].filter((sd) => !(cutaway && sd > 0)).map((sd) => <React.Fragment key={"gh" + sd}>
-      {wins.map((w, i) => <WindowFrame key={i} pts={w} z={sd * (gz - 0.03)} side={sd as 1 | -1} width={0.13} depth={0.1} color={dark} />)}
-      {!coupe ? <RBox p={[-0.41, (belt + wt) / 2 + 0.04, sd * gz]} s={[0.16, wt - belt, 0.1]} r={0.03} color={dark} line={2.5} /> : null}
-      <Rod a={[2.25, belt + 0.02, sd * (gz - 0.04)]} b={[1.5, wt + 0.08, sd * (gz - 0.04)]} r={0.07} color={color} />
-      <Rod a={[-3.25, belt + 0.02, sd * (gz - 0.04)]} b={[-2.15, wt + 0.08, sd * (gz - 0.04)]} r={0.1} color={color} />
-      {wins.map((w, i) => { const k = sd > 0 ? windowDown[i] ?? 0 : 0, hgt = wt - belt - 0.08; if (k >= 0.98) return <Box key={"g" + i} p={[(w[0][0] + w[3][0]) / 2, belt + 0.07, sd * gz]} s={[Math.abs(w[0][0] - w[3][0]) - 0.1, 0.03, 0.04]} color="#9fc8e8" line={1.5} />;
-        const pts: V3[] = w.map(([x, y]) => [x, y > belt + 0.5 ? y - k * hgt : y, sd * gz] as V3); return <GlassPoly key={"g" + i} pts={pts} />; })}
+      {wins.map((w, i) => <WindowFrame key={i} pts={w} z={sd * (gz - 0.03)} side={sd as 1 | -1} width={0.12} depth={0.1} color={dark} />)}
+      {!coupe ? <RBox p={[-0.42, (belt + wt(-0.42)) / 2 + 0.02, sd * gz]} s={[0.16, wt(-0.42) - belt, 0.1]} r={0.03} color={dark} line={2.5} /> : null}
+      <Rod a={[2.3, belt + 0.02, sd * (gz - 0.02)]} b={[1.3, ROOF[0][1] - 0.02, sd * (gz - 0.02)]} r={0.08} color={color} />
+      <WindowFrame pts={[[-2.1, wt(-2.1) + 0.02], [-2.95, wb - 0.02], [-3.32, belt + 0.02], [-2.22, ROOF[4][1] - 0.02]]} z={sd * (gz - 0.01)} side={sd as 1 | -1} width={0.02} depth={0.12} color={color} />
+      {wins.map((w, i) => { const k = sd > 0 ? windowDown[i] ?? 0 : 0, hgt = 1.4; if (k >= 0.98) return <Box key={"g" + i} p={[(w[0][0] + w[w.length - 1][0]) / 2, belt + 0.07, sd * gz]} s={[Math.abs(w[0][0] - w[w.length - 1][0]) - 0.1, 0.03, 0.04]} color="#9fc8e8" line={1.5} />;
+        const pts: V3[] = w.map(([x, y]) => [x, y > wb + 0.3 ? Math.max(wb, y - k * hgt) : y, sd * gz] as V3); return <GlassPoly key={"g" + i} pts={pts} />; })}
     </React.Fragment>)}
-    {cutaway ? null : <><GlassPoly pts={[[2.25, belt + 0.03, gz - 0.06], [1.52, wt + 0.07, gz - 0.06], [1.52, wt + 0.07, -gz + 0.06], [2.25, belt + 0.03, -gz + 0.06]]} tint="rgba(170,210,255,.14)" /><GlassPoly pts={[[-3.23, belt + 0.03, -gz + 0.06], [-2.17, wt + 0.07, -gz + 0.06], [-2.17, wt + 0.07, gz - 0.06], [-3.23, belt + 0.03, gz - 0.06]]} tint="rgba(150,190,240,.22)" /></>}
+    {cutaway ? null : <><GlassPoly pts={[[2.3, belt + 0.03, gz - 0.06], [1.32, ROOF[0][1] - 0.04, gz - 0.12], [1.32, ROOF[0][1] - 0.04, -gz + 0.12], [2.3, belt + 0.03, -gz + 0.06]]} tint="rgba(170,210,255,.14)" />
+      <GlassPoly pts={[[-3.3, belt + 0.07, -gz + 0.1], [-2.2, ROOF[4][1] - 0.04, -gz + 0.14], [-2.2, ROOF[4][1] - 0.04, gz - 0.14], [-3.3, belt + 0.07, gz - 0.1]]} tint="rgba(150,190,240,.22)" />
+      <RBox p={[-3.3, belt + 0.12, 0]} s={[0.08, 0.06, 2.2]} r={0.02} color="#b8141f" emissive="#ff2a2a" ei={0.5} line={1.2} /></>}
     {/* interior: floor, seats, dash with chrome gauges, steering wheel, console */}
     <Box p={[-0.6, SEDAN.floor - 0.04, 0]} s={[5.8, 0.08, HW * 2 - 0.3]} color={interior} line={2} />
     {[1, -1].map((sd) => <group key={"fs" + sd} position={[0.25, 0, sd * 0.78]}>
@@ -284,19 +310,24 @@ export const Sedan: React.FC<SedanProps> = ({ p = [0, 0, 0], yaw = 0, color = "#
     <group position={[1.02, 2.3, -0.78]} rotation={[0, -PI / 2, 0]}><group rotation={[-0.45, 0, steer]}><Ring p={[0, 0, 0]} r={0.27} tube={0.04} color={dark} /><Box p={[0, 0, 0]} s={[0.5, 0.05, 0.05]} color="#3a3a4a" line={1} /></group></group>
     <RBox p={[0.4, 1.15, 0]} s={[1.6, 0.4, 0.34]} r={0.08} color={interior} line={2} />
     {/* wheels */}
-    {[wx, -wx].map((x) => [1, -1].map((sd) => <Wheel key={"wh" + x + sd} p={[x, Rw, sd * (HW - 0.22)]} R={Rw} w={0.62} rim={rim ?? trim} spin={wheelRot} steer={x > 0 ? steer : 0} out={sd as 1 | -1} spokes={6} lugs={5} />))}
+    {[wx, -wx].map((x) => [1, -1].map((sd) => <Wheel key={"wh" + x + sd} p={[x, Rw, sd * (HW - 0.2)]} R={Rw} w={0.62} rim={rim ?? trim} spin={wheelRot} steer={x > 0 ? steer : 0} out={sd as 1 | -1} spokes={6} lugs={5} />))}
   </group>);
 };
 
-/* =========================== truck / lorry cab (cab-over) =========================== */
-export type TruckCabProps = { p?: V3; yaw?: number; color?: string; seat?: string; wall?: string; trim?: string; steer?: number; driver?: 1 | -1 /* driver side (z); a camera in front sees +z on screen-left */; dualSteer?: boolean; cutaway?: boolean; freshener?: number; coffee?: boolean | "console" /* true = dash cup holder (seen through the windshield), "console" = between the seats */; clipboard?: boolean; roofLights?: boolean; chassis?: boolean; wheelRot?: number };
-export const CAB = { floor: 1.9, roof: 6.1, front: 1.95, back: -1.75, HW: 1.72, seatTop: 2.88, winLow: 3.55 };
-export const cabSeat = (side: 1 | -1 = -1): V3 => [-0.35, CAB.floor, side * 0.85];        // Person p (stance sit, seat = seatFrac(CAB.seatTop - CAB.floor))
-export const cabWheel = (side: 1 | -1 = -1): V3 => [0.62, 3.55, side * 0.85];             // steering-wheel centre
+/* =========================== lorry: cab-over cab + full rear body (box / flatbed) =========================== */
+export type TruckCabProps = { p?: V3; yaw?: number; color?: string; seat?: string; wall?: string; trim?: string; steer?: number; driver?: 1 | -1 /* driver side (z); a camera in front sees +z on screen-left */; dualSteer?: boolean; cutaway?: boolean; freshener?: number; coffee?: boolean | "console" /* true = dash cup holder (seen through the windshield), "console" = between the seats */; clipboard?: boolean; roofLights?: boolean; chassis?: boolean; wheelRot?: number;
+  body?: "box" | "flatbed" | "none" /* v9.1 rear body (default box) */; bodyLen?: number; bodyColor?: string; label?: string; sub?: string; cargo?: React.ReactNode /* flatbed load, placed in deck space (y = deck top, x from the headboard backwards) */ };
+// v9.1 cab is 4.1 wide (HW 2.05) with seats at z = +-1.0: a seated full-size puppet with wide hair (afro half-width ~0.85) clears the side posts
+// (inner face at 1.89) and the roof liner (6.0) with margin. Keep the driver billboard on cabPerson() (seat front edge).
+export const CAB = { floor: 1.9, roof: 6.1, front: 1.95, back: -1.75, HW: 2.05, seatZ: 1.0, seatTop: 2.88, winLow: 3.55, deck: 1.62 };
+export const cabSeat = (side: 1 | -1 = -1): V3 => [-0.35, CAB.floor, side * CAB.seatZ];        // seat centre on the cab floor
+export const cabPerson = (side: 1 | -1 = -1): V3 => [0.22, CAB.floor, side * CAB.seatZ];       // Person p: billboard at the seat front edge (stance sit, seat = seatFrac(CAB.seatTop - CAB.floor))
+export const cabWheel = (side: 1 | -1 = -1): V3 => [0.62, 3.55, side * CAB.seatZ];            // steering-wheel centre
 export const cabWheelRim = (side: 1 | -1, hand: 1 | -1, up = 0.12): V3 => { const c = cabWheel(side); return [c[0] - up * 0.35, c[1] + up, c[2] + hand * 0.46]; }; // rim grip points at ~9 / 3 o'clock (+z / -z)
-export const TruckCab: React.FC<TruckCabProps> = ({ p = [0, 0, 0], yaw = 0, color = "#f4f4f2", seat = "#2f5bb8", wall = "#e9e6de", trim = "#2b2d36", steer = 0, driver = -1, dualSteer, cutaway, freshener = 0, coffee = true, clipboard = true, roofLights = true, chassis = true, wheelRot = 0 }) => {
-  const { floor, roof, front: xf, back: xb, HW, winLow } = CAB, mid = (xf + xb) / 2, len = xf - xb;
-  const ribSeat = (side: 1 | -1, empty: boolean) => (<group key={"seat" + side} position={[-0.35, 0, side * 0.85]}>
+export const TruckCab: React.FC<TruckCabProps> = ({ p = [0, 0, 0], yaw = 0, color = "#f4f4f2", seat = "#2f5bb8", wall = "#e9e6de", trim = "#2b2d36", steer = 0, driver = -1, dualSteer, cutaway, freshener = 0, coffee = true, clipboard = true, roofLights = true, chassis = true, wheelRot = 0, body = "box", bodyLen = 9.5, bodyColor = "#f7f4ea", label = "V9 FREIGHT", sub = "LOGISTICS", cargo }) => {
+  const { floor, roof, front: xf, back: xb, HW, winLow, seatZ, deck } = CAB, mid = (xf + xb) / 2, len = xf - xb;
+  const bx0 = xb - 0.35, bx1 = bx0 - bodyLen, bmid = (bx0 + bx1) / 2, rearAx = [bx1 + 2.6, bx1 + 1.25], tail = (chassis && body !== "none") ? bx1 - 0.15 : -6.4;
+  const ribSeat = (side: 1 | -1) => (<group key={"seat" + side} position={[-0.35, 0, side * seatZ]}>
     <Box p={[0.05, floor + 0.32, 0]} s={[0.6, 0.64, 0.6]} color="#3a3d4a" line={2.5} />
     <RBox p={[0.05, floor + 0.83, 0]} s={[1.1, 0.34, 1.02]} r={0.13} color={seat} line={2.5} />
     {[-0.3, 0, 0.3].map((z) => <RBox key={z} p={[0.08, floor + 1.0, z]} s={[0.95, 0.04, 0.06]} r={0.02} color="#22448e" line={1.2} />)}
@@ -306,28 +337,69 @@ export const TruckCab: React.FC<TruckCabProps> = ({ p = [0, 0, 0], yaw = 0, colo
       <RBox p={[0, 1.08, 0]} s={[0.26, 0.42, 0.66]} r={0.12} color={seat} line={2.5} />
     </group>
     {[1, -1].map((sd) => <React.Fragment key={sd}><RBox p={[-0.12, floor + 1.32, sd * 0.6]} s={[0.85, 0.12, 0.14]} r={0.05} color="#2b2d36" line={2} rot={[0, 0, -0.05]} /><Rod a={[-0.45, floor + 1.32, sd * 0.6]} b={[-0.5, floor + 0.95, sd * 0.56]} r={0.04} color="#2b2d36" /></React.Fragment>)}
-    {empty ? null : null}
   </group>);
   const steering = (side: 1 | -1) => { const c = cabWheel(side); return (<group key={"sw" + side}>
     <Rod a={[c[0] + 0.55, c[1] - 0.55, c[2]]} b={c} r={0.06} color={trim} />
     <group position={c} rotation={[0, -PI / 2, 0]}><group rotation={[-0.95, 0, steer]}><Ring p={[0, 0, 0]} r={0.48} tube={0.05} color="#1e1d24" /><Box p={[0, 0, 0]} s={[0.9, 0.07, 0.05]} color="#3a3a4a" line={1.5} /><Box p={[0, -0.2, 0]} s={[0.07, 0.4, 0.05]} color="#3a3a4a" line={1.5} /><Cyl p={[0, 0, 0.03]} rt={0.11} h={0.06} color="#2b2d36" line={2} rot={[PI / 2, 0, 0]} /></group></group>
   </group>); };
+  const guard = (x: number, sd: number, R: number, w: number) => (<group key={"g" + x + sd}>
+    <group position={[x, 1.05, sd * (HW - 0.35)]}><Ring p={[0, 0, 0]} r={R + 0.2} tube={0.07} color={trim} arc={PI} /></group>
+    <RBox p={[x, 1.05 + R + 0.24, sd * (HW - 0.35)]} s={[w, 0.06, 0.8]} r={0.03} color={trim} line={2} />
+    <RBox p={[x - w / 2 - 0.05, 0.7, sd * (HW - 0.35)]} s={[0.05, 1.0, 0.72]} r={0.02} color="#1e1d24" line={2} />
+  </group>);
   return (<group position={p} rotation={[0, yaw, 0]}>
-    {/* chassis, wheels, fuel tank, steps */}
+    {/* chassis rails, front axle, rear tandem axle (dual wheels), fuel tank, air tanks, steps, mudguards + flaps */}
     {chassis ? <>
-      {[1, -1].map((sd) => <Box key={sd} p={[-2.2, 1.1, sd * 0.75]} s={[8.2, 0.42, 0.22]} color="#2b2d36" line={2.5} />)}
-      {[0.62, -4.6].map((x) => [1, -1].map((sd) => <Wheel key={x + "," + sd} p={[x, 1.05, sd * 1.5]} R={1.05} w={0.62} rim="#c9cdd8" spin={wheelRot} steer={x > 0 ? steer * 0.4 : 0} out={sd as 1 | -1} spokes={8} lugs={8} />))}
-      {[0.62, -4.6].map((x) => [1, -1].map((sd) => <group key={"mg" + x + sd} position={[x, 1.05, sd * 1.86]}><Ring p={[0, 0, 0]} r={1.22} tube={0.08} color={trim} arc={PI} /></group>))}
-      <RBox p={[-2.6, 1.2, 1.25]} s={[1.6, 0.8, 0.7]} r={0.3} color="#c9cdd8" kind="standard" metal={0.75} rough={0.3} line={2.5} />
-      {[1.15, 1.6].map((y, i) => <RBox key={y} p={[1.1, y - 0.3, HW + 0.05 + i * -0.08]} s={[0.7, 0.08, 0.38]} r={0.03} color="#9aa3b8" line={2} />)}
+      {[1, -1].map((sd) => <Box key={sd} p={[(xf + tail) / 2, 1.1, sd * 0.85]} s={[xf - tail, 0.42, 0.22]} color="#2b2d36" line={2.5} />)}
+      {[-1.2, -4.5, tail + 0.6].map((x) => <Box key={"x" + x} p={[x, 1.1, 0]} s={[0.18, 0.3, 1.7]} color="#2b2d36" line={2} />)}
+      {[1, -1].map((sd) => <Wheel key={"fw" + sd} p={[0.62, 1.05, sd * (HW - 0.3)]} R={1.05} w={0.62} rim="#c9cdd8" spin={wheelRot} steer={steer * 0.4} out={sd as 1 | -1} spokes={8} lugs={8} />)}
+      {[1, -1].map((sd) => <group key={"fg" + sd} position={[0.62, 1.05, sd * (HW + 0.02)]}><Ring p={[0, 0, 0]} r={1.22} tube={0.08} color={trim} arc={PI} /></group>)}
+      {body !== "none" ? rearAx.map((x) => [1, -1].map((sd) => <React.Fragment key={"rw" + x + sd}>
+        <Wheel p={[x, 1.05, sd * (HW - 0.35)]} R={1.05} w={0.55} rim="#c9cdd8" spin={wheelRot} out={sd as 1 | -1} spokes={8} lugs={10} />
+        <Wheel p={[x, 1.05, sd * (HW - 0.95)]} R={1.05} w={0.55} rim="#9aa3b8" spin={wheelRot} out={sd as 1 | -1} spokes={8} lugs={10} disc={false} />
+        <Rod a={[x, 1.05, sd * 0.85]} b={[x, 1.05, sd * (HW - 0.95)]} r={0.1} color="#2b2d36" />
+      </React.Fragment>)) : [1, -1].map((sd) => <Wheel key={"rw" + sd} p={[-4.6, 1.05, sd * (HW - 0.35)]} R={1.05} w={0.62} rim="#c9cdd8" spin={wheelRot} out={sd as 1 | -1} spokes={8} lugs={8} />)}
+      {body !== "none" ? [1, -1].map((sd) => guard((rearAx[0] + rearAx[1]) / 2, sd, 1.05, rearAx[0] - rearAx[1] + 2.4)) : null}
+      <RBox p={[-2.9, 1.2, HW - 0.55]} s={[1.8, 0.8, 0.7]} r={0.3} color="#c9cdd8" kind="standard" metal={0.75} rough={0.3} line={2.5} />
+      {[0, 1].map((i) => <ToonMesh key={"at" + i} geo={cylGeo(0.26, 0.26, 1.3, 16)} color="#9aa3b8" p={[-3.2, 1.0 + i * 0.0, -(HW - 0.6) + i * 0.6]} rot={[0, 0, PI / 2]} line={2} crease={50} />)}
+      {[1.15, 1.6].map((y, i) => <RBox key={y} p={[1.1, y - 0.3, (HW + 0.05) + i * -0.08]} s={[0.7, 0.08, 0.38]} r={0.03} color="#9aa3b8" line={2} />)}
+      {body !== "none" ? <><RBox p={[tail + 0.1, 0.62, 0]} s={[0.22, 0.2, HW * 2 - 0.3]} r={0.06} color="#ffd23a" line={2.5} />{[1, -1].map((sd) => <Rod key={"ur" + sd} a={[tail + 0.1, 0.62, sd * 1.2]} b={[tail + 0.4, 1.3, sd * 0.9]} r={0.05} color="#2b2d36" />)}</> : null}
     </> : null}
+    {/* rear body */}
+    {body === "box" ? <group>
+      <RBox p={[bmid, (deck + 6.35) / 2, 0]} s={[bodyLen, 6.35 - deck, HW * 2 + 0.1]} r={0.08} color={bodyColor} line={3} crease={30} />
+      {Array.from({ length: Math.floor(bodyLen / 0.95) + 1 }, (_, k) => bx0 - 0.15 - k * 0.95).filter((x) => x > bx1 + 0.1).map((x) => [1, -1].map((sd) => <Box key={x + "," + sd} p={[x, (deck + 6.35) / 2, sd * (HW + 0.07)]} s={[0.08, 6.25 - deck, 0.05]} color="#d9d5ca" line={1.5} />))}
+      {[deck + 0.12, 6.27].map((y) => [1, -1].map((sd) => <Box key={"rail" + y + sd} p={[bmid, y, sd * (HW + 0.08)]} s={[bodyLen + 0.04, 0.14, 0.07]} color="#b8bcc6" line={2} />))}
+      {[1, -1].map((sd) => <SPlane key={"lbl" + sd} k={"lorry" + label + sub} p={[bmid + 0.3, 4.1, sd * (HW + 0.12)]} rot={[0, sd > 0 ? 0 : PI, 0]} s={[bodyLen * 0.72, 2.2]} px={[Math.round(bodyLen * 72), 220]} draw={(c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = "#2f6bff"; c.beginPath(); c.roundRect(0, H * 0.72, W, H * 0.16, 10); c.fill(); c.fillStyle = "#1e1714"; c.font = `900 ${Math.round(H * 0.42)}px Inter, Arial`; c.textBaseline = "middle"; c.fillText(label, 10, H * 0.32); c.fillStyle = "#e5233a"; c.font = `900 ${Math.round(H * 0.16)}px Inter, Arial`; c.fillText(sub, 14, H * 0.62); }} />)}
+      {/* rear doors: two leaves, hinges, lock bars, handles, tail lights, reflectors */}
+      {[1, -1].map((sd) => <React.Fragment key={"door" + sd}>
+        <Box p={[bx1 - 0.03, (deck + 6.35) / 2, sd * HW / 2]} s={[0.05, 6.15 - deck, HW - 0.06]} color="#ece8dc" line={2.5} />
+        {[0.2, 0.5, 0.8].map((k) => <Box key={k} p={[bx1 - 0.07, deck + (6.35 - deck) * k, sd * (HW - 0.1)]} s={[0.06, 0.18, 0.22]} color="#8a93a6" line={1.5} />)}
+        {[-0.28, 0.28].map((dz) => <Rod key={dz} a={[bx1 - 0.09, deck + 0.25, sd * HW / 2 + dz]} b={[bx1 - 0.09, 6.2, sd * HW / 2 + dz]} r={0.035} color="#9aa3b8" />)}
+        <RBox p={[bx1 - 0.12, 3.2, sd * HW / 2 + 0.28]} s={[0.06, 0.4, 0.1]} r={0.02} color="#2b2d36" line={1.5} />
+        <RBox p={[bx1 - 0.04, 1.32, sd * (HW - 0.3)]} s={[0.08, 0.26, 0.4]} r={0.05} color="#d8141f" emissive="#ff2a2a" ei={0.45} line={2} />
+        <RBox p={[bx1 - 0.04, 1.32, sd * (HW - 0.75)]} s={[0.08, 0.18, 0.22]} r={0.05} color="#ffb02a" emissive="#ff9a1a" ei={0.4} line={2} />
+      </React.Fragment>)}
+      {[bx0 - 1.2, bmid, bx1 + 1.2].map((x) => [1, -1].map((sd) => <RBox key={"mk" + x + sd} p={[x, deck + 0.35, sd * (HW + 0.1)]} s={[0.18, 0.1, 0.05]} r={0.02} color="#ffb02a" emissive="#ff9a1a" ei={0.5} line={1.5} />))}
+    </group> : null}
+    {body === "flatbed" ? <group>
+      <Box p={[bmid, deck + 0.08, 0]} s={[bodyLen, 0.16, HW * 2 + 0.1]} color="#7a4a2a" line={3} />
+      {Array.from({ length: 7 }, (_, k) => <Box key={"pl" + k} p={[bmid, deck + 0.17, -HW + 0.3 + k * (HW * 2 - 0.6) / 6]} s={[bodyLen - 0.1, 0.02, 0.04]} color="#5a3420" line={1} />)}
+      {[1, -1].map((sd) => <Box key={"sr" + sd} p={[bmid, deck + 0.05, sd * (HW + 0.06)]} s={[bodyLen, 0.3, 0.1]} color="#2b2d36" line={2.5} />)}
+      {Array.from({ length: 8 }, (_, k) => bx0 - 0.5 - k * (bodyLen - 1) / 7).map((x) => [1, -1].map((sd) => <Box key={"sp" + x + sd} p={[x, deck + 0.05, sd * (HW + 0.13)]} s={[0.14, 0.34, 0.06]} color="#ffd23a" line={1.5} />))}
+      <Box p={[bx0 - 0.1, deck + 1.2, 0]} s={[0.16, 2.2, HW * 2]} color="#2b2d36" line={3} />
+      {Array.from({ length: 6 }, (_, k) => <Box key={"hb" + k} p={[bx0 - 0.2, deck + 0.4 + k * 0.33, 0]} s={[0.06, 0.06, HW * 2 - 0.2]} color="#8a93a6" line={1.2} />)}
+      {[1, -1].map((sd) => <RBox key={"tl" + sd} p={[bx1 - 0.04, deck - 0.1, sd * (HW - 0.3)]} s={[0.08, 0.24, 0.4]} r={0.05} color="#d8141f" emissive="#ff2a2a" ei={0.45} line={2} />)}
+      {cargo ? <group position={[bx0 - 0.4, deck + 0.18, 0]}>{cargo}</group> : null}
+    </group> : null}
     {/* cab shell: floor, back wall, roof, side walls below the windows, posts, front face (grille, bumper, lights) */}
     <Box p={[mid, floor - 0.08, 0]} s={[len, 0.16, HW * 2]} color="#2a2a32" line={2.5} />
-    <SPlane k="cab-floor-rib" p={[mid, floor + 0.005, 0]} rot={[-PI / 2, 0, 0]} s={[len - 0.1, HW * 2 - 0.1]} px={[256, 160]} draw={(c, W, H) => { c.fillStyle = "#33333c"; c.fillRect(0, 0, W, H); c.strokeStyle = "#24242b"; c.lineWidth = 4; for (let x = 6; x < W; x += 12) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } }} />
+    <SPlane k="cab-floor-rib2" p={[mid, floor + 0.005, 0]} rot={[-PI / 2, 0, 0]} s={[len - 0.1, HW * 2 - 0.1]} px={[256, 180]} draw={(c, W, H) => { c.fillStyle = "#33333c"; c.fillRect(0, 0, W, H); c.strokeStyle = "#24242b"; c.lineWidth = 4; for (let x = 6; x < W; x += 12) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } }} />
     <Box p={[xb - 0.06, (floor + roof) / 2, 0]} s={[0.12, roof - floor, HW * 2]} color={wall} line={2.5} />
-    <RBox p={[xb + 0.01, 4.6, 0]} s={[0.05, 0.9, 1.6]} r={0.06} color="#9fc8e8" line={2} />
+    <RBox p={[xb + 0.01, 4.6, 0]} s={[0.05, 0.9, 1.8]} r={0.06} color="#9fc8e8" line={2} />
     <RBox p={[mid, roof + 0.12, 0]} s={[len + 0.1, 0.3, HW * 2 + 0.1]} r={0.12} color={color} line={3} />
     <Box p={[mid, roof - 0.05, 0]} s={[len - 0.1, 0.06, HW * 2 - 0.1]} color={wall} line={1.5} />
+    <RBox p={[xb - 0.2, roof + 0.55, 0]} s={[0.9, 0.6, HW * 2 - 0.2]} r={0.28} color={color} line={3} />
     {[1, -1].filter((sd) => !(cutaway && sd > 0)).map((sd) => <React.Fragment key={"sw" + sd}>
       <Box p={[mid, (floor + winLow) / 2, sd * HW]} s={[len, winLow - floor, 0.1]} color={color} line={3} />
       <Box p={[mid, (floor + winLow) / 2, sd * (HW - 0.07)]} s={[len - 0.1, winLow - floor - 0.1, 0.04]} color={wall} line={1.5} />
@@ -336,7 +408,6 @@ export const TruckCab: React.FC<TruckCabProps> = ({ p = [0, 0, 0], yaw = 0, colo
       <GlassPoly pts={[[-0.45, winLow, sd * HW], [xf - 0.15, winLow, sd * HW], [xf - 0.15, roof - 0.15, sd * HW], [-0.45, roof - 0.15, sd * HW]]} tint="rgba(170,210,255,.12)" />
       <Seam pts={[[xf - 0.1, floor + 0.15, sd * (HW + 0.06)], [-0.6, floor + 0.15, sd * (HW + 0.06)], [-0.6, winLow, sd * (HW + 0.06)]]} />
       <RBox p={[-0.3, 3.1, sd * (HW + 0.07)]} s={[0.4, 0.1, 0.06]} r={0.03} color={trim} line={2} />
-      {/* mirror on an arm */}
       <Rod a={[xf - 0.05, 4.6, sd * (HW - 0.05)]} b={[xf + 0.25, 4.7, sd * (HW + 0.6)]} r={0.04} color={trim} />
       <Rod a={[xf - 0.05, 4.0, sd * (HW - 0.05)]} b={[xf + 0.25, 3.95, sd * (HW + 0.6)]} r={0.04} color={trim} />
       <RBox p={[xf + 0.25, 4.3, sd * (HW + 0.62)]} s={[0.16, 1.0, 0.42]} r={0.08} color={trim} line={2.5} />
@@ -344,30 +415,31 @@ export const TruckCab: React.FC<TruckCabProps> = ({ p = [0, 0, 0], yaw = 0, colo
     </React.Fragment>)}
     {[1, -1].map((sd) => <Box key={"ap" + sd} p={[xf - 0.04, (winLow + roof) / 2, sd * (HW - 0.08)]} s={[0.16, roof - winLow, 0.16]} color={color} line={3} />)}
     <RBox p={[xf + 0.02, 2.4, 0]} s={[0.2, 2.2, HW * 2]} r={0.1} color={color} line={3} />
-    <RBox p={[xf + 0.13, 2.45, 0]} s={[0.05, 1.1, 2.2]} r={0.04} color="#2b2d36" line={2.5} />
-    {[-0.36, -0.18, 0, 0.18, 0.36].map((y) => <Box key={y} p={[xf + 0.17, 2.45 + y, 0]} s={[0.03, 0.06, 2.1]} color="#9aa3b8" line={1} />)}
+    <RBox p={[xf + 0.13, 2.45, 0]} s={[0.05, 1.1, 2.5]} r={0.04} color="#2b2d36" line={2.5} />
+    {[-0.36, -0.18, 0, 0.18, 0.36].map((y) => <Box key={y} p={[xf + 0.17, 2.45 + y, 0]} s={[0.03, 0.06, 2.4]} color="#9aa3b8" line={1} />)}
     <RBox p={[xf + 0.2, 1.18, 0]} s={[0.36, 0.42, HW * 2 + 0.1]} r={0.12} color={trim} line={3} />
-    {[1, -1].map((sd) => <RBox key={"hl" + sd} p={[xf + 0.14, 1.75, sd * 1.25]} s={[0.1, 0.32, 0.55]} r={0.06} color="#fff6c8" emissive="#fff1b0" ei={0.5} line={2.5} />)}
+    {[1, -1].map((sd) => <RBox key={"hl" + sd} p={[xf + 0.14, 1.75, sd * 1.5]} s={[0.1, 0.32, 0.6]} r={0.06} color="#fff6c8" emissive="#fff1b0" ei={0.5} line={2.5} />)}
     {/* windshield: wipers, frame, reflection streaks */}
     <GlassPoly pts={[[xf, winLow - 0.05, HW - 0.1], [xf - 0.1, roof - 0.12, HW - 0.1], [xf - 0.1, roof - 0.12, -HW + 0.1], [xf, winLow - 0.05, -HW + 0.1]]} tint="rgba(170,210,255,.1)" />
     <Box p={[xf + 0.02, winLow - 0.08, 0]} s={[0.16, 0.12, HW * 2]} color={color} line={2.5} />
-    {[-0.75, 0.75].map((z) => <Rod key={z} a={[xf + 0.08, winLow + 0.02, z - 0.55]} b={[xf + 0.08, winLow + 0.1, z + 0.4]} r={0.025} color="#1e1d24" />)}
+    {[-0.9, 0.9].map((z) => <Rod key={z} a={[xf + 0.08, winLow + 0.02, z - 0.6]} b={[xf + 0.08, winLow + 0.1, z + 0.45]} r={0.025} color="#1e1d24" />)}
     {/* sun visors, amber roof markers */}
-    {[1, -1].map((sd) => <RBox key={"vz" + sd} p={[xf - 0.45, roof - 0.28, sd * 0.85]} s={[0.55, 0.06, 1.0]} r={0.03} color="#cfcac0" line={2} rot={[0, 0, 0.3]} />)}
-    {roofLights ? [-1.2, -0.6, 0, 0.6, 1.2].map((z) => <React.Fragment key={"rl" + z}><RBox p={[xf - 0.12, roof + 0.33, z]} s={[0.2, 0.14, 0.36]} r={0.06} color="#ffa42a" emissive="#ff9a1a" ei={0.7} line={2} /><GlowS p={[xf, roof + 0.36, z]} r={0.35} color="rgba(255,170,60,1)" o={0.35} /></React.Fragment>) : null}
+    {[1, -1].map((sd) => <RBox key={"vz" + sd} p={[xf - 0.45, roof - 0.28, sd * seatZ]} s={[0.55, 0.06, 1.0]} r={0.03} color="#cfcac0" line={2} rot={[0, 0, 0.3]} />)}
+    {roofLights ? [-1.4, -0.7, 0, 0.7, 1.4].map((z) => <React.Fragment key={"rl" + z}><RBox p={[xf - 0.12, roof + 0.33, z]} s={[0.2, 0.14, 0.36]} r={0.06} color="#ffa42a" emissive="#ff9a1a" ei={0.7} line={2} /><GlowS p={[xf, roof + 0.36, z]} r={0.35} color="rgba(255,170,60,1)" o={0.35} /></React.Fragment>) : null}
     {/* dashboard, gauges, console + cup, clipboard, freshener, seats, wheels */}
     <RBox p={[xf - 0.42, 3.2, 0]} s={[0.75, 0.62, HW * 2 - 0.15]} r={0.14} color="#3a3d4a" line={2.5} />
     <RBox p={[xf - 0.3, 3.53, 0]} s={[0.62, 0.05, HW * 2 - 0.3]} r={0.02} color="#2b2d36" line={1.5} />
-    {[-1.1, -0.85, -0.6].map((z, i) => <Gauge key={i} p={[xf - 0.8, 3.32, z]} rot={[0, -PI / 2 + 0.0, 0]} r={i === 1 ? 0.13 : 0.1} val={0.25 + i * 0.25} />)}
+    {[-0.25, 0, 0.25].map((dz, i) => <Gauge key={i} p={[xf - 0.8, 3.32, driver * seatZ + dz]} rot={[0, -PI / 2, 0]} r={i === 1 ? 0.13 : 0.1} val={0.25 + i * 0.25} />)}
     <RBox p={[0.25, floor + 0.38, 0]} s={[1.4, 0.76, 0.5]} r={0.1} color="#3a3d4a" line={2.5} />
     <Cyl p={[0.45, floor + 0.78, 0]} rt={0.14} h={0.06} color="#2b2d36" line={2} />
     {coffee === "console" ? <CoffeeCup p={[0.45, floor + 0.72, 0]} s={1.1} /> : coffee ? <><Cyl p={[xf - 0.52, 3.56, -driver * 0.12]} rt={0.15} h={0.05} color="#2b2d36" line={2} /><CoffeeCup p={[xf - 0.52, 3.56, -driver * 0.12]} s={1.15} /></> : null}
-    {clipboard ? <Clipboard p={[xf - 0.32, 3.57, -driver * 0.9]} rot={[0, PI / 2 + 0.25, 0.04]} s={1.05} /> : null}
+    {clipboard ? <Clipboard p={[xf - 0.32, 3.57, -driver * (seatZ + 0.05)]} rot={[0, PI / 2 + 0.25, 0.04]} s={1.05} /> : null}
     <AirFreshener p={[xf - 0.25, roof - 0.15, 0.05]} swing={freshener} L={0.5} />
-    {ribSeat(-1, false)}{ribSeat(1, true)}
+    {ribSeat(-1)}{ribSeat(1)}
     {steering(driver)}{dualSteer ? steering(-driver as 1 | -1) : null}
   </group>);
 };
+export const Lorry = TruckCab; // v9.1 alias: the full lorry (cab + rear body)
 
 /* =========================== camera presets (vehicle macro framing) =========================== */
 // vehicle-local -> world for a vehicle at p with yaw (same convention as the components)

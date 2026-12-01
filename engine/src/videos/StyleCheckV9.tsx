@@ -8,12 +8,12 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Look, Pose, drawPuppet, setPuppetStyle, INK8 } from "../style/puppet";
 import { setWorldStyle, Surface, Box, Cyl } from "../style/toon";
 import { ThreeCanvas } from "@remotion/three";
-import { Person, V3, PERSON_H, MOODS, MoodLights, MoodGrade, MoodSky, LightShafts, moodTint, seatFrac, ikFromWorld, CaptionV9, setStyleV9, MoodName } from "../style/kit";
+import { ModelGLB, PBRSurface, SceneHDRI, UNITS_PER_M, Person, V3, PERSON_H, MOODS, MoodLights, MoodGrade, MoodSky, LightShafts, moodTint, seatFrac, ikFromWorld, CaptionV9, setStyleV9, MoodName } from "../style/kit";
 import { Cam, Key, Building, StreetLamp } from "../style/extra";
 import { GlowS, Tree, GableHouse } from "../style/extra2";
 import { Plant } from "../style/props";
 import { Pegboard, CoiledHose, CableSpool, BlueprintPoster, FireExtinguisher, Workbench, ToolChest, FloorMarkings, TireStack, OilDrum, ShopLight, Smartphone } from "../style/props";
-import { RaceCar, raceGrip, Sedan, TruckCab, CAB, SEDAN, cabSeat, cabWheelRim, sedanSeat, vehicleToWorld, mirrorMacro, windshieldShot } from "../style/vehicles";
+import { RaceCar, raceGrip, Sedan, TruckCab, CAB, SEDAN, cabPerson, cabWheelRim, sedanSeat, vehicleToWorld, mirrorMacro, windshieldShot } from "../style/vehicles";
 import { BrandFonts } from "../style/logos";
 
 /* ------------------------------ cast (reusable v9 workwear looks) ------------------------------ */
@@ -107,15 +107,15 @@ const RBoxShelf: React.FC = () => (<group position={[4.2, 3.25, -4.25]}><Box p={
 // 1) through-the-windshield cab shot: hi-vis driver (afro) on the wheel, empty ribbed passenger seat, coffee cup in the console, clipboard on the dash
 const Shot1: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   const M: MoodName = "golden", ld = MOODS[M].lightDir, h = PERSON_H, side = 1 as const;
-  const key = windshieldShot(0, {}, { dist: 4.9, y: 4.95, z: 0.12, lookY: 4.2, fov: 46 }), cam = camOf(key);
-  const seat = cabSeat(side), P: V3 = [0.22, CAB.floor, seat[2]];
+  const key = windshieldShot(0, {}, { dist: 7.3, y: 5.3, z: 0.0, lookY: 4.55, fov: 46 }), cam = camOf(key);
+  const P: V3 = cabPerson(side);
   const armL = ikFromWorld(cam, P, h, cabWheelRim(side, 1), false), armR = ikFromWorld(cam, P, h, cabWheelRim(side, -1), false);
   return (<>
     <Cam t={t} keys={[key]} /><MoodLights mood={M} /><MoodSky mood={M} p={[-40, 10, 0]} s={[1, 1]} />
     <group rotation={[0, 0, 0]}><mesh position={[-30, 12, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[160, 60]} /><meshBasicMaterial color="#ffc890" /></mesh></group>
     <Surface p={[-2, 0, 0]} s={[60, 40]} rot={[-Math.PI / 2, 0, 0]} kind="tile" a={moodTint("#6a6a72", M)} b={moodTint("#62626a", M)} unit={3} />
     <Building p={[-16, 0, -6]} s={[6, 14, 6]} color="#c27a5a" face="+x" seed={3} /><Building p={[-16, 0, 6]} s={[6, 10, 6]} color="#5a7ac2" face="+x" seed={5} />
-    <TruckCab color="#f4f4f2" seat="#2f5bb8" driver={side} freshener={Math.sin(t * 2.2) * 0.12} dualSteer={false} />
+    <TruckCab color="#f4f4f2" seat="#2f5bb8" driver={side} freshener={Math.sin(t * 2.2) * 0.12} dualSteer={false} body="box" />
     <Person p={P} h={h} look={trucker} f={f} pose={{ mood: "grin", stance: "sit", seat: seatFrac(CAB.seatTop - CAB.floor), armL, armR, lightDir: ld, lookX: -0.3 }} />
   </>);
 };
@@ -153,10 +153,19 @@ export const PropSheetV9: React.FC = () => {
     <Smartphone p={[2.6, 1.2, 3.6]} rot={[-0.3, 0.6, 0]} s={6} ui="notifs" notifs={[{ app: "Pit Crew", title: "Tyres ready", body: "Bay 3 · now", color: "#2fae5a" }, { app: "Race Ctrl", title: "Quali in 5 min", body: "Grid slot P7", color: "#e5233a" }]} />
   </Shot>);
   if (f === 1) return (<Shot bg="#bfe0ff" cap="sedan" mood="golden" t={0}>
-    <Cam t={0} keys={[{ t: 0, pos: [11.5, 6.0, 12.5], look: [-1.2, 1.6, 0], fov: 44 }]} /><MoodLights mood="golden" />
+    <Cam t={0} keys={[{ t: 0, pos: [12.5, 5.6, 14.0], look: [0.3, 1.8, 0], fov: 42 }]} /><MoodLights mood="golden" />
     <Surface p={[0, 0, 0]} s={[60, 60]} rot={[-Math.PI / 2, 0, 0]} kind="tile" a="#7a7a82" b="#72727a" unit={3} />
-    <Sedan p={[0, 0, 2.6]} yaw={0.25} color="#2f6bff" windowDown={[0.5, 0]} />
-    <TruckCab p={[-4.5, 0, -5.5]} yaw={0.25} cutaway driver={1} dualSteer />
+    <Sedan p={[0, 0, 0]} yaw={-0.35} color="#2f6bff" windowDown={[0.4, 0]} />
+  </Shot>);
+  if (f === 3) return (<Shot bg="#bfe0ff" cap="flatbed" mood="golden" t={0}>
+    <Cam t={0} keys={[{ t: 0, pos: [-17, 9.5, 19], look: [-5.2, 2.6, 0], fov: 44 }]} /><MoodLights mood="golden" />
+    <Surface p={[0, 0, 0]} s={[80, 80]} rot={[-Math.PI / 2, 0, 0]} kind="tile" a="#7a7a82" b="#72727a" unit={3} />
+    <TruckCab p={[0, 0, 0]} yaw={0} color="#e5483f" body="flatbed" driver={-1} cargo={<>{[0, 1, 2].map((i) => <ModelGLB key={i} src="models/wooden-crate-01.glb" fit={{ height: 1.5 }} p={[-1.2 - i * 2.2, 0, (i % 2 ? 0.8 : -0.6)]} yaw={i * 0.4} />)}</>} />
+  </Shot>);
+  if (f === 4) return (<Shot bg="#bfe0ff" cap="lorry" mood="golden" t={0}>
+    <Cam t={0} keys={[{ t: 0, pos: [11, 7.5, 17.5], look: [-4.6, 3.0, 0], fov: 46 }]} /><MoodLights mood="golden" />
+    <Surface p={[0, 0, 0]} s={[80, 80]} rot={[-Math.PI / 2, 0, 0]} kind="tile" a="#7a7a82" b="#72727a" unit={3} />
+    <TruckCab p={[0, 0, 0]} yaw={0} body="box" driver={-1} />
   </Shot>);
   return (<Shot bg="#2a2f45" cap="phone" mood="nightMoon" t={0}>
     <Cam t={0} keys={[{ t: 0, pos: [0.6, 3.05, 3.0], look: [0.05, 2.3, 0.2], fov: 46 }]} /><MoodLights mood="nightMoon" />
@@ -165,4 +174,25 @@ export const PropSheetV9: React.FC = () => {
     <Person p={[0, 0, 0]} h={PERSON_H} look={trucker} f={12} pose={{ mood: "shock", armR: [0.06, 0.58], armL: [-0.04, 0.55], lightDir: 1 }} />
     <Smartphone p={[0.22, 1.95, 0.45]} rot={[-0.35, 0, 0.05]} s={1.7} t={1.2} ui="notifs" notifs={[{ app: "Bank", title: "Payment declined", body: "Card ending 0042", color: "#e5233a", at: 0.2 }, { app: "Fleet", title: "Route changed", body: "Depot 4 · 18:30", color: "#2f6bff", at: 0.9 }]} glow={0.45} />
   </Shot>);
+};
+
+/* ------------------------------ AssetCheckV9: fetched Poly Haven PBR road + HDRI sky + fetched GLB car (Sketchfab, CC-BY) + crate (Poly Haven) under v9 ink ------------------------------ */
+// credits (assets/CREDITS.md): "Fairheaven LT '80 - Low poly model" by Daniel Zhabotinsky (CC-BY 4.0, Sketchfab); Asphalt 02, Wooden Crate 01, Evening Road 01 (Pure Sky): Poly Haven CC0
+export const AssetCheckV9: React.FC = () => {
+  setStyleV9(); const f = useCurrentFrame(); void f; const M: MoodName = "golden";
+  return (<BrandFonts><AbsoluteFill style={{ background: "#ffb46a", filter: "saturate(1.2) contrast(1.06)" }}>
+    <ThreeCanvas width={720} height={1280} camera={{ fov: 46, position: [0, 2, 8], near: 0.05, far: 400 }} gl={{ antialias: true }}>
+      <Cam t={0} keys={[{ t: 0, pos: [5.4, 2.7, 13.2], look: [0.1, 2.0, 0], fov: 42 }]} /><MoodLights mood={M} key={0.8} />
+      <SceneHDRI src="hdris/evening-road-01-puresky.hdr" background intensity={0.9} bgIntensity={0.85} rotation={1.2} />
+      <PBRSurface tex="textures/asphalt-02" s={[60, 18]} p={[0, 0, 0]} tile={2 * UNITS_PER_M} />
+      <PBRSurface tex="textures/asphalt-02" s={[60, 10]} p={[0, -0.02, -14]} tile={2 * UNITS_PER_M} tint="#c8c0b4" />
+      {[-24, -16, -8, 0, 8, 16].map((x) => <Box key={x} p={[x, 0.012, 2.6]} s={[4, 0.02, 0.26]} color="#f4f1e6" line={1.5} />)}
+      {[1, -1].map((sd) => <Box key={sd} p={[0, 0.2, sd * 9]} s={[60, 0.4, 0.5]} color="#c9c4b8" line={3} />)}
+      <ModelGLB src="models/fairheaven-lt80-sedan.glb" fit={{ length: 4.7 * UNITS_PER_M }} p={[-0.4, 0, -0.8]} yaw={0.62} />
+      <ModelGLB src="models/wooden-crate-01.glb" fit={{ height: 1.3 }} p={[-3.6, 0, -4.2]} yaw={0.5} />
+      <ModelGLB src="models/wooden-crate-01.glb" fit={{ height: 1.3 }} p={[-3.5, 1.3, -4.3]} yaw={1.2} /><ModelGLB src="models/wooden-crate-01.glb" fit={{ height: 1.3 }} p={[-2.0, 0, -4.6]} yaw={0.1} />
+      <Person p={[2.0, 0, 3.9]} h={PERSON_H} look={mechanicPlain} f={12} pose={{ mood: "grin", hipHand: "R", stance: "wide", lightDir: MOODS[M].lightDir, flip: true, armR: [0.26, 0.62] }} />
+    </ThreeCanvas>
+    <MoodGrade mood={M} t={0} strength={0.6} /><CaptionV9 text="Road trip" />
+  </AbsoluteFill></BrandFonts>);
 };

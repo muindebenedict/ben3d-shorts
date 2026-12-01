@@ -53,3 +53,10 @@ Pegboard with hung tools + painted shadow-board, coiled hose, blueprint poster, 
 
 ### Captions (v9)
 Clean bold white ROUNDED sans (Nunito Black) with a thick round-joined black outline + soft drop shadow, 1-2 words per beat, one line auto-fit (58-100 px), centred at y ~69 % (884 px) inside the YouTube Shorts safe zone: clear of the bottom title/subscribe strip (y > ~1010) and the right-hand action column (x > ~640), so the text box spans x 56..608. Use `CaptionV9` (kit.tsx) / `Captions` in Main.tsx.
+
+### High-detail assets (v9.1: `tools/fetch_model.py`, `assets/`, kit `ModelGLB` / `PBRSurface` / `SceneHDRI`)
+- **Asset scan before blocking scenes:** list the script's hero vehicles, car interiors, roads/grounds, buildings, skies/lighting and key props. For each: reuse a match in `assets/models/CATALOG.json` (the fetcher prints CACHED), else `python3 tools/fetch_model.py "<keyword>" --type models|textures|hdris`. Prefer fictional-brand models (real car brands = trademarks: only when the script is about that brand, see CASTING). If nothing clean exists, build it procedurally (vehicles.tsx / props.tsx).
+- **Mix, don't replace:** puppets stay toon billboards; fetched GLBs carry the v9 ink (`outline`, crease 30°) so they sit in the same inked world. Hero vehicles the camera must enter (cab interiors, macro mirrors) stay procedural (`Sedan`, `TruckCab`): they have seat helpers and glass the puppets fit behind.
+- **Scale:** always `fit` GLBs to real size x `UNITS_PER_M` (car ≈ 4.7 m -> length 9.1, crate ≈ 0.65 m -> height 1.3); never shrink people to fit a model.
+- **Ground + sky:** roads/floors/walls = `PBRSurface` (tile = real tile size x UNITS_PER_M; `look="toon"` when it must match flat toon props), skies = `SceneHDRI background` (also lights GLB PBR materials) + the scene's `MoodLights` / `MoodGrade` for the puppets.
+- **Licences:** CC0 needs nothing; CC-BY needs the `assets/CREDITS.md` line in the video description. Never commit non-CC assets.

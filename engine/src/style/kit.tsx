@@ -1,8 +1,13 @@
 import React, { useMemo } from "react";
 import { interpolate, Easing } from "remotion";
-import { useThree } from "@react-three/fiber";
+import { useThree, useFrame } from "@react-three/fiber";
+import { staticFile, delayRender, continueRender } from "remotion";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import * as THREE from "three";
-import { Box, BrickWall, Billboard, CanvasPlane, Shadow, setWorldStyle } from "./toon";
+import { Box, BrickWall, Billboard, CanvasPlane, Shadow, setWorldStyle, worldInk, inkW, hullMaterial, inkEdges, TOON_RAMP } from "./toon";
 import { setPuppetStyle } from "./puppet";
 // v9: toon ink outline API lives in toon.tsx (next to Box/Cyl); re-exported here so scenes can import it from the kit.
 export { ToonMesh, RBox, InkGroup, rboxGeo, hullMaterial, inkEdges, setWorldStyle, worldInk, worldStyle, INK9 } from "./toon";
@@ -281,4 +286,100 @@ const CAPTION_W = () => 720 - CAPTION.left - CAPTION.right;
 export const CaptionV9: React.FC<{ text: string; pop?: number /* 0..1 pop-in progress */ }> = ({ text, pop = 1 }) => {
   const fs = captionSize(text), sc = 0.72 + 0.28 * Easing.out(Easing.back(2.4))(clamp(pop));
   return <div style={{ position: "absolute", left: CAPTION.left, right: CAPTION.right, top: CAPTION.centerY - fs * 0.62, height: fs * 1.24, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: CAPTION.font, fontWeight: 900, fontSize: fs, lineHeight: 1, color: "#fff", whiteSpace: "nowrap", letterSpacing: 0.5, WebkitTextStroke: `${CAPTION.outline * 0.9}px #000`, paintOrder: "stroke fill", textShadow: CAP_SHADOW, transform: `scale(${sc})` }}>{text}</div>;
+};
+
+/* =====================================================================================================
+   v9.1 HIGH-DETAIL ASSETS: <ModelGLB> (fetched / manual .glb with v9 ink), <PBRSurface> (Poly Haven PBR sets), <SceneHDRI> (1K HDRIs).
+   Files live in the repo's assets/ folder (tools/fetch_model.py + assets/models/CATALOG.json); engine/public/assets is a symlink to it,
+   so src paths are repo-relative to assets/: "models/fairheaven-lt80-sedan.glb", "textures/asphalt-02", "hdris/evening-road-01-puresky.hdr".
+   All three suspend (React Suspense) -> <ThreeCanvas> holds the frame via delayRender until the files are loaded: no pop-in.
+   ===================================================================================================== */
+export const UNITS_PER_M = charHeight(PERSON_H) / 1.75; // ≈1.93 world units per metre (a 1.75 m adult = the default puppet)
+export const assetUrl = (src: string) => staticFile(src.startsWith("assets/") ? src : "assets/" + src.replace(/^\/+/, ""));
+// Asset loading WITHOUT React Suspense (Suspense hides/re-shows the whole ThreeCanvas DOM node, and Remotion could screenshot an undrawn canvas):
+// a module-level promise cache + a delayRender opened at commit and released only after three.js has drawn `n` frames WITH the asset mounted.
+const assetCache = new Map<string, { p: Promise<unknown>; v?: unknown; e?: unknown }>();
+export function useAsset<T>(key: string, load: () => Promise<T>, n = 3): T | undefined {
+  let ent = assetCache.get(key);
+  if (!ent) { const e: { p: Promise<unknown>; v?: unknown; e?: unknown } = { p: Promise.resolve() }; e.p = load().then((v) => { e.v = v; }, (err) => { e.e = err; console.error("asset failed", key, err); }); assetCache.set(key, e); ent = e; }
+  const [v, setV] = React.useState<T | undefined>(ent.v as T | undefined);
+  const st = React.useRef<{ h: number | null; c: number }>({ h: null, c: 0 });
+  React.useLayoutEffect(() => {
+    st.current.h = delayRender("v9 asset: " + key, { timeoutInMilliseconds: 90000 }); st.current.c = 0; let live = true;
+    const e = assetCache.get(key)!; if (e.v !== undefined) setV(e.v as T); else e.p.then(() => { if (!live) return; if (e.v !== undefined) setV(e.v as T); else if (st.current.h !== null) { continueRender(st.current.h); st.current.h = null; } });
+    return () => { live = false; if (st.current.h !== null) { continueRender(st.current.h); st.current.h = null; } };
+  }, [key]);
+  useFrame(() => { const s0 = st.current; if (s0.h === null || v === undefined) return; if (++s0.c >= n) { continueRender(s0.h); s0.h = null; } });
+  return v;
+}
+let dracoSingleton: DRACOLoader | null = null;
+const gltfExt = (l: GLTFLoader) => { if (!dracoSingleton) { dracoSingleton = new DRACOLoader(); dracoSingleton.setDecoderPath(staticFile("draco/")); } l.setDRACOLoader(dracoSingleton); l.setMeshoptDecoder(MeshoptDecoder); };
+const GLASSY = /glass|window|windshield|windscreen|lens|light_?glass|headlight_?glass|clear|transparent/i;
+type Fit = { length?: number; height?: number; width?: number };
+/* <ModelGLB src="models/x.glb" fit={{ length: 8.7 }} outline /> : loads a glTF/GLB (Draco + Meshopt), normalises the pivot (ground y = 0, centred in x/z),
+   scales to the target size (fit = world units along x / y / z; uniform, smallest ratio wins) times `scale`, keeps PBR materials + textures
+   (or `toon` = MeshToonMaterial with the same maps for a flatter v9 look), and adds the v9 ink: crease edges at `crease`° (default 30: crisp body
+   lines, no wireframe on curved panels) + screen-space silhouette hull. Transparent / glass materials are left un-inked. `axis` "z" turns a model
+   authored along z to x (our vehicle convention); default "auto" puts the longest horizontal side on x. `hide` drops nodes whose name matches. */
+export const ModelGLB: React.FC<{ src: string; p?: V3; rot?: V3; yaw?: number; scale?: number; fit?: Fit; center?: boolean; outline?: boolean; crease?: number; line?: number; hull?: number; toon?: boolean; ink?: string; axis?: "auto" | "x" | "z" | "-x" | "-z"; hide?: RegExp; envIntensity?: number; tint?: string }> = ({ src, p = [0, 0, 0], rot, yaw = 0, scale = 1, fit, center = true, outline = true, crease = 30, line = 2.2, hull, toon, ink, axis = "auto", hide, envIntensity = 1, tint }) => {
+  const gltf = useAsset("glb:" + src, () => { const l = new GLTFLoader(); gltfExt(l); return l.loadAsync(assetUrl(src)); }) as unknown as { scene: THREE.Group } | undefined;
+  const { size } = useThree();
+  const obj = useMemo(() => { if (!gltf) return null;
+    const root = gltf.scene.clone(true); let ax = axis;
+    if (ax === "auto") { root.updateMatrixWorld(true); const d0 = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); ax = d0.z > d0.x * 1.1 ? "z" : "x"; } // long horizontal side -> x (vehicle convention); fix nose/tail with yaw
+    root.rotation.y = ax === "z" ? -Math.PI / 2 : ax === "-x" ? Math.PI : ax === "-z" ? Math.PI / 2 : 0;
+    if (hide) { const drop: THREE.Object3D[] = []; root.traverse((o) => { if (o !== root && hide.test(o.name)) drop.push(o); }); drop.forEach((o) => o.parent?.remove(o)); }
+    const holder = new THREE.Group(); holder.add(root); holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+    let k = scale; if (fit) { const r = [fit.length ? fit.length / dim.x : Infinity, fit.height ? fit.height / dim.y : Infinity, fit.width ? fit.width / dim.z : Infinity]; const m = Math.min(...r); if (isFinite(m)) k *= m; }
+    root.position.set(center ? -mid.x : 0, -box.min.y, center ? -mid.z : 0);
+    const out = new THREE.Group(); out.add(holder); holder.scale.setScalar(k);
+    const res: [number, number] = [size.width, size.height], col = ink ?? worldInk();
+    const meshes: THREE.Mesh[] = []; root.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    for (const m of meshes) {
+      const mats = (Array.isArray(m.material) ? m.material : [m.material]) as (THREE.MeshStandardMaterial & { transmission?: number })[];
+      const glassy = mats.some((mt) => mt.transparent || (mt.opacity ?? 1) < 0.99 || (mt.transmission ?? 0) > 0 || GLASSY.test(mt.name) || GLASSY.test(m.name));
+      if (toon) m.material = mats.map((mt) => mt.transparent || (mt.transmission ?? 0) > 0 ? mt : new THREE.MeshToonMaterial({ color: mt.color, map: mt.map ?? null, normalMap: mt.normalMap ?? null, emissive: mt.emissive, emissiveMap: mt.emissiveMap ?? null, emissiveIntensity: mt.emissiveIntensity, alphaMap: mt.alphaMap ?? null, gradientMap: TOON_RAMP, side: mt.side })) as unknown as THREE.Material;
+      else for (const mt of mats) { if ("envMapIntensity" in mt) mt.envMapIntensity = envIntensity; if (tint && mt.color) mt.color.multiply(new THREE.Color(tint)); }
+      if (Array.isArray(m.material) && m.material.length === 1) m.material = m.material[0];
+      if (!outline || glassy || (m as THREE.SkinnedMesh).isSkinnedMesh) continue;
+      const hm = new THREE.Mesh(m.geometry, hullMaterial(col, inkW(hull ?? line) * 0.5, res)); hm.userData.inked = true; m.add(hm);
+      if (crease > 0) m.add(inkEdges(m.geometry, crease, inkW(line), res, col));
+      m.userData.inked = true;
+    }
+    return out;
+  }, [gltf, axis, hide?.source, scale, JSON.stringify(fit), center, outline, crease, line, hull, toon, ink, envIntensity, tint, size.width, size.height]);
+  return obj ? <group position={p} rotation={rot ?? [0, yaw, 0]}><primitive object={obj} /></group> : null;
+};
+const texCacheK = new Map<string, THREE.Texture>();
+/* <PBRSurface tex="textures/asphalt-02" s={[20, 40]} tile={4} />: a plane with a Poly Haven PBR set (diff + nor_gl + arm|rough|ao).
+   tile = world units per texture repeat (default 2 m real tile = 3.86 units). look "pbr" (MeshStandard: normal + roughness + AO, needs lights or
+   <SceneHDRI>) or "toon" (MeshToon + diffuse only: flatter, matches the stick-figure world). tint multiplies the albedo; edge = ink border. */
+export const PBRSurface: React.FC<{ tex: string; s: [number, number]; p?: V3; rot?: V3; tile?: number; look?: "pbr" | "toon"; tint?: string; maps?: ("nor_gl" | "arm" | "rough" | "ao")[]; normalScale?: number; edge?: boolean; uvRot?: number }> = ({ tex, s, p = [0, 0, 0], rot = [-Math.PI / 2, 0, 0], tile = 2 * UNITS_PER_M, look = "pbr", tint = "#ffffff", maps = ["nor_gl", "arm"], normalScale = 1, edge, uvRot = 0 }) => {
+  const base = tex.replace(/\/+$/, ""), names = ["diff", ...(look === "pbr" ? maps : [])];
+  const loaded = useAsset("tex:" + base + names.join(","), () => Promise.all(names.map((n) => new THREE.TextureLoader().loadAsync(assetUrl(`${base}/${n}.jpg`)))));
+  const T = useMemo(() => !loaded ? [] : names.map((n, i) => { const key = `${base}|${n}|${s.join("x")}|${tile}|${uvRot}`; let t = texCacheK.get(key); if (!t) { t = loaded[i].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(s[0] / tile, s[1] / tile); t.rotation = uvRot; t.anisotropy = 8; t.colorSpace = n === "diff" ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; texCacheK.set(key, t); } return t; }), [loaded, base, s.join("x"), tile, uvRot]);
+  const get = (n: string) => { const i = names.indexOf(n); return i >= 0 && T[i] ? T[i] : null; };
+  const arm = get("arm");
+  if (!loaded) return null;
+  return (<group position={p} rotation={rot}>
+    <mesh userData={{ noInk: true }}><planeGeometry args={s} />
+      {look === "toon" ? <meshToonMaterial map={get("diff")} color={tint} gradientMap={TOON_RAMP} /> : <meshStandardMaterial map={get("diff")} color={tint} normalMap={get("nor_gl")} normalScale={new THREE.Vector2(normalScale, normalScale)} roughnessMap={arm ?? get("rough")} aoMap={arm ?? get("ao")} metalnessMap={arm} metalness={arm ? 1 : 0} roughness={1} />}
+    </mesh>
+    {edge ? <Box p={[0, 0, -0.02]} s={[s[0], s[1], 0.02]} color={tint} line={3} /> : null}
+  </group>);
+};
+/* <SceneHDRI src="hdris/x.hdr" background /> : image-based light for PBR / GLB materials (scene.environment via PMREM) and optionally the sky
+   (equirect background with blur/intensity/rotation). Toon materials ignore it, so keep <MoodLights> for the puppets' world. */
+export const SceneHDRI: React.FC<{ src: string; background?: boolean; intensity?: number; bgIntensity?: number; blur?: number; rotation?: number }> = ({ src, background = false, intensity = 1, bgIntensity = 1, blur = 0, rotation = 0 }) => {
+  const hdr = useAsset("hdr:" + src, () => new RGBELoader().loadAsync(assetUrl(src))) as THREE.DataTexture | undefined; const { gl, scene } = useThree();
+  const env = useMemo(() => { if (!hdr) return null; const pm = new THREE.PMREMGenerator(gl); const rt = pm.fromEquirectangular(hdr); pm.dispose(); return rt.texture; }, [hdr, gl]);
+  React.useLayoutEffect(() => {
+    if (!hdr || !env) return;
+    const prev = { e: scene.environment, b: scene.background, ei: scene.environmentIntensity, bi: scene.backgroundIntensity, bb: scene.backgroundBlurriness };
+    hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = env; scene.environmentIntensity = intensity; scene.environmentRotation.set(0, rotation, 0);
+    if (background) { scene.background = hdr; scene.backgroundIntensity = bgIntensity; scene.backgroundBlurriness = blur; scene.backgroundRotation.set(0, rotation, 0); }
+    return () => { scene.environment = prev.e; scene.background = prev.b; scene.environmentIntensity = prev.ei; scene.backgroundIntensity = prev.bi; scene.backgroundBlurriness = prev.bb; };
+  });
+  return null;
 };
