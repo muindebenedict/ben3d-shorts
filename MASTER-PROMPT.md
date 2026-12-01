@@ -63,6 +63,8 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - (v9.1) Async assets: never load with React Suspense inside ThreeCanvas (the canvas DOM is hidden/re-shown and Remotion can screenshot an undrawn canvas -> blank frames). Use `useAsset()` (kit.tsx): promise cache + delayRender released after 3 drawn frames. Verify any GLB still renders identically 3x in a row.
 - (v9.1) GLB orientation: Sketchfab/Poly Haven models come in any axis; `ModelGLB axis="auto"` puts the longest horizontal side on x, then fix nose/tail with `yaw`. A fit computed on the wrong axis blows a car up ~5x (camera ends up inside the grille).
 - (v9.1) Cab containment: a seated full-size puppet's afro is ~1.7 wide; cabs must be >= 4.1 wide with seats at z +-1.0 and the billboard on the seat front edge (`cabPerson`), and the windshield shot must show both side posts (dist ~7.3, fov 46).
+- (v9.2) 9:16 is narrow: a person 3.8 units to the side of the look point at distance 11 is OUT of frame (half horizontal fov ≈ 15° at fov 50). Check that every Person is inside ±0.26 x distance of the look line. Sets: a camera inside a room must sit in FRONT of the back wall (bridge back wall moved to z 11 after the first stills were blank).
+- (v9.2) Water: a far-sea plane at the waterline hides everything below it; for split-level shots end the Sea grid at the WaterCut face and pass `cut` so no far plane lies in front. Ships at speed: keep the hull static and scroll the water (`flow`) + spray + smoke.
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
 
 ## 6. PIPELINE PER VIDEO

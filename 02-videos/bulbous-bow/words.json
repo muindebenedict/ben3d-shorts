@@ -1,0 +1,927 @@
+[
+ {
+  "word": "He",
+  "start": 0.0,
+  "end": 0.19
+ },
+ {
+  "word": "welded",
+  "start": 0.19,
+  "end": 0.7
+ },
+ {
+  "word": "a",
+  "start": 0.7,
+  "end": 0.78
+ },
+ {
+  "word": "giant",
+  "start": 0.78,
+  "end": 1.38
+ },
+ {
+  "word": "metal",
+  "start": 1.38,
+  "end": 1.71
+ },
+ {
+  "word": "bulb",
+  "start": 1.71,
+  "end": 2.11
+ },
+ {
+  "word": "onto",
+  "start": 2.11,
+  "end": 2.35
+ },
+ {
+  "word": "the",
+  "start": 2.35,
+  "end": 2.44
+ },
+ {
+  "word": "front",
+  "start": 2.44,
+  "end": 2.73
+ },
+ {
+  "word": "of",
+  "start": 2.73,
+  "end": 2.81
+ },
+ {
+  "word": "a",
+  "start": 2.81,
+  "end": 2.87
+ },
+ {
+  "word": "warship",
+  "start": 2.87,
+  "end": 3.64
+ },
+ {
+  "word": "and",
+  "start": 3.91,
+  "end": 4.01
+ },
+ {
+  "word": "the",
+  "start": 4.01,
+  "end": 4.07
+ },
+ {
+  "word": "captain",
+  "start": 4.07,
+  "end": 4.52
+ },
+ {
+  "word": "thought",
+  "start": 4.52,
+  "end": 4.69
+ },
+ {
+  "word": "he",
+  "start": 4.69,
+  "end": 4.77
+ },
+ {
+  "word": "was",
+  "start": 4.77,
+  "end": 4.92
+ },
+ {
+  "word": "sabotaging",
+  "start": 4.92,
+  "end": 5.64
+ },
+ {
+  "word": "the",
+  "start": 5.64,
+  "end": 5.71
+ },
+ {
+  "word": "fleet",
+  "start": 5.71,
+  "end": 6.27
+ },
+ {
+  "word": "Hours",
+  "start": 6.52,
+  "end": 6.89
+ },
+ {
+  "word": "before",
+  "start": 6.89,
+  "end": 7.23
+ },
+ {
+  "word": "a",
+  "start": 7.23,
+  "end": 7.27
+ },
+ {
+  "word": "high-stakes",
+  "start": 7.27,
+  "end": 7.95
+ },
+ {
+  "word": "naval",
+  "start": 7.95,
+  "end": 8.28
+ },
+ {
+  "word": "speed",
+  "start": 8.28,
+  "end": 8.67
+ },
+ {
+  "word": "trial",
+  "start": 8.67,
+  "end": 9.14
+ },
+ {
+  "word": "the",
+  "start": 9.39,
+  "end": 9.56
+ },
+ {
+  "word": "engineer",
+  "start": 9.56,
+  "end": 10.01
+ },
+ {
+  "word": "bolted",
+  "start": 10.01,
+  "end": 10.4
+ },
+ {
+  "word": "a",
+  "start": 10.4,
+  "end": 10.46
+ },
+ {
+  "word": "massive",
+  "start": 10.46,
+  "end": 11.04
+ },
+ {
+  "word": "blunt",
+  "start": 11.04,
+  "end": 11.44
+ },
+ {
+  "word": "nose",
+  "start": 11.44,
+  "end": 11.91
+ },
+ {
+  "word": "right",
+  "start": 11.91,
+  "end": 12.22
+ },
+ {
+  "word": "below",
+  "start": 12.22,
+  "end": 12.53
+ },
+ {
+  "word": "the",
+  "start": 12.53,
+  "end": 12.62
+ },
+ {
+  "word": "waterline",
+  "start": 12.62,
+  "end": 13.29
+ },
+ {
+  "word": "The",
+  "start": 13.42,
+  "end": 13.49
+ },
+ {
+  "word": "captain",
+  "start": 13.49,
+  "end": 13.95
+ },
+ {
+  "word": "stared",
+  "start": 13.95,
+  "end": 14.41
+ },
+ {
+  "word": "at",
+  "start": 14.41,
+  "end": 14.51
+ },
+ {
+  "word": "the",
+  "start": 14.51,
+  "end": 14.59
+ },
+ {
+  "word": "blueprints",
+  "start": 14.59,
+  "end": 15.21
+ },
+ {
+  "word": "in",
+  "start": 15.21,
+  "end": 15.3
+ },
+ {
+  "word": "disbelief",
+  "start": 15.3,
+  "end": 16.17
+ },
+ {
+  "word": "Are",
+  "start": 16.35,
+  "end": 16.43
+ },
+ {
+  "word": "you",
+  "start": 16.43,
+  "end": 16.69
+ },
+ {
+  "word": "insane",
+  "start": 16.69,
+  "end": 17.44
+ },
+ {
+  "word": "Pushing",
+  "start": 17.79,
+  "end": 18.12
+ },
+ {
+  "word": "a",
+  "start": 18.12,
+  "end": 18.19
+ },
+ {
+  "word": "giant",
+  "start": 18.19,
+  "end": 18.66
+ },
+ {
+  "word": "brick",
+  "start": 18.66,
+  "end": 18.95
+ },
+ {
+  "word": "through",
+  "start": 18.95,
+  "end": 19.13
+ },
+ {
+  "word": "the",
+  "start": 19.13,
+  "end": 19.26
+ },
+ {
+  "word": "ocean",
+  "start": 19.26,
+  "end": 19.63
+ },
+ {
+  "word": "will",
+  "start": 19.63,
+  "end": 19.75
+ },
+ {
+  "word": "slow",
+  "start": 19.75,
+  "end": 20.12
+ },
+ {
+  "word": "us",
+  "start": 20.12,
+  "end": 20.22
+ },
+ {
+  "word": "to",
+  "start": 20.22,
+  "end": 20.34
+ },
+ {
+  "word": "a",
+  "start": 20.34,
+  "end": 20.44
+ },
+ {
+  "word": "crawl",
+  "start": 20.44,
+  "end": 21.13
+ },
+ {
+  "word": "With",
+  "start": 21.22,
+  "end": 21.38
+ },
+ {
+  "word": "zero",
+  "start": 21.38,
+  "end": 21.81
+ },
+ {
+  "word": "time",
+  "start": 21.81,
+  "end": 22.08
+ },
+ {
+  "word": "to",
+  "start": 22.08,
+  "end": 22.2
+ },
+ {
+  "word": "remove",
+  "start": 22.2,
+  "end": 22.53
+ },
+ {
+  "word": "it",
+  "start": 22.53,
+  "end": 22.95
+ },
+ {
+  "word": "the",
+  "start": 22.95,
+  "end": 23.01
+ },
+ {
+  "word": "warship",
+  "start": 23.01,
+  "end": 23.55
+ },
+ {
+  "word": "roared",
+  "start": 23.55,
+  "end": 23.91
+ },
+ {
+  "word": "out",
+  "start": 23.91,
+  "end": 24.07
+ },
+ {
+  "word": "to",
+  "start": 24.07,
+  "end": 24.2
+ },
+ {
+  "word": "sea",
+  "start": 24.2,
+  "end": 24.57
+ },
+ {
+  "word": "at",
+  "start": 24.57,
+  "end": 24.7
+ },
+ {
+  "word": "full",
+  "start": 24.7,
+  "end": 25.08
+ },
+ {
+  "word": "throttle",
+  "start": 25.08,
+  "end": 25.59
+ },
+ {
+  "word": "As",
+  "start": 25.71,
+  "end": 25.86
+ },
+ {
+  "word": "the",
+  "start": 25.86,
+  "end": 25.95
+ },
+ {
+  "word": "hull",
+  "start": 25.95,
+  "end": 26.29
+ },
+ {
+  "word": "sliced",
+  "start": 26.29,
+  "end": 26.83
+ },
+ {
+  "word": "through",
+  "start": 26.83,
+  "end": 26.97
+ },
+ {
+  "word": "the",
+  "start": 26.97,
+  "end": 27.04
+ },
+ {
+  "word": "water",
+  "start": 27.04,
+  "end": 27.53
+ },
+ {
+  "word": "a",
+  "start": 27.72,
+  "end": 27.78
+ },
+ {
+  "word": "massive",
+  "start": 27.78,
+  "end": 28.41
+ },
+ {
+  "word": "bow",
+  "start": 28.41,
+  "end": 28.7
+ },
+ {
+  "word": "wave",
+  "start": 28.7,
+  "end": 29.01
+ },
+ {
+  "word": "began",
+  "start": 29.01,
+  "end": 29.31
+ },
+ {
+  "word": "to",
+  "start": 29.31,
+  "end": 29.4
+ },
+ {
+  "word": "rise",
+  "start": 29.4,
+  "end": 29.83
+ },
+ {
+  "word": "at",
+  "start": 29.83,
+  "end": 29.92
+ },
+ {
+  "word": "the",
+  "start": 29.92,
+  "end": 29.98
+ },
+ {
+  "word": "front",
+  "start": 29.98,
+  "end": 30.45
+ },
+ {
+  "word": "the",
+  "start": 30.69,
+  "end": 30.8
+ },
+ {
+  "word": "exact",
+  "start": 30.8,
+  "end": 31.34
+ },
+ {
+  "word": "wall",
+  "start": 31.34,
+  "end": 31.6
+ },
+ {
+  "word": "of",
+  "start": 31.6,
+  "end": 31.73
+ },
+ {
+  "word": "water",
+  "start": 31.73,
+  "end": 32.05
+ },
+ {
+  "word": "that",
+  "start": 32.05,
+  "end": 32.22
+ },
+ {
+  "word": "normally",
+  "start": 32.22,
+  "end": 32.71
+ },
+ {
+  "word": "drags",
+  "start": 32.71,
+  "end": 33.05
+ },
+ {
+  "word": "a",
+  "start": 33.05,
+  "end": 33.09
+ },
+ {
+  "word": "ship",
+  "start": 33.09,
+  "end": 33.38
+ },
+ {
+  "word": "backward",
+  "start": 33.38,
+  "end": 33.93
+ },
+ {
+  "word": "Then",
+  "start": 34.13,
+  "end": 34.75
+ },
+ {
+  "word": "the",
+  "start": 34.75,
+  "end": 34.86
+ },
+ {
+  "word": "impossible",
+  "start": 34.86,
+  "end": 35.59
+ },
+ {
+  "word": "happened",
+  "start": 35.59,
+  "end": 36.14
+ },
+ {
+  "word": "The",
+  "start": 36.4,
+  "end": 36.46
+ },
+ {
+  "word": "wave",
+  "start": 36.46,
+  "end": 36.86
+ },
+ {
+  "word": "hit",
+  "start": 36.86,
+  "end": 37.12
+ },
+ {
+  "word": "the",
+  "start": 37.12,
+  "end": 37.29
+ },
+ {
+  "word": "underwater",
+  "start": 37.29,
+  "end": 37.77
+ },
+ {
+  "word": "bulb",
+  "start": 37.77,
+  "end": 38.22
+ },
+ {
+  "word": "and",
+  "start": 38.4,
+  "end": 38.57
+ },
+ {
+  "word": "vanished",
+  "start": 38.57,
+  "end": 39.27
+ },
+ {
+  "word": "You",
+  "start": 39.41,
+  "end": 39.53
+ },
+ {
+  "word": "see",
+  "start": 39.53,
+  "end": 39.68
+ },
+ {
+  "word": "a",
+  "start": 39.68,
+  "end": 39.84
+ },
+ {
+  "word": "sharp",
+  "start": 40.02,
+  "end": 40.51
+ },
+ {
+  "word": "bow",
+  "start": 40.51,
+  "end": 40.82
+ },
+ {
+  "word": "creates",
+  "start": 40.82,
+  "end": 41.25
+ },
+ {
+  "word": "a",
+  "start": 41.25,
+  "end": 41.3
+ },
+ {
+  "word": "giant",
+  "start": 41.3,
+  "end": 41.8
+ },
+ {
+  "word": "wave",
+  "start": 41.8,
+  "end": 42.23
+ },
+ {
+  "word": "that",
+  "start": 42.23,
+  "end": 42.39
+ },
+ {
+  "word": "steals",
+  "start": 42.39,
+  "end": 42.92
+ },
+ {
+  "word": "a",
+  "start": 42.92,
+  "end": 42.96
+ },
+ {
+  "word": "ship's",
+  "start": 42.96,
+  "end": 43.28
+ },
+ {
+  "word": "energy",
+  "start": 43.28,
+  "end": 43.79
+ },
+ {
+  "word": "That",
+  "start": 43.87,
+  "end": 44.21
+ },
+ {
+  "word": "underwater",
+  "start": 44.21,
+  "end": 44.69
+ },
+ {
+  "word": "bulb",
+  "start": 44.69,
+  "end": 45.09
+ },
+ {
+  "word": "creates",
+  "start": 45.09,
+  "end": 45.51
+ },
+ {
+  "word": "a",
+  "start": 45.51,
+  "end": 45.55
+ },
+ {
+  "word": "second",
+  "start": 45.55,
+  "end": 46.14
+ },
+ {
+  "word": "opposite",
+  "start": 46.26,
+  "end": 46.71
+ },
+ {
+  "word": "wave",
+  "start": 46.71,
+  "end": 47.09
+ },
+ {
+  "word": "right",
+  "start": 47.09,
+  "end": 47.39
+ },
+ {
+  "word": "in",
+  "start": 47.39,
+  "end": 47.51
+ },
+ {
+  "word": "front",
+  "start": 47.51,
+  "end": 47.75
+ },
+ {
+  "word": "of",
+  "start": 47.75,
+  "end": 47.83
+ },
+ {
+  "word": "the",
+  "start": 47.83,
+  "end": 47.9
+ },
+ {
+  "word": "hull",
+  "start": 47.9,
+  "end": 48.35
+ },
+ {
+  "word": "When",
+  "start": 48.65,
+  "end": 48.75
+ },
+ {
+  "word": "the",
+  "start": 48.75,
+  "end": 48.83
+ },
+ {
+  "word": "two",
+  "start": 48.83,
+  "end": 49.08
+ },
+ {
+  "word": "waves",
+  "start": 49.08,
+  "end": 49.39
+ },
+ {
+  "word": "collide",
+  "start": 49.39,
+  "end": 50.08
+ },
+ {
+  "word": "they",
+  "start": 50.08,
+  "end": 50.16
+ },
+ {
+  "word": "cancel",
+  "start": 50.16,
+  "end": 50.66
+ },
+ {
+  "word": "each",
+  "start": 50.66,
+  "end": 50.83
+ },
+ {
+  "word": "other",
+  "start": 50.83,
+  "end": 51.08
+ },
+ {
+  "word": "out",
+  "start": 51.08,
+  "end": 51.57
+ },
+ {
+  "word": "flattening",
+  "start": 51.57,
+  "end": 52.13
+ },
+ {
+  "word": "the",
+  "start": 52.13,
+  "end": 52.19
+ },
+ {
+  "word": "water",
+  "start": 52.19,
+  "end": 52.6
+ },
+ {
+  "word": "and",
+  "start": 52.6,
+  "end": 52.78
+ },
+ {
+  "word": "slashing",
+  "start": 52.78,
+  "end": 53.4
+ },
+ {
+  "word": "fuel",
+  "start": 53.4,
+  "end": 53.72
+ },
+ {
+  "word": "burn",
+  "start": 53.72,
+  "end": 54.0
+ },
+ {
+  "word": "by",
+  "start": 54.0,
+  "end": 54.15
+ },
+ {
+  "word": "fifteen",
+  "start": 54.15,
+  "end": 54.77
+ },
+ {
+  "word": "percent",
+  "start": 54.77,
+  "end": 55.49
+ },
+ {
+  "word": "The",
+  "start": 55.49,
+  "end": 55.58
+ },
+ {
+  "word": "captain",
+  "start": 55.58,
+  "end": 56.01
+ },
+ {
+  "word": "thought",
+  "start": 56.01,
+  "end": 56.22
+ },
+ {
+  "word": "the",
+  "start": 56.22,
+  "end": 56.31
+ },
+ {
+  "word": "bulb",
+  "start": 56.31,
+  "end": 56.64
+ },
+ {
+  "word": "would",
+  "start": 56.64,
+  "end": 56.77
+ },
+ {
+  "word": "sink",
+  "start": 56.77,
+  "end": 57.11
+ },
+ {
+  "word": "their",
+  "start": 57.11,
+  "end": 57.27
+ },
+ {
+  "word": "speed",
+  "start": 57.27,
+  "end": 57.76
+ },
+ {
+  "word": "and",
+  "start": 57.76,
+  "end": 58.09
+ },
+ {
+  "word": "it",
+  "start": 58.09,
+  "end": 58.15
+ },
+ {
+  "word": "made",
+  "start": 58.15,
+  "end": 58.44
+ },
+ {
+  "word": "them",
+  "start": 58.44,
+  "end": 58.66
+ },
+ {
+  "word": "the",
+  "start": 58.66,
+  "end": 58.74
+ },
+ {
+  "word": "fastest",
+  "start": 58.74,
+  "end": 59.39
+ },
+ {
+  "word": "ship",
+  "start": 59.39,
+  "end": 59.66
+ },
+ {
+  "word": "in",
+  "start": 59.66,
+  "end": 59.74
+ },
+ {
+  "word": "the",
+  "start": 59.74,
+  "end": 59.82
+ },
+ {
+  "word": "navy",
+  "start": 59.82,
+  "end": 60.29
+ }
+]
