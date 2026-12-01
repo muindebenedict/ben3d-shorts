@@ -1,5 +1,6 @@
 // v5 reusable props + helpers (first used in videos/MenVanish.tsx). Logged in rules/ACTION-LIBRARY.md.
 // Perf rule: static art is drawn ONCE (SPlane / GlowS cache their textures); only animated faces use CanvasPlane.
+import { turbulentParticles } from "./motion";
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
@@ -337,3 +338,14 @@ export const HandGrip: React.FC<{ h: number; tgt: [number, number]; dz?: number;
 export const Loaf: React.FC<{ p: V3; rot?: V3; L?: number }> = ({ p, rot, L = 1.0 }) => (
   <group position={p} rotation={rot}><Ball p={[0, 0, 0]} r={L / 2} s={[1, 0.34, 0.34]} color="#d99a4a" ink={0.035} />{[-0.25, -0.05, 0.15, 0.32].map((x) => <Box key={x} p={[x * L, L * 0.15, 0.06]} s={[0.05, 0.02, L * 0.18]} rot={[0, 0.6, 0]} color="#f4d29a" line={1} />)}</group>
 );
+
+/* ---------- v10: deterministic turbulent particles (motion.turbulentParticles) ----------
+   kind spark = additive hot glows that arc + fall (welding, grinding); smoke / steam / dust = inked puffs that rise, curl, grow and fade. */
+export const TurbulentFX: React.FC<{ p: V3; t: number; seed?: number; count?: number; kind?: "spark" | "smoke" | "steam" | "dust"; riseSpeed?: number; spread?: number; maxLife?: number; gravity?: number; size?: number; color?: string; o?: number }> = ({ p, t, seed = 1, count = 18, kind = "smoke", riseSpeed, spread, maxLife, gravity, size, color, o = 1 }) => {
+  const spark = kind === "spark";
+  const D = spark ? { rise: 1.6, spread: 3.2, life: 0.6, g: 9, size: 0.07, color: "rgba(255,226,130,1)" } : kind === "steam" ? { rise: 1.4, spread: 0.5, life: 1.6, g: 0, size: 0.22, color: "#f4f6fb" } : kind === "dust" ? { rise: 0.35, spread: 1.6, life: 1.2, g: 0, size: 0.2, color: "#d9c7a6" } : { rise: 1.2, spread: 0.6, life: 2.2, g: 0, size: 0.32, color: "#6c717c" };
+  const ps = turbulentParticles(t, seed, count, { riseSpeed: riseSpeed ?? D.rise, spread: spread ?? D.spread, maxLife: maxLife ?? D.life, gravity: gravity ?? D.g });
+  return (<group position={p}>{ps.map((q) => spark
+    ? <GlowS key={q.i} p={[q.x, q.y, q.z]} r={(size ?? D.size) * (2.2 - q.scale * 0.8)} color={color ?? D.color} o={q.opacity * o} />
+    : <group key={q.i} position={[q.x, q.y, q.z]}><mesh><sphereGeometry args={[(size ?? D.size) * q.scale, 12, 9]} /><meshToonMaterial color={color ?? D.color} gradientMap={ramp} transparent opacity={q.opacity * o * 0.9} depthWrite={false} /></mesh></group>)}</group>);
+};

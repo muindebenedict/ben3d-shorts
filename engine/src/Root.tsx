@@ -10,6 +10,7 @@ import { CastCheck, CastLineup, BrandSheet, FigureHero } from "./videos/CastChec
 import { StyleV8, PuppetLineupV8, FigureHeroLegacy, PropSheetV8 } from "./videos/StyleCheckV8";
 import { PuppetLineupV9, StyleV9, PropSheetV9, AssetCheckV9 } from "./videos/StyleCheckV9";
 import { BulbousBow } from "./videos/BulbousBow";
+import { MotionCheckV10 } from "./videos/MotionCheckV10";
 import { FIGURES } from "./style/figures";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
@@ -31,4 +32,5 @@ export const Root: React.FC = () => <>
   <Composition id="PropSheetV9" component={PropSheetV9} width={720} height={1280} fps={30} durationInFrames={5} />
   <Composition id="AssetCheckV9" component={AssetCheckV9} width={720} height={1280} fps={30} durationInFrames={1} />
   <Composition id="BulbousBow" component={BulbousBow} width={720} height={1280} fps={30} durationInFrames={1811} />
+  <Composition id="MotionCheckV10" component={MotionCheckV10} width={540} height={960} fps={30} durationInFrames={90} />
 </>;

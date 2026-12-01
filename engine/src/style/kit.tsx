@@ -14,6 +14,12 @@ export { ToonMesh, RBox, InkGroup, rboxGeo, hullMaterial, inkEdges, setWorldStyl
 /* v9 = default style for every NEW video: call setStyleV9() first thing in the video's root component (sets the v8 puppets + the v9 warm,
    heavier world ink on every Box/Cyl/Ball/Ring/ToonMesh/RBox). Older comps never call it, so they stay pixel-identical. */
 export const setStyleV9 = () => { setPuppetStyle("v8"); setWorldStyle("v9"); };
+/* v10 = default for NEW videos: v9 world + the living kinematic rig (breathing, weight-shift sway, knee flex, 3.5-frame head/hair/hat lag,
+   action drivers via Person `action`). Old comps call setStyleV9 / setPuppetStyle("v8") or nothing, so they stay pixel-identical. */
+export const setStyleV10 = () => { setPuppetStyle("v10"); setWorldStyle("v9"); };
+export { easeOutCubic, easeInOutCubic, easeInQuart, ease, springOver, springTo, anticipationStrike, STRIKE_IMPACT_U, cameraShake, shakeAt, turbulentParticles, ACTIONS } from "./motion";
+export type { Action, Strike, Particle } from "./motion";
+export { slamHandIK, slamPropIK } from "./puppet";
 import { drawPuppet, Look, Pose, INK } from "./puppet";
 import { AbsoluteFill } from "remotion";
 
@@ -55,7 +61,9 @@ export const frameChar = (p: V3, h: number = PERSON_H, fov = 50, fill = 0.68, ya
 
 // v8: horizontal stances (crawl / lie / dive) get a wide billboard (p = point under the hips) and a longer, fainter shadow.
 export const WIDE_STANCES = ["crawl", "lie", "dive", "prone"];
-export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number }> = ({ p, h = PERSON_H, look, pose, f, shadow = true, sy }) => {
+/* v10: `action` (+ actT / actDur / actStop) drives the kinematic rig (see motion.ts); it is merged into the pose (pose.action wins). */
+export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number; action?: Pose["action"]; actT?: number; actDur?: number; actStop?: number }> = ({ p, h = PERSON_H, look, pose: pose0, f, shadow = true, sy, action, actT, actDur, actStop }) => {
+  const pose = action === undefined && actT === undefined ? pose0 : { action, actT, actDur, actStop, ...pose0 };
   const wide = !!pose.stance && WIDE_STANCES.includes(pose.stance) && pose.style !== "v7";
   return (<>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * (wide ? 0.42 : 0.27)} o={wide && pose.stance === "dive" ? 0.3 : undefined} /> : null}
   <Billboard p={p} h={h} aspect={wide ? 1.5 : undefined} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);

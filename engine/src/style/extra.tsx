@@ -1,4 +1,5 @@
 // Extra reusable props + helpers (v4). Logged in rules/ACTION-LIBRARY.md.
+import { shakeAt } from "./motion";
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
@@ -29,9 +30,11 @@ export function camAt(t: number, keys: Key[]) {
   return { t, pos: v("pos"), look: v("look"), fov: lerp(b.fov ?? 62, c.fov ?? 62, smooth(u)), roll: lerp(b.roll ?? 0, c.roll ?? 0, smooth(u)), up };
 }
 // Camera: path + micro handheld (<=0.004) + optional in-story impact shake [time, amplitude] decaying < 0.5 s
-export const Cam: React.FC<{ t: number; keys: Key[]; impacts?: [number, number][]; quake?: number; fovKick?: number[] }> = ({ t, keys, impacts = [], quake = 0, fovKick = [] }) => {
+// v10 `shakes`: [time, amp] impacts using motion.cameraShake (damped 38 rad/s, decay 9, 0.28 s) added to the camera position
+export const Cam: React.FC<{ t: number; keys: Key[]; impacts?: [number, number][]; quake?: number; fovKick?: number[]; shakes?: [number, number][] }> = ({ t, keys, impacts = [], quake = 0, fovKick = [], shakes }) => {
   const { camera } = useThree();
-  const k = camAt(t, keys);
+  const k0 = camAt(t, keys), sk = shakes ? shakeAt(t, shakes) : null;
+  const k = sk ? { ...k0, pos: [k0.pos[0] + sk.x, k0.pos[1] + sk.y, k0.pos[2]] as V3, look: [k0.look[0] + sk.x * 0.6, k0.look[1] + sk.y * 0.6, k0.look[2]] as V3 } : k0;
   let sh = quake; for (const [ti, a] of impacts) if (t >= ti && t < ti + 0.5) sh += a * Math.exp(-(t - ti) * 9);
   let fk = 0; for (const ti of fovKick) if (t >= ti) fk += Math.exp(-(t - ti) * 5) * clamp((t - ti) / 0.06);
   const h = 0.004;
