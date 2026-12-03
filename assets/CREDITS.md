@@ -6,3 +6,4 @@ CC-BY assets REQUIRE attribution in the video description when used. CC0 assets 
 - **Fairheaven LT '80 - Low poly model** (`assets/models/fairheaven-lt80-sedan.glb`) by Daniel Zhabotinsky · CC Attribution · sketchfab · https://sketchfab.com/3d-models/none-e2678da920cc4be68dbc193727919ffb
 - **Wooden Crate 01** (`assets/models/wooden-crate-01.glb`) by James Ray Cock · CC0 · polyhaven · https://polyhaven.com/a/wooden_crate_01
 - **Asphalt 02** (`assets/textures/asphalt-02`) by Rob Tuytel · CC0 · polyhaven · https://polyhaven.com/a/asphalt_02
+- **Cliff Side** (`assets/textures/cliff_side`) by James Ray Cock, Jenelle van Heerden, Dario Barresi · CC0 · polyhaven · https://polyhaven.com/a/cliff_side

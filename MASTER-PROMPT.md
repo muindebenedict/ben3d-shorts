@@ -69,6 +69,9 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - (v9.2) Water: a far-sea plane at the waterline hides everything below it; for split-level shots end the Sea grid at the WaterCut face and pass `cut` so no far plane lies in front. Ships at speed: keep the hull static and scroll the water (`flow`) + spray + smoke.
 - (v10) The rig is a pure function of time: `Person action` + `actT` (seconds since the action started) reproduce every frame exactly, so partial re-renders match. Slam / throw impact frame = actT = STRIKE_IMPACT_U x actDur: put the shake, dust and SFX there and release the held prop (`slamPropIK`) onto the surface at that frame. Weld / work hands keep their IK grip (armR); the rig rotates the grip about the shoulder for the stroke.
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
+- v11 rigs: a tilted/rotated group must pivot at the object (group position = rig), never at the world origin, or a far-from-origin rig drifts away from cameras/people placed with `rigToWorld`.
+- Before keying a close camera next to a moving vehicle, check what world props it passes (bridge tower legs, cliffs, signs, chevrons); a camera inside geometry renders as a flat dark frame. Keep side cameras on the deck/road, and cheaper: render one still per shot at 0.4 scale first.
+- Skid-to-stop timing: solve the stop distance first, then pick the decel curve so the hit lands inside its voice line (`d = D(1-(1-u)^1.5)`, T = 1.5·D/v0 keeps the entry speed).
 
 ## 6. PIPELINE PER VIDEO
 1. `prep_voice.py` -> words.json, script.json, voice.wav; set `durationInFrames` in Root.tsx.

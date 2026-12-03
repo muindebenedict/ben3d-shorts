@@ -1,0 +1,21 @@
+[
+ {"t": 0.15, "sfx": "click", "db": -14},
+ {"t": 4.70, "sfx": "whoosh", "db": -18},
+ {"t": 11.9, "sfx": "roll", "db": -16},
+ {"t": 19.85, "sfx": "tick", "db": -12},
+ {"t": 22.45, "sfx": "impact", "db": -13},
+ {"t": 24.2, "sfx": "riser", "db": -17},
+ {"t": 27.55, "sfx": "slash", "db": -12},
+ {"t": 28.03, "sfx": "slash", "db": -14},
+ {"t": 30.50, "sfx": "click", "db": -7},
+ {"t": 32.97, "sfx": "impact", "db": -6},
+ {"t": 35.24, "sfx": "pop", "db": -14},
+ {"t": 39.68, "sfx": "whoosh", "db": -18},
+ {"t": 44.25, "sfx": "whoosh", "db": -18},
+ {"t": 50.0, "sfx": "sand", "db": -12},
+ {"t": 53.63, "sfx": "sand", "db": -10},
+ {"t": 55.9, "sfx": "impact", "db": -8},
+ {"t": 57.0, "sfx": "click", "db": -7},
+ {"t": 58.6, "sfx": "whoosh", "db": -18},
+ {"t": 62.3, "sfx": "success", "db": -15}
+]

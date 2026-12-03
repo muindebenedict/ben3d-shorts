@@ -31,7 +31,7 @@ export function camAt(t: number, keys: Key[]) {
 }
 // Camera: path + micro handheld (<=0.004) + optional in-story impact shake [time, amplitude] decaying < 0.5 s
 // v10 `shakes`: [time, amp] impacts using motion.cameraShake (damped 38 rad/s, decay 9, 0.28 s) added to the camera position
-export const Cam: React.FC<{ t: number; keys: Key[]; impacts?: [number, number][]; quake?: number; fovKick?: number[]; shakes?: [number, number][] }> = ({ t, keys, impacts = [], quake = 0, fovKick = [], shakes }) => {
+export const Cam: React.FC<{ t: number; keys: Key[]; impacts?: [number, number][]; quake?: number; fovKick?: number[]; shakes?: [number, number][]; far?: number /* v11: far plane (default 200) */ }> = ({ t, keys, impacts = [], quake = 0, fovKick = [], shakes, far = 200 }) => {
   const { camera } = useThree();
   const k0 = camAt(t, keys), sk = shakes ? shakeAt(t, shakes) : null;
   const k = sk ? { ...k0, pos: [k0.pos[0] + sk.x, k0.pos[1] + sk.y, k0.pos[2]] as V3, look: [k0.look[0] + sk.x * 0.6, k0.look[1] + sk.y * 0.6, k0.look[2]] as V3 } : k0;
@@ -39,7 +39,7 @@ export const Cam: React.FC<{ t: number; keys: Key[]; impacts?: [number, number][
   let fk = 0; for (const ti of fovKick) if (t >= ti) fk += Math.exp(-(t - ti) * 5) * clamp((t - ti) / 0.06);
   const h = 0.004;
   camera.position.set(k.pos[0] + Math.sin(t * 1.7) * h + Math.sin(t * 57) * sh, k.pos[1] + Math.sin(t * 2.3 + 1) * h + Math.cos(t * 49) * sh, k.pos[2] + Math.sin(t * 1.3) * h);
-  const cam = camera as THREE.PerspectiveCamera; cam.fov = (k.fov ?? 62) - fk * 5; cam.near = 0.1; cam.far = 200; cam.updateProjectionMatrix();
+  const cam = camera as THREE.PerspectiveCamera; cam.fov = (k.fov ?? 62) - fk * 5; cam.near = 0.1; cam.far = far; cam.updateProjectionMatrix();
   if (k.up) camera.up.set(k.up[0], k.up[1], k.up[2]); else camera.up.set(Math.sin(k.roll ?? 0), Math.cos(k.roll ?? 0), 0);
   camera.lookAt(k.look[0], k.look[1], k.look[2]);
   return null;

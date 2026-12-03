@@ -142,6 +142,47 @@
       ],
       "tileMeters": 3.0,
       "sizeBytes": 3345967
+    },
+    {
+      "slug": "cliff-side",
+      "type": "textures",
+      "file": "assets/textures/cliff_side",
+      "name": "Cliff Side",
+      "source": "polyhaven",
+      "sourceId": "cliff_side",
+      "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "pageUrl": "https://polyhaven.com/a/cliff_side",
+      "keywords": [
+        "boulder",
+        "canyon",
+        "cliff",
+        "collection: namaqualand",
+        "eroded",
+        "landscape",
+        "mountain",
+        "natural",
+        "orange",
+        "outdoor",
+        "rock",
+        "rock face",
+        "rugged",
+        "sediment",
+        "side",
+        "terrain"
+      ],
+      "fetched": "2026-12-03",
+      "res": "1k",
+      "maps": [
+        "ao",
+        "arm",
+        "diff",
+        "nor_gl",
+        "rough"
+      ],
+      "tileMeters": 1.83,
+      "sizeBytes": 3254515
     }
   ]
 }
