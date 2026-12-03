@@ -73,7 +73,7 @@ const HERO_TS: Pose3 = { p: [0, 0, 0], yaw: 0, hitch: 0 }, RIVAL_TS0: V3 = [4, 0
 const LIFT1: V3 = trailerToWorld(HERO_TS.p, 0, 0, [TL.lift[0], TR.R + TL.liftUp, -1.72 - 0.36]); // outer face of the near lift wheel hub (-z side)
 const Cactus: React.FC<{ p: V3; s?: number }> = ({ p, s = 1 }) => (<group position={p} scale={s}><Cyl p={[0, 1.6, 0]} rt={0.35} h={3.2} color="#3f9a55" line={2.5} /><Cyl p={[0.6, 2.0, 0]} rt={0.22} h={1.2} color="#3f9a55" line={2} /><Cyl p={[-0.55, 2.4, 0]} rt={0.2} h={1.0} color="#3f9a55" line={2} /><Box p={[0.35, 1.5, 0]} s={[0.6, 0.3, 0.3]} color="#3f9a55" line={2} /><Box p={[-0.3, 1.95, 0]} s={[0.5, 0.28, 0.28]} color="#3f9a55" line={2} /></group>);
 const Cone: React.FC<{ p: V3 }> = ({ p }) => (<group position={p}><Cyl p={[0, 0.45, 0]} rt={0.06} rb={0.32} h={0.9} color="#ff7a1a" line={2} /><Cyl p={[0, 0.5, 0]} rt={0.2} rb={0.24} h={0.14} color="#f4f1e6" line={1} /><Box p={[0, 0.04, 0]} s={[0.75, 0.08, 0.75]} color="#ff7a1a" line={1.5} /></group>);
-const TruckStop: React.FC<{ t: number; mood: MoodName; rival?: Pose3; rivalT?: number; heroLift?: number }> = ({ t, mood, rival: rv, heroLift = 1 }) => {
+const TruckStop: React.FC<{ t: number; mood: MoodName; rival?: Pose3; rivalT?: number; heroLift?: number; liftSpin?: number }> = ({ t, mood, rival: rv, heroLift = 1, liftSpin }) => {
   const RV = rv ?? { p: RIVAL_TS0, yaw: 0, hitch: 0 };
   return (<>
     <fog attach="fog" args={["#f2c08e", 90, 420]} />
@@ -98,7 +98,7 @@ const TruckStop: React.FC<{ t: number; mood: MoodName; rival?: Pose3; rivalT?: n
     <RockMass p={[-120, 18, -260]} s={[90, 50, 50]} seed={11} amp={2.5} ts={18} />
     {[[-40, 30], [52, -20], [-60, -22], [70, 46], [12, 52]].map(([x, z], i) => <Cactus key={i} p={[x, 0, z]} s={1.1 + (i % 3) * 0.2} />)}
     {/* the two rigs + clutter around the hero's floating wheels */}
-    <SemiRig p={HERO_TS.p} {...BLUE} lift={heroLift} t={t} />
+    <SemiRig p={HERO_TS.p} {...BLUE} lift={heroLift} t={t} liftSpin={liftSpin} />
     <SemiRig p={RV.p} yaw={RV.yaw} hitch={RV.hitch} {...RED} cargo={coils} t={t} wheelRot={(RV.p[0] - RIVAL_TS0[0]) / TR.R} windowDown={-1} />
     <ToolChest p={[-6.4, 0, -4.6]} rot={[0, 0.3, 0]} />
     <TireStack p={[-3.5, 0, -9.5]} n={3} r={0.9} /><OilDrum p={[-3.2, 0, -6.4]} color="#d8342c" /><OilDrum p={[-2.0, 0, -7.0]} color="#2f6bff" />
@@ -153,6 +153,20 @@ const S3 = ({ t, f }: Ctx) => {
     <Cam t={t} keys={keys} fovKick={[10.95]} far={800} />
     <TruckStop t={t} mood="officeWarm" />
     <Person p={RIV3} h={H} look={rival} f={f} action="talk" pose={{ mood: lau ? "laugh" : t > 10.9 && t < 11.5 ? "grin" : "laugh", stance: "sit", seat: SEAT, lightDir: -1, talking: true, armR: ikFromWorld(cp, RIV3, H, sill, false), squash: lau ? 0.03 * Math.sin(t * 22) : 0, lookX: -0.3 }} />
+  </>);
+};
+
+/* =================== S3b 9.44 – 10.95  "floating training wheels": the raised wheel spins free =================== */
+const S3b = ({ t, f }: Ctx) => {
+  const keys: Key[] = [{ t: 9.44, pos: [-14.2, 0.7, -8.6], look: [-10.0, 1.3, -2.2], fov: 50 }, { t: 11.0, pos: [-13.6, 0.55, -8.0], look: [-10.0, 1.25, -2.2], fov: 46 }];
+  const cp = camPos(t, keys), flick = 9.78, spin = 16 * easeOutCubic((t - flick) / 1.6) + (t > flick ? 0 : 0);
+  const reach = t < flick ? seg(t, 9.44, flick) : 1 - seg(t, flick + 0.05, flick + 0.45);
+  const tyreTop: V3 = trailerToWorld(HERO_TS.p, 0, 0, [TL.lift[0] + 0.75 - 1.4 * seg(t, flick - 0.08, flick + 0.12), TR.R + TL.liftUp + 0.85, -2.05]);
+  return (<>
+    <Cam t={t} keys={keys} far={800} shakes={[[flick, 0.02]]} />
+    <TruckStop t={t} mood="golden" liftSpin={spin} />
+    <Person p={HERO1} h={H} look={hero} f={f} action="idle" pose={{ mood: "smirk", lightDir: -1, armR: reach > 0.05 ? ikFromWorld(cp, HERO1, H, tyreTop, false) : undefined, armRK: reach, hipHand: "L", stance: "wide", lookX: -0.4 }} />
+    {t > flick && t < flick + 1.2 ? <TurbulentFX p={trailerToWorld(HERO_TS.p, 0, 0, [TL.lift[0], 0.3, -1.9])} t={t - flick} seed={70} count={6} kind="dust" size={0.12} color="#e9dcc0" o={0.5} /> : null}
   </>);
 };
 
@@ -226,9 +240,18 @@ const rigPoseBridge = (x: number, t: number): Pose3 => { const d = onDeck(x - 6,
 
 /* =================== S5 14.11 – 18.44  aerial: canyon + bridge =================== */
 const S5 = ({ t }: Ctx) => {
-  const keys: Key[] = [{ t: 14.11, pos: [-22, 36, 118], look: [-58, -8, 0], fov: 56 }, { t: 18.5, pos: [-30, 24, 92], look: [-66, -2, 0], fov: 54 }];
+  const keys: Key[] = [{ t: 14.11, pos: [-22, 36, 118], look: [-58, -8, 0], fov: 56 }, { t: 16.4, pos: [-44, 20, 66], look: [-84, -1, 0], fov: 52 }];
   return (<><Cam t={t} keys={keys} far={900} /><Canyon t={t} mood="golden" />
     {[1, -1].map((sd) => <TurbulentFX key={sd} p={[xRival(t) + TR.cabX0 - 0.22, 8.7, LANE + sd * (TR.HW + 0.28)]} t={t} seed={sd + 7} count={8} kind="smoke" size={0.5} color="#6a5e5a" o={0.6} />)}
+  </>);
+};
+
+/* =================== S5b 16.30 – 18.44  tracking beside the red rig as it rolls onto the old bridge =================== */
+const S5b = ({ t }: Ctx) => {
+  const P = rigPoseBridge(xRival(t), t);
+  const keys = rel([{ t: 16.3, pos: [-7.5, 3.2, 8.2], look: [26, 6.5, -1], fov: 54 }, { t: 18.5, pos: [-3.5, 3.0, 7.4], look: [36, 9, 0], fov: 50 }], P);
+  return (<><Cam t={t} keys={keys} far={900} /><Canyon t={t} mood="golden" />
+    {[1, -1].map((sd) => <TurbulentFX key={sd} p={rigToWorld(P.p, 0, [TR.cabX0 - 0.22, 8.7, sd * (TR.HW + 0.28)])} t={t} seed={sd + 11} count={10} kind="smoke" size={0.45} color="#5a5e66" o={0.65} riseSpeed={2.2} />)}
   </>);
 };
 
@@ -306,10 +329,16 @@ const S11b = ({ t }: Ctx) => {
   return (<><Cam t={t} keys={keys} far={900} /><Canyon t={t} mood="golden" /></>);
 };
 
+/* =================== S12a 39.71 – 41.04  safely across: red rig rolls off the bridge at the lens =================== */
+const S12a = ({ t }: Ctx) => {
+  const keys: Key[] = [{ t: 39.71, pos: [128, 2.0, 10.5], look: [74, 4.2, 1.5], fov: 48 }, { t: 41.1, pos: [126, 2.4, 11.5], look: [84, 4.4, 2.0], fov: 46 }];
+  return (<><Cam t={t} keys={keys} far={900} /><Canyon t={t} mood="golden" /></>);
+};
+
 /* =================== S12 39.71 – 44.27  rival smirks through his windshield =================== */
 const S12 = ({ t, f }: Ctx) => {
   const P = rigPoseBridge(xRival(t), t);
-  const keys = rel([{ t: 39.71, pos: [17.5, 6.0, -1.6], look: [3.2, 4.7, -1.05], fov: 34 }, { t: 44.3, pos: [15.2, 5.6, -1.2], look: [3.2, 4.75, -1.05], fov: 32 }], P);
+  const keys = rel([{ t: 41.04, pos: [17.5, 6.0, -1.6], look: [3.2, 4.7, -1.05], fov: 34 }, { t: 44.3, pos: [15.2, 5.6, -1.2], look: [3.2, 4.75, -1.05], fov: 32 }], P);
   const cp = camPos(t, keys), D = rigToWorld(P.p, P.yaw, rigPerson(-1));
   return (<><Cam t={t} keys={keys} far={900} /><Canyon t={t} mood="officeWarm" />
     <Person p={D} h={H} look={rival} f={f} action="talk" pose={{ mood: t < 42.2 ? "smirk" : "grin", stance: "sit", seat: SEAT, lightDir: -1, talking: t > 42.2, armL: ikFromWorld(cp, D, H, rigToWorld(P.p, P.yaw, rigWheelRim(-1, 1)), false), armR: ikFromWorld(cp, D, H, rigToWorld(P.p, P.yaw, rigWheelRim(-1, -1)), false), tilt: 0.05 }} />
@@ -317,7 +346,7 @@ const S12 = ({ t, f }: Ctx) => {
 };
 
 /* ======================= world 3: Dead Man's Hairpin (cliffside U-turn) ======================= */
-const RH = 22, RHERO = 17.5, RAIL = RH + 8.6;
+const RH = 22, RHERO = 16.8, RAIL = RH + 8.6;
 const atR = (s: number) => hairpinAt(s, RH), atH = (s: number) => hairpinAt(s, RHERO);
 const T_LOCK = 53.63, V0 = 9;
 const sRival = (t: number) => V0 * (t - 49.6);
@@ -327,7 +356,7 @@ const T_SKID = (1.5 * D_STOP) / V0, T_HIT = T_LOCK + T_SKID;
 const rivalHP = (t: number): Pose3 & { rot: number; locked: boolean } => {
   if (t < T_LOCK) { const s = sRival(t), r = rigOnPath(s, atR); return { ...r, rot: s / TR.R, locked: false }; }
   const u = clamp((t - T_LOCK) / T_SKID), d = D_STOP * (1 - Math.pow(1 - u, 1.5)), c = Math.cos(LOCK.yaw), sn = -Math.sin(LOCK.yaw);
-  return { p: [LOCK.p[0] + c * d, 0, LOCK.p[2] + sn * d], yaw: LOCK.yaw - 0.08 * easeOutCubic(u), hitch: LOCK.hitch - 0.32 * easeOutCubic(u), rot: sRival(T_LOCK) / TR.R, locked: true };
+  return { p: [LOCK.p[0] + c * d, 0, LOCK.p[2] + sn * d], yaw: LOCK.yaw - 0.08 * easeOutCubic(u), hitch: LOCK.hitch + 0.8 * easeOutCubic(u), rot: sRival(T_LOCK) / TR.R, locked: true };
 };
 const sHero = (t: number) => t < 50 ? V0 * (t - 49.6) - 40 : t < 53.6 ? -36.4 + 16.2 * (1 - Math.pow(1 - (t - 50) / 3.6, 2)) : t < 57.8 ? -20.2 : -20.2 + 75 * easeInOutCubic((t - 57.8) / 5.4);
 const heroHP = (t: number): Pose3 => rigOnPath(sHero(t), atH);
@@ -449,9 +478,12 @@ export const LiftAxle: React.FC = () => {
       <BrandFonts>
         <Scene first start={0} end={4.73} bg="#ffb46a" mood="golden">{(c) => <S1 {...c} />}</Scene>
         <Scene start={4.73} end={7.01} trans="whip" bg="#ffb46a" mood="golden">{(c) => <S2 {...c} />}</Scene>
-        <Scene start={7.01} end={11.87} bg="#f3dcc0" mood="officeWarm">{(c) => <S3 {...c} />}</Scene>
+        <Scene start={7.01} end={9.44} bg="#f3dcc0" mood="officeWarm">{(c) => <S3 {...c} />}</Scene>
+        <Scene start={9.44} end={10.95} trans="zoom" bg="#ffb46a" mood="golden">{(c) => <S3b {...c} />}</Scene>
+        <Scene start={10.95} end={11.87} trans="whip" bg="#f3dcc0" mood="officeWarm">{(c) => <S3 {...c} />}</Scene>
         <Scene start={11.87} end={14.11} trans="zoom" bg="#ffb46a" mood="golden">{(c) => <S4 {...c} />}</Scene>
-        <Scene start={14.11} end={18.44} trans="flash" bg="#ffb46a" mood="golden">{(c) => <S5 {...c} />}</Scene>
+        <Scene start={14.11} end={16.30} trans="flash" bg="#ffb46a" mood="golden">{(c) => <S5 {...c} />}</Scene>
+        <Scene start={16.30} end={18.44} bg="#ffb46a" mood="golden">{(c) => <S5b {...c} />}</Scene>
         <Scene start={18.44} end={21.25} trans="whip" bg="#ffb46a" mood="golden">{(c) => <S6 {...c} />}</Scene>
         <Scene start={21.25} end={24.99} bg="#1c1424" mood="dramatic">{(c) => <S7 {...c} />}</Scene>
         <Scene start={24.99} end={28.76} trans="flash" bg="#1c1424" mood="dramatic">{(c) => <S8 {...c} />}</Scene>
@@ -459,7 +491,8 @@ export const LiftAxle: React.FC = () => {
         <Scene start={31.38} end={34.74} trans="zoom" bg="#1c1424" mood="dramatic">{(c) => <S10 {...c} />}</Scene>
         <Scene start={34.74} end={37.78} bg="#ffb46a" mood="golden">{(c) => <S11a {...c} />}</Scene>
         <Scene start={37.78} end={39.71} trans="ghost" bg="#ffb46a" mood="golden">{(c) => <S11b {...c} />}</Scene>
-        <Scene start={39.71} end={44.27} trans="whip" bg="#f3dcc0" mood="officeWarm">{(c) => <S12 {...c} />}</Scene>
+        <Scene start={39.71} end={41.04} trans="whip" bg="#ffb46a" mood="golden">{(c) => <S12a {...c} />}</Scene>
+        <Scene start={41.04} end={44.27} trans="zoom" bg="#f3dcc0" mood="officeWarm">{(c) => <S12 {...c} />}</Scene>
         <Scene start={44.27} end={45.62} trans="whip" bg="#ffb46a" mood="golden">{(c) => <S13 {...c} />}</Scene>
         <Scene start={45.62} end={48.77} trans="zoom" bg="#ffb46a" mood="golden">{(c) => <S14 {...c} />}</Scene>
         <Scene start={48.77} end={51.04} bg="#1c1424" mood="dramatic">{(c) => <S15 {...c} />}</Scene>

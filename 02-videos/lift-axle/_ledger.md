@@ -25,3 +25,5 @@
 | S19 | 57.72–62.97 | wheels lift, carves the bend | **lift-wheel macro (callback to frame 0) → crane to aerial past the stuck rival** · race overhead · cab grin |
 
 Peak FX budget: 2 (S10 shockwave, S17 spiral eyes). Callbacks: frame-0 lift-wheel macro ↔ S19; switch macro S9 ↔ S18.
+
+v2 (retention pass): S3 split with a "training wheels" insert (hero flicks a raised wheel, it spins free); S5 split into aerial push + tracking shot onto the bridge; S12 split into a "safely across" wide + windshield smirk; hairpin finale collision fixed (rival trailer swings tail-out to the rail, hero on the inner line R 16.8, footprints simulated clear).

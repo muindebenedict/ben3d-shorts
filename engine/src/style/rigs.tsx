@@ -187,8 +187,8 @@ export const LiftAxle: React.FC<{ x: number; lift: number; spin?: number; color?
   </group>);
 };
 export type RigProps = { p: V3; yaw?: number; hitch?: number; color?: string; accent?: string; trailer?: "box" | "flatbed" | "none"; trailerColor?: string; brand?: string; sub?: string; cargo?: React.ReactNode;
-  driveAxles?: 1 | 2; trailerAxles?: 1 | 2; liftAxles?: 0 | 1 | 2; lift?: number; wheelRot?: number; trailerRot?: number; steer?: number; windowDown?: -1 | 1 | 0; seat?: string; t?: number; switchOn?: number; switchCover?: number; door?: string; interior?: boolean; bounce?: number };
-export const SemiRig: React.FC<RigProps> = ({ p, yaw = 0, hitch = 0, color = "#2f6bff", accent = "#f4f1e6", trailer = "box", trailerColor = "#f4f1e6", brand = "BLUE MESA", sub = "HAULING CO.", cargo, driveAxles = 1, trailerAxles = 1, liftAxles = 0, lift = 1, wheelRot = 0, trailerRot, steer = 0, windowDown = 0, seat = "#7a2a24", t = 0, switchOn = 0, switchCover = 1, door, interior = true, bounce = 0 }) => {
+  driveAxles?: 1 | 2; trailerAxles?: 1 | 2; liftAxles?: 0 | 1 | 2; lift?: number; wheelRot?: number; trailerRot?: number; steer?: number; windowDown?: -1 | 1 | 0; seat?: string; t?: number; switchOn?: number; switchCover?: number; door?: string; interior?: boolean; bounce?: number; liftSpin?: number /* override lift-wheel spin (e.g. a free spin while raised) */ };
+export const SemiRig: React.FC<RigProps> = ({ p, yaw = 0, hitch = 0, color = "#2f6bff", accent = "#f4f1e6", trailer = "box", trailerColor = "#f4f1e6", brand = "BLUE MESA", sub = "HAULING CO.", cargo, driveAxles = 1, trailerAxles = 1, liftAxles = 0, lift = 1, wheelRot = 0, trailerRot, steer = 0, windowDown = 0, seat = "#7a2a24", t = 0, switchOn = 0, switchCover = 1, door, interior = true, bounce = 0, liftSpin }) => {
   const { floor, sill, roof, HW, cabX0, cabX1 } = TR, chrome = "#d9dde6", dark = "#2b2d36", trot = trailerRot ?? wheelRot;
   const drive = driveAxles === 2 ? [0.75, -0.75] : [0];
   const hood = useMemo(() => [{ x: 8.85, y: 3.25, w: 2.6, h: 2.6, n: 3.2 }, { x: 8.5, y: 3.32, w: 3.0, h: 2.85, n: 3.8 }, { x: 6.6, y: 3.38, w: 3.15, h: 2.95, n: 4.2 }, { x: cabX1, y: 3.45, w: 3.25, h: 3.1, n: 4.2 }], [cabX1]);
@@ -295,7 +295,7 @@ export const SemiRig: React.FC<RigProps> = ({ p, yaw = 0, hitch = 0, color = "#2
       <Strut a={[-1.2, 2.2, -1.25]} b={[-1.2, 1.4, 1.25]} r={0.05} color="#9aa3b8" />
       {trailerAx.map((x) => <group key={"tax" + x}>{[1, -1].map((sd) => <Wheel key={sd} p={[x, TR.R, sd * 1.72]} R={TR.R} w={0.66} rim={chrome} spin={trot} out={sd as 1 | -1} spokes={8} lugs={10} />)}
         <Strut a={[x, TR.R, -1.45]} b={[x, TR.R, 1.45]} r={0.12} color={dark} />{[1, -1].map((sd) => <Bellows key={"b" + sd} p={[x - 0.35, TR.R + 0.18, sd * 0.85]} h={2.42 - TR.R - 0.18} r={0.3} />)}</group>)}
-      {liftAxles > 0 ? TL.lift.slice(0, liftAxles).map((x) => <LiftAxle key={"lift" + x} x={x} lift={lift} spin={lift > 0.5 ? 0 : trot} />) : null}
+      {liftAxles > 0 ? TL.lift.slice(0, liftAxles).map((x) => <LiftAxle key={"lift" + x} x={x} lift={lift} spin={liftSpin ?? (lift > 0.5 ? 0 : trot)} />) : null}
       {[1, -1].map((sd) => <Box key={"mf" + sd} p={[trailerAx[trailerAx.length - 1] - 1.35, 0.95, sd * 1.72]} s={[0.06, 1.3, 0.78]} color="#1e1d24" line={2} />)}
       <Box p={[xr + 0.15, 1.2, 0]} s={[0.22, 0.26, 4.0]} color="#e5233a" line={2} />{[1, -1].map((sd) => <Strut key={"ub" + sd} a={[xr + 0.15, 1.2, sd * 1.3]} b={[xr + 0.6, 2.45, sd * 0.85]} r={0.06} color={dark} />)}
       {trailer === "box" ? <group>

@@ -71,6 +71,7 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
 - v11 rigs: a tilted/rotated group must pivot at the object (group position = rig), never at the world origin, or a far-from-origin rig drifts away from cameras/people placed with `rigToWorld`.
 - Before keying a close camera next to a moving vehicle, check what world props it passes (bridge tower legs, cliffs, signs, chevrons); a camera inside geometry renders as a flat dark frame. Keep side cameras on the deck/road, and cheaper: render one still per shot at 0.4 scale first.
+- Two vehicles sharing a road in one shot: simulate both footprints (tractor + trailer boxes, SAT overlap, mirror margin) over the whole shot before rendering; a locked-up trailer swings tail-OUT, and the passing rig takes the inner line.
 - Skid-to-stop timing: solve the stop distance first, then pick the decel curve so the hit lands inside its voice line (`d = D(1-(1-u)^1.5)`, T = 1.5·D/v0 keeps the entry speed).
 
 ## 6. PIPELINE PER VIDEO
