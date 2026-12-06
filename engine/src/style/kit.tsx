@@ -329,7 +329,7 @@ type Fit = { length?: number; height?: number; width?: number };
    (or `toon` = MeshToonMaterial with the same maps for a flatter v9 look), and adds the v9 ink: crease edges at `crease`° (default 30: crisp body
    lines, no wireframe on curved panels) + screen-space silhouette hull. Transparent / glass materials are left un-inked. `axis` "z" turns a model
    authored along z to x (our vehicle convention); default "auto" puts the longest horizontal side on x. `hide` drops nodes whose name matches. */
-export const ModelGLB: React.FC<{ src: string; p?: V3; rot?: V3; yaw?: number; scale?: number; fit?: Fit; center?: boolean; outline?: boolean; crease?: number; line?: number; hull?: number; toon?: boolean; ink?: string; axis?: "auto" | "x" | "z" | "-x" | "-z"; hide?: RegExp; envIntensity?: number; tint?: string }> = ({ src, p = [0, 0, 0], rot, yaw = 0, scale = 1, fit, center = true, outline = true, crease = 30, line = 2.2, hull, toon, ink, axis = "auto", hide, envIntensity = 1, tint }) => {
+export const ModelGLB: React.FC<{ src: string; p?: V3; rot?: V3; yaw?: number; scale?: number; fit?: Fit; center?: boolean; outline?: boolean; crease?: number; line?: number; hull?: number; toon?: boolean; ink?: string; axis?: "auto" | "x" | "z" | "-x" | "-z"; hide?: RegExp; envIntensity?: number; tint?: string; opaque?: boolean /* v10.1: force alpha-BLEND materials opaque (Sketchfab exports that mark the whole body BLEND) */ }> = ({ src, p = [0, 0, 0], rot, yaw = 0, scale = 1, fit, center = true, outline = true, crease = 30, line = 2.2, hull, toon, ink, axis = "auto", hide, envIntensity = 1, tint, opaque }) => {
   const gltf = useAsset("glb:" + src, () => { const l = new GLTFLoader(); gltfExt(l); return l.loadAsync(assetUrl(src)); }) as unknown as { scene: THREE.Group } | undefined;
   const { size } = useThree();
   const obj = useMemo(() => { if (!gltf) return null;
@@ -346,6 +346,7 @@ export const ModelGLB: React.FC<{ src: string; p?: V3; rot?: V3; yaw?: number; s
     const meshes: THREE.Mesh[] = []; root.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       const mats = (Array.isArray(m.material) ? m.material : [m.material]) as (THREE.MeshStandardMaterial & { transmission?: number })[];
+      if (opaque) for (const mt of mats) { mt.transparent = false; mt.opacity = 1; mt.depthWrite = true; mt.alphaTest = 0.5; if ("transmission" in mt) mt.transmission = 0; mt.needsUpdate = true; }
       const glassy = mats.some((mt) => mt.transparent || (mt.opacity ?? 1) < 0.99 || (mt.transmission ?? 0) > 0 || GLASSY.test(mt.name) || GLASSY.test(m.name));
       if (toon) m.material = mats.map((mt) => mt.transparent || (mt.transmission ?? 0) > 0 ? mt : new THREE.MeshToonMaterial({ color: mt.color, map: mt.map ?? null, normalMap: mt.normalMap ?? null, emissive: mt.emissive, emissiveMap: mt.emissiveMap ?? null, emissiveIntensity: mt.emissiveIntensity, alphaMap: mt.alphaMap ?? null, gradientMap: TOON_RAMP, side: mt.side })) as unknown as THREE.Material;
       else for (const mt of mats) { if ("envMapIntensity" in mt) mt.envMapIntensity = envIntensity; if (tint && mt.color) mt.color.multiply(new THREE.Color(tint)); }
@@ -356,7 +357,7 @@ export const ModelGLB: React.FC<{ src: string; p?: V3; rot?: V3; yaw?: number; s
       m.userData.inked = true;
     }
     return out;
-  }, [gltf, axis, hide?.source, scale, JSON.stringify(fit), center, outline, crease, line, hull, toon, ink, envIntensity, tint, size.width, size.height]);
+  }, [gltf, axis, hide?.source, scale, JSON.stringify(fit), center, outline, crease, line, hull, toon, ink, envIntensity, tint, opaque, size.width, size.height]);
   return obj ? <group position={p} rotation={rot ?? [0, yaw, 0]}><primitive object={obj} /></group> : null;
 };
 const texCacheK = new Map<string, THREE.Texture>();

@@ -72,4 +72,39 @@ for st,am in [(0,1.0),(0.24,0.7)]:
 save('heart',y)
 # slash: quick blade swipe
 x=t(.3); save('slash',bp(rng.standard_normal(len(x)),2500,9000)*np.exp(-x*14)*np.clip(x/.02,0,1)+np.sin(2*np.pi*3200*x)*np.exp(-x*30)*.25)
+# --- harbour / sea set (v10.1) ---
+def nz(x): return x/(np.std(x)+1e-9)
+# siren: civil-defence wail (rise, hold, fall) with a faint delayed echo
+x=t(3.2); u=np.clip(x/1.4,0,1); f=280+440*(1-(1-u)**2.2)
+f=np.where(x>2.2,720-330*np.clip((x-2.2)/1.0,0,1)**1.3,f)+6*np.sin(2*np.pi*5.5*x)*(x>1.3)*(x<2.3)
+ph=2*np.pi*np.cumsum(f)/SR; y=(np.sin(ph)+0.45*np.sin(2*ph)+0.22*np.sin(3*ph)+0.1*np.sin(5*ph))*np.clip(x/0.3,0,1)*np.clip((3.2-x)/0.9,0,1)**1.2
+d=int(0.16*SR); y[d:]+=0.35*y[:-d]; save('siren',bp(y,180,4500))
+# engine: diesel rev-up, combustion pulses + grit
+x=t(2.3); u=np.clip(x/1.5,0,1); f0=20+30*(1-(1-u)**2); ph=2*np.pi*np.cumsum(f0)/SR
+tone=sum(np.sin(k*ph+rng.uniform(0,6.28))/k for k in range(1,9)); grit=nz(bp(rng.standard_normal(len(x)),90,1400))*(0.5+0.5*np.sin(ph))**5
+save('engine',bp((0.7*nz(tone)+0.8*grit+0.4*np.sin(ph*0.5))*np.clip(x/0.12,0,1)*np.clip((2.3-x)/0.6,0,1),30,3000))
+# rumble: deep approaching swell (brown noise)
+x=t(3.2); y=nz(bp(np.cumsum(rng.standard_normal(len(x))),28,420))*np.sin(np.pi*np.clip(x/3.2,0,1))**1.6*(1+0.3*np.sin(2*np.pi*5.3*x)*np.sin(2*np.pi*0.7*x)); save('rumble',y)
+# crash: wave slam + long foamy wash + boom
+x=t(3.2); body=nz(bp(rng.standard_normal(len(x)),60,4800))*np.clip(x/0.025,0,1)*np.exp(-x*1.3)
+hiss=nz(bp(rng.standard_normal(len(x)),2500,9000))*np.exp(-np.clip(x-0.15,0,9)*2.2)*np.clip(x/0.2,0,1)*0.45
+f=40+60*np.exp(-x*9); boom=np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*3.5)*1.4; save('crash',body+hiss+boom)
+# radio: VHF squelch open, fluttering static, squelch tail
+x=t(0.75); y=nz(bp(rng.standard_normal(len(x)),350,3400))*(0.6+0.4*np.abs(np.sin(2*np.pi*13*x+3*np.sin(2*np.pi*3.1*x))))*np.clip(x/0.01,0,1)*np.where(x<0.6,1.0,np.exp(-(x-0.6)*40))*0.55
+m=int(0.012*SR); y[:m]+=nz(bp(rng.standard_normal(m),800,6000))*1.2
+k=int(0.6*SR); m=int(0.08*SR); y[k:k+m]+=nz(bp(rng.standard_normal(m),1200,7000))*np.exp(-np.arange(m)/SR*45)*0.9; save('radio',y)
+# splash: water burst + bubbles
+x=t(0.9); y=nz(bp(rng.standard_normal(len(x)),250,6500))*np.clip(x/0.012,0,1)*np.exp(-x*5.5)
+for i in range(14):
+    st=rng.uniform(0.02,0.55); fr=rng.uniform(380,1300); k=t(0.06); b=np.sin(2*np.pi*fr*(1+3*k)*k)*np.exp(-k*60)*rng.uniform(0.6,1.4)
+    j=int(st*SR); y[j:j+len(b)]+=b
+save('splash',y)
+# wash: gentle open-sea swell
+x=t(2.8); e=np.sin(np.pi*np.clip(x/2.8,0,1)); save('wash',nz(bp(rng.standard_normal(len(x)),180,1600))*e**2.2+0.6*nz(bp(np.cumsum(rng.standard_normal(len(x))),40,260))*e**2)
+# gull: two distant 'kee-ow' cries
+y=np.zeros(int(SR*1.0))
+for st,sc in [(0.0,1.0),(0.42,0.8)]:
+    k=t(0.32); f=1250+700*np.exp(-k*9)-250*k; ph=2*np.pi*np.cumsum(f)/SR
+    c=(np.sin(ph)+0.5*np.sin(2*ph)+0.25*np.sin(3*ph))*np.sin(np.pi*np.clip(k/0.32,0,1))**0.7*sc; j=int(st*SR); y[j:j+len(c)]+=c
+save('gull',bp(y,600,7000))
 print('sfx ok')

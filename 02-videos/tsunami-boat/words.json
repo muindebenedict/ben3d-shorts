@@ -1,0 +1,987 @@
+[
+ {
+  "word": "This",
+  "start": 0.0,
+  "end": 0.37
+ },
+ {
+  "word": "man",
+  "start": 0.37,
+  "end": 0.61
+ },
+ {
+  "word": "steered",
+  "start": 0.61,
+  "end": 0.97
+ },
+ {
+  "word": "his",
+  "start": 0.97,
+  "end": 1.13
+ },
+ {
+  "word": "boat",
+  "start": 1.13,
+  "end": 1.37
+ },
+ {
+  "word": "straight",
+  "start": 1.37,
+  "end": 1.93
+ },
+ {
+  "word": "into",
+  "start": 1.93,
+  "end": 2.19
+ },
+ {
+  "word": "a",
+  "start": 2.19,
+  "end": 2.24
+ },
+ {
+  "word": "massive",
+  "start": 2.24,
+  "end": 2.82
+ },
+ {
+  "word": "tsunami",
+  "start": 2.82,
+  "end": 3.56
+ },
+ {
+  "word": "and",
+  "start": 4.02,
+  "end": 4.11
+ },
+ {
+  "word": "it's",
+  "start": 4.11,
+  "end": 4.27
+ },
+ {
+  "word": "the",
+  "start": 4.27,
+  "end": 4.42
+ },
+ {
+  "word": "only",
+  "start": 4.53,
+  "end": 4.87
+ },
+ {
+  "word": "reason",
+  "start": 4.87,
+  "end": 5.22
+ },
+ {
+  "word": "he",
+  "start": 5.22,
+  "end": 5.36
+ },
+ {
+  "word": "survived",
+  "start": 5.36,
+  "end": 6.18
+ },
+ {
+  "word": "As",
+  "start": 6.36,
+  "end": 6.5
+ },
+ {
+  "word": "alarms",
+  "start": 6.5,
+  "end": 6.97
+ },
+ {
+  "word": "blared",
+  "start": 6.97,
+  "end": 7.46
+ },
+ {
+  "word": "across",
+  "start": 7.46,
+  "end": 7.84
+ },
+ {
+  "word": "the",
+  "start": 7.84,
+  "end": 7.94
+ },
+ {
+  "word": "harbor",
+  "start": 7.94,
+  "end": 8.36
+ },
+ {
+  "word": "every",
+  "start": 8.71,
+  "end": 9.02
+ },
+ {
+  "word": "other",
+  "start": 9.02,
+  "end": 9.2
+ },
+ {
+  "word": "captain",
+  "start": 9.2,
+  "end": 9.71
+ },
+ {
+  "word": "gunned",
+  "start": 9.71,
+  "end": 10.02
+ },
+ {
+  "word": "their",
+  "start": 10.02,
+  "end": 10.19
+ },
+ {
+  "word": "engines",
+  "start": 10.19,
+  "end": 10.59
+ },
+ {
+  "word": "toward",
+  "start": 10.59,
+  "end": 10.87
+ },
+ {
+  "word": "the",
+  "start": 10.87,
+  "end": 10.93
+ },
+ {
+  "word": "shore",
+  "start": 10.93,
+  "end": 11.32
+ },
+ {
+  "word": "to",
+  "start": 11.32,
+  "end": 11.53
+ },
+ {
+  "word": "outrun",
+  "start": 11.53,
+  "end": 11.94
+ },
+ {
+  "word": "the",
+  "start": 11.94,
+  "end": 12.01
+ },
+ {
+  "word": "wave",
+  "start": 12.01,
+  "end": 12.54
+ },
+ {
+  "word": "A",
+  "start": 12.72,
+  "end": 12.78
+ },
+ {
+  "word": "fisherman",
+  "start": 12.78,
+  "end": 13.32
+ },
+ {
+  "word": "on",
+  "start": 13.32,
+  "end": 13.45
+ },
+ {
+  "word": "the",
+  "start": 13.45,
+  "end": 13.52
+ },
+ {
+  "word": "dock",
+  "start": 13.52,
+  "end": 13.89
+ },
+ {
+  "word": "screamed",
+  "start": 13.89,
+  "end": 14.48
+ },
+ {
+  "word": "at",
+  "start": 14.48,
+  "end": 14.62
+ },
+ {
+  "word": "him",
+  "start": 14.62,
+  "end": 14.74
+ },
+ {
+  "word": "over",
+  "start": 14.74,
+  "end": 14.91
+ },
+ {
+  "word": "the",
+  "start": 14.91,
+  "end": 14.98
+ },
+ {
+  "word": "radio",
+  "start": 14.98,
+  "end": 15.59
+ },
+ {
+  "word": "Are",
+  "start": 15.77,
+  "end": 15.85
+ },
+ {
+  "word": "you",
+  "start": 15.85,
+  "end": 16.07
+ },
+ {
+  "word": "insane",
+  "start": 16.07,
+  "end": 16.78
+ },
+ {
+  "word": "Turn",
+  "start": 16.99,
+  "end": 17.23
+ },
+ {
+  "word": "around",
+  "start": 17.23,
+  "end": 17.94
+ },
+ {
+  "word": "that",
+  "start": 17.94,
+  "end": 18.2
+ },
+ {
+  "word": "wall",
+  "start": 18.2,
+  "end": 18.55
+ },
+ {
+  "word": "of",
+  "start": 18.55,
+  "end": 18.67
+ },
+ {
+  "word": "water",
+  "start": 18.67,
+  "end": 18.97
+ },
+ {
+  "word": "will",
+  "start": 18.97,
+  "end": 19.14
+ },
+ {
+  "word": "swallow",
+  "start": 19.14,
+  "end": 19.61
+ },
+ {
+  "word": "you",
+  "start": 19.61,
+  "end": 19.82
+ },
+ {
+  "word": "whole",
+  "start": 19.82,
+  "end": 20.39
+ },
+ {
+  "word": "He",
+  "start": 20.55,
+  "end": 20.65
+ },
+ {
+  "word": "didn't",
+  "start": 20.65,
+  "end": 20.97
+ },
+ {
+  "word": "turn",
+  "start": 20.97,
+  "end": 21.25
+ },
+ {
+  "word": "back",
+  "start": 21.25,
+  "end": 21.92
+ },
+ {
+  "word": "He",
+  "start": 21.92,
+  "end": 22.01
+ },
+ {
+  "word": "pushed",
+  "start": 22.01,
+  "end": 22.4
+ },
+ {
+  "word": "his",
+  "start": 22.4,
+  "end": 22.56
+ },
+ {
+  "word": "throttle",
+  "start": 22.56,
+  "end": 22.97
+ },
+ {
+  "word": "to",
+  "start": 22.97,
+  "end": 23.07
+ },
+ {
+  "word": "the",
+  "start": 23.07,
+  "end": 23.16
+ },
+ {
+  "word": "limit",
+  "start": 23.16,
+  "end": 23.6
+ },
+ {
+  "word": "and",
+  "start": 23.6,
+  "end": 23.88
+ },
+ {
+  "word": "charged",
+  "start": 23.88,
+  "end": 24.24
+ },
+ {
+  "word": "straight",
+  "start": 24.24,
+  "end": 24.76
+ },
+ {
+  "word": "out",
+  "start": 24.76,
+  "end": 25.02
+ },
+ {
+  "word": "into",
+  "start": 25.02,
+  "end": 25.22
+ },
+ {
+  "word": "the",
+  "start": 25.22,
+  "end": 25.33
+ },
+ {
+  "word": "deep",
+  "start": 25.33,
+  "end": 25.79
+ },
+ {
+  "word": "open",
+  "start": 25.79,
+  "end": 26.09
+ },
+ {
+  "word": "ocean",
+  "start": 26.09,
+  "end": 26.56
+ },
+ {
+  "word": "Minutes",
+  "start": 26.73,
+  "end": 27.09
+ },
+ {
+  "word": "later",
+  "start": 27.09,
+  "end": 27.55
+ },
+ {
+  "word": "the",
+  "start": 27.55,
+  "end": 27.7
+ },
+ {
+  "word": "tsunami",
+  "start": 27.7,
+  "end": 28.2
+ },
+ {
+  "word": "slammed",
+  "start": 28.2,
+  "end": 28.83
+ },
+ {
+  "word": "into",
+  "start": 28.83,
+  "end": 29.03
+ },
+ {
+  "word": "the",
+  "start": 29.03,
+  "end": 29.12
+ },
+ {
+  "word": "shallow",
+  "start": 29.12,
+  "end": 29.52
+ },
+ {
+  "word": "coast",
+  "start": 29.52,
+  "end": 30.03
+ },
+ {
+  "word": "towering",
+  "start": 30.3,
+  "end": 30.86
+ },
+ {
+  "word": "into",
+  "start": 30.86,
+  "end": 31.1
+ },
+ {
+  "word": "a",
+  "start": 31.1,
+  "end": 31.13
+ },
+ {
+  "word": "fifty-foot",
+  "start": 31.13,
+  "end": 31.85
+ },
+ {
+  "word": "wall",
+  "start": 31.85,
+  "end": 32.18
+ },
+ {
+  "word": "of",
+  "start": 32.18,
+  "end": 32.26
+ },
+ {
+  "word": "destruction",
+  "start": 32.26,
+  "end": 32.96
+ },
+ {
+  "word": "that",
+  "start": 32.96,
+  "end": 33.28
+ },
+ {
+  "word": "wiped",
+  "start": 33.28,
+  "end": 33.68
+ },
+ {
+  "word": "out",
+  "start": 33.68,
+  "end": 33.85
+ },
+ {
+  "word": "the",
+  "start": 33.85,
+  "end": 34.02
+ },
+ {
+  "word": "entire",
+  "start": 34.02,
+  "end": 34.6
+ },
+ {
+  "word": "harbor",
+  "start": 34.6,
+  "end": 35.07
+ },
+ {
+  "word": "Out",
+  "start": 35.29,
+  "end": 35.48
+ },
+ {
+  "word": "in",
+  "start": 35.48,
+  "end": 35.6
+ },
+ {
+  "word": "deep",
+  "start": 35.6,
+  "end": 35.9
+ },
+ {
+  "word": "water",
+  "start": 35.9,
+  "end": 36.45
+ },
+ {
+  "word": "his",
+  "start": 36.45,
+  "end": 36.61
+ },
+ {
+  "word": "boat",
+  "start": 36.61,
+  "end": 36.9
+ },
+ {
+  "word": "simply",
+  "start": 36.9,
+  "end": 37.3
+ },
+ {
+  "word": "rode",
+  "start": 37.3,
+  "end": 37.68
+ },
+ {
+  "word": "over",
+  "start": 37.68,
+  "end": 38.01
+ },
+ {
+  "word": "a",
+  "start": 38.01,
+  "end": 38.06
+ },
+ {
+  "word": "gentle",
+  "start": 38.06,
+  "end": 38.69
+ },
+ {
+  "word": "rolling",
+  "start": 38.69,
+  "end": 39.11
+ },
+ {
+  "word": "swell",
+  "start": 39.11,
+  "end": 39.64
+ },
+ {
+  "word": "without",
+  "start": 39.64,
+  "end": 39.95
+ },
+ {
+  "word": "spilling",
+  "start": 39.95,
+  "end": 40.4
+ },
+ {
+  "word": "a",
+  "start": 40.4,
+  "end": 40.45
+ },
+ {
+  "word": "drop",
+  "start": 40.45,
+  "end": 40.83
+ },
+ {
+  "word": "of",
+  "start": 40.83,
+  "end": 40.95
+ },
+ {
+  "word": "coffee",
+  "start": 40.95,
+  "end": 41.49
+ },
+ {
+  "word": "You",
+  "start": 41.6,
+  "end": 41.68
+ },
+ {
+  "word": "see",
+  "start": 41.68,
+  "end": 41.98
+ },
+ {
+  "word": "a",
+  "start": 42.13,
+  "end": 42.19
+ },
+ {
+  "word": "tsunami",
+  "start": 42.19,
+  "end": 42.87
+ },
+ {
+  "word": "isn't",
+  "start": 42.87,
+  "end": 43.13
+ },
+ {
+  "word": "a",
+  "start": 43.13,
+  "end": 43.18
+ },
+ {
+  "word": "giant",
+  "start": 43.18,
+  "end": 43.67
+ },
+ {
+  "word": "wave",
+  "start": 43.67,
+  "end": 44.04
+ },
+ {
+  "word": "in",
+  "start": 44.04,
+  "end": 44.13
+ },
+ {
+  "word": "the",
+  "start": 44.13,
+  "end": 44.2
+ },
+ {
+  "word": "deep",
+  "start": 44.2,
+  "end": 44.46
+ },
+ {
+  "word": "ocean",
+  "start": 44.46,
+  "end": 44.92
+ },
+ {
+  "word": "it's",
+  "start": 45.17,
+  "end": 45.3
+ },
+ {
+  "word": "a",
+  "start": 45.3,
+  "end": 45.35
+ },
+ {
+  "word": "fast",
+  "start": 45.35,
+  "end": 45.95
+ },
+ {
+  "word": "flat",
+  "start": 45.95,
+  "end": 46.39
+ },
+ {
+  "word": "surge",
+  "start": 46.39,
+  "end": 46.72
+ },
+ {
+  "word": "of",
+  "start": 46.72,
+  "end": 46.86
+ },
+ {
+  "word": "water",
+  "start": 46.86,
+  "end": 47.28
+ },
+ {
+  "word": "only",
+  "start": 47.28,
+  "end": 47.56
+ },
+ {
+  "word": "a",
+  "start": 47.56,
+  "end": 47.6
+ },
+ {
+  "word": "few",
+  "start": 47.6,
+  "end": 47.88
+ },
+ {
+  "word": "feet",
+  "start": 47.88,
+  "end": 48.12
+ },
+ {
+  "word": "high",
+  "start": 48.12,
+  "end": 48.4
+ },
+ {
+  "word": "It",
+  "start": 48.68,
+  "end": 48.82
+ },
+ {
+  "word": "only",
+  "start": 48.82,
+  "end": 49.12
+ },
+ {
+  "word": "becomes",
+  "start": 49.12,
+  "end": 49.67
+ },
+ {
+  "word": "a",
+  "start": 49.67,
+  "end": 49.74
+ },
+ {
+  "word": "towering",
+  "start": 49.74,
+  "end": 50.31
+ },
+ {
+  "word": "monster",
+  "start": 50.31,
+  "end": 50.84
+ },
+ {
+  "word": "when",
+  "start": 50.84,
+  "end": 51.01
+ },
+ {
+  "word": "it",
+  "start": 51.01,
+  "end": 51.13
+ },
+ {
+  "word": "hits",
+  "start": 51.13,
+  "end": 51.34
+ },
+ {
+  "word": "shallow",
+  "start": 51.34,
+  "end": 51.82
+ },
+ {
+  "word": "coastal",
+  "start": 51.82,
+  "end": 52.34
+ },
+ {
+  "word": "water",
+  "start": 52.34,
+  "end": 52.72
+ },
+ {
+  "word": "where",
+  "start": 52.95,
+  "end": 53.05
+ },
+ {
+  "word": "the",
+  "start": 53.05,
+  "end": 53.19
+ },
+ {
+  "word": "ocean",
+  "start": 53.19,
+  "end": 53.54
+ },
+ {
+  "word": "floor",
+  "start": 53.54,
+  "end": 53.85
+ },
+ {
+  "word": "slows",
+  "start": 53.85,
+  "end": 54.37
+ },
+ {
+  "word": "the",
+  "start": 54.37,
+  "end": 54.46
+ },
+ {
+  "word": "front",
+  "start": 54.46,
+  "end": 54.7
+ },
+ {
+  "word": "of",
+  "start": 54.7,
+  "end": 54.78
+ },
+ {
+  "word": "the",
+  "start": 54.78,
+  "end": 54.85
+ },
+ {
+  "word": "wave",
+  "start": 54.85,
+  "end": 55.13
+ },
+ {
+  "word": "down",
+  "start": 55.13,
+  "end": 55.56
+ },
+ {
+  "word": "and",
+  "start": 55.56,
+  "end": 55.89
+ },
+ {
+  "word": "forces",
+  "start": 55.89,
+  "end": 56.45
+ },
+ {
+  "word": "the",
+  "start": 56.45,
+  "end": 56.53
+ },
+ {
+  "word": "water",
+  "start": 56.53,
+  "end": 56.8
+ },
+ {
+  "word": "behind",
+  "start": 56.8,
+  "end": 57.25
+ },
+ {
+  "word": "it",
+  "start": 57.25,
+  "end": 57.37
+ },
+ {
+  "word": "to",
+  "start": 57.37,
+  "end": 57.49
+ },
+ {
+  "word": "pile",
+  "start": 57.49,
+  "end": 57.93
+ },
+ {
+  "word": "straight",
+  "start": 57.93,
+  "end": 58.45
+ },
+ {
+  "word": "up",
+  "start": 58.45,
+  "end": 58.87
+ },
+ {
+  "word": "The",
+  "start": 58.87,
+  "end": 58.96
+ },
+ {
+  "word": "boats",
+  "start": 58.96,
+  "end": 59.28
+ },
+ {
+  "word": "that",
+  "start": 59.28,
+  "end": 59.4
+ },
+ {
+  "word": "ran",
+  "start": 59.4,
+  "end": 59.65
+ },
+ {
+  "word": "to",
+  "start": 59.65,
+  "end": 59.76
+ },
+ {
+  "word": "shore",
+  "start": 59.76,
+  "end": 60.19
+ },
+ {
+  "word": "got",
+  "start": 60.19,
+  "end": 60.4
+ },
+ {
+  "word": "crushed",
+  "start": 60.4,
+  "end": 61.1
+ },
+ {
+  "word": "he",
+  "start": 61.24,
+  "end": 61.5
+ },
+ {
+  "word": "sailed",
+  "start": 61.5,
+  "end": 61.84
+ },
+ {
+  "word": "straight",
+  "start": 61.84,
+  "end": 62.37
+ },
+ {
+  "word": "into",
+  "start": 62.37,
+  "end": 62.58
+ },
+ {
+  "word": "the",
+  "start": 62.58,
+  "end": 62.66
+ },
+ {
+  "word": "monster",
+  "start": 62.66,
+  "end": 63.22
+ },
+ {
+  "word": "and",
+  "start": 63.22,
+  "end": 63.36
+ },
+ {
+  "word": "floated",
+  "start": 63.36,
+  "end": 63.85
+ },
+ {
+  "word": "right",
+  "start": 63.85,
+  "end": 64.19
+ },
+ {
+  "word": "over",
+  "start": 64.19,
+  "end": 64.52
+ },
+ {
+  "word": "it",
+  "start": 64.52,
+  "end": 64.74
+ }
+]

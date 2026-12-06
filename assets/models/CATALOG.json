@@ -62,6 +62,36 @@
       "attribution": "\"Fairheaven LT '80 - Low poly model\" by Daniel Zhabotinsky (https://sketchfab.com/3d-models/none-e2678da920cc4be68dbc193727919ffb) is licensed under CC Attribution."
     },
     {
+      "slug": "stylized-fishing-boat",
+      "type": "models",
+      "file": "assets/models/stylized-fishing-boat.glb",
+      "name": "Stylized fishing boat",
+      "source": "sketchfab",
+      "sourceId": "eb459efb50d643a2b5112806e5530bef",
+      "author": "trivial.cat",
+      "authorUrl": "https://sketchfab.com/trivial.cat",
+      "license": "CC Attribution",
+      "licenseUrl": null,
+      "pageUrl": "https://sketchfab.com/3d-models/none-eb459efb50d643a2b5112806e5530bef",
+      "keywords": [
+        "3dsmax",
+        "boat",
+        "fishing",
+        "maritime",
+        "noai",
+        "stylised",
+        "stylized",
+        "substance",
+        "substancepainter"
+      ],
+      "fetched": "2026-12-06",
+      "sourceFaceCount": 15209,
+      "faceCount": 15209,
+      "sizeBytes": 7534952,
+      "textureBytes": 6790765,
+      "attribution": "\"Stylized fishing boat\" by trivial.cat (https://sketchfab.com/3d-models/none-eb459efb50d643a2b5112806e5530bef) is licensed under CC Attribution."
+    },
+    {
       "slug": "wooden-crate-01",
       "type": "models",
       "file": "assets/models/wooden-crate-01.glb",

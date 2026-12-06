@@ -20,7 +20,7 @@ export type Look = {
   skin: string; /* kept for compatibility; heads are white in v6 (use headColor to tint) */ body: string;
   outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit" | /* v9 layered workwear */ "overalls" | "hivis" | "dress"; tie?: string; shirt?: string;
   hair?: Hair; hairColor?: string; hairTemple?: string /* greying temples colour (brushup/slick/sidepart/tousled/pompadour/curly) */; glasses?: Glasses; glassesColor?: string; badge?: string;
-  hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown" | /* v8 */ "peaked"; hatBand?: string; shoe?: string;
+  hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown" | /* v8 */ "peaked" | /* v10.1 knit watch cap (fishermen, dock hands); hatBand = cuff colour */ "beanie"; hatBand?: string; shoe?: string;
   lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes" | /* v9 */ "tartan" | "check" | "dots" | "floral"; patternColor?: string; mustache?: string; headColor?: string;
   /* ---- v7 signature traits (figures.ts presets) ---- */
   beard?: string; beardStyle?: "stubble" | "short" | "full" | "goatee"; // beard colour + cut
@@ -774,6 +774,21 @@ function drawHat(c: CanvasRenderingContext2D, look: Look, hx: number, hy: number
     c.fillStyle = "#101018"; c.beginPath(); c.ellipse(hx, hy - 0.096 * T, a * 1.0, 0.045 * T, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
     c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 0.006 * T; c.beginPath(); c.ellipse(hx, hy - 0.094 * T, a * 0.8, 0.03 * T, 0, 0.35, Math.PI - 0.35); c.stroke(); c.strokeStyle = K; c.lineWidth = OL * 0.6;
     c.fillStyle = "#e9b93a"; const bx = hx, by = hy - 0.165 * T; c.beginPath(); c.moveTo(bx, by - 0.03 * T); c.lineTo(bx + 0.024 * T, by - 0.018 * T); c.lineTo(bx + 0.02 * T, by + 0.012 * T); c.lineTo(bx, by + 0.026 * T); c.lineTo(bx - 0.02 * T, by + 0.012 * T); c.lineTo(bx - 0.024 * T, by - 0.018 * T); c.closePath(); c.fill(); c.stroke(); c.lineWidth = OL * 0.9; }
+  if (st === "beanie") { // v10.1 knit watch cap: high soft crown with knit ribs + light-side crescent, folded ribbed cuff a little wider than the head
+    const cy = hy - 0.075 * T, rx = a * 1.05, ry = 0.142 * T;
+    const crown = () => { c.beginPath(); c.ellipse(hx, cy, rx, ry, 0, Math.PI, Math.PI * 2); c.closePath(); };
+    crown(); c.fill(); c.save(); crown(); c.clip();
+    const g = c.createLinearGradient(hx - rx, 0, hx + rx, 0), dk = "rgba(28,10,40,.3)", hl = "rgba(255,255,255,.14)", cl = "rgba(255,255,255,0)";
+    g.addColorStop(0, LD > 0 ? dk : hl); g.addColorStop(0.5, cl); g.addColorStop(1, LD > 0 ? hl : dk); c.fillStyle = g; c.fillRect(hx - rx, cy - ry, rx * 2, ry);
+    c.strokeStyle = "rgba(0,0,0,.17)"; c.lineWidth = 0.0055 * T;
+    for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(hx + i * rx * 0.19, cy + 0.01 * T); c.quadraticCurveTo(hx + i * rx * 0.15, cy - ry * 0.55, hx + i * rx * 0.05, cy - ry * 1.02); c.stroke(); }
+    c.restore(); c.strokeStyle = K; c.lineWidth = OL * 0.9; crown(); c.stroke();
+    const cuff = () => { c.beginPath(); c.moveTo(hx - a * 1.09, hy - 0.066 * T); c.lineTo(hx - a * 1.05, hy - 0.128 * T); c.quadraticCurveTo(hx, hy - 0.142 * T, hx + a * 1.05, hy - 0.128 * T); c.lineTo(hx + a * 1.09, hy - 0.066 * T); c.quadraticCurveTo(hx, hy - 0.052 * T, hx - a * 1.09, hy - 0.066 * T); c.closePath(); };
+    c.fillStyle = look.hatBand ?? look.hat; cuff(); c.fill(); c.save(); cuff(); c.clip();
+    c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(hx - a * 1.2, hy - 0.145 * T, a * 2.4, 0.022 * T);
+    c.strokeStyle = "rgba(0,0,0,.24)"; c.lineWidth = 0.006 * T;
+    for (let i = 0; i < 15; i++) { const x = hx - a * 1.05 + (i + 0.5) * (a * 2.1 / 15); c.beginPath(); c.moveTo(x, hy - 0.142 * T); c.lineTo(x + (x - hx) * 0.04, hy - 0.05 * T); c.stroke(); }
+    c.restore(); c.strokeStyle = K; c.lineWidth = OL * 0.9; cuff(); c.stroke(); }
   if (st === "brim") { c.beginPath(); c.moveTo(hx - 0.13 * T, hy - 0.11 * T); c.quadraticCurveTo(hx - 0.14 * T, hy - 0.25 * T, hx - 0.04 * T, hy - 0.245 * T); c.quadraticCurveTo(hx, hy - 0.225 * T, hx + 0.04 * T, hy - 0.245 * T); c.quadraticCurveTo(hx + 0.14 * T, hy - 0.25 * T, hx + 0.13 * T, hy - 0.11 * T); c.closePath(); c.fill(); c.stroke();
     c.fillStyle = look.hatBand ?? "#1b1b2a"; c.fillRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T); c.strokeRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T);
     c.fillStyle = look.hat; c.beginPath(); c.ellipse(hx, hy - 0.115 * T, 0.26 * T, 0.035 * T, -0.04, 0, Math.PI * 2); c.fill(); c.stroke(); }
