@@ -73,6 +73,7 @@ Read `rules/CREATIVE-FREEDOM.md`. For each scene: read the exact words -> write 
 - (v10.1) Bow-on boat hooks: the stem rises above the helm sight line (stem top 3.55 vs face ~4.1, plus pitch). Put the lens at the skipper's eye height (~4.5) and slightly off-axis, never at water level, or the face hides behind the bow.
 - (v10.1) `Sea foamAt` is an absolute height: a long swell hump (tsunami in deep water) above `foamAt` turns the whole sea white/beige. Raise `foamAt` (e.g. 9) for calm hump shots.
 - (v10.1) Explainers of big-scale physics (tsunami shoaling): exaggerate the vertical scale (depth 22, hump 1.4, shelf to the beach in 60 units), show motion with tracer dots through the whole water column, and place every fact tag with a quick screen projection (fov, aspect 0.5625) so labels stay inside the frame and clear of the caption band (62-75 % height).
+- (v10.1) Full renders run 4 tabs at once, so a 7.5 MB GLB with a 4k PNG texture took > 30 s to load and the render died at the first harbour frame ("Timeout ... delayRender ... v9 asset: glb:..."). remotion.config.ts and scripts/stills.mjs now allow 300 s; for long videos render in frame chunks (`--frames=a-b`, one mp4 each) and join them with `ffmpeg -f concat -c copy`, so a failure costs one chunk, not the whole render.
 - Aligner: times like "6:14" stay ONE token (align.py keeps ':' inside tokens); give them spoken forms in spoken.json, e.g. {"6:14":"six fourteen","AM":"a m","Mid-sentence":"mid sentence"}.
 
 ## 6. PIPELINE PER VIDEO
