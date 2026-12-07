@@ -62,11 +62,11 @@ export const frameChar = (p: V3, h: number = PERSON_H, fov = 50, fill = 0.68, ya
 // v8: horizontal stances (crawl / lie / dive) get a wide billboard (p = point under the hips) and a longer, fainter shadow.
 export const WIDE_STANCES = ["crawl", "lie", "dive", "prone"];
 /* v10: `action` (+ actT / actDur / actStop) drives the kinematic rig (see motion.ts); it is merged into the pose (pose.action wins). */
-export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number; action?: Pose["action"]; actT?: number; actDur?: number; actStop?: number }> = ({ p, h = PERSON_H, look, pose: pose0, f, shadow = true, sy, action, actT, actDur, actStop }) => {
+export const Person: React.FC<{ p: V3; h?: number; look: Look; pose: Omit<Pose, "t"> & { t?: number }; f: number; shadow?: boolean; sy?: number; action?: Pose["action"]; actT?: number; actDur?: number; actStop?: number; aspect?: number /* v10.1: wider billboard (W/H) for long leaning poses (drag / run) so limbs are not clipped */ }> = ({ p, h = PERSON_H, look, pose: pose0, f, shadow = true, sy, action, actT, actDur, actStop, aspect }) => {
   const pose = action === undefined && actT === undefined ? pose0 : { action, actT, actDur, actStop, ...pose0 };
   const wide = !!pose.stance && WIDE_STANCES.includes(pose.stance) && pose.style !== "v7";
   return (<>{shadow ? <Shadow p={[p[0], sy ?? p[1], p[2]]} r={h * (wide ? 0.42 : 0.27)} o={wide && pose.stance === "dive" ? 0.3 : undefined} /> : null}
-  <Billboard p={p} h={h} aspect={wide ? 1.5 : undefined} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
+  <Billboard p={p} h={h} aspect={aspect ?? (wide ? 1.5 : undefined)} draw={(c, W, H) => drawPuppet(c, W, H, look, { ...pose, t: pose.t ?? f })} /></>);
 };
 /* v9: IK target for a camera-facing (yaw-only billboard) puppet whose hand must land on a 3D point W (a steering-wheel rim, a suspension
    coil-over, a door handle) that is NOT on the billboard plane: W is projected along the camera ray onto the billboard plane, so on screen
@@ -178,7 +178,7 @@ export const CamSet: React.FC<{ t: number; pos: V3; look: V3; fov?: number; roll
    Puppets: pass pose.lightDir = MOODS[mood].lightDir so the crescent shading agrees with the key light.
    Unlit surfaces (Surface / SPlane / CanvasPlane) ignore lights: tint their colours with moodTint(hex, mood) and let MoodGrade unify the rest.
    ===================================================================================================== */
-export type MoodName = "golden" | "officeWarm" | "nightMoon" | "stormRain" | "dramatic";
+export type MoodName = "golden" | "officeWarm" | "nightMoon" | "stormRain" | "dramatic" | /* v10.1 */ "blizzard";
 type LightDef = [string, number, V3];
 export type LightMood = {
   bg: string; sky: [string, string, string]; ambient: [string, number]; hemi: [string, string, number]; key: LightDef; fill: LightDef; rim: LightDef;
@@ -195,6 +195,9 @@ export const MOODS: Record<MoodName, LightMood> = {
     lightDir: -1, shaft: "200,215,255", shaftO: 0.05, shaftDeg: 105, tint: ["rgba(90,120,170,.45)", "rgba(30,40,70,.5)"], tintO: 0.9, vignette: "6,10,22", vigO: 0.56 },
   dramatic: { bg: "#1c1424", sky: ["#0c0814", "#2a1a3a", "#4a2a4a"], ambient: ["#8a7aa8", 0.45], hemi: ["#6a5a8a", "#100818", 0.3], key: ["#ffd9a0", 2.4, [-5, 10, 4]], fill: ["#4a5aff", 0.25, [6, 2, 3]], rim: ["#ff4a6a", 1.0, [5, 5, -6]],
     lightDir: -1, shaft: "255,230,180", shaftO: 0.26, shaftDeg: 108, tint: ["rgba(255,140,60,.28)", "rgba(60,20,90,.48)"], tintO: 0.9, vignette: "10,4,16", vigO: 0.64 },
+  // v10.1 night snowstorm: cold steel-blue whiteout, street-lamp key from the right, warm window fill from the left, heavy fog (pair with winter.tsx Snowfall / SnowGust)
+  blizzard: { bg: "#2f4268", sky: ["#0e1530", "#283a63", "#6f86b2"], ambient: ["#8ea4d6", 1.0], hemi: ["#d2e0ff", "#3a3456", 0.55], key: ["#e4ecff", 1.1, [7, 9, 5]], fill: ["#ffb070", 0.32, [-6, 2, 4]], rim: ["#a8c2ff", 0.75, [-3, 6, -8]],
+    lightDir: 1, shaft: "205,222,255", shaftO: 0.06, shaftDeg: 72, tint: ["rgba(130,160,230,.42)", "rgba(24,30,84,.5)"], tintO: 0.85, vignette: "5,9,30", vigO: 0.55 },
 };
 const hexRgb = (h: string) => { const x = h.replace("#", ""); const n = parseInt(x.length === 3 ? x.split("").map((ch) => ch + ch).join("") : x, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 // multiply a base colour toward the mood's ambient colour (for unlit textures / canvases), k = 0..1

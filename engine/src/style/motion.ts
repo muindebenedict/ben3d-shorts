@@ -68,8 +68,8 @@ export const turbulentParticles = (t: number, seed: number, count: number, { ris
 };
 
 /* ------------------------------ v10 character rig ------------------------------ */
-export type Action = "idle" | "talk" | "weld" | "saw" | "hammer" | "work" | "slam" | "throw" | "pull" | "push" | "walk" | "run";
-export const ACTIONS: Action[] = ["idle", "talk", "weld", "saw", "hammer", "work", "slam", "throw", "pull", "push", "walk", "run"];
+export type Action = "idle" | "talk" | "weld" | "saw" | "hammer" | "work" | "slam" | "throw" | "pull" | "push" | "walk" | "run" | /* v10.1 winter */ "drag" | "shiver";
+export const ACTIONS: Action[] = ["idle", "talk", "weld", "saw", "hammer", "work", "slam", "throw", "pull", "push", "walk", "run", "drag", "shiver"];
 // alive baseline (every v10 character, every frame)
 export const breathSy = (t: number) => 1 + 0.016 * Math.sin(2.4 * t);
 export const swayHipX = (t: number) => 0.035 * Math.sin(1.1 * t);            // world units at PERSON_H 3.75
@@ -80,4 +80,8 @@ export const LAG = 0.117; // 3.5 frames follow-through lag of head / hair / hats
 export const nodImpulse = (dt: number) => (dt < 0 ? 0 : 5.5 * Math.exp(-11 * dt) * Math.cos(18 * dt));
 // work-stroke shoulder oscillation (deg): weld = 5.5 Hz micro-recoil +-4, saw / hammer = 2.2 Hz +-18 stroke, work = 1.6 Hz +-9
 export const workOsc = (a: Action, t: number) => a === "weld" ? 4 * Math.sin(2 * Math.PI * 5.5 * t) : a === "saw" ? 18 * Math.sin(2 * Math.PI * 2.2 * t) : a === "hammer" ? 18 * (Math.pow(Math.abs(Math.sin(Math.PI * 2.2 * t)), 0.6) * 2 - 1) : a === "work" ? 9 * Math.sin(2 * Math.PI * 1.6 * t) : 0;
-export const GAIT = { walk: { f: 2.1, bob: 0.06, lean: 5, hip: 24, knee: 48, arm: 20, elbow: 25 }, run: { f: 3.4, bob: 0.13, lean: 14, hip: 42, knee: 85, arm: 38, elbow: 75 } };
+export const GAIT = { walk: { f: 2.1, bob: 0.06, lean: 5, hip: 24, knee: 48, arm: 20, elbow: 25 }, run: { f: 3.4, bob: 0.13, lean: 14, hip: 42, knee: 85, arm: 38, elbow: 75 },
+  /* v10.1: heavy-load haul (sled, mattress, rope over the shoulder): slow cadence, deep forward lean, short dug-in strides (hands usually on the rope via armR / armL) */
+  drag: { f: 1.35, bob: 0.045, lean: 24, hip: 30, knee: 46, arm: 10, elbow: 40 } };
+/* v10.1 shiver: whole-body cold tremble (8.5 + 13.7 Hz mix), hunched head, self-hug arms, chattering teeth */
+export const shiverJit = (t: number, seed = 0) => Math.sin(2 * Math.PI * 8.5 * t + seed) + 0.6 * Math.sin(2 * Math.PI * 13.7 * t + seed * 1.7);

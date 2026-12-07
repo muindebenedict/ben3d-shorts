@@ -14,13 +14,13 @@ export type Hair = "none" | "short" | "bob" | "swept" | "grey" | "long" | "pony"
   /* v8 */ | "tuft" | "bun"
   /* v9 shaded silhouettes */ | "spiky" | "afro";
 export type Glasses = boolean /* true = round (v6) */ | "round" | "rect" | "wire" | "thick" | "aviator" | "shades";
-import { anticipationStrike, easeOutCubic, springOver, breathSy, swayHipX, swayTorsoDeg, kneeFlexDeg, nodImpulse, workOsc, GAIT, LAG, DEG, STRIKE_IMPACT_U, Action } from "./motion";
+import { anticipationStrike, easeOutCubic, springOver, breathSy, swayHipX, swayTorsoDeg, kneeFlexDeg, nodImpulse, workOsc, GAIT, LAG, DEG, STRIKE_IMPACT_U, Action, shiverJit } from "./motion";
 export type { Action } from "./motion";
 export type Look = {
   skin: string; /* kept for compatibility; heads are white in v6 (use headColor to tint) */ body: string;
-  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit" | /* v9 layered workwear */ "overalls" | "hivis" | "dress"; tie?: string; shirt?: string;
+  outfit?: "suit" | "leather" | "blazer" | "hoodie" | "shirt" | "labcoat" | "scrubs" | "uniform" | "vest" | "tunic" | /* v7 */ "moto" | "tee" | "sweater" | "polo" | "turtleneck" | "zipshirt" | /* v8 */ "jumpsuit" | /* v9 layered workwear */ "overalls" | "hivis" | "dress" | /* v10.1 winter */ "puffer"; tie?: string; shirt?: string;
   hair?: Hair; hairColor?: string; hairTemple?: string /* greying temples colour (brushup/slick/sidepart/tousled/pompadour/curly) */; glasses?: Glasses; glassesColor?: string; badge?: string;
-  hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown" | /* v8 */ "peaked"; hatBand?: string; shoe?: string;
+  hat?: string; hatStyle?: "dome" | "brim" | "cap" | "hardhat" | "headband" | "chef" | "crown" | /* v8 */ "peaked" | /* v10.1 winter */ "beanie"; hatBand?: string; shoe?: string;
   lashes?: boolean; headset?: string; mask?: string; belt?: string; pattern?: "plaid" | "quilt" | "stripes" | /* v9 */ "tartan" | "check" | "dots" | "floral"; patternColor?: string; mustache?: string; headColor?: string;
   /* ---- v7 signature traits (figures.ts presets) ---- */
   beard?: string; beardStyle?: "stubble" | "short" | "full" | "goatee"; // beard colour + cut
@@ -44,9 +44,12 @@ export type Look = {
   /* ---- v9 layered workwear ---- */
   over?: string;                           // v9 outer layer colour: overalls denim (default #3f63a8) / hi-vis vest (default #ff7a1a)
   trim?: string;                           // v9 reflective tape (hivis, default silver) / overalls stitching (default amber)
+  /* ---- v10.1 winter ---- */
+  scarf?: string;                          // knit scarf wrapped under the chin + a fringed tail that trails the body (colour; scarfStripe = stripe colour)
+  scarfStripe?: string;
 };
 export type Arms = "down" | "up" | "hold" | "point" | "head" | "chest" | "box" | "shrug";
-export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad" | "pout" | "beam";
+export type Mood = "grin" | "smile" | "shock" | "deadpan" | "worry" | "angry" | "laugh" | "gulp" | "smirk" | "focus" | "sad" | "pout" | "beam" | /* v10.1 */ "sleep" | "drowsy";
 export type Pose = {
   t: number /* frame */; walk?: number /* phase radians (= distance * WALK) */; speed?: number /* 0..1 stride */; mood?: Mood;
   arms?: Arms; armK?: number; armR?: [number, number]; armL?: [number, number]; armRK?: number; armLK?: number;
@@ -69,6 +72,8 @@ export type Pose = {
   action?: Action /* idle | talk | weld | saw | hammer | work | slam | throw | pull | push | walk | run */;
   actT?: number /* seconds since the action started (slam / throw: u = actT / actDur) */; actDur?: number /* slam / throw length, s (default 1) */;
   actStop?: number /* pull / push: time (s, same clock as Pose.t / 30) when the lever / object hits its stop -> spring snap-back */; actK?: number /* 0..1 action weight */;
+  /* ---- v10.1 winter ---- */
+  snow?: number /* 0..1 snow piled on the head / hat top and the shoulders */; coldBreath?: number /* 0..1 breath-vapour puffs from the mouth (cold air) */;
 };
 export type PuppetStyle = "v7" | "v8" | /* v10 = v8 drawing + living kinematic rig */ "v10";
 export type Stance = "stand" | "lean" | "sit" | "crawl" | "lie" | "dive" | "prone" | /* v9 */ "wide" | "run";
@@ -207,6 +212,8 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   c.fillStyle = "rgba(0,0,30,.09)"; c.beginPath(); c.ellipse(cx, torsoTop + 0.075 * T, 0.13 * T, 0.03 * T, 0, 0, Math.PI * 2); c.fill(); // soft contact shadow under the chin
   c.restore();
   c.lineWidth = OL; c.strokeStyle = K; capsule(); c.stroke();
+  if (look.scarf) drawScarf(c, look, cx, T, Y, bob + breath, (R10 ? R10.hairTilt * 0.9 : 0) + (moving ? Math.sin(w! * 2) * 0.06 * amp : 0) + Math.sin(p.t * 0.15 + seed) * 0.03, OL); // v10.1
+  if (p.snow) drawShoulderSnow(c, cx, tw, torsoTop, T, p.snow, OL); // v10.1
   if (v8 && look.outfit === "dress") drawSkirt(c, look, cx, half, T, Y(0.47) - bob - breath, Y(0.17) - bob * 0.5, moving ? w! : 0, amp, p.t, ld, OL);
   if (look.lanyard) drawLanyard(c, look.lanyard, cx, T, (f: number) => Y(f) - bob - breath * 0.5, p.t);
   if (look.badge && look.outfit !== "uniform") { const bx = cx + 0.025 * T, by = Y(0.64) - bob; c.fillStyle = "#fff"; c.lineWidth = 0.006 * T; c.fillRect(bx, by, 0.05 * T, 0.064 * T); c.strokeRect(bx, by, 0.05 * T, 0.064 * T); c.fillStyle = look.badge; c.fillRect(bx + 0.006 * T, by + 0.006 * T, 0.038 * T, 0.016 * T); c.fillStyle = "#99a"; c.fillRect(bx + 0.008 * T, by + 0.032 * T, 0.034 * T, 0.006 * T); c.fillRect(bx + 0.008 * T, by + 0.045 * T, 0.022 * T, 0.006 * T);
@@ -246,6 +253,7 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
   drawFace(c, look, p, m, hx, hy, T, tsec, seed, talk, openK, a, b);
   // hats + accessories over the hair
   c.save(); hatTilt(); drawHat(c, look, hx, hy, a, b, T, OL); c.restore();
+  if (p.snow) { c.save(); hatTilt(); const hs = look.hat ? look.hatStyle ?? "dome" : "none"; drawHeadSnow(c, hx, hs === "beanie" ? hy - 0.2 * T : hs === "hardhat" ? hy - 0.214 * T : hs === "cap" || hs === "peaked" ? hy - 0.2 * T : hs === "none" ? hy - b - (hair !== "none" && hair !== "bald" && hair !== "buzz" ? 0.022 * T : 0) : hy - b * 1.05, T, p.snow, OL, hs === "beanie"); c.restore(); } // v10.1
   if (look.headlamp) drawHeadlamp(c, look.headlamp, hx, hy, a, b, T, OL);
   if (look.headset) { c.strokeStyle = "#2b3350"; c.lineWidth = 0.016 * T; c.beginPath(); c.ellipse(hx, hy, a * 1.04, b * 1.06, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = K; c.lineWidth = 0.007 * T; c.fillStyle = look.headset; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(hx + s * a * 0.98, hy + 0.005 * T, 0.022 * T, 0.034 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T; c.beginPath(); c.moveTo(hx + a * 0.98, hy + 0.025 * T); c.quadraticCurveTo(hx + a * 0.85, hy + 0.1 * T, hx + 0.05 * T, hy + 0.088 * T); c.stroke(); c.fillStyle = K; c.beginPath(); c.arc(hx + 0.048 * T, hy + 0.088 * T, 0.011 * T, 0, Math.PI * 2); c.fill(); }
   // sweat: drops sliding down + flung drops
@@ -256,6 +264,7 @@ export function drawPuppet(c: CanvasRenderingContext2D, W: number, H: number, lo
     if (sw > 0.6) for (let k = 0; k < 2; k++) { const u = ((p.t * 0.06 + k * 0.5) % 1), dir = k ? -1 : 1, x = hx + dir * (a + u * 0.1 * T), y = hy - b * 0.5 - Math.sin(u * Math.PI) * 0.06 * T + u * u * 0.09 * T; c.globalAlpha = 1 - u; c.beginPath(); c.arc(x, y, 0.009 * T, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
   }
   if ((p.steam ?? 0) > 0) drawSteam(c, p.steam!, hx, hy, a, T, p.t);
+  if ((p.coldBreath ?? 0) > 0) drawColdBreath(c, p.coldBreath!, hx + (p.lookX ?? 0) * 0.038 * T + 0.03 * T, hy + 0.082 * T, T, tsec, seed); // v10.1
   c.restore();
   c.restore(); // breathing scale
 
@@ -326,6 +335,47 @@ function limb2(x0: number, y0: number, x1: number, y1: number, L1: number, L2: n
   return [x0 + ux * a + px * h, y0 + uy * a + py * h];
 }
 const rot2 = (x: number, y: number, an: number): P2 => an ? [x * Math.cos(an) - y * Math.sin(an), x * Math.sin(an) + y * Math.cos(an)] : [x, y];
+
+/* ---------------- v10.1 winter: knit scarf (band under the chin + fringed tail that trails), snow caps, breath vapour ---------------- */
+function drawScarf(c: CanvasRenderingContext2D, look: Look, cx: number, T: number, Y: (f: number) => number, dy: number, swing: number, OL: number) {
+  const col = look.scarf!, st = look.scarfStripe, y = (f: number) => Y(f) - dy, yT = y(0.716), yB = y(0.652);
+  c.save(); c.strokeStyle = K; c.lineWidth = OL * 0.7; c.lineJoin = "round";
+  const stripes = (x0: number, x1: number, ys: number[]) => { if (!st) return; c.save(); c.fillStyle = st; for (const yy of ys) c.fillRect(x0, yy, x1 - x0, 0.011 * T); c.restore(); };
+  // hanging tails (behind the band), pivot at the knot, swing = follow-through lag
+  for (const [dx, len, wdt, k] of [[0.055, 0.2, 0.052, 1], [0.012, 0.15, 0.046, 0.7]] as [number, number, number, number][]) {
+    c.save(); c.translate(cx + dx * T, yB - 0.006 * T); c.rotate(-0.08 - swing * k);
+    c.fillStyle = col; c.beginPath(); c.moveTo(-wdt * T / 2, 0); c.lineTo(wdt * T / 2, 0); c.lineTo(wdt * T * 0.56, len * T); c.lineTo(-wdt * T * 0.44, len * T); c.closePath(); c.fill(); stripes(-wdt * T, wdt * T, [len * T * 0.62, len * T * 0.75]); c.stroke();
+    c.lineWidth = 0.004 * T; for (let i = 0; i < 5; i++) { const fx = -wdt * T * 0.42 + (i / 4) * wdt * T * 0.96; c.beginPath(); c.moveTo(fx, len * T); c.lineTo(fx + 0.002 * T, len * T + 0.022 * T); c.stroke(); }
+    c.fillStyle = "rgba(0,0,0,.14)"; c.fillRect(wdt * T * 0.1, 0, wdt * T * 0.42, len * T); c.lineWidth = OL * 0.7; c.restore(); }
+  // wrapped band
+  const band = () => { c.beginPath(); c.moveTo(cx - 0.125 * T, yT); c.quadraticCurveTo(cx, yT + 0.03 * T, cx + 0.125 * T, yT); c.quadraticCurveTo(cx + 0.142 * T, (yT + yB) / 2, cx + 0.118 * T, yB); c.quadraticCurveTo(cx, yB + 0.032 * T, cx - 0.118 * T, yB); c.quadraticCurveTo(cx - 0.142 * T, (yT + yB) / 2, cx - 0.125 * T, yT); c.closePath(); };
+  c.fillStyle = col; band(); c.fill(); c.save(); band(); c.clip(); stripes(cx - 0.15 * T, cx + 0.15 * T, [yT + 0.03 * T]); c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(cx - 0.15 * T, yB - 0.006 * T, 0.3 * T, 0.04 * T);
+  c.strokeStyle = "rgba(0,0,0,.16)"; c.lineWidth = 0.004 * T; for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(cx + i * 0.02 * T, yT); c.lineTo(cx + i * 0.02 * T + 0.004 * T, yB + 0.03 * T); c.stroke(); } c.restore();
+  c.strokeStyle = K; band(); c.stroke(); c.restore();
+}
+const snowPath = (c: CanvasRenderingContext2D, x0: number, x1: number, yBase: number, th: number, curve: number, seed: number) => {
+  const n = 7; c.beginPath(); c.moveTo(x0, yBase);
+  for (let i = 1; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, bump = Math.sin(u * Math.PI) * th * (0.75 + 0.35 * Math.sin(seed + i * 2.3)); c.quadraticCurveTo(x - (x1 - x0) / (2 * n), yBase - Math.sin((u - 0.5 / n) * Math.PI) * th * 1.15 - curve * Math.sin((u - 0.5 / n) * Math.PI), x, yBase - bump - curve * Math.sin(u * Math.PI)); }
+  c.quadraticCurveTo((x0 + x1) / 2, yBase - curve * 0.95 + th * 0.12, x0, yBase); c.closePath();
+};
+function drawShoulderSnow(c: CanvasRenderingContext2D, cx: number, tw: number, top: number, T: number, k: number, OL: number) {
+  c.save(); c.strokeStyle = K; c.lineWidth = OL * 0.45;
+  for (const sd of [-1, 1]) { const xa = cx + sd * tw * 0.18, xb = cx + sd * tw * 0.52; c.fillStyle = "#f4f8ff"; snowPath(c, Math.min(xa, xb), Math.max(xa, xb), top + 0.035 * T, 0.03 * T * k, 0.012 * T, sd * 3.1); c.fill(); c.stroke();
+    c.fillStyle = "rgba(140,170,230,.35)"; c.fillRect(Math.min(xa, xb), top + 0.028 * T, Math.abs(xb - xa), 0.008 * T); }
+  c.restore();
+}
+function drawHeadSnow(c: CanvasRenderingContext2D, hx: number, topY: number, T: number, k: number, OL: number, beanie: boolean) {
+  const w = (beanie ? 0.12 : 0.1) * T * (0.7 + 0.3 * k), th = 0.042 * T * k;
+  c.save(); c.strokeStyle = K; c.lineWidth = OL * 0.5; c.fillStyle = "#f6f9ff"; snowPath(c, hx - w, hx + w, topY + 0.028 * T, th, 0.026 * T, 1.7); c.fill(); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.ellipse(hx - w * 0.25, topY - th * 0.55, w * 0.25, th * 0.22, -0.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(120,160,230,.28)"; c.beginPath(); c.ellipse(hx + w * 0.1, topY + 0.02 * T, w * 0.8, 0.008 * T, 0, 0, Math.PI * 2); c.fill(); c.restore();
+}
+function drawColdBreath(c: CanvasRenderingContext2D, k: number, mx: number, my: number, T: number, t: number, seed: number) {
+  c.save();
+  for (let i = 0; i < 2; i++) { const u = ((t * 0.72 + i * 0.5 + (seed % 7) * 0.13) % 1 + 1) % 1, x = mx + u * 0.15 * T, y = my - u * 0.055 * T + Math.sin(u * 5 + i) * 0.006 * T, r = (0.024 + 0.07 * u) * T, o = k * 0.75 * Math.pow(1 - u, 1.3) * Math.min(1, u * 8);
+    for (const [dx, dy, rr] of [[0, 0, 1], [r * 0.45, -r * 0.25, 0.7], [-r * 0.3, r * 0.15, 0.6]] as [number, number, number][]) { const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * rr); g.addColorStop(0, `rgba(242,248,255,${o})`); g.addColorStop(0.55, `rgba(232,242,255,${o * 0.55})`); g.addColorStop(1, "rgba(230,240,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(x + dx, y + dy, r * rr, 0, Math.PI * 2); c.fill(); } }
+  c.restore();
+}
 
 /* ---------------- v8 peak FX: ear steam puffs ---------------- */
 function drawSteam(c: CanvasRenderingContext2D, k: number, hx: number, hy: number, a: number, T: number, t: number) {
@@ -512,6 +562,15 @@ function drawOutfit(c: CanvasRenderingContext2D, look: Look, cx: number, tw: num
     c.lineWidth = 0.006 * T; c.strokeRect(cx - 0.016 * T, y(0.7), 0.032 * T, 0.095 * T); c.fillStyle = "#f4f4f4"; for (const f of [0.678, 0.632]) { c.beginPath(); c.arc(cx, y(f), 0.006 * T, 0, Math.PI * 2); c.fill(); c.stroke(); } c.lineWidth = 0.008 * T;
   } else if (o === "turtleneck") {
     c.strokeStyle = "rgba(0,0,0,.42)"; c.lineWidth = 0.008 * T; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(cx, y(0.745 - k * 0.017), 0.088 * T, 0.024 * T, 0, 0.1, Math.PI - 0.1); c.stroke(); } c.strokeStyle = K;
+  } else if (o === "puffer") { // v10.1 quilted puffer jacket: horizontal baffles (highlight on top, shade at the stitch line), centre zip + pull, stand-collar lobes, hem band, welt pockets
+    const step = 0.067; for (let f = 0.79; f > 0.33; f -= step) { const y0 = y(f), y1 = y(f - step), g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, "rgba(255,255,255,.26)"); g.addColorStop(0.42, "rgba(255,255,255,0)"); g.addColorStop(0.8, "rgba(0,0,0,.08)"); g.addColorStop(1, "rgba(0,0,0,.30)"); c.fillStyle = g; c.fillRect(cx - tw, y0, tw * 2, y1 - y0);
+      c.strokeStyle = "rgba(0,0,0,.5)"; c.lineWidth = 0.006 * T; c.beginPath(); c.moveTo(cx - tw, y1 - 0.006 * T); c.quadraticCurveTo(cx, y1 + 0.01 * T, cx + tw, y1 - 0.006 * T); c.stroke(); }
+    c.fillStyle = "rgba(0,0,0,.28)"; c.fillRect(cx - tw, y(0.395), tw * 2, 0.04 * T); c.strokeStyle = K; c.lineWidth = 0.006 * T; c.beginPath(); c.moveTo(cx - tw, y(0.395)); c.lineTo(cx + tw, y(0.395)); c.stroke();
+    c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = 0.006 * T; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(cx + sd * 0.05 * T, y(0.5)); c.lineTo(cx + sd * 0.085 * T, y(0.44)); c.stroke(); }
+    c.strokeStyle = look.shirt ?? "#d6dbe4"; c.lineWidth = 0.007 * T; c.beginPath(); c.moveTo(cx, y(0.77)); c.lineTo(cx, y(0.36)); c.stroke();
+    c.fillStyle = "#e3e7ee"; c.strokeStyle = K; c.lineWidth = 0.003 * T; c.beginPath(); c.roundRect(cx - 0.008 * T, y(0.715), 0.016 * T, 0.034 * T, 0.004 * T); c.fill(); c.stroke();
+    c.lineWidth = 0.007 * T; for (const sd of [-1, 1]) { c.fillStyle = look.body; c.beginPath(); c.ellipse(cx + sd * 0.098 * T, y(0.752), 0.052 * T, 0.034 * T, sd * 0.35, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = "rgba(255,255,255,.22)"; c.beginPath(); c.ellipse(cx + sd * 0.09 * T, y(0.762), 0.03 * T, 0.012 * T, sd * 0.35, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = K; c.lineWidth = 0.008 * T;
   } else if (o === "tunic") {
     c.fillStyle = "rgba(0,0,0,.15)"; c.beginPath(); c.ellipse(cx, y(0.74), 0.09 * T, 0.03 * T, 0, 0, Math.PI * 2); c.fill();
     if (!look.pattern) pattern("quilt", "rgba(0,0,0,.6)"); belt(look.belt ?? "#5a3420");
@@ -778,6 +837,18 @@ function drawHat(c: CanvasRenderingContext2D, look: Look, hx: number, hy: number
     c.fillStyle = look.hatBand ?? "#1b1b2a"; c.fillRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T); c.strokeRect(hx - 0.132 * T, hy - 0.15 * T, 0.264 * T, 0.03 * T);
     c.fillStyle = look.hat; c.beginPath(); c.ellipse(hx, hy - 0.115 * T, 0.26 * T, 0.035 * T, -0.04, 0, Math.PI * 2); c.fill(); c.stroke(); }
   if (st === "chef") { c.beginPath(); c.roundRect(hx - a * 0.78, hy - 0.2 * T, a * 1.56, 0.11 * T, 0.01 * T); c.fill(); c.stroke(); c.beginPath(); for (let i = 0; i < 4; i++) { const x = hx - a * 0.62 + i * a * 0.41; c.moveTo(x + 0.06 * T, hy - 0.2 * T); c.arc(x, hy - 0.235 * T, 0.062 * T, 0, Math.PI * 2); } c.fill(); c.beginPath(); for (let i = 0; i < 4; i++) { const x = hx - a * 0.62 + i * a * 0.41; c.arc(x, hy - 0.235 * T, 0.062 * T, Math.PI * 0.85, Math.PI * 2.15); } c.stroke(); c.strokeStyle = "rgba(0,0,0,.15)"; c.beginPath(); c.moveTo(hx - a * 0.2, hy - 0.19 * T); c.lineTo(hx - a * 0.2, hy - 0.1 * T); c.moveTo(hx + a * 0.25, hy - 0.19 * T); c.lineTo(hx + a * 0.25, hy - 0.1 * T); c.stroke(); }
+  if (st === "beanie") { // v10.1 knit beanie: slouchy ribbed dome + fold-up ribbed cuff above the brows + fluffy pom-pom (hatBand = cuff / pom colour)
+    const yB = hy - 0.068 * T, yT = hy - 0.128 * T, top = hy - 0.198 * T, cuffC = look.hatBand ?? look.hat!;
+    const dome = () => { c.beginPath(); c.moveTo(hx - 0.163 * T, yT + 0.008 * T); c.bezierCurveTo(hx - 0.178 * T, yT - 0.062 * T, hx - 0.075 * T, top, hx + 0.008 * T, top); c.bezierCurveTo(hx + 0.088 * T, top + 0.002 * T, hx + 0.178 * T, yT - 0.058 * T, hx + 0.163 * T, yT + 0.008 * T); c.closePath(); };
+    const cuff = () => { c.beginPath(); c.moveTo(hx - 0.168 * T, yT); c.quadraticCurveTo(hx, yT + 0.016 * T, hx + 0.168 * T, yT); c.lineTo(hx + 0.176 * T, yB); c.quadraticCurveTo(hx, yB + 0.024 * T, hx - 0.176 * T, yB); c.closePath(); };
+    const shade = (fn: () => void) => { c.save(); fn(); c.clip(); const g = c.createLinearGradient(hx - 0.18 * T, 0, hx + 0.18 * T, 0); const dk = "rgba(30,10,40,.30)", lt = "rgba(255,255,255,.16)"; g.addColorStop(0, LD < 0 ? lt : dk); g.addColorStop(0.5, "rgba(0,0,0,0)"); g.addColorStop(1, LD < 0 ? dk : lt); c.fillStyle = g; c.fillRect(hx - 0.2 * T, top - 0.02 * T, 0.4 * T, yB - top + 0.05 * T); c.restore(); };
+    dome(); c.fill(); shade(dome); c.save(); dome(); c.clip(); c.strokeStyle = "rgba(0,0,0,.14)"; c.lineWidth = 0.005 * T;
+    for (let i = -5; i <= 5; i++) { const x0 = hx + i * 0.03 * T; c.beginPath(); c.moveTo(x0, yT + 0.01 * T); c.quadraticCurveTo(x0 + i * 0.004 * T, yT - 0.04 * T, hx + i * 0.012 * T, top); c.stroke(); } c.restore();
+    c.strokeStyle = K; dome(); c.stroke();
+    c.fillStyle = cuffC; cuff(); c.fill(); shade(cuff); c.save(); cuff(); c.clip(); c.strokeStyle = "rgba(0,0,0,.2)"; c.lineWidth = 0.0045 * T; for (let i = -8; i <= 8; i++) { const x0 = hx + i * 0.021 * T; c.beginPath(); c.moveTo(x0, yT - 0.01 * T); c.lineTo(x0 * 1 + i * 0.0006 * T, yB + 0.03 * T); c.stroke(); } c.restore();
+    c.strokeStyle = K; cuff(); c.stroke();
+    const px = hx + 0.008 * T, py = top - 0.032 * T, pr = 0.043 * T; c.fillStyle = cuffC; c.beginPath(); for (let i = 0; i <= 18; i++) { const an = (i / 18) * Math.PI * 2, r = pr * (i % 2 ? 0.86 : 1.06); i ? c.lineTo(px + Math.cos(an) * r, py + Math.sin(an) * r) : c.moveTo(px + r, py); } c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.arc(px + LD * 0.012 * T, py - 0.012 * T, pr * 0.42, 0, Math.PI * 2); c.fill(); }
   if (st === "headband") { c.save(); c.beginPath(); c.ellipse(hx, hy, a * 1.03, b * 1.04, 0, 0, Math.PI * 2); c.clip(); c.fillStyle = look.hat; c.fillRect(hx - a * 1.1, hy - 0.09 * T, a * 2.2, 0.03 * T); c.restore(); c.beginPath(); c.moveTo(hx - a * 1.0, hy - 0.09 * T); c.quadraticCurveTo(hx, hy - 0.1 * T, hx + a * 1.0, hy - 0.09 * T); c.moveTo(hx - a * 1.01, hy - 0.06 * T); c.quadraticCurveTo(hx, hy - 0.07 * T, hx + a * 1.01, hy - 0.06 * T); c.stroke(); c.fillStyle = look.hat; c.beginPath(); c.moveTo(hx - a, hy - 0.075 * T); c.lineTo(hx - a - 0.05 * T, hy - 0.03 * T); c.lineTo(hx - a - 0.02 * T, hy - 0.02 * T); c.closePath(); c.fill(); c.stroke(); }
 }
 
@@ -787,7 +858,7 @@ function drawFace(c: CanvasRenderingContext2D, look: Look, p: Pose, m: Mood, hx:
   const ex = 0.062 * T, eyY = hy + 0.002 * T, er = 0.016 * T * (look.eyeScale ?? 1);
   const dart = nerv ? Math.sin(p.t * 0.33) * 0.008 * T * nerv : 0;
   const bph = tsec * 0.35 + hash(seed) * 3; const bfr = bph - Math.floor(bph);
-  const blink = (p.blink ?? true) && (bfr < 0.036 || (hash(Math.floor(bph) + seed) > 0.8 && bfr > 0.06 && bfr < 0.09)) && m !== "shock" && m !== "laugh" && m !== "grin";
+  const blink = (p.blink ?? true) && (bfr < 0.036 || (hash(Math.floor(bph) + seed) > 0.8 && bfr > 0.06 && bfr < 0.09)) && m !== "shock" && m !== "laugh" && m !== "grin" && m !== "sleep" && m !== "drowsy";
   const beam = m === "beam";
   c.strokeStyle = K; c.fillStyle = K; c.lineCap = "round";
   const eye = (s: number) => {
@@ -796,6 +867,8 @@ function drawFace(c: CanvasRenderingContext2D, look: Look, p: Pose, m: Mood, hx:
     if (blink) { c.lineWidth = 0.011 * T; c.beginPath(); c.moveTo(x - er * 1.1, yy + er * 0.2); c.quadraticCurveTo(x, yy + er * 0.7, x + er * 1.1, yy + er * 0.2); c.stroke(); return; }
     if (m === "laugh" || m === "grin") { c.lineWidth = 0.012 * T; c.beginPath(); c.moveTo(x - er * 1.2, yy + er * 0.5); c.quadraticCurveTo(x, yy - er * 1.3, x + er * 1.2, yy + er * 0.5); c.stroke(); return; }
     if (m === "shock") { c.fillStyle = "#fff"; c.lineWidth = 0.009 * T; c.beginPath(); c.arc(x, yy, er * 1.9, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = K; c.beginPath(); c.arc(x + dart * 0.5, yy, er * 0.75, 0, Math.PI * 2); c.fill(); return; }
+    if (m === "sleep") { c.lineWidth = 0.012 * T; c.beginPath(); c.moveTo(x - er * 1.25, yy + er * 0.15); c.quadraticCurveTo(x, yy + er * 1.15, x + er * 1.25, yy + er * 0.15); c.stroke(); return; } // v10.1 closed lids (sleep / unconscious)
+    if (m === "drowsy") { const ry = er * 1.3, ly = yy + ry * 0.38; c.fillStyle = K; c.beginPath(); c.ellipse(x, ly, er * 0.98, ry * 0.5, 0, 0, Math.PI); c.closePath(); c.fill(); c.lineWidth = 0.012 * T; c.beginPath(); c.moveTo(x - er * 1.55, ly + er * 0.05); c.quadraticCurveTo(x, ly - er * 0.32, x + er * 1.55, ly + er * 0.05); c.stroke(); return; } // v10.1 heavy lids
     if (beam) { const rx = er * 1.02, ry = er * 1.35; c.fillStyle = K; c.beginPath(); c.ellipse(x, yy, rx, ry, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = look.headColor ?? "#ffffff"; c.beginPath(); c.ellipse(x, yy + ry * 1.12, rx * 1.9, ry * 0.72, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = K; return; }
     const half = m === "deadpan" || m === "smirk" || m === "angry" || m === "focus" || m === "pout";
     const rx = er * (m === "gulp" ? 0.8 : 0.95), ry = er * (m === "gulp" ? 1.1 : 1.35);
@@ -807,7 +880,7 @@ function drawFace(c: CanvasRenderingContext2D, look: Look, p: Pose, m: Mood, hx:
   };
   eye(-1); eye(1);
   // thick short brows that carry the emotion: [raise, innerDown] per mood, per side
-  const B: Record<Mood, [number, number, number, number]> = { smile: [0.004, -0.002, 0.004, -0.002], grin: [0.008, -0.004, 0.008, -0.004], laugh: [0.01, -0.005, 0.01, -0.005], shock: [0.022, -0.006, 0.022, -0.006], deadpan: [-0.006, 0.0, -0.006, 0.0], worry: [0.008, -0.014, 0.008, -0.014], sad: [0.004, -0.014, 0.004, -0.014], gulp: [0.01, -0.012, 0.01, -0.012], angry: [-0.004, 0.016, -0.004, 0.016], smirk: [-0.004, 0.006, 0.016, -0.008], focus: [-0.006, 0.01, -0.002, 0.008], pout: [-0.002, 0.01, -0.002, 0.01], beam: [0.012, -0.004, 0.012, -0.004] };
+  const B: Record<Mood, [number, number, number, number]> = { smile: [0.004, -0.002, 0.004, -0.002], grin: [0.008, -0.004, 0.008, -0.004], laugh: [0.01, -0.005, 0.01, -0.005], shock: [0.022, -0.006, 0.022, -0.006], deadpan: [-0.006, 0.0, -0.006, 0.0], worry: [0.008, -0.014, 0.008, -0.014], sad: [0.004, -0.014, 0.004, -0.014], gulp: [0.01, -0.012, 0.01, -0.012], angry: [-0.004, 0.016, -0.004, 0.016], smirk: [-0.004, 0.006, 0.016, -0.008], focus: [-0.006, 0.01, -0.002, 0.008], pout: [-0.002, 0.01, -0.002, 0.01], beam: [0.012, -0.004, 0.012, -0.004], sleep: [-0.004, -0.003, -0.004, -0.003], drowsy: [0.006, -0.008, 0.006, -0.008] };
   const lift = talk ? Math.pow(Math.max(0, Math.sin(tsec * 1.9 + seed)), 4) * 0.01 * T : 0;
   c.strokeStyle = K; c.lineWidth = 0.021 * T * (look.browScale ?? 1);
   for (const s of [-1, 1]) {
@@ -830,6 +903,9 @@ function drawFace(c: CanvasRenderingContext2D, look: Look, p: Pose, m: Mood, hx:
   const dark = "#3a1020", tongue = "#ff6f8a";
   const openMouth = (wd: number, ht: number, teeth = false) => { c.fillStyle = dark; c.lineWidth = 0.011 * T; c.beginPath(); c.moveTo(mx - wd, my - ht * 0.15); c.quadraticCurveTo(mx, my - ht * 0.35, mx + wd, my - ht * 0.15); c.quadraticCurveTo(mx + wd * 0.9, my + ht, mx, my + ht); c.quadraticCurveTo(mx - wd * 0.9, my + ht, mx - wd, my - ht * 0.15); c.closePath(); c.fill(); c.save(); c.clip(); c.fillStyle = tongue; c.beginPath(); c.ellipse(mx, my + ht * 0.95, wd * 0.6, ht * 0.45, 0, 0, Math.PI * 2); c.fill(); if (teeth) { c.fillStyle = "#fff"; c.fillRect(mx - wd, my - ht * 0.4, wd * 2, ht * 0.4); } c.restore(); c.stroke(); };
   const teethBar = (wd: number, ht: number, curve: number) => { c.fillStyle = "#fff"; c.lineWidth = 0.01 * T; c.beginPath(); c.moveTo(mx - wd, my - ht / 2 - curve); c.quadraticCurveTo(mx, my - ht / 2 + curve, mx + wd, my - ht / 2 - curve); c.lineTo(mx + wd, my + ht / 2 - curve); c.quadraticCurveTo(mx, my + ht / 2 + curve, mx - wd, my + ht / 2 - curve); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 0.005 * T; c.beginPath(); c.moveTo(mx - wd, my - curve * 0.3); c.quadraticCurveTo(mx, my + curve * 0.8, mx + wd, my - curve * 0.3); for (let i = -2; i <= 2; i++) { const x = mx + i * wd * 0.38; c.moveTo(x, my - ht / 2 + curve * 0.6); c.lineTo(x, my + ht / 2 + curve * 0.6); } c.stroke(); };
+  if (p.action === "shiver" && !(talk && openK > 0)) { const ch = Math.abs(Math.sin(2 * Math.PI * 11 * tsec + seed)); teethBar(0.042 * T, (0.02 + 0.012 * ch) * T, 0.003 * T); return; } // v10.1 chattering teeth
+  if (m === "sleep" && !(talk && openK > 0)) { const br = 0.5 + 0.5 * Math.sin(tsec * 2.4 + seed); c.fillStyle = dark; c.lineWidth = 0.009 * T; c.beginPath(); c.ellipse(mx, my + 0.01 * T, 0.011 * T + br * 0.004 * T, 0.008 * T + br * 0.006 * T, 0, 0, Math.PI * 2); c.fill(); c.stroke(); return; }
+  if (m === "drowsy" && !(talk && openK > 0)) { c.lineWidth = 0.011 * T; c.beginPath(); c.moveTo(mx - 0.03 * T, my + 0.01 * T); c.quadraticCurveTo(mx, my + 0.004 * T, mx + 0.03 * T, my + 0.012 * T); c.stroke(); return; }
   if (talk && openK > 0) {
     const k = openK, shape = Math.floor(hash(Math.floor(p.t / 3.4) + seed * 3) * 3);
     if (shape === 0) openMouth(0.035 * T + k * 0.012 * T, 0.012 * T + k * 0.03 * T);
@@ -946,7 +1022,11 @@ function rigCore(p: Pose, t: number, seed: number): Rig10 {
     torso += ds < 0 ? L : L * (0.45 + 0.55 * springOver(ds)); knee = lerpN(knee, 18, k); r.wide = true;
     r.armR = r.armR ?? [0.24, 0.1]; r.armL = r.armL ?? [0.2, 0.13];
   }
-  if ((act === "walk" || act === "run") && upright) {
+  if (act === "shiver") { // v10.1: cold tremble, head sunk into the shoulders, self-hug (hands cross over the chest), knees pinched
+    const j = shiverJit(t, seed) * k; torso += 1.5 * j; r.hipX += 0.0022 * j; r.headDY += 0.014 * k; r.headRot += 1.1 * DEG * Math.sin(2 * Math.PI * 10.3 * t + seed) * k; knee = lerpN(knee, 12, k);
+    const q = 0.006 * Math.sin(2 * Math.PI * 9.1 * t + seed); r.armR = [-0.13, 0.115 + q]; r.armL = [0.135, 0.15 - q];
+  }
+  if ((act === "walk" || act === "run" || act === "drag") && upright) {
     const G = GAIT[act], phi = p.walk ?? 2 * Math.PI * G.f * t;
     r.gait = { phi, hip: G.hip, knee: G.knee, arm: G.arm, elbow: G.elbow }; torso = G.lean + torso * 0.3; knee = 0;
     r.bob = G.bob * WU_T * (p.walk !== undefined ? Math.abs(Math.sin(phi / 2)) : Math.abs(Math.sin(Math.PI * G.f * t))); r.hipX = 0; r.armPrefBack = true;
@@ -961,6 +1041,6 @@ function rigV10(p: Pose, t: number, seed: number): Rig10 {
   const act = p.action;
   if (act === "slam" || act === "throw") { const ti = (p.actT ?? 0) - STRIKE_IMPACT_U * (p.actDur ?? 1); r.hairTilt += springOver(ti, { amp: 0.16 }); r.headRot += springOver(ti, { amp: 0.05 }); }
   if ((act === "pull" || act === "push") && p.actStop !== undefined) r.hairTilt += springOver(t - p.actStop, { amp: act === "pull" ? -0.12 : 0.12 });
-  if (act === "walk" || act === "run") r.hairTilt += -0.05 * Math.sin((r.gait?.phi ?? 0) * 2) * (act === "run" ? 1.6 : 1);
+  if (act === "walk" || act === "run" || act === "drag") r.hairTilt += -0.05 * Math.sin((r.gait?.phi ?? 0) * 2) * (act === "run" ? 1.6 : 1);
   return r;
 }

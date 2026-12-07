@@ -38,8 +38,10 @@ const Inner: React.FC<{ from: number; first?: boolean; trans: string; bg: string
 type G = { text: string; a: number };
 const groups: G[] = (() => {
   const g: G[] = []; let cur: number[] = [];
-  const flush = () => { if (cur.length) { g.push({ text: cur.map((i) => String(SCRIPT[i]).replace(/[.,!?;:]$/, "")).join(" "), a: words[cur[0]].start }); cur = []; } };
-  words.forEach((_, i) => { cur.push(i); if (cur.length === 2 || /[.,!?;:]$/.test(String(SCRIPT[i]))) flush(); });
+  // display text: drop wrapping quotes and the whole trailing punctuation run ("blizzard..." -> "blizzard", "death!\"" -> "death"); flush on any clause end
+  const clean = (w: string) => w.replace(/^["\u201c\u201d(]+/, "").replace(/[.,!?;:\u2026"\u201c\u201d)]+$/, "");
+  const flush = () => { if (cur.length) { g.push({ text: cur.map((i) => clean(String(SCRIPT[i]))).join(" "), a: words[cur[0]].start }); cur = []; } };
+  words.forEach((_, i) => { cur.push(i); if (cur.length === 2 || /[.,!?;:\u2026]+["\u201c\u201d)]*$/.test(String(SCRIPT[i]))) flush(); });
   flush(); return g;
 })();
 export const Captions: React.FC = () => {

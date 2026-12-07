@@ -1,0 +1,6 @@
+[{"t":0.0,"sfx":"wind","db":-2},{"t":0.35,"sfx":"alarm","db":-9},{"t":6.38,"sfx":"whoosh","db":-6},{"t":10.24,"sfx":"swing","db":-5},
+ {"t":14.55,"sfx":"roll","db":-7},{"t":14.64,"sfx":"whump","db":-3},{"t":16.67,"sfx":"swing","db":-9},{"t":18.55,"sfx":"draw","db":-7},
+ {"t":20.22,"sfx":"whoosh","db":-6},{"t":21.0,"sfx":"wind","db":-3},{"t":27.4,"sfx":"siren","db":-6},{"t":28.9,"sfx":"crash","db":-1},
+ {"t":33.69,"sfx":"whoosh","db":-6},{"t":35.0,"sfx":"sand","db":-8},{"t":37.62,"sfx":"stamp","db":-6},{"t":40.36,"sfx":"whoosh","db":-7},
+ {"t":42.6,"sfx":"heart","db":-4},{"t":44.97,"sfx":"alarm","db":-1},{"t":46.05,"sfx":"swing","db":-6},{"t":46.85,"sfx":"stamp","db":-4},
+ {"t":47.89,"sfx":"whoosh","db":-6},{"t":49.78,"sfx":"click","db":-4},{"t":54.23,"sfx":"whoosh","db":-6},{"t":55.5,"sfx":"success","db":-4}]

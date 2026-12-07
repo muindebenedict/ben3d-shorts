@@ -4,5 +4,7 @@ CC-BY assets REQUIRE attribution in the video description when used. CC0 assets 
 
 - **Evening Road 01 (Pure Sky)** (`assets/hdris/evening-road-01-puresky.hdr`) by Jarod Guest, Sergej Majboroda · CC0 · polyhaven · https://polyhaven.com/a/evening_road_01_puresky
 - **Fairheaven LT '80 - Low poly model** (`assets/models/fairheaven-lt80-sedan.glb`) by Daniel Zhabotinsky · CC Attribution · sketchfab · https://sketchfab.com/3d-models/none-e2678da920cc4be68dbc193727919ffb
+- **Shvan '92 Ambulance - Low Poly model** (`assets/models/shvan-92-ambulance-low-poly-model.glb`) by Daniel Zhabotinsky · CC Attribution · sketchfab · https://sketchfab.com/3d-models/none-2856dd3c61f940909dced9a5c0379484
 - **Wooden Crate 01** (`assets/models/wooden-crate-01.glb`) by James Ray Cock · CC0 · polyhaven · https://polyhaven.com/a/wooden_crate_01
 - **Asphalt 02** (`assets/textures/asphalt-02`) by Rob Tuytel · CC0 · polyhaven · https://polyhaven.com/a/asphalt_02
+- **Snow 01** (`assets/textures/snow-01`) by Rob Tuytel · CC0 · polyhaven · https://polyhaven.com/a/snow_01

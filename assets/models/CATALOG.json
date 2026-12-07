@@ -62,6 +62,39 @@
       "attribution": "\"Fairheaven LT '80 - Low poly model\" by Daniel Zhabotinsky (https://sketchfab.com/3d-models/none-e2678da920cc4be68dbc193727919ffb) is licensed under CC Attribution."
     },
     {
+      "slug": "shvan-92-ambulance-low-poly-model",
+      "type": "models",
+      "file": "assets/models/shvan-92-ambulance-low-poly-model.glb",
+      "name": "Shvan '92 Ambulance - Low Poly model",
+      "source": "sketchfab",
+      "sourceId": "2856dd3c61f940909dced9a5c0379484",
+      "author": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "license": "CC Attribution",
+      "licenseUrl": null,
+      "pageUrl": "https://sketchfab.com/3d-models/none-2856dd3c61f940909dced9a5c0379484",
+      "keywords": [
+        "ambulance",
+        "car",
+        "delivery",
+        "express",
+        "lorry",
+        "low-poly",
+        "low-poly-model",
+        "lowpoly",
+        "medical",
+        "towtruck",
+        "truck",
+        "vehicle"
+      ],
+      "fetched": "2026-12-07",
+      "sourceFaceCount": 25943,
+      "faceCount": 25943,
+      "sizeBytes": 7420116,
+      "textureBytes": 6099269,
+      "attribution": "\"Shvan '92 Ambulance - Low Poly model\" by Daniel Zhabotinsky (https://sketchfab.com/3d-models/none-2856dd3c61f940909dced9a5c0379484) is licensed under CC Attribution."
+    },
+    {
       "slug": "wooden-crate-01",
       "type": "models",
       "file": "assets/models/wooden-crate-01.glb",
@@ -142,6 +175,41 @@
       ],
       "tileMeters": 3.0,
       "sizeBytes": 3345967
+    },
+    {
+      "slug": "snow-01",
+      "type": "textures",
+      "file": "assets/textures/snow-01",
+      "name": "Snow 01",
+      "source": "polyhaven",
+      "sourceId": "snow_01",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "pageUrl": "https://polyhaven.com/a/snow_01",
+      "keywords": [
+        "footprints",
+        "natural",
+        "outdoor",
+        "powdery",
+        "rough",
+        "snow",
+        "snowfield",
+        "terrain",
+        "trail",
+        "uneven"
+      ],
+      "fetched": "2026-12-07",
+      "res": "1k",
+      "maps": [
+        "ao",
+        "arm",
+        "diff",
+        "nor_gl",
+        "rough"
+      ],
+      "tileMeters": 2.0,
+      "sizeBytes": 2478057
     }
   ]
 }

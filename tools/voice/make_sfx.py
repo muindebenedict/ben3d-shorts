@@ -72,4 +72,25 @@ for st,am in [(0,1.0),(0.24,0.7)]:
 save('heart',y)
 # slash: quick blade swipe
 x=t(.3); save('slash',bp(rng.standard_normal(len(x)),2500,9000)*np.exp(-x*14)*np.clip(x/.02,0,1)+np.sin(2*np.pi*3200*x)*np.exp(-x*30)*.25)
+# ---- v10.1 winter set (appended after the original set so its rng draws keep every older SFX bit-identical) ----
+# alarm: CO / smoke detector, three short 3.1 kHz beeps
+y=np.zeros(int(SR*1.0))
+for k in range(3):
+    b=t(.13); i=int(k*0.25*SR); y[i:i+len(b)]+=np.sign(np.sin(2*np.pi*3100*b))*0.6*np.clip(b/.004,0,1)*np.clip((.13-b)/.004,0,1)
+save('alarm',bp(y,1500,9000))
+# wind: soft howling gust (band-passed noise swell + slow whistle)
+x=t(2.6); n=rng.standard_normal(len(x)); w=np.zeros_like(n); seg=len(x)//10
+for i in range(10): w[i*seg:(i+1)*seg]=bp(n[i*seg:(i+1)*seg],180+60*np.sin(i*.9)**2,900+300*np.sin(i*.7)**2)
+wh=np.sin(2*np.pi*np.cumsum(620+90*np.sin(2*np.pi*.6*x))/SR)*.08
+save('wind',(w+wh)*np.sin(np.pi*np.clip(x/2.6,0,1))**1.6)
+# siren: ambulance wail (frequency sweep 650 -> 1350 Hz and back), soft
+x=t(2.0); f=1000+350*np.sin(2*np.pi*x/1.0-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR
+save('siren',(np.sin(ph)+.35*np.sin(2*ph))*np.clip(x/.15,0,1)*np.clip((2.0-x)/.3,0,1))
+# crash: door smashed in (low boom + splintering wood crackle)
+x=t(.8); f=55+120*np.exp(-x*25); ph=2*np.pi*np.cumsum(f)/SR; cr=np.zeros_like(x)
+for k in range(14):
+    c=t(.03); i=int(rng.uniform(0,.35)*SR); cr[i:i+len(c)]+=bp(rng.standard_normal(len(c)),900,6000)*np.exp(-c*140)*rng.uniform(.4,1)
+save('crash',np.sin(ph)*np.exp(-x*6)+.8*bp(rng.standard_normal(len(x)),150,3000)*np.exp(-x*18)+.9*cr)
+# whump: burner / heater ignition (soft low air whoomp)
+x=t(.7); save('whump',bp(rng.standard_normal(len(x)),60,500)*np.sin(np.pi*np.clip(x/.7,0,1))**.7*np.exp(-x*3)+.4*np.sin(2*np.pi*70*x)*np.exp(-x*8))
 print('sfx ok')
