@@ -43,3 +43,8 @@ blizzard-co | S9a 44.78-47.94 | ceiling macro -> window | ppm climbs, window ope
 blizzard-co | S9b 47.94-50.74 | side tracking -> phone close-up | reverse of frame 0, 911 screen | whip | blizzard yard | track + push | drag, phone call
 blizzard-co | S10a 50.74-54.28 | road-side stacked tableau | gurney + oxygen, shared blanket | iris | dawn golden street, neighbour's house | slow push | guilt, hug
 blizzard-co | S10b 54.28-56.37 | close -> crane up to sunrise | frozen blue -> golden thaw, beam | whip | dawn, light shafts | push then pull up | callback to frame 0
+
+## Delivery
+- 1691 frames rendered as a resumable JPEG sequence (`tools/render_seq.py`; 23-38 f/min on 4 CPU cores, swangle) after the first mp4 render died at frame 816 (GLB load > 30 s frame timeout) and two container restarts.
+- Audio: voice + 24 SFX, two-pass loudnorm -26.2 -> -14.6 LUFS (true peak -4.2 dBFS), AAC 192k stereo. Final: `99-exports/blizzard-co.mp4`, 720x1280, 30 fps, 56.37 s.
+- Credit (CC-BY): "Shvan '92 Ambulance - Low Poly model" by Daniel Zhabotinsky (https://sketchfab.com/3d-models/none-2856dd3c61f940909dced9a5c0379484), CC Attribution. "Snow 01" by Rob Tuytel (Poly Haven), CC0.
