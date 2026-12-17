@@ -10,6 +10,7 @@ export type FaceState = {
   eyes: EyeMode; lid: number; blink: number; look: [number, number];
   browA: Brow; browB: Brow; mouth: MouthMode; open: number;
   blush: number; sweat: number; sparkle: number; shock: number;
+  smileDy?: number; smileDeep?: number; // closed smile / smirk: drop (x head half-width) + curve depth, so it reads below a mustache
 };
 export const BROW_FLAT: Brow = { h: 0, tilt: 0, arch: 0.25 };
 export const FACE_DEFAULT: FaceState = { eyes: "half_lid", lid: 0.42, blink: 0, look: [0, 0], browA: BROW_FLAT, browB: BROW_FLAT, mouth: "smile_closed", open: 0, blush: 0, sweat: 0, sparkle: 0, shock: 0 };
@@ -34,6 +35,10 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   proud: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.03, tilt: 0.04, arch: 0.4 }, browB: { h: 0.05, tilt: 0.02, arch: 0.5 }, sparkle: 0.6 },
   warm: { eyes: "half_lid", lid: 0.46, mouth: "smile_closed", browA: { h: 0.045, tilt: 0.14, arch: 0.6 }, browB: { h: 0.05, tilt: 0.12, arch: 0.6 } }, // kind half-smile: brows lifted + arched, inner ends soft (never a scowl over glasses)
   amused: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.035, tilt: 0.1, arch: 0.5 }, browB: { h: 0.07, tilt: 0.02, arch: 0.65 } }, // warm deadpan: one brow up, dry smirk
+  // mustache-friendly variants (v1.4): the smile sits lower, wider and deeper so it reads under a mustache at phone size,
+  // brows get a soft warm lift; use them for any character with facial hair over the mouth
+  warm_stache: { eyes: "half_lid", lid: 0.5, mouth: "smile_closed", smileDy: 0.075, smileDeep: 1.55, browA: { h: 0.065, tilt: 0.16, arch: 0.7 }, browB: { h: 0.07, tilt: 0.14, arch: 0.7 } },
+  amused_stache: { eyes: "half_lid", lid: 0.52, mouth: "smirk", smileDy: 0.07, smileDeep: 1.45, browA: { h: 0.045, tilt: 0.12, arch: 0.55 }, browB: { h: 0.085, tilt: 0.04, arch: 0.7 } },
   beam: { eyes: "half_lid", lid: 0.22, mouth: "laugh_wide", open: 0.55, browA: { h: 0.035, tilt: 0.06, arch: 0.45 }, browB: { h: 0.035, tilt: 0.06, arch: 0.45 } }, // open-eyed big smile (blinks)
   look_up: { eyes: "half_lid", lid: 0.08, mouth: "smile_closed", look: [0.55, -1.0], browA: { h: 0.04, tilt: 0.05, arch: 0.45 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 } },
 };
@@ -143,7 +148,8 @@ function drawBrow(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], br: Brow, 
 
 function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: number) {
   const { a } = g, m = g.mouth, w = 0.3 * a * m.sx, o = clamp01(f.open);
-  c.save(); c.translate(m.x, m.y);
+  const dy = (f.mouth === "smile_closed" || f.mouth === "smirk") ? (f.smileDy ?? 0) * a : 0, dp = f.smileDeep ?? 1, ww = 1 + 0.12 * (dp - 1);
+  c.save(); c.translate(m.x, m.y + dy);
   const open = (W: number, H: number, tongue: boolean) => {
     c.beginPath(); c.moveTo(-W, 0); c.quadraticCurveTo(0, -H * 0.12, W, 0); c.bezierCurveTo(W * 0.9, H * 1.1, -W * 0.9, H * 1.1, -W, 0); c.closePath();
     c.fillStyle = MOUTH_DARK; c.fill();
@@ -151,9 +157,9 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
     strokeInk(c, lw);
   };
   switch (f.mouth) {
-    case "smile_closed": c.beginPath(); c.moveTo(-w, -0.02 * a); c.quadraticCurveTo(0, 0.13 * a, w, -0.02 * a); strokeInk(c, lw * 1.1); break;
-    case "smirk": c.beginPath(); c.moveTo(-w * 0.9, 0.02 * a); c.quadraticCurveTo(w * 0.1, 0.1 * a, w * 1.05, -0.06 * a); strokeInk(c, lw * 1.1);
-      c.beginPath(); c.moveTo(w * 0.98, -0.1 * a); c.quadraticCurveTo(w * 1.15, -0.05 * a, w * 1.06, 0.0); strokeInk(c, lw * 0.8); break;
+    case "smile_closed": c.beginPath(); c.moveTo(-w * ww, -0.02 * a * dp); c.quadraticCurveTo(0, 0.13 * a * dp, w * ww, -0.02 * a * dp); strokeInk(c, lw * (dp > 1 ? 1.25 : 1.1)); break;
+    case "smirk": c.beginPath(); c.moveTo(-w * 0.9 * ww, 0.02 * a); c.quadraticCurveTo(w * 0.1, 0.1 * a * dp, w * 1.05 * ww, -0.06 * a * dp); strokeInk(c, lw * (dp > 1 ? 1.25 : 1.1));
+      c.beginPath(); c.moveTo(w * 0.98 * ww, -0.1 * a * dp); c.quadraticCurveTo(w * 1.15 * ww, -0.05 * a * dp, w * 1.06 * ww, 0.0); strokeInk(c, lw * 0.8); break;
     case "deadpan_dash": c.beginPath(); c.moveTo(-w * 0.65, 0.02 * a); c.lineTo(w * 0.65, 0.02 * a); strokeInk(c, lw * 1.1); break;
     case "frown": c.beginPath(); c.moveTo(-w * 0.85, 0.07 * a); c.quadraticCurveTo(0, -0.06 * a, w * 0.85, 0.07 * a); strokeInk(c, lw * 1.1); break;
     case "talk_open_d": // 4 visemes from the openness: closed line / wide flat "ee" / open D / round "oh"

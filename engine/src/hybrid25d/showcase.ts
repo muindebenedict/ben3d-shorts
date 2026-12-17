@@ -76,7 +76,7 @@ export const SHOWCASE: Beat[] = [
     id: "garage", from: 330, dur: 180, set: "garage",
     cam: { a: { pos: [0.6, 1.7, 5.4], look: [1.2, 1.1, -1.4], fov: 46 }, b: { pos: [0.35, 1.38, 2.35], look: [-0.5, 1.28, -1.2], fov: 33 } },
     cam9: { a: { pos: [-3.0, 1.7, 5.0], look: [0.7, 1.1, -1.6], fov: 60 }, b: { pos: [0.2, 1.4, 2.9], look: [-0.55, 1.2, -1.2], fov: 48 } }, // pickup sits behind Father in depth
-    actors: [{ id: "father", mode: "seated", prop: "wrench", path: [{ t: 0, p: [-0.55, 0, -1.25] }], wrist: [0.2, 5.7], blinks: [1.05, 2.45],
+    actors: [{ id: "father", mode: "seated", prop: "wrench", path: [{ t: 0, p: [-0.48, 0, -1.25] }], wrist: [0.2, 5.7], blinks: [1.05, 2.45],
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "deadpan", arms: "wrench", look: [0.6, 0.6] },
         { t: 1.1, look: [-0.2, 0], tr: 0.12 }, { t: 1.55, look: [0.6, 0.6], tr: 0.12 },   // quick glance to camera and back to the hub
         { t: 2.5, view: "front", expr: "deadpan", look: [0, 0], tr: 0.2 }, { t: 3.6, expr: "skeptical", tilt: 0.05, tr: 0.18 }, { t: 4.1, expr: "talk" },
@@ -93,7 +93,7 @@ export const SHOWCASE: Beat[] = [
     cam9: { a: { pos: [-2.0, 1.35, 8.3], look: [-2.0, 1.0, 1.4], fov: 54 }, ease: "linear", keys: [{ t: 5.2, k: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } }], b: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } },
     actors: [
       { id: "father", mode: "walk", path: [{ t: 0, p: [-3.1, 0, 0.85] }, { t: 5.2, p: [0.5, 0, 0.85] }], blinks: [3.55],
-        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "amused", arms: "hip_rest" }, { t: 3.6, expr: "warm", look: [0.5, 0.1], tr: 0.2 }] },
+        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "amused_stache", arms: "hip_rest" }, { t: 3.6, expr: "warm_stache", look: [0.5, 0.1], tr: 0.2 }] },
       { id: "mother", mode: "walk", prop: "basket", path: [{ t: 0, p: [-2.05, 0, 1.45] }, { t: 5.2, p: [1.55, 0, 1.45] }],
         keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "basket" }, { t: 1.2, expr: "talk", look: [0.8, -0.1] }, { t: 2.8, expr: "beam", tr: 0.15 }],
         talk: [[1.2, 2.7]] },
@@ -117,7 +117,7 @@ export const SHOWCASE: Beat[] = [
     cam: { a: { pos: [0.5, 1.6, 5.6], look: [0.1, 1.15, 0.4], fov: 40 }, b: { pos: [0.3, 1.95, 6.8], look: [0.1, 1.45, 0.3], fov: 42 } },
     cam9: { a: { pos: [0.3, 1.4, 7.1], look: [0.05, 1.3, 0.4], fov: 54 }, b: { pos: [0.2, 1.65, 7.9], look: [0.05, 1.55, 0.3], fov: 55 } },
     actors: [
-      { id: "father", mode: "stand", path: [{ t: 0, p: [-1.15, 0, 0.1] }], blinks: [1.3], keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "warm", arms: "hip_rest" }] },
+      { id: "father", mode: "stand", path: [{ t: 0, p: [-1.15, 0, 0.1] }], blinks: [1.3], keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "warm_stache", arms: "hip_rest" }] },
       { id: "mother", mode: "stand", path: [{ t: 0, p: [0.1, 0, 0.45] }], blinks: [0.95, 2.4], keys: [{ t: 0, view: "front", expr: "beam", arms: "relaxed" }, { t: 0.4, arms: "wave", tr: 0.2 }] },
       { id: "son", mode: "stand", prop: "basketball", path: [{ t: 0, p: [1.2, 0, 0.8] }],
         keys: [{ t: 0, view: "three_quarter", facing: -1, expr: "smirk", arms: "hold_ball", blush: 0.35, glow: 1 }] },

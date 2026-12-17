@@ -68,7 +68,7 @@ export const CrossSectionDiagram: React.FC<{ t: number; w: number; h: number }> 
       <rect width={w} height={h} fill="url(#grid)" />
       <text x={w * 0.5} y={h * (port ? 0.16 : 0.12)} textAnchor="middle" fill={CREAM} style={{ font: `800 ${Math.round((port ? 0.06 : 0.034) * w)}px ${FONT}`, letterSpacing: 3 }}>INSIDE THE DIAL</text>
       {layers.map((l, i) => {
-        const hh = l.hh * S * 0.8, pad = l.dial ? hh * 1.1 * ex : 0, yy = y + pad, inA = clamp01((t - 0.05 - i * 0.07) / 0.25), glow = l.name === "LED ring" || l.dial ? 0.55 + 0.45 * Math.sin(t * 8) : 0;
+        const hh = l.hh * S * 0.8, pad = l.dial ? hh * 1.1 : 0, /* v1.4: the dial's clear space is constant (never scales with the explode), so it never touches the LED bar mid-fade */ yy = y + pad, inA = clamp01((t - 0.05 - i * 0.07) / 0.25), glow = l.name === "LED ring" || l.dial ? 0.55 + 0.45 * Math.sin(t * 8) : 0;
         y += hh + gap + pad * 2.1; // the dial circle (r = 0.95 hh) + glow ring (1.5 hh) get clear space above and below
         const lw = l.dial ? hh * 2.2 : S * (1 - 2 * l.inset), lxx = l.dial ? x0 + S * l.inset : x0 + S * l.inset, cy = yy + hh / 2;
         return <g key={i} opacity={inA}>

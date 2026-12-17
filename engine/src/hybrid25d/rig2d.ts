@@ -14,11 +14,13 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket";
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean }; // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number }; // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 export type LegPose = { foot: P2; pitch?: number };
 export type PropState = { kind: PropKind; hand?: "near" | "far"; free?: P2; rot?: number; spin?: number; pour?: number;
-  dribble?: number }; // basketball bounce phase 0..1 (0/1 = in the hand, 0.5 = floor contact)
+  dribble?: number;   // basketball bounce phase 0..1 (0/1 = in the hand, 0.5 = floor contact)
+  catchU?: number;   // basketball gather after a dribble: 1 = ball still under the palm (hand on top), 0 = held up in the hand
+  toFar?: number };  // basketball: 0..1 hands the ball over to the far (forward) hand: a raised shot is released outside the face
 export type Pose2D = {
   view: View; facing: 1 | -1; t: number;
   lean: number; sy: number; hipDrop: number; seatY?: number;
@@ -152,14 +154,19 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const neck: P2 = [0.02 * H * k, shY - 0.01 * H];
   const hemY = Y(cast.hemY) + (hipY - Y(pose.seatY ?? P.hipY));
   const body: BodyCtx = { c, H, k, lw, P, pose, sh: [0, shY], hip, neck, shW, hipW: P.hipW * H * ws, hemY, ws, skin: SK };
-  const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H, shY + 0.012 * H], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H, shY + 0.012 * H];
+  // seated front view: shoulder anchors sit a touch lower and narrower so the sleeve caps never hunch up toward the chin
+  const seatFront = k < 0.2 && pose.seatY !== undefined, shDy = (seatFront ? 0.026 : 0.012) * H, shIn = seatFront ? 0.008 * H : 0;
+  const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H + shIn, shY + shDy], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H - shIn, shY + shDy];
   const armPts = (ap: ArmPose, s: P2, outward: number) => {
     const fx = k < 0.2 ? outward : 1; // front view: +x means outward for each arm
     let tgt: P2 = [s[0] + fx * ap.hand[0] * H, s[1] - ap.hand[1] * H];
     if (ap.shape === "relaxed" && ap.hand[1] < -0.19) { // hanging arm: nearly straight for every build (no flared "()" elbows)
       const dx = tgt[0] - s[0], dy = tgt[1] - s[1], d = Math.hypot(dx, dy) || 1, want = Math.max(d, (0.965 - 0.075 * (ap.soft ?? 0)) * (P.upperArm + P.foreArm) * H); tgt = [s[0] + (dx / d) * want, s[1] + (dy / d) * want]; }
-    const bias: P2 = k < 0.2 ? (ap.elbowDown ? [outward * 0.3, 1] : [outward, 0.35]) : [-1, 0.35]; // elbows out (front) / back (profile); down = forearm forward
-    const { j, e } = ik2(s, tgt, P.upperArm * H, P.foreArm * H, bias);
+    // front view: elbows always bend OUTWARD ("<  >"), never pinch in against the ribs. elbowDown = forearm reaching forward onto a
+    // bench/table: the arm is foreshortened toward the camera (shorter bones), elbow out and a little down, forearm angling back in
+    const fs = k < 0.2 && ap.elbowDown ? 0.8 : 1;
+    const bias: P2 = k < 0.2 ? (ap.elbowDown ? [outward, 0.3] : [outward, 0.35]) : [-1, 0.35];
+    const { j, e } = ik2(s, tgt, P.upperArm * H * fs, P.foreArm * H * fs, bias);
     return { s, j, e, ang: Math.atan2(e[1] - j[1], e[0] - j[0]) };
   };
   const drawArm = (ap0: ArmPose, s: P2, outward: number, isNear: boolean) => {
@@ -185,8 +192,24 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       post.push(() => { c.save(); c.globalAlpha = 0.34 * (1 - 0.6 * s2); c.fillStyle = "#2A1C12"; c.beginPath(); c.ellipse(X + r * 0.1, 0, r * (1.05 - 0.4 * s2), r * 0.26, 0, 0, 7); c.fill(); c.restore();
         c.save(); c.translate(X + r * 0.12, yc + (sq < 1 ? r * 0.16 : 0)); c.scale(1 / Math.sqrt(sq) * (sq < 1 ? 1.05 : 1), sq); drawProp(c, { ...pr!, dribble: undefined }, 0, 0, H, lw, pose.t, "post", 0); c.restore(); });
     }
-    const pp = (side: "pre" | "post") => dr < 0 && pr && drawProp(c, pr, hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[1] + Math.sin(ang) * P.hand * H * 0.45 + (pr.kind === "basketball" ? -0.07 * H : 0), H, lw, pose.t, side, ang);
+    const pp = (side: "pre" | "post") => {
+      if (!(dr < 0 && pr)) return;
+      const cr = pr.kind === "basketball" ? clamp01(ap.cradle ?? 0) : 0, cu = pr.kind === "basketball" ? clamp01(pr.catchU ?? 0) : 0;
+      let px = lerp(hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[0] - 0.018 * H, cr), py = lerp(hp[1] + Math.sin(ang) * P.hand * H * 0.45, hp[1] - 0.082 * H, cr) + (pr.kind === "basketball" ? -0.07 * H * (1 - cr) : 0);
+      const tf = pr.kind === "basketball" ? clamp01(pr.toFar ?? 0) : 0;
+      if (tf > 0 && isNear) { const f = armPts(pose.armFar, shFar, 1); px = lerp(px, f.e[0] + Math.cos(f.ang) * P.hand * H * 0.45, tf); py = lerp(py, f.e[1] + Math.sin(f.ang) * P.hand * H * 0.45 - 0.07 * H, tf); }
+      if (cu > 0) { px = lerp(px, hp[0] + 0.0086 * H, cu); py = lerp(py, hp[1] + 0.072 * H * 0.95, cu); } // catch: the palm on top draws the ball up into the hold
+      if (pr.kind !== "wrench" || side !== "post") { drawProp(c, pr, px, py, H, lw, pose.t, side, ang); return; }
+      // wrench: the open jaw is cut as a real U slot (no pale filler dot on the tip) and inked along the bite
+      const L = 0.2 * H, w = 0.022 * H, rot = pr.rot ?? -1.2, x0 = L * 0.7 + w * 0.45, sw = w * 0.32;
+      const slot = (cc: CanvasRenderingContext2D) => { cc.moveTo(x0 + w * 3, -sw); cc.lineTo(x0 + sw, -sw); cc.arc(x0 + sw, 0, sw, -Math.PI / 2, Math.PI / 2, true); cc.lineTo(x0 + w * 3, sw); };
+      c.save(); c.beginPath(); c.rect(px - 2 * L, py - 2 * L, 4 * L, 4 * L); c.translate(px, py); c.rotate(rot); slot(c); c.closePath();
+      c.rotate(-rot); c.translate(-px, -py); c.clip("evenodd"); drawProp(c, pr, px, py, H, lw, pose.t, side, ang); c.restore();
+      c.save(); c.translate(px, py); c.rotate(rot); c.beginPath(); c.moveTo(L * 0.7 + w * 1.62, -sw); c.lineTo(x0 + sw, -sw); c.arc(x0 + sw, 0, sw, -Math.PI / 2, Math.PI / 2, true); c.lineTo(L * 0.7 + w * 1.62, sw); ink(c, lw * 0.7); c.restore();
+    };
     pp("pre");
+    const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
+    if (cradled) pp("post");
     const aw = P.armW * H * ws, path = fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
     if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
     else tube(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
@@ -197,7 +220,10 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       c.save(); c.translate(e[0], e[1] - 0.004 * H); c.beginPath(); c.roundRect(-aw * 0.95, -aw * 0.18, aw * 1.9, aw * 0.62, aw * 0.25); fillInk(c, cast.sleeve.fold, lw);
       c.beginPath(); c.moveTo(-aw * 0.7, aw * 0.02); c.lineTo(aw * 0.7, aw * 0.02); ink(c, lw * 0.6); c.restore();
       if (pr) pp("post"); return; }
+    const gripUnder = pr?.kind === "wrench" && ap.shape === "grip_prop"; // tool shaft passes UNDER the curled fingers (fist wraps the handle)
+    if (gripUnder) pp("post");
     drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
+    if (gripUnder || cradled) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head
     else pp("post");
   };

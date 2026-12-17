@@ -1,4 +1,4 @@
-# Hybrid25D v1 (v1.3): flat 2D cel cast inside a low-poly 3D world
+# Hybrid25D v1 (v1.4): flat 2D cel cast inside a low-poly 3D world
 
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
@@ -160,6 +160,27 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s). Stage a blush as
   `surprised_shy` -> `smirk` + blush 0.25 -> 0.55 -> 1.0, about 0.35 s apart.
 
+### v1.4 fixes (engine-level, every future episode)
+- **Front-view elbows always bend OUTWARD** (`rig2d armPts`): the IK bias is outward-dominant for every front-view arm, so
+  arms reaching onto a bench / table read `<  >` (elbows out, forearms angling in), never `>  <` pinched against the ribs.
+  `ArmPose.elbowDown` = forearm reaching forward toward the camera: bones are foreshortened to 0.8 so the elbow sits a
+  little out and down. Put front-view bench hand targets slightly INWARD of the shoulder (negative x in front coords).
+- **Seated front view**: shoulder anchors sit 0.026 H below the shoulder line and 0.008 H narrower, so sleeve caps never
+  hunch toward the chin.
+- **Tool grip**: a `grip_prop` wrench is drawn BEFORE the hand, so the fist wraps the shaft. The open jaw is cut as a real
+  U slot (no pale filler dot); aim it at the part (front `rot` 0.06 +- 0.17 rock) and keep the free hand resting beside it.
+- **Ball carry** (`hold_ball`): ball hugged at the chest in the bent near arm (`ArmPose.cradle` = ball drawn behind the
+  forearm), the free arm hangs and counter-swings. Never a rigid arm jutting forward.
+- **Dribble -> gather**: a keyed hold while still running wins over the run fists; the dribble hand stays on top of the
+  ball and draws it up into the hold (`PropState.catchU`). A raised shot hands the ball to the forward hand
+  (`PropState.toFar`) so it is released above / outside the face, never over an eye.
+- **Per-build ankle height** (`ResolveOpts.ank = shoeH * 0.62`): chunky sneakers (teen / kid) land on the same straight
+  heel-contact leg as the adults.
+- **Mustache smiles**: `warm_stache` / `amused_stache` drop the closed smile / smirk (`FaceState.smileDy`), deepen and
+  widen it (`smileDeep`) and lift the brows, so it reads under facial hair at phone size. Use them for mustached characters.
+- **Cutaway dial**: its clear space is constant (not scaled by the explode), so it never touches the LED bar mid-fade.
+- Darker ball contact shadow core (`rgba(16,10,6)`).
+
 ### v1.3 motion (12 principles pass)
 - **Straight leg at heel contact**: profile / 3-4 legs whose hip-to-ankle reach is >= ~95 % are drawn straight
   (`rig2d legPts`); the knee bends only where the hip really drops (down position, crouch, landing). No permanent squat
@@ -245,6 +266,10 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 | v1.1 (28357d4) | 184.2 s, 205 ms/frame | 173.9 s, 193 ms/frame |
 | v1.2 (planted gait, dribble, HoopNet, keyed cameras, flush) | 173.9 s, 193 ms/frame | 150.8 s, 168 ms/frame |
 | v1.3 (12-principles motion pass, restored contact blob) | 161.5 s, 179 ms/frame | 142.3 s, 158 ms/frame |
+| v1.4 (elbow IK, wrench grip, ball carry, mustache smile) | 193.8 s, 215 ms/frame* | 171.0 s, 190 ms/frame* |
+
+  *v1.4 was measured on a slower box. Same-box A/B on 9:16: v1.3 (72bc9dd) 200 ms/frame, v1.4 206 ms/frame (within the
+  ~5 % run-to-run noise): the v1.4 fixes are speed-neutral.
 
   Acting / physics / camera keys are pure math and add no measurable cost; dribble and blink redraws are bounded by `poseKey`.
   "Steady" subtracts the measured ~3.8 s render startup (~42 ms/frame over 90 frames). Run-to-run noise on the 4-core box is

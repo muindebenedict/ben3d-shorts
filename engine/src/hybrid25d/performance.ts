@@ -21,7 +21,7 @@ export type ActorTrack = {
   wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
 };
-export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; cam?: [number, number] }; // cast build + camera (x, z) for planted feet
+export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number] }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
 
 const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   relaxed: [{ hand: [0.05, -0.235], shape: "relaxed" }, { hand: [0.05, -0.235], shape: "relaxed" }],
@@ -29,8 +29,8 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   talk_both: [{ hand: [0.17, -0.08], shape: "open_talk", rot: -0.6 }, { hand: [0.15, -0.09], shape: "open_talk", rot: -0.6 }],
   point: [{ hand: [0.26, 0.03], shape: "point" }, { hand: [0.05, -0.235], shape: "relaxed" }],
   wave: [{ hand: [0.09, 0.19], shape: "wave", rot: -0.3 }, { hand: [0.05, -0.235], shape: "relaxed" }],
-  hold_ball: [{ hand: [0.15, -0.1], shape: "open_talk", rot: -1.2 }, { hand: [0.055, -0.182], shape: "relaxed", rot: -0.25 }], // free arm softly bent at the side by the ball, never hangs rigid
-  shoot_ball: [{ hand: [0.2, 0.24], shape: "open_talk", rot: -1.5 }, { hand: [0.16, 0.25], shape: "open_talk", rot: -1.3 }], // release in front of the face, never behind the head
+  hold_ball: [{ hand: [0.15, -0.15], shape: "open_talk", rot: -1.2, cradle: 1 }, { hand: [0.035, -0.23], shape: "relaxed" }], // ball hugged at the chest in the bent near arm (forearm across its lower half), free arm hangs and swings: never a rigid arm jutting forward
+  shoot_ball: [{ hand: [0.2, 0.24], shape: "open_talk", rot: -1.5 }, { hand: [0.17, 0.26], shape: "open_talk", rot: -1.3 }], // ball rides the forward (far) hand: released just above / outside the face, never over an eye // release in front of the face, never behind the head
   water: [{ hand: [0.24, 0.08], shape: "grip_prop", rot: 0.15 }, { hand: [0.12, -0.12], shape: "relaxed" }], // can lifted to chest height over the flower box (never up at the face)
   wrench: [{ hand: [0.21, -0.065], shape: "grip_prop" }, { hand: [0.15, -0.075], shape: "relaxed", rot: 0.9 }], // both hands down on the bench top, wrench angled forward at the part
   wrench_up: [{ hand: [0.18, 0.04], shape: "grip_prop" }, { hand: [0.15, -0.055], shape: "relaxed", rot: 0.9 }],
@@ -39,7 +39,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   pocket: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.05, -0.235], shape: "relaxed" }],   // near hand tucked in the jacket pocket
   pockets: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.0, -0.205], shape: "pocket" }],
   hip_rest: [{ hand: [-0.06, -0.212], shape: "relaxed", soft: 0.4 }, { hand: [0.03, -0.23], shape: "relaxed" }], // near hand relaxed at the hip side, clear of the belt + tool pouch
-  gather: [{ hand: [0.17, -0.06], shape: "open_talk", rot: -1.3 }, { hand: [0.13, -0.09], shape: "open_talk", rot: -1.0 }], // both hands on the ball, crouch load
+  gather: [{ hand: [0.17, -0.06], shape: "open_talk", rot: -1.3 }, { hand: [0.06, -0.055], shape: "open_talk", rot: -1.0 }], // both hands on the ball, crouch load
   hold_front: [{ hand: [0.13, -0.1], shape: "grip_prop", rot: -0.4 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   tray: [{ hand: [0.15, 0.0], shape: "open_talk", rot: -1.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   clipboard: [{ hand: [0.1, -0.1], shape: "grip_prop", rot: -0.6 }, { hand: [0.12, -0.08], shape: "point", rot: -0.3 }],
@@ -49,7 +49,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
 // front view: a forward reach is depth, not sideways -> hands come IN toward the body centre (negative = inward) and
 // down to the work, so seated/working arms stay relaxed near the bench instead of flaring out
 const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
-  wrench: [{ hand: [0.05, -0.158], shape: "grip_prop", rot: 0.3, elbowDown: true }, { hand: [0.065, -0.163], shape: "relaxed", rot: 2.1, elbowDown: true }], // wrench hand low at the part, other hand flat on the bench edge
+  wrench: [{ hand: [-0.085, -0.16], shape: "grip_prop", rot: 0.3, elbowDown: true }, { hand: [-0.095, -0.14], shape: "relaxed", rot: -0.55, elbowDown: true }], // wrench hand low at the part, other hand flat on the bench edge
   wrench_up: [{ hand: [-0.02, 0.0], shape: "grip_prop" }, { hand: [-0.03, -0.075], shape: "relaxed", rot: 1.2 }],
   water: [{ hand: [0.02, -0.12], shape: "grip_prop", rot: 0.2 }, { hand: [0.03, -0.2], shape: "relaxed" }],
   hold_front: [{ hand: [-0.01, -0.12], shape: "grip_prop", rot: -0.4 }, { hand: [0.04, -0.235], shape: "relaxed" }],
@@ -58,7 +58,8 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
 const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
-const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown });
+const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
+const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined });
 
 const keyedIndex = (keys: { t: number }[], t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
 // world path (eased between keys; linear in the middle of long locomotion segments so gait speed stays constant)
@@ -128,8 +129,8 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   // (contact -> down -> passing -> up) but never higher than the stance legs reach (straight leg at heel contact).
   const mode = tr.mode ?? "stand", loco = mode === "walk" || mode === "run", mov = loco && moving(tr.path, t);
   let legNear: LegPose = { foot: [-0.012, 0] }, legFar: LegPose = { foot: [0.025, 0] }, lean = 0, hipDrop = 0, sy = 1, y = 0, seatY: number | undefined;
-  const Hm = WORLD_FIG_H * (o.scale ?? 1), hipY = o.hipY ?? 0.365, legL = (o.leg ?? 0.33), ank = 0.034;
-  let dribbleS = -1, stopS = -1;
+  const Hm = WORLD_FIG_H * (o.scale ?? 1), hipY = o.hipY ?? 0.365, legL = (o.leg ?? 0.33), ank = o.ank ?? 0.034; // per-build ankle height: a chunky sneaker (teen/kid) still lands on a straight leg
+  let dribbleS = -1, stopS = -1, catchU = 0;
   const gait = (tg: number) => {
     const run = mode === "run", m = run ? "run" : "walk", duty = DUTY[m], lift = run ? 0.1 : 0.045;
     const pA = pathAt(tr.path, tg - 0.02), pB = pathAt(tr.path, tg + 0.02), vx = (pB[0] - pA[0]) / 0.04, vz = (pB[2] - pA[2]) / 0.04, v = Math.hypot(vx, vz);
@@ -158,16 +159,23 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     // arm counter-swing: each free arm swings opposite to its own leg (walk: relaxed, soft elbow on the forward swing;
     // run: bent fists). Arms that rest on a prop keep their pose with a gentle sympathetic sway.
     const sw = (f: LegPose) => -(f.foot[0] / Math.max(1e-3, g.A));
+    // a keyed hold on the ball (gather) while still running wins over the run fists: no free hand floating by the ribs
+    const heldBall = run && tr.prop === "basketball" && armsNow !== "relaxed" && (!tr.ballRelease || t < tr.ballRelease);
     const swingArm = (cur: ArmPose, f: LegPose): ArmPose => { const w = sw(f);
       if (run) return { hand: [0.05 + 0.12 * w, -0.145 + 0.045 * w], shape: "fist" };
       if (cur.shape === "relaxed" && cur.hand[1] < -0.19) return { hand: [cur.hand[0] - 0.01 + 0.085 * w, -0.226 + 0.018 * Math.max(0, w)], shape: "relaxed", soft: 0.35 + 0.65 * Math.max(0, w) };
       if (cur.shape === "relaxed") return { ...cur, hand: [cur.hand[0] + 0.03 * w, cur.hand[1] + 0.008 * Math.abs(w)] };
       return { ...cur, hand: [cur.hand[0] + 0.008 * w, cur.hand[1] + 0.006 * Math.abs(w)] }; };
-    an = swingArm(an, legNear); af = swingArm(af, legFar);
+    let sN = swingArm(an, legNear); const sF = swingArm(af, legFar);
     if (tr.dribble && t >= tr.dribble[0] && t < tr.dribble[1]) { // one bounce per stride, synced to the gait; ball back in the hand at t1
       const m = run ? "run" : "walk"; dribbleS = frac(g.ph - gaitPh(tr.path, tr.dribble[1], m, Hm) + 1e-6);
-      an = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; }
-    else if (run && tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) an = { hand: [0.16, -0.08], shape: "open_talk", rot: -1.2 };
+      sN = DRIBBLE_HAND; }
+    else if (run && tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) sN = { hand: [0.16, -0.08], shape: "open_talk", rot: -1.2 };
+    if (heldBall && !(tr.dribble && t < tr.dribble[1])) { // gather: both hands blend in from what the run showed (dribble hand on top of the ball)
+      const [hn, hf] = armsFor(armsNow, front), caught = !!tr.dribble && Math.abs(k.t - tr.dribble[1]) < 0.05;
+      an = u < 1 ? lerpArm(caught ? DRIBBLE_HAND : sN, hn, u, k.ease) : hn; af = u < 1 ? lerpArm(sF, hf, u, k.ease) : hf;
+      if (caught && u < 1) catchU = 1 - easeBy(k.ease, u); }
+    else { an = sN; af = sF; }
   } else if (lastMoveT >= 0 && t - lastMoveT < 0.3) { // stop: feet settle under the hips, hip rises back over 0.3 s
     stopS = t - lastMoveT; const g = gait(lastMoveT - 1e-3), e = smooth(stopS / 0.3);
     const mix = (a: LegPose, b: LegPose): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], e), lerp(a.foot[1], b.foot[1], e) + 0.03 * Math.sin(Math.PI * e) * (a.foot[1] > 0.005 ? 1 : 0)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, e) });
@@ -194,9 +202,10 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   const base = pathAt(tr.path, t), pos: [number, number, number] = [base[0], base[1] + y, base[2]];
   // props
   let prop: PropState | undefined;
-  if (tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) prop = { kind: "basketball", hand: "near", spin: t * 2, dribble: dribbleS >= 0 ? dribbleS : undefined };
+  if (tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) prop = { kind: "basketball", hand: "near", spin: t * 2, dribble: dribbleS >= 0 ? dribbleS : undefined, catchU: catchU > 0 ? catchU : undefined,
+    toFar: armsNow === "shoot_ball" ? easeBy(k.ease, u) : armsPrev === "shoot_ball" && u < 1 ? 1 - easeBy(k.ease, u) : undefined };
   if (tr.prop === "watering_can") prop = { kind: "watering_can", hand: "near", pour: armsNow === "water" ? (-0.55 - 0.12 * pourW) * easeBy(k.ease, u) : armsPrev === "water" ? -0.55 * (1 - easeBy(k.ease, u)) : 0 };
-  if (tr.prop === "wrench") prop = { kind: "wrench", hand: "near", rot: (front ? -0.8 : armsNow === "wrench_up" ? -1.9 : -1.2) + (front ? 0.25 : 0.45) * wristW }; // front: angled forward-down at the part
+  if (tr.prop === "wrench") prop = { kind: "wrench", hand: "near", rot: (front ? 0.06 : armsNow === "wrench_up" ? -1.9 : -1.2) + (front ? 0.17 : 0.45) * wristW }; // front: angled forward-down at the part
   if (tr.prop === "basket") prop = { kind: "basket", hand: "near" };
   if (tr.prop === "pointer") prop = { kind: "pointer", hand: "near", rot: armsNow === "pointer" ? -0.35 : -1.3 };
   if (tr.prop === "pan_spatula") prop = { kind: "pan_spatula", hand: "near", rot: armsNow === "cook" ? -0.1 + 0.08 * Math.sin(t * 9) * (talking ? 0 : 1) : 0.9 };

@@ -37,7 +37,7 @@ const HoopNet: React.FC<{ at: V3; shake: number; punch?: number }> = ({ at, shak
 };
 let shTex: THREE.CanvasTexture | null = null;
 const ballShadowTex = () => { if (shTex) return shTex; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d")!;
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(30,19,11,0.92)"); g.addColorStop(0.5, "rgba(30,19,11,0.8)"); g.addColorStop(0.78, "rgba(30,19,11,0.3)"); g.addColorStop(1, "rgba(30,19,11,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(16,10,6,1)"); g.addColorStop(0.45, "rgba(16,10,6,0.92)"); g.addColorStop(0.75, "rgba(20,13,8,0.42)"); g.addColorStop(1, "rgba(20,13,8,0)"); // v1.4: darker contact core c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   shTex = new THREE.CanvasTexture(cv); return shTex; };
 let ballTex: THREE.CanvasTexture | null = null;
 const ballTexture = () => { if (ballTex) return ballTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!, r = 56, lw = 6;
@@ -68,7 +68,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = (beat.dur - 1) / 30;
   const ck = cam ? camAt(cam, t, D) : null;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
-    return { a, s: resolveActor(a, t, { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, cam: ck ? [ck.pos[0], ck.pos[2]] : undefined }) }; }), [beat, t, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { a, s: resolveActor(a, t, { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] : undefined }) }; }), [beat, t, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
   const metre = (p: V3) => { const a = proj(p), b = proj([p[0], p[1] + 1, p[2]]); return Math.abs(a.y - b.y); };
   const ball = beat.ball ? ballAt(beat.ball, t) : null, swish = beat.ball ? t - beat.ball.t - beat.ball.dur : -1;

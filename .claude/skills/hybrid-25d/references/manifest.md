@@ -29,7 +29,7 @@ type CastRef = string                                   // "son" | "chef" | "ext
 type ActorKey = { t; expr?; arms?; view?; facing?: 1 | -1; look?: [x, y]; blush?; glow?; lid?; tilt?; tr?;
   ease?: "inout" | "out" | "in" | "linear" };  // transition shape of arms / look / tilt ("out" = raise, "in" = lower)
 // look: x + = forward, y + = DOWN (y -1 = straight up). look + tilt glide over tr; tilt + = chin down
-// expr: EXPR preset (smirk, calm, talk, happy, ..., v1.2: surprised_shy, proud, warm, beam, look_up; v1.3: amused)
+// expr: EXPR preset (smirk, calm, talk, happy, ..., v1.2: surprised_shy, proud, warm, beam, look_up; v1.3: amused; v1.4: warm_stache, amused_stache for mustached characters)
 // arms: relaxed, fist, wave, point, hold_ball, gather, shoot_ball, water, wrench, wrench_up, basket, pocket, pockets, hip_rest, ...
 // blush: 0.25 ticks -> 0.55 peach wash -> 1.0 coral flush into the ears
 ```
