@@ -12,6 +12,8 @@ import { PuppetLineupV9, StyleV9, PropSheetV9, AssetCheckV9 } from "./videos/Sty
 import { BulbousBow } from "./videos/BulbousBow";
 import { MotionCheckV10 } from "./videos/MotionCheckV10";
 import { FIGURES } from "./style/figures";
+import { Longform16x9, longformMetadata, LONGFORM_DEFAULT_FRAMES } from "./videos/Longform16x9";
+import { Short9x16, shortMetadata, SHORT_DEFAULT_FRAMES } from "./videos/Short9x16";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
   <Composition id="Main" component={Main} width={720} height={1280} fps={30} durationInFrames={60} />
@@ -33,4 +35,7 @@ export const Root: React.FC = () => <>
   <Composition id="AssetCheckV9" component={AssetCheckV9} width={720} height={1280} fps={30} durationInFrames={1} />
   <Composition id="BulbousBow" component={BulbousBow} width={720} height={1280} fps={30} durationInFrames={1811} />
   <Composition id="MotionCheckV10" component={MotionCheckV10} width={540} height={960} fps={30} durationInFrames={90} />
+  {/* Cloud-rendered episodes (GitHub Actions). Duration comes from calculateMetadata: totalFrames prop > audioDurationSec > public/audio/episode.mp3 > default. */}
+  <Composition id="Longform16x9" component={Longform16x9} width={1920} height={1080} fps={30} durationInFrames={LONGFORM_DEFAULT_FRAMES} defaultProps={{ title: "Episode 01" }} calculateMetadata={longformMetadata} />
+  <Composition id="Short9x16" component={Short9x16} width={1080} height={1920} fps={30} durationInFrames={SHORT_DEFAULT_FRAMES} defaultProps={{ title: "Short 01" }} calculateMetadata={shortMetadata} />
 </>;

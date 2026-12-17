@@ -1,0 +1,177 @@
+name: Render long-form (16:9, 1920x1080, 30 fps)
+
+# Parallel chunked render on free ubuntu-24.04 runners (4 vCPU / 16 GB, no GPU -> --gl=swangle).
+# plan -> render (matrix, one chunk per job) -> merge (stream-copy video, sample-exact audio) -> GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Remotion composition ID"
+        default: "Longform16x9"
+        required: true
+      total_frames:
+        description: "Total frames @ 30 fps (3600 = 2 min smoke test; 15 min @ 30fps = 27000)"
+        default: "3600"
+        required: true
+      chunk_size:
+        description: "Frames per parallel job (1800 = 60 s; 27000 / 1800 = 15 chunks)"
+        default: "1800"
+        required: true
+      crf:
+        description: "H.264 CRF (raise to 24 if 15 chunks exceed ~450 MB total)"
+        default: "22"
+        required: true
+      episode_tag:
+        description: "Output name + release tag prefix"
+        default: "ep01-smoke-30fps"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-longform-${{ inputs.episode_tag }}
+  cancel-in-progress: false
+
+env:
+  FPS: "30"
+  EXPECT_W: "1920"
+  EXPECT_H: "1080"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+      chunk_count: ${{ steps.plan.outputs.chunk_count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Validate inputs
+        env:
+          COMP: ${{ inputs.composition }}
+          CRF: ${{ inputs.crf }}
+          TAG: ${{ inputs.episode_tag }}
+        run: |
+          [[ "$COMP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::composition must match [A-Za-z0-9-]+"; exit 1; }
+          [[ "$CRF" =~ ^[0-9]+$ ]] && [ "$CRF" -le 51 ] || { echo "::error::crf must be an integer 0-51"; exit 1; }
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::episode_tag must match [A-Za-z0-9._-]+"; exit 1; }
+      - name: Plan chunk matrix
+        id: plan
+        env:
+          TOTAL: ${{ inputs.total_frames }}
+          CHUNK: ${{ inputs.chunk_size }}
+        run: node .github/scripts/plan-matrix.mjs longform "$TOTAL" "$CHUNK"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: render ${{ matrix.padded }} (${{ matrix.range }})
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Headless Chromium shared libraries (Ubuntu 24.04)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - run: npx remotion browser ensure
+      - name: Fetch episode audio (secret EPISODE_AUDIO_URL; optional)
+        working-directory: .
+        env:
+          AUDIO_URL: ${{ secrets.EPISODE_AUDIO_URL }}
+        run: bash .github/scripts/fetch-audio.sh engine/public/audio/episode.mp3
+      - name: Render chunk
+        env:
+          COMP: ${{ inputs.composition }}
+          CRF: ${{ inputs.crf }}
+          TOTAL: ${{ needs.plan.outputs.total_frames }}
+        run: |
+          mkdir -p out
+          npx remotion render "$COMP" "out/chunk-${{ matrix.padded }}.mp4" \
+            --frames="${{ matrix.range }}" \
+            --props="{\"totalFrames\":$TOTAL}" \
+            --gl=swangle \
+            --image-format=jpeg \
+            --crf="$CRF" \
+            --enforce-audio-track \
+            --for-seamless-aac-concatenation
+          ls -lh out/
+      - uses: actions/upload-artifact@v7
+        with:
+          path: engine/out/chunk-${{ matrix.padded }}.mp4
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+
+  merge:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@v8
+        with:
+          path: chunks
+          merge-multiple: true
+      - name: Verify chunks
+        env:
+          EXPECTED: ${{ needs.plan.outputs.chunk_count }}
+        run: |
+          find chunks -mindepth 2 -name 'chunk-*.mp4' -exec mv -t chunks {} + 2>/dev/null || true
+          ls -l chunks
+          got=$(ls chunks/chunk-*.mp4 | wc -l)
+          [ "$got" -eq "$EXPECTED" ] || { echo "::error::expected $EXPECTED chunks, got $got"; exit 1; }
+          mb=$(du -cm chunks/chunk-*.mp4 | tail -1 | cut -f1)
+          echo "Chunks: $got, total ${mb} MB"
+          [ "$mb" -le 450 ] || echo "::warning::chunks total ${mb} MB (> 450 MB; GitHub Free artifact storage is 500 MB). Raise crf to 24."
+      - name: Ensure ffmpeg
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+      - name: Stitch (video stream-copied, audio sample-exact)
+        env:
+          TAG: ${{ inputs.episode_tag }}
+        run: bash .github/scripts/stitch-chunks.sh chunks "out/$TAG.mp4" "$FPS"
+      - name: Verify final MP4
+        env:
+          TAG: ${{ inputs.episode_tag }}
+          TOTAL: ${{ needs.plan.outputs.total_frames }}
+        run: bash .github/scripts/verify-mp4.sh "out/$TAG.mp4" "$EXPECT_W" "$EXPECT_H" "$FPS" "$TOTAL"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.episode_tag }}-run-${{ github.run_number }}
+          FILE: out/${{ inputs.episode_tag }}.mp4
+          TOTAL: ${{ needs.plan.outputs.total_frames }}
+          COMP: ${{ inputs.composition }}
+        run: |
+          bytes=$(stat -c %s "$FILE")
+          [ "$bytes" -lt 2147483648 ] || { echo "::error::$FILE is $bytes bytes (GitHub release assets must be < 2 GiB)"; exit 1; }
+          gh release create "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --notes "Long-form render: $COMP, $TOTAL frames @ 30 fps (1920x1080), commit $GITHUB_SHA."
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+      - name: Delete chunk artifacts
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for id in $(gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${id}" && echo "deleted artifact $id"
+          done

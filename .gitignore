@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 **/node_modules/
 99-exports/
 *.mp4
@@ -14,3 +14,19 @@ ENV-REPORT.md
 !assets/**/*.png
 __pycache__/
 *.pyc
+
+# secrets (public repo): never commit
+.env
+.env.*
+*.pem
+*.key
+# render artifacts (CI chunks, local renders, downloaded voiceovers)
+chunks/
+**/out/
+engine/public/audio/
+*.m4a
+*.aac
+*.mov
+*.webm
+*.mkv
+*.log
