@@ -8,6 +8,13 @@ in parallel on free GitHub Actions runners (`ubuntu-24.04`, 4 vCPU / 16 GB, CPU-
 | [`render-longform.yml`](.github/workflows/render-longform.yml) | 16:9, 1920x1080, 30 fps, 12-20 min episodes | `Longform16x9` |
 | [`render-short.yml`](.github/workflows/render-short.yml) | 9:16, 1080x1920, 30 fps, one-click Shorts | `Short9x16` |
 
+## Engines
+
+| Engine | Use for | Compositions | Skill / rules |
+|---|---|---|---|
+| Stick3D V10 | stickman stories | `Longform16x9`, `Short9x16` | `CLAUDE.md`, `MASTER-PROMPT.md`, `rules/` |
+| Hybrid25D v1 | flat 2D-on-3D family stories | `Hybrid25D16x9` (1920x1080), `Hybrid25D9x16` (1080x1920) | `.claude/skills/hybrid-25d/`, `rules/HYBRID-25D-V1.md` |
+
 ## Architecture
 
 ```mermaid
