@@ -8,8 +8,9 @@
 //   3. public/audio/episode.mp3 duration (downloaded at CI runtime from a secret, never committed) -> ceil(sec * 30)
 //   4. defaultFrames            (3600 long-form / 1800 Short: silent smoke test)
 import React from "react";
-import { AbsoluteFill, Audio, CalculateMetadataFunction, Easing, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, CalculateMetadataFunction, Easing, staticFile, useCurrentFrame, useVideoConfig, delayRender, continueRender } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
 import { getAudioDurationInSeconds } from "@remotion/media-utils";
 import { Look } from "./puppet";
 import { Person, PERSON_H, V3, MoodLights, setStyleV10, frameChar, clamp } from "./kit";
@@ -45,6 +46,23 @@ export const episodeMetadata = (defaultFrames: number): CalculateMetadataFunctio
   else if (props.audioDurationSec && props.audioDurationSec > 0) durationInFrames = sec(props.audioDurationSec);
   else if (hasAudio) durationInFrames = sec(await getAudioDurationInSeconds(staticFile(EPISODE_AUDIO)));
   return { durationInFrames, fps: EPISODE_FPS, props: { ...props, hasAudio } };
+};
+
+/* RenderOnFrame: render the WebGL scene exactly ONCE per Remotion frame (6x faster on CPU / SwiftShader, bit-identical output).
+   <ThreeCanvas> inherits R3F's frameloop="always": it re-renders on every requestAnimationFrame while Remotion prepares a frame,
+   ~11 full software renders per frame of which only the last is captured. Use <ThreeCanvas frameloop="never"> with this as its
+   LAST child: one render on the next animation frame (after React commit + browser layout), and Remotion waits for it via
+   delayRender. Measured 1920x1080, 4 cores, concurrency 2: 1594 -> 237 ms/frame; 1080x1920: 1447 -> 229 ms/frame; all decoded
+   frames identical to frameloop="always". Not for scenes whose loaders count useFrame ticks (ModelGLB): keep the default there. */
+export const RenderOnFrame: React.FC<{ f: number }> = ({ f }) => {
+  const advance = useThree((s) => s.advance);
+  const size = useThree((s) => s.size);
+  React.useLayoutEffect(() => {
+    const h = delayRender(`RenderOnFrame ${f}`);
+    const id = requestAnimationFrame(() => { advance(performance.now()); continueRender(h); });
+    return () => { cancelAnimationFrame(id); continueRender(h); };
+  }, [f, advance, size.width, size.height]);
+  return null;
 };
 
 /* ---------------- cast + set ---------------- */
@@ -111,9 +129,10 @@ export const EpisodeStage: React.FC<EpisodeProps> = ({ title, captions = [], has
   return (
     <AbsoluteFill style={{ background: "#f3dcc0" }}>
       <BrandFonts>
-        <ThreeCanvas width={width} height={height} camera={{ fov: 50, position: [0, 2, 12], near: 0.1, far: 200 }} gl={{ antialias: true }}>
+        <ThreeCanvas width={width} height={height} frameloop="never" camera={{ fov: 50, position: [0, 2, 12], near: 0.1, far: 200 }} gl={{ antialias: true }}>
           <color attach="background" args={["#f3dcc0"]} />
           <EpisodeSet t={t} f={f} landscape={landscape} />
+          <RenderOnFrame f={f} />
         </ThreeCanvas>
         {title ? <Title text={title} t={t} size={(landscape ? 96 : 110) * u} /> : null}
         <Captions caps={captions} t={t} size={(landscape ? 64 : 96) * u} bottom={landscape ? "8%" : "28%"} />

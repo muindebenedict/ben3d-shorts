@@ -25,6 +25,10 @@ on:
         description: "Output name + release tag prefix"
         default: "ep01-smoke-30fps"
         required: true
+      concurrency:
+        description: "Remotion --concurrency per job (e.g. 1, 2, 4 or 100%). Empty = Remotion default (50% of vCPUs)"
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -55,7 +59,9 @@ jobs:
           COMP: ${{ inputs.composition }}
           CRF: ${{ inputs.crf }}
           TAG: ${{ inputs.episode_tag }}
+          CONC: ${{ inputs.concurrency }}
         run: |
+          [ -z "$CONC" ] || [[ "$CONC" =~ ^([1-9][0-9]?|[1-9][0-9]?%|100%)$ ]] || { echo "::error::concurrency must be empty, 1-99, or 1%-100%"; exit 1; }
           [[ "$COMP" =~ ^[A-Za-z0-9-]+$ ]] || { echo "::error::composition must match [A-Za-z0-9-]+"; exit 1; }
           [[ "$CRF" =~ ^[0-9]+$ ]] && [ "$CRF" -le 51 ] || { echo "::error::crf must be an integer 0-51"; exit 1; }
           [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::episode_tag must match [A-Za-z0-9._-]+"; exit 1; }
@@ -69,7 +75,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 360 # GitHub-hosted job maximum
     strategy:
       fail-fast: false
       matrix:
@@ -99,8 +105,10 @@ jobs:
           COMP: ${{ inputs.composition }}
           CRF: ${{ inputs.crf }}
           TOTAL: ${{ needs.plan.outputs.total_frames }}
+          CONC: ${{ inputs.concurrency }}
         run: |
           mkdir -p out
+          CONC_FLAG=(); [ -n "$CONC" ] && CONC_FLAG=(--concurrency="$CONC")
           npx remotion render "$COMP" "out/chunk-${{ matrix.padded }}.mp4" \
             --frames="${{ matrix.range }}" \
             --props="{\"totalFrames\":$TOTAL}" \
@@ -108,7 +116,8 @@ jobs:
             --image-format=jpeg \
             --crf="$CRF" \
             --enforce-audio-track \
-            --for-seamless-aac-concatenation
+            --for-seamless-aac-concatenation \
+            "${CONC_FLAG[@]}"
           ls -lh out/
       - uses: actions/upload-artifact@v7
         with:

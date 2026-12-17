@@ -40,7 +40,7 @@ Merge: video is **stream-copied** (no re-encode). Audio is spliced sample-exactl
 | Short 9:16 | 60 s | 1,800 | 3 even | 600 each |
 | Short 9:16 | 47 s | 1,410 | 3 even | 470 each |
 
-Measured locally on 4 cores: ~1.7 s/frame (1920x1080), ~1.5 s/frame (1080x1920). A 1,800-frame long-form chunk is about 50 min (120-min job limit); a 600-frame Short chunk is about 15 min. GitHub Free runs 20 jobs at once; more chunks queue, and the matrix hard-caps at 256.
+Render cost: the episode comps render each WebGL frame exactly once (`<ThreeCanvas frameloop="never">` + `RenderOnFrame`, `engine/src/style/episode.tsx`); R3F's default loop re-rendered ~11x per frame under SwiftShader. Local 4 cores, concurrency 2: long-form 1594 -> 237 ms/frame, Short 1447 -> 229 ms/frame, output bit-identical. Before the fix, GitHub runners measured ~5.0-5.3 s/frame (long-form) and ~3.3-3.6 s/frame (Short), about 3x the local figures. Long-form render jobs allow `timeout-minutes: 360` (GitHub's max). GitHub Free runs 20 jobs at once; more chunks queue, and the matrix hard-caps at 256.
 
 ## Inputs
 
@@ -53,6 +53,7 @@ Measured locally on 4 cores: ~1.7 s/frame (1920x1080), ~1.5 s/frame (1080x1920).
 | `chunk_size` | `1800` | 60 s per job |
 | `crf` | `22` | raise to `24` if chunks exceed ~450 MB (500 MB artifact cap) |
 | `episode_tag` | `ep01-smoke-30fps` | |
+| `concurrency` | *(empty)* | Remotion `--concurrency` per job (`1`-`99` or `N%`); empty = Remotion default (50% of vCPUs, best locally) |
 
 **render-short.yml**
 
