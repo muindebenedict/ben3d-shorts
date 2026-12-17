@@ -28,16 +28,16 @@ const SETS: Record<string, { make: () => SetBatch; center: V3; bounds: number; i
 export { ballAt } from "./ballmath";
 import { ballAt } from "./ballmath";
 // rim + net as their own tiny mesh (2 draw calls) so they can shake on the swish; the static hoop stays in the set batch
-const HoopNet: React.FC<{ at: V3; shake: number }> = ({ at, shake }) => {
+const HoopNet: React.FC<{ at: V3; shake: number; punch?: number }> = ({ at, shake, punch = 0 }) => {
   const net = useMemo(() => { const t = T.net().clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); return lam("#ffffff", { map: t, side: THREE.DoubleSide, alphaTest: 0.4 }); }, []);
-  return <group position={at} rotation={[0.05 * shake, 0, 0.07 * shake]}>
+  return <group position={at} rotation={[0.06 * shake, 0, 0.045 * shake]}>
     <mesh rotation={[Math.PI / 2, 0, 0]} material={lam("#E0692E")}><torusGeometry args={[0.24, 0.022, 6, 18]} /></mesh>
-    <mesh position={[0.015 * shake, -0.23 * (1 + 0.1 * Math.abs(shake)), 0]} scale={[1 - 0.08 * Math.abs(shake), 1 + 0.12 * Math.abs(shake), 1]} material={net}><cylinderGeometry args={[0.24, 0.16, 0.45, 12, 1, true]} /></mesh>
+    <mesh position={[0.05 * shake, -0.23 * (1 + 0.22 * punch), 0.03 * shake]} rotation={[0.16 * shake, 0, 0.22 * shake]} scale={[1 - 0.12 * punch, 1 + 0.3 * punch, 1 - 0.12 * punch]} material={net}><cylinderGeometry args={[0.24, 0.16, 0.45, 12, 1, true]} /></mesh>
   </group>;
 };
 let shTex: THREE.CanvasTexture | null = null;
 const ballShadowTex = () => { if (shTex) return shTex; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d")!;
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(34,22,14,0.75)"); g.addColorStop(0.6, "rgba(34,22,14,0.5)"); g.addColorStop(1, "rgba(34,22,14,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(30,19,11,0.92)"); g.addColorStop(0.5, "rgba(30,19,11,0.8)"); g.addColorStop(0.78, "rgba(30,19,11,0.3)"); g.addColorStop(1, "rgba(30,19,11,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   shTex = new THREE.CanvasTexture(cv); return shTex; };
 let ballTex: THREE.CanvasTexture | null = null;
 const ballTexture = () => { if (ballTex) return ballTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!, r = 56, lw = 6;
@@ -72,7 +72,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
   const metre = (p: V3) => { const a = proj(p), b = proj([p[0], p[1] + 1, p[2]]); return Math.abs(a.y - b.y); };
   const ball = beat.ball ? ballAt(beat.ball, t) : null, swish = beat.ball ? t - beat.ball.t - beat.ball.dur : -1;
-  const shake = swish > 0 ? Math.exp(-swish * 5.5) * Math.sin(swish * Math.PI * 2 * 6.5) : 0;
+  // swish: the ball punches the net down and back (quick 3-4 frame sway at ~8 Hz), then it rings out in 1-2 bounces
+  const shake = swish > 0 ? Math.exp(-swish * 6.5) * Math.sin(swish * Math.PI * 2 * 8) * 1.6 : 0, punch = swish > 0 ? Math.exp(-swish * 9) * (1 - Math.exp(-swish * 45)) : 0;
   // per-shot texture density: the largest on-screen figure height over the shot (camera a, mid, b) -> canvas dpr bucket,
   // >= 1.5 texels per screen pixel, capped by `dpr`. Wide shots draw + upload 4x fewer pixels than close-ups.
   const dprOf = useMemo(() => {
@@ -91,7 +92,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
           {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={S.tint} />)}
-          {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} /> : null}
+          {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera k={ck} />
           <RenderOnce f={f} />

@@ -20,14 +20,17 @@ type ActorTrack = { id: string; mode?: "stand" | "walk" | "run" | "seated";   //
   prop?: PropKind | "none"; ballRelease?: number; gloves?: boolean; calm?: boolean /* extras: sparse blinks */;
   dribble?: [t0, t1];   // ball bounces hand -> floor once per stride (prop "basketball")
   blinks?: number[];    // forced crisp 5 f blinks at these times (plus the natural ones)
-  wrist?: [t0, t1] };   // wrench/tool grip turns at 1.6 Hz (working hands)
+  wrist?: [t0, t1];     // wrench/tool grip turns slowly (1.1 Hz ratchet, working hands)
+  pour?: [t0, t1] };    // watering can: gentle pouring wrist bob
 type CastRef = string                                   // "son" | "chef" | "extra_7" ...
   | { role: string; override?: SpecOverride }          // preset + changes, e.g. { role: "chef", override: { facialHair: "none" } }
   | { extra: true; seed: number; opts?; override? }    // deterministic muted background person
   | CharacterSpec;                                     // full spec (rules/HYBRID-25D-V1.md §2)
-type ActorKey = { t; expr?; arms?; view?; facing?: 1 | -1; look?: [x, y]; blush?; glow?; lid?; tilt?; tr? };
-// expr: EXPR preset (smirk, calm, talk, happy, ..., v1.2: surprised_shy, proud, warm, beam, look_up)
-// arms: relaxed, fist, wave, point, hold_ball, gather, shoot_ball, water, wrench, wrench_up, basket, pocket, pockets, ...
+type ActorKey = { t; expr?; arms?; view?; facing?: 1 | -1; look?: [x, y]; blush?; glow?; lid?; tilt?; tr?;
+  ease?: "inout" | "out" | "in" | "linear" };  // transition shape of arms / look / tilt ("out" = raise, "in" = lower)
+// look: x + = forward, y + = DOWN (y -1 = straight up). look + tilt glide over tr; tilt + = chin down
+// expr: EXPR preset (smirk, calm, talk, happy, ..., v1.2: surprised_shy, proud, warm, beam, look_up; v1.3: amused)
+// arms: relaxed, fist, wave, point, hold_ball, gather, shoot_ball, water, wrench, wrench_up, basket, pocket, pockets, hip_rest, ...
 // blush: 0.25 ticks -> 0.55 peach wash -> 1.0 coral flush into the ears
 ```
 Keys are sticky: a field holds until a later key changes it. `tr` = transition seconds (default 6 frames; keep 4-8 frames

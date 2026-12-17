@@ -1,4 +1,4 @@
-# Hybrid25D v1 (v1.2): flat 2D cel cast inside a low-poly 3D world
+# Hybrid25D v1 (v1.3): flat 2D cel cast inside a low-poly 3D world
 
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
@@ -142,7 +142,12 @@ manifest Beat[] (showcase.ts, JSON-friendly)
   and v1.2 `surprised_shy` (wide eyes, raised brows, small o, for the beat before a blush), `proud` (soft smile + sparkle
   0.6), `warm` (relaxed half-smile, for a calm parent: never `angry` for approval), `beam` (big open smile), `look_up`
   (eyes + brows raised to track a ball / sky).
-- Talk mouth = 4 visemes picked from the syllable openness: closed, flat "ee" (< 0.55), D with tongue, round "oh" (> 0.86).
+- Talk mouth = 4 visemes picked from the syllable openness: closed, flat "ee" (< 0.55), D with tongue, soft round "oh"
+  (> 0.86, a small relaxed D with tongue: never the dark `shock_o` oval).
+- **Lip-sync drives the mouth only** (v1.3): while `talk` is on, brows are held level (h <= 0.025, |tilt| <= 0.08), lids
+  stay relaxed (>= 0.4), `wide_glossy` eyes and shock lines are suppressed. A vowel never reads as a startled face.
+- `amused` (v1.3) = warm deadpan: one brow up, dry smirk. `warm` now lifts + arches the brows (a heavy flat brow over
+  glasses reads as a scowl); use `warm` / `amused` for a calm parent, never `deadpan` / `angry` for approval.
 
 ## 5. Motion rules @ 30 fps (`motion.ts`, `performance.ts`)
 - Pose-to-pose: every key HOLDS (flat tangents) and switches in **4-8 frames** (`tr`, default 6 f) with easeInOutCubic.
@@ -154,6 +159,35 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Talk = syllable holds of 3-6 frames with varied openness and short closed gaps (no metronome flapping).
 - Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s). Stage a blush as
   `surprised_shy` -> `smirk` + blush 0.25 -> 0.55 -> 1.0, about 0.35 s apart.
+
+### v1.3 motion (12 principles pass)
+- **Straight leg at heel contact**: profile / 3-4 legs whose hip-to-ankle reach is >= ~95 % are drawn straight
+  (`rig2d legPts`); the knee bends only where the hip really drops (down position, crouch, landing). No permanent squat
+  from the 98.5 % IK clamp.
+- **Hip bob per step** (`motion.ts BOB`, `cyc`): walk contact -0.016 -> down -0.04 (lowest) -> passing -0.012 -> up 0
+  (highest) = 4 % of figure height; run has its own curve + flight lift. The bob is clamped so every stance foot still
+  reaches the ground; a late-stance foot that cannot reach peels off (heel up, toe planted) instead of floating.
+- **Stride locked to travel** (`performance.ts gaitPh`): phase is integrated from the path speed; cadence = 24 f / 14 f
+  until the stride hits its cap, then cadence rises, so `worldSpeed = 2 * strideLength / strideDuration * duty` and stance
+  feet never skate. Keep run paths at a constant speed and end them with an `"out"` segment into the next action.
+- **Stop settle**: when a path ends, feet slide under the hips and the hip rises over 0.3 s; a jump crouch grows out of that
+  pose (no pop).
+- **Arms**: free arms counter-swing opposite their own leg (walk amplitude 0.085, soft elbow on the forward swing via
+  `ArmPose.soft`); prop / rest arms keep their pose with a gentle sympathetic sway. `hip_rest` = relaxed hand at the hip
+  side, clear of belt and tool pouch. `ArmPose.elbowDown` = front-view forearm resting forward on a bench / table.
+- **Follow-through** (`motion.ts settle`): hair tufts, bun ribbon, scarf tail and hoodie drawstrings (all driven by
+  `pose.follow`) swing on stops and landings with 1-2 damped bounces, plus a small bob jiggle while walking.
+- **Dribble sync** (`rig2d drawArm`): ball height `1-(1-|2dr-1|)^2` (fast at the floor, slow in the hand); the pushing hand
+  rides the ball through the contact zone (top 40 % of the bounce) and lifts while the ball is away; 0.82 floor squash.
+- **Eased gaze / tilt / arm keys**: `look` and `tilt` glide over the key's `tr`; `ActorKey.ease` ("out" raise, "in" lower)
+  shapes arm transitions. `pour: [t0, t1]` = gentle pouring wrist bob; `wrist` turns at 1.1 Hz (slow ratchet).
+- **Wave**: the forearm sweeps (2.2 Hz) and the wrist lags it by 2 frames; fades in with the raise (never a frozen hand).
+- **Ball**: floor contact = stretch 1.05 in, 0.82 squash on the contact frame, 1.07 rebound, then round; `HoopNet` gets a
+  punch-down stretch + a quick 8 Hz sway on the swish.
+- **Overlays**: `RoleBadge` exits by opacity only (no shrink); `TitleBadge` drops in on a damped spring (1.08 -> 0.97 -> 1)
+  with a rotation settle; the cutaway's LED ring pulses as a soft radial glow BEHIND the bar (no stray hollow ring).
+- **Contact shadows**: blob core `rgba(30,19,11,.95)` to 45 %, silhouette opacity 0.54 with a sharper alpha step
+  (`smoothstep(0.32, 0.52)`), darker ball shadow core: feet and ball stay anchored on the sunlit court.
 
 ### v1.2 motion (planted feet, physics, acting)
 - **Planted-foot gait**: stride amplitude comes from the real ground speed projected on the billboard
@@ -210,6 +244,7 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 |---|---|---|
 | v1.1 (28357d4) | 184.2 s, 205 ms/frame | 173.9 s, 193 ms/frame |
 | v1.2 (planted gait, dribble, HoopNet, keyed cameras, flush) | 173.9 s, 193 ms/frame | 150.8 s, 168 ms/frame |
+| v1.3 (12-principles motion pass, restored contact blob) | 161.5 s, 179 ms/frame | 142.3 s, 158 ms/frame |
 
   Acting / physics / camera keys are pure math and add no measurable cost; dribble and blink redraws are bounded by `poseKey`.
   "Steady" subtracts the measured ~3.8 s render startup (~42 ms/frame over 90 frames). Run-to-run noise on the 4-core box is

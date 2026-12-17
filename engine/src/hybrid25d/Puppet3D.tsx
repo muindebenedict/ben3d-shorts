@@ -20,17 +20,19 @@ const uidOf = (d: object) => { let u = UID.get(d); if (u === undefined) { u = ++
 
 let blobTex: THREE.CanvasTexture | null = null;
 const blob = () => { if (blobTex) return blobTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!;
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(34,22,14,0.9)"); g.addColorStop(0.55, "rgba(34,22,14,0.72)"); g.addColorStop(0.8, "rgba(34,22,14,0.3)"); g.addColorStop(1, "rgba(34,22,14,0)"); // darker, tighter contact c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); // dark, crisp contact core that anchors the feet; soft only at the very rim
+  g.addColorStop(0, "rgba(30,19,11,0.95)"); g.addColorStop(0.45, "rgba(30,19,11,0.86)"); g.addColorStop(0.72, "rgba(30,19,11,0.38)"); g.addColorStop(1, "rgba(30,19,11,0)");
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   blobTex = new THREE.CanvasTexture(cv); return blobTex; };
 
 const silVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
 const silFrag = `uniform sampler2D map; uniform float opacity; uniform float footV; uniform vec3 color; varying vec2 vUv;
-void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vUv.y - footV) / 0.9, 0.0, 1.0); a = smoothstep(0.25, 0.6, a); gl_FragColor = vec4(color, a * opacity * fade); }`;
+void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vUv.y - footV) / 0.9, 0.0, 1.0); a = smoothstep(0.32, 0.52, a); gl_FragColor = vec4(color, a * opacity * fade); }`;
 // plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
 export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
 
 export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number }> =
-  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.46, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
   const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
@@ -40,7 +42,7 @@ export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: numbe
     const geo = new THREE.PlaneGeometry(PLANE_W, PLANE_H); geo.translate(0, PLANE_H / 2 - FOOT_V * PLANE_H, 0);
     const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3)); sgeo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); sgeo.setIndex([0, 1, 2, 2, 1, 3]);
     const smat = new THREE.ShaderMaterial({ vertexShader: silVert, fragmentShader: silFrag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
-      uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, footV: { value: FOOT_V }, color: { value: new THREE.Color("#2C1E14") } } });
+      uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, footV: { value: FOOT_V }, color: { value: new THREE.Color("#25180F") } } });
     return { cv, ctx: cv.getContext("2d")!, tex, geo, sgeo, smat, key: "" };
   }, [dpr, shadowOpacity, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: st.tex, transparent: mode === "blend", alphaTest: mode === "alphaTest" ? 0.5 : mode === "a2c" ? 0.04 : 0.003,

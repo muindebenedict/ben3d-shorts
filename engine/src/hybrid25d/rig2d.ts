@@ -14,7 +14,7 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket";
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number };
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean }; // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 export type LegPose = { foot: P2; pitch?: number };
 export type PropState = { kind: PropKind; hand?: "near" | "far"; free?: P2; rot?: number; spin?: number; pour?: number;
@@ -131,7 +131,12 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       const open = clamp01((0.93 - r.reach) / 0.2) * 0.6, mid: P2 = [(p0[0] + r.e[0]) / 2, (p0[1] + r.e[1]) / 2];
       return { p0, j: [lerp(mid[0], r.j[0], open), lerp(mid[1], r.j[1], open)] as P2, e: r.e };
     }
-    return { p0, j: r.j, e: r.e };
+    // profile / 3-4: a leg that nearly reaches is drawn STRAIGHT (heel contact, passing, standing): no permanent bent-knee
+    // squat from the 98.5 % IK clamp. Bends blend in only when the hip really drops (down position, crouch, landing).
+    const L = (P.thigh + P.shin) * H, dx = ank[0] - p0[0], dy = ank[1] - p0[1], d0 = Math.hypot(dx, dy) || 1, st = smoothFlush((d0 / L - 0.9) / 0.055);
+    if (st <= 0) return { p0, j: r.j, e: r.e };
+    const dl = Math.min(d0, L * 0.999), eS: P2 = [p0[0] + dx / d0 * dl, p0[1] + dy / d0 * dl], fT = P.thigh / (P.thigh + P.shin), jS: P2 = [p0[0] + (eS[0] - p0[0]) * fT + 0.004 * H, p0[1] + (eS[1] - p0[1]) * fT];
+    return { p0, j: [lerp(r.j[0], jS[0], st), lerp(r.j[1], jS[1], st)] as P2, e: [lerp(r.e[0], eS[0], st), lerp(r.e[1], eS[1], st)] as P2 };
   };
   const drawLeg = (lp: LegPose, hx: number) => {
     const { p0, j, e } = legPts(lp, hx);
@@ -152,12 +157,23 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const fx = k < 0.2 ? outward : 1; // front view: +x means outward for each arm
     let tgt: P2 = [s[0] + fx * ap.hand[0] * H, s[1] - ap.hand[1] * H];
     if (ap.shape === "relaxed" && ap.hand[1] < -0.19) { // hanging arm: nearly straight for every build (no flared "()" elbows)
-      const dx = tgt[0] - s[0], dy = tgt[1] - s[1], d = Math.hypot(dx, dy) || 1, want = Math.max(d, 0.965 * (P.upperArm + P.foreArm) * H); tgt = [s[0] + (dx / d) * want, s[1] + (dy / d) * want]; }
-    const bias: P2 = k < 0.2 ? [outward, 0.35] : [-1, 0.35]; // elbows out (front) / back (profile)
+      const dx = tgt[0] - s[0], dy = tgt[1] - s[1], d = Math.hypot(dx, dy) || 1, want = Math.max(d, (0.965 - 0.075 * (ap.soft ?? 0)) * (P.upperArm + P.foreArm) * H); tgt = [s[0] + (dx / d) * want, s[1] + (dy / d) * want]; }
+    const bias: P2 = k < 0.2 ? (ap.elbowDown ? [outward * 0.3, 1] : [outward, 0.35]) : [-1, 0.35]; // elbows out (front) / back (profile); down = forearm forward
     const { j, e } = ik2(s, tgt, P.upperArm * H, P.foreArm * H, bias);
     return { s, j, e, ang: Math.atan2(e[1] - j[1], e[0] - j[0]) };
   };
-  const drawArm = (ap: ArmPose, s: P2, outward: number, isNear: boolean) => {
+  const drawArm = (ap0: ArmPose, s: P2, outward: number, isNear: boolean) => {
+    let ap = ap0;
+    const pr0 = pose.prop && !pose.prop.free && (pose.prop.hand ?? "near") === (isNear ? "near" : "far") ? pose.prop : undefined;
+    const dr0 = pr0 && pr0.kind === "basketball" && pr0.dribble !== undefined ? pr0.dribble : -1;
+    let dribTop = 0, dribH = 1;
+    if (dr0 >= 0) { // ball height h: 1 in the hand, 0 on the floor (fast at the floor, slow at the top = gravity-like)
+      const rest = armPts(ap, s, outward).e, Lr = pose.lean + (cast.stoop ?? 0), Yr = hip[1] + (rest[0] - hip[0]) * Math.sin(Lr) + (rest[1] - hip[1]) * Math.cos(Lr);
+      const r = 0.072 * H, x = Math.abs(2 * dr0 - 1), hb = 1 - (1 - x) * (1 - x), travel = (-r) - (Yr + r * 0.95); dribH = hb;
+      const C = 0.6, hC = 1 - (1 - C) * (1 - C), dipC = (1 - hC) * travel; // contact zone: |2dr-1| >= C
+      const dip = x >= C ? (1 - hb) * travel : dipC * (1 - 0.8 * Math.sin(Math.PI * clamp01((dr0 < 0.5 ? dr0 - (1 - C) / 2 : dr0 - (1 - C) / 2) / C)));
+      dribTop = Yr + r * 0.95; ap = { ...ap, hand: [ap.hand[0], ap.hand[1] - dip / H] };
+    }
     const { j, e, ang } = armPts(ap, s, outward);
     const hp: [number, number] = [e[0], e[1]];
     const hand = pose.gloves ? cast.glove ?? "#F2C744" : SK;
@@ -165,8 +181,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const dr = pr && pr.kind === "basketball" && pr.dribble !== undefined ? pr.dribble : -1;
     if (dr >= 0) { // dribble: the ball leaves the palm straight DOWN in world space (undo the lean), squashes on the floor, returns
       const L = pose.lean + (cast.stoop ?? 0), dx = e[0] - hip[0], dy = e[1] - hip[1], X = hip[0] + dx * Math.cos(L) - dy * Math.sin(L), Yh = hip[1] + dx * Math.sin(L) + dy * Math.cos(L);
-      const r = 0.072 * H, top = Yh + r * 0.95, s2 = (2 * dr - 1) ** 2, yc = lerp(-r, top, s2), sq = Math.abs(dr - 0.5) < 0.05 ? 0.84 : 1;
-      post.push(() => { c.save(); c.globalAlpha = 0.28 * (1 - 0.6 * s2); c.fillStyle = "#2A1C12"; c.beginPath(); c.ellipse(X + r * 0.1, 0, r * (1.05 - 0.4 * s2), r * 0.26, 0, 0, 7); c.fill(); c.restore();
+      const r = 0.072 * H, s2 = dribH, yc = lerp(-r, dribTop, s2), sq = Math.abs(dr - 0.5) < 0.034 ? 0.82 : Math.abs(dr - 0.5) < 0.07 ? 1.06 : 1;
+      post.push(() => { c.save(); c.globalAlpha = 0.34 * (1 - 0.6 * s2); c.fillStyle = "#2A1C12"; c.beginPath(); c.ellipse(X + r * 0.1, 0, r * (1.05 - 0.4 * s2), r * 0.26, 0, 0, 7); c.fill(); c.restore();
         c.save(); c.translate(X + r * 0.12, yc + (sq < 1 ? r * 0.16 : 0)); c.scale(1 / Math.sqrt(sq) * (sq < 1 ? 1.05 : 1), sq); drawProp(c, { ...pr!, dribble: undefined }, 0, 0, H, lw, pose.t, "post", 0); c.restore(); });
     }
     const pp = (side: "pre" | "post") => dr < 0 && pr && drawProp(c, pr, hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[1] + Math.sin(ang) * P.hand * H * 0.45 + (pr.kind === "basketball" ? -0.07 * H : 0), H, lw, pose.t, side, ang);

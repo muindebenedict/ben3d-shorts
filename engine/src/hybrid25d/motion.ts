@@ -49,8 +49,27 @@ export const keyedNum = (keys: Keyed<number>, t: number, trDefault = F(6)) => {
   return lerp(prev, k.v, easeInOutCubic((t - k.t) / Math.max(1e-3, tr)));
 };
 // quadratic bezier arc between two 2D points with the control point bowed outward (curved gesture arcs)
-export const arc2 = (a: [number, number], b: [number, number], u: number, bow = 0.25): [number, number] => {
+export const arc2 = (a: [number, number], b: [number, number], u: number, bow = 0.25, ease: (x: number) => number = easeInOutCubic): [number, number] => {
   const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
-  const cx = mx - dy * bow, cy = my + dx * bow, s = easeInOutCubic(u), i = 1 - s;
+  const cx = mx - dy * bow, cy = my + dx * bow, s = ease(u), i = 1 - s;
   return [i * i * a[0] + 2 * i * s * cx + s * s * b[0], i * i * a[1] + 2 * i * s * cy + s * s * b[1]];
 };
+
+export const easeInCubic = (x: number) => { const t = clamp01(x); return t * t * t; };
+export type EaseName = "inout" | "out" | "in" | "linear";
+export const easeBy = (e: EaseName | undefined, x: number) => (e === "out" ? easeOutCubic(x) : e === "in" ? easeInCubic(x) : e === "linear" ? clamp01(x) : easeInOutCubic(x));
+// periodic keyed curve (flat tangents at every key, cosine blend): keys [q, v] with q in [0,1), wraps around
+export const cyc = (keys: [number, number][], q: number) => {
+  const x = frac(q); let i = keys.length - 1; for (let j = 0; j < keys.length; j++) if (x >= keys[j][0]) i = j;
+  const a = keys[i], b = keys[(i + 1) % keys.length], span = (b[0] <= a[0] ? b[0] + 1 : b[0]) - a[0], u = (x - a[0]) / span;
+  return lerp(a[1], b[1], 0.5 - 0.5 * Math.cos(Math.PI * clamp01(u)));
+};
+// hip height curve per STEP (q = 0 at every heel contact), figure-height units, up = +. Walk: contact -> down (lowest,
+// front knee absorbs) -> passing -> up (highest, back heel peels off) = 4 % peak-to-peak. Run: contact/down low, push-off up.
+export const BOB = {
+  walk: [[0, -0.016], [0.2, -0.04], [0.5, -0.012], [0.76, 0]] as [number, number][],
+  run: [[0, -0.022], [0.16, -0.045], [0.4, -0.012], [0.7, -0.006]] as [number, number][],
+};
+// damped "settle" impulse (1-2 visible bounces): 0 at s = 0, peaks ~+1 early, rings down. For hair / ribbons / scarf /
+// drawstrings after a stop or a landing (overlapping action).
+export const settle = (s: number, freq = 2.6, damp = 0.32) => (s <= 0 ? 0 : Math.exp(-damp * freq * 2 * Math.PI * s) * Math.sin(freq * 2 * Math.PI * Math.sqrt(1 - damp * damp) * s) * 1.25);

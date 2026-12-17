@@ -32,7 +32,8 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   // v1.2 acting presets
   surprised_shy: { eyes: "half_lid", lid: 0.12, mouth: "smile_closed", look: [-0.5, 0.15], browA: { h: 0.055, tilt: 0.12, arch: 0.55 }, browB: { h: 0.06, tilt: 0.08, arch: 0.55 } },
   proud: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.03, tilt: 0.04, arch: 0.4 }, browB: { h: 0.05, tilt: 0.02, arch: 0.5 }, sparkle: 0.6 },
-  warm: { eyes: "half_lid", lid: 0.5, mouth: "smile_closed", browA: { h: 0.015, tilt: 0.06, arch: 0.35 }, browB: { h: 0.02, tilt: 0.04, arch: 0.4 } }, // amused half-smile, relaxed brows
+  warm: { eyes: "half_lid", lid: 0.46, mouth: "smile_closed", browA: { h: 0.045, tilt: 0.14, arch: 0.6 }, browB: { h: 0.05, tilt: 0.12, arch: 0.6 } }, // kind half-smile: brows lifted + arched, inner ends soft (never a scowl over glasses)
+  amused: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.035, tilt: 0.1, arch: 0.5 }, browB: { h: 0.07, tilt: 0.02, arch: 0.65 } }, // warm deadpan: one brow up, dry smirk
   beam: { eyes: "half_lid", lid: 0.22, mouth: "laugh_wide", open: 0.55, browA: { h: 0.035, tilt: 0.06, arch: 0.45 }, browB: { h: 0.035, tilt: 0.06, arch: 0.45 } }, // open-eyed big smile (blinks)
   look_up: { eyes: "half_lid", lid: 0.08, mouth: "smile_closed", look: [0.55, -1.0], browA: { h: 0.04, tilt: 0.05, arch: 0.45 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 } },
 };
@@ -159,7 +160,7 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
       if (o < 0.08) { c.beginPath(); c.moveTo(-w * 0.8, 0); c.quadraticCurveTo(0, 0.07 * a, w * 0.8, 0); strokeInk(c, lw * 1.1); }
       else if (o < 0.55) open(w * 1.05, 0.13 * a, false);
       else if (o < 0.86) open(w * (0.8 + 0.15 * o), 0.3 * a * o, true);
-      else { c.beginPath(); c.ellipse(0, 0.09 * a, w * 0.48, 0.16 * a, 0, 0, 7); c.fillStyle = MOUTH_DARK; c.fill(); strokeInk(c, lw); }
+      else open(w * 0.62, 0.22 * a, true); // soft rounded "oh": a small relaxed D with the tongue, never the dark shock-O
       break;
     case "laugh_wide": open(w * 1.25, 0.34 * a * Math.max(0.5, o), true); break;
     case "shock_o": c.beginPath(); c.ellipse(0, 0.05 * a, w * 0.42, 0.13 * a, 0, 0, 7); c.fillStyle = MOUTH_DARK; c.fill(); strokeInk(c, lw); break;

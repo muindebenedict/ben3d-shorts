@@ -38,12 +38,16 @@ export const SHOWCASE: Beat[] = [
              { t: 2.95, k: { pos: [-0.6, 0.62, 3.9], look: [-4.9, 2.05, -0.7], fov: 62 }, ease: "linear" }],
       b: { pos: [-0.75, 0.66, 4.15], look: [-4.95, 2.05, -0.7], fov: 62 } }, // low heroic diagonal: Son, rim and the whole arc in one portrait frame
     actors: [{ id: "son", mode: "run", prop: "basketball", ballRelease: 3.2, dribble: [0, 2.333], blinks: [2.45],
-      path: [{ t: 0, p: [3.2, 0, 0.3] }, { t: 2.333, p: [-3.2, 0, 0.3], ease: "out" }, { t: 2.55, p: [-3.5, 0, 0.3] }],
-      jump: { t: 2.68, crouch: 0.2, air: 0.62, height: 0.55 },
+      // constant run speed (stride locked to travel, 14 f), then an eased stop that flows straight into the 0.26 s crouch
+      path: [{ t: 0, p: [3.2, 0, 0.3] }, { t: 2.1, p: [-2.8, 0, 0.3], ease: "out" }, { t: 2.6, p: [-3.5, 0, 0.3] }],
+      jump: { t: 2.62, crouch: 0.26, air: 0.62, height: 0.55 },
       keys: [{ t: 0, view: "three_quarter", facing: -1, expr: "smirk", arms: "relaxed" },
         { t: 2.333, arms: "gather", tr: 0.2 },                                   // ball back in both hands, load into the crouch
         { t: 2.88, arms: "shoot_ball", expr: "look_up", tilt: -0.08, tr: 0.15 }, // takeoff: arms rise, eyes already on the rim
+        { t: 3.4, look: [0.55, -1.0], tilt: -0.16, tr: 0.2 },                     // eyes + chin follow the ball up the arc
         { t: 3.55, arms: "relaxed", tr: 0.25 },                                  // landing: follow-through drops
+        { t: 3.72, look: [0.72, -1.0], tilt: -0.2, tr: 0.2 },                     // apex
+        { t: 3.94, look: [0.82, -0.55], tilt: -0.12, tr: 0.12 },                  // drops into the rim
         { t: 4.1, facing: 1, expr: "proud", look: [0, 0], tilt: -0.04, tr: 0.12 }, // swish -> snap round to camera, proud smirk
         { t: 4.55, expr: "happy", tr: 0.15 }] }],
     ball: { t: 3.2, from: [-3.78, 1.95, 0.3], to: [-6.3, 3.2, -1.0], apex: 3.85, dur: 0.82, floor: [-5.5, 0.2, -0.35] },
@@ -58,8 +62,10 @@ export const SHOWCASE: Beat[] = [
     cam: { a: { pos: [3.0, 4.6, 9.6], look: [0.7, 4.3, 0.8], fov: 34 }, b: { pos: [1.4, 4.7, 4.5], look: [0.6, 4.58, 0.9], fov: 31 } },
     cam9: { a: { pos: [2.3, 4.5, 9.8], look: [0.75, 4.35, 0.8], fov: 40 }, b: { pos: [1.25, 4.55, 5.2], look: [0.6, 4.45, 0.9], fov: 46 } },
     actors: [{ id: "mother", mode: "stand", prop: "watering_can", gloves: true, path: [{ t: 0, p: [0.42, 3.45, 0.9] }], blinks: [1.6, 2.95],
-      keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed", look: [0.4, 0.3] }, { t: 0.35, arms: "water", look: [0.6, 0.5], tr: 0.3 },
-        { t: 2.6, arms: "relaxed", tr: 0.25 }, { t: 3.05, view: "front", expr: "smirk", look: [0, 0], tr: 0.2 }, { t: 3.9, expr: "talk" },
+      pour: [0.55, 2.3],
+      keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed", look: [0.4, 0.3] },
+        { t: 0.35, arms: "water", look: [0.6, 0.6], tilt: 0.1, tr: 0.3, ease: "out" },   // can rises (ease-out), head + eyes dip to the flowers
+        { t: 2.6, arms: "relaxed", look: [0.3, 0.2], tilt: 0, tr: 0.3, ease: "in" },     // lowers (ease-in) { t: 3.05, view: "front", expr: "smirk", look: [0, 0], tr: 0.2 }, { t: 3.9, expr: "talk" },
         { t: 5.2, expr: "happy", tr: 0.15 }],
       talk: [[3.9, 5.1]] }],
     captions: [{ t0: 0.4, t1: 2.8, text: "Mum runs the balcony garden." }, { t0: 3.9, t1: 5.4, text: "\u201cThey grow if you talk to them.\u201d" }],
@@ -70,7 +76,7 @@ export const SHOWCASE: Beat[] = [
     id: "garage", from: 330, dur: 180, set: "garage",
     cam: { a: { pos: [0.6, 1.7, 5.4], look: [1.2, 1.1, -1.4], fov: 46 }, b: { pos: [0.35, 1.38, 2.35], look: [-0.5, 1.28, -1.2], fov: 33 } },
     cam9: { a: { pos: [-3.0, 1.7, 5.0], look: [0.7, 1.1, -1.6], fov: 60 }, b: { pos: [0.2, 1.4, 2.9], look: [-0.55, 1.2, -1.2], fov: 48 } }, // pickup sits behind Father in depth
-    actors: [{ id: "father", mode: "seated", prop: "wrench", path: [{ t: 0, p: [-0.55, 0, -1.25] }], wrist: [0.2, 2.35], blinks: [1.05, 2.45],
+    actors: [{ id: "father", mode: "seated", prop: "wrench", path: [{ t: 0, p: [-0.55, 0, -1.25] }], wrist: [0.2, 5.7], blinks: [1.05, 2.45],
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "deadpan", arms: "wrench", look: [0.6, 0.6] },
         { t: 1.1, look: [-0.2, 0], tr: 0.12 }, { t: 1.55, look: [0.6, 0.6], tr: 0.12 },   // quick glance to camera and back to the hub
         { t: 2.5, view: "front", expr: "deadpan", look: [0, 0], tr: 0.2 }, { t: 3.6, expr: "skeptical", tilt: 0.05, tr: 0.18 }, { t: 4.1, expr: "talk" },
@@ -87,7 +93,7 @@ export const SHOWCASE: Beat[] = [
     cam9: { a: { pos: [-2.0, 1.35, 8.3], look: [-2.0, 1.0, 1.4], fov: 54 }, ease: "linear", keys: [{ t: 5.2, k: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } }], b: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } },
     actors: [
       { id: "father", mode: "walk", path: [{ t: 0, p: [-3.1, 0, 0.85] }, { t: 5.2, p: [0.5, 0, 0.85] }], blinks: [3.55],
-        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "deadpan", arms: "pocket" }, { t: 3.6, expr: "warm", look: [0.5, 0.1], tr: 0.2 }] },
+        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "amused", arms: "hip_rest" }, { t: 3.6, expr: "warm", look: [0.5, 0.1], tr: 0.2 }] },
       { id: "mother", mode: "walk", prop: "basket", path: [{ t: 0, p: [-2.05, 0, 1.45] }, { t: 5.2, p: [1.55, 0, 1.45] }],
         keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "basket" }, { t: 1.2, expr: "talk", look: [0.8, -0.1] }, { t: 2.8, expr: "beam", tr: 0.15 }],
         talk: [[1.2, 2.7]] },
@@ -111,7 +117,7 @@ export const SHOWCASE: Beat[] = [
     cam: { a: { pos: [0.5, 1.6, 5.6], look: [0.1, 1.15, 0.4], fov: 40 }, b: { pos: [0.3, 1.95, 6.8], look: [0.1, 1.45, 0.3], fov: 42 } },
     cam9: { a: { pos: [0.3, 1.4, 7.1], look: [0.05, 1.3, 0.4], fov: 54 }, b: { pos: [0.2, 1.65, 7.9], look: [0.05, 1.55, 0.3], fov: 55 } },
     actors: [
-      { id: "father", mode: "stand", path: [{ t: 0, p: [-1.15, 0, 0.1] }], blinks: [1.3], keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "warm", arms: "pocket" }] },
+      { id: "father", mode: "stand", path: [{ t: 0, p: [-1.15, 0, 0.1] }], blinks: [1.3], keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "warm", arms: "hip_rest" }] },
       { id: "mother", mode: "stand", path: [{ t: 0, p: [0.1, 0, 0.45] }], blinks: [0.95, 2.4], keys: [{ t: 0, view: "front", expr: "beam", arms: "relaxed" }, { t: 0.4, arms: "wave", tr: 0.2 }] },
       { id: "son", mode: "stand", prop: "basketball", path: [{ t: 0, p: [1.2, 0, 0.8] }],
         keys: [{ t: 0, view: "three_quarter", facing: -1, expr: "smirk", arms: "hold_ball", blush: 0.35, glow: 1 }] },

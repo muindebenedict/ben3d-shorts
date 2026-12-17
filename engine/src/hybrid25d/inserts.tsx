@@ -5,7 +5,7 @@ import { AbsoluteFill } from "remotion";
 import { CAST } from "./cast";
 import { POSE_DEFAULT, Pose2D } from "./rig2d";
 import { INK, SON } from "./palette";
-import { clamp01, easeOutBack, easeOutCubic, easeInOutCubic, hash, lerp } from "./motion";
+import { clamp01, easeOutBack, easeOutCubic, easeInOutCubic, hash, lerp, springStep } from "./motion";
 
 const FONT = "Inter, 'Inter Display', 'DejaVu Sans', sans-serif";
 const CREAM = "#FBF4E6";
@@ -63,7 +63,8 @@ export const CrossSectionDiagram: React.FC<{ t: number; w: number; h: number }> 
   let y = top; const lx = port ? x0 + S + w * 0.04 : x0 + S + w * 0.06, fs = Math.round((port ? 0.04 : 0.024) * w);
   return <AbsoluteFill style={{ background: "#17202C" }}>
     <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
-      <defs><pattern id="grid" width={w / 24} height={w / 24} patternUnits="userSpaceOnUse"><path d={`M ${w / 24} 0 L 0 0 0 ${w / 24}`} fill="none" stroke="#24324A" strokeWidth={1.5} /></pattern></defs>
+      <defs><radialGradient id="ledGlow"><stop offset="0%" stopColor="#8FF7EC" stopOpacity={0.75} /><stop offset="45%" stopColor="#6FE3D8" stopOpacity={0.35} /><stop offset="100%" stopColor="#6FE3D8" stopOpacity={0} /></radialGradient>
+        <pattern id="grid" width={w / 24} height={w / 24} patternUnits="userSpaceOnUse"><path d={`M ${w / 24} 0 L 0 0 0 ${w / 24}`} fill="none" stroke="#24324A" strokeWidth={1.5} /></pattern></defs>
       <rect width={w} height={h} fill="url(#grid)" />
       <text x={w * 0.5} y={h * (port ? 0.16 : 0.12)} textAnchor="middle" fill={CREAM} style={{ font: `800 ${Math.round((port ? 0.06 : 0.034) * w)}px ${FONT}`, letterSpacing: 3 }}>INSIDE THE DIAL</text>
       {layers.map((l, i) => {
@@ -71,8 +72,10 @@ export const CrossSectionDiagram: React.FC<{ t: number; w: number; h: number }> 
         y += hh + gap + pad * 2.1; // the dial circle (r = 0.95 hh) + glow ring (1.5 hh) get clear space above and below
         const lw = l.dial ? hh * 2.2 : S * (1 - 2 * l.inset), lxx = l.dial ? x0 + S * l.inset : x0 + S * l.inset, cy = yy + hh / 2;
         return <g key={i} opacity={inA}>
+          {/* LED ring: a soft glow pulse BEHIND the bar (gradient, no CSS blur), centred on it; no stray hollow ring */}
+          {glow && !l.dial ? <ellipse cx={lxx + lw / 2} cy={cy} rx={lw * (0.56 + 0.04 * glow)} ry={hh * (2.6 + 0.8 * glow)} fill="url(#ledGlow)" opacity={(0.45 + 0.55 * glow) * ex} /> : null}
           {l.dial ? <circle cx={lxx + hh} cy={cy} r={hh * 0.95} fill={l.col} stroke={CREAM} strokeWidth={sw} /> : <rect x={lxx} y={yy} width={lw} height={hh} rx={Math.min(hh * 0.45, S * 0.04)} fill={l.col} stroke={CREAM} strokeWidth={sw} />}
-          {glow ? <circle cx={l.dial ? lxx + hh : x0 + S * 0.47} cy={cy} r={l.dial ? hh * 1.5 : hh * 1.6} fill="none" stroke="#6FE3D8" strokeWidth={sw * 1.2} opacity={glow * ex} /> : null}
+          {glow && l.dial ? <circle cx={lxx + hh} cy={cy} r={hh * 1.5} fill="none" stroke="#6FE3D8" strokeWidth={sw * 1.2} opacity={glow * ex} /> : null}
           <g opacity={ex}><line x1={(l.dial ? lxx + hh * 2.1 : lxx + lw) + sw * 3} y1={cy} x2={lx - sw * 3} y2={cy} stroke="#6FE3D8" strokeWidth={sw * 0.8} strokeDasharray={`${sw * 3} ${sw * 2}`} />
             <circle cx={lx - sw * 3} cy={cy} r={sw * 1.6} fill="#6FE3D8" />
             <text x={lx + sw * 2} y={cy + fs * 0.35} fill={CREAM} style={{ font: `700 ${fs}px ${FONT}` }}>{l.name}</text></g>
@@ -98,7 +101,7 @@ export const RoleBadge: React.FC<{ name: string; role: string; color: string; t:
   // one size for every badge (font from the frame, never from the character), fast 0.2 s pop, clamped fully on screen
   const port = h > w, s = easeOutBack(clamp01(t / 0.2)), out = clamp01((t - 2.4) / 0.25); if (t < 0 || out >= 1) return null;
   const fs = Math.round(port ? w * 0.04 : h * 0.036), ew = fs * (name.length * 0.78 + role.length * 0.5 + 2.4), m = fs * 0.6;
-  return <div style={{ position: "absolute", left: Math.min(w - ew / 2 - m, Math.max(ew / 2 + m, x)), top: Math.max(fs * 2.2, y), transform: `translate(-50%,-100%) scale(${s * (1 - out)})`, transformOrigin: "50% 100%",
+  return <div style={{ position: "absolute", left: Math.min(w - ew / 2 - m, Math.max(ew / 2 + m, x)), top: Math.max(fs * 2.2, y), transform: `translate(-50%,-100%) scale(${s})`, transformOrigin: "50% 100%", opacity: 1 - easeInOutCubic(out), // exits by opacity only (no shrink)
     display: "flex", alignItems: "center", gap: fs * 0.4, whiteSpace: "nowrap", background: CREAM, border: `${Math.max(3, Math.round(fs * 0.12))}px solid ${INK}`, borderRadius: 999, padding: `${fs * 0.25}px ${fs * 0.6}px ${fs * 0.25}px ${fs * 0.3}px` }}>
     <span style={{ background: color, color: CREAM, borderRadius: 999, padding: `${fs * 0.12}px ${fs * 0.45}px`, font: `800 ${fs}px ${FONT}`, letterSpacing: 1.5 }}>{name}</span>
     <span style={{ color: INK, font: `700 ${Math.round(fs * 0.85)}px ${FONT}` }}>{role}</span>
@@ -106,9 +109,9 @@ export const RoleBadge: React.FC<{ name: string; role: string; color: string; t:
 };
 
 export const TitleBadge: React.FC<{ text: string; sub: string; t: number; w: number; h: number }> = ({ text, sub, t, w, h }) => {
-  if (t < 0) return null; const port = h > w, s = easeOutBack(clamp01(t / 0.35)), s2 = easeOutCubic(clamp01((t - 0.3) / 0.3)), fs = Math.round(port ? w * 0.075 : h * 0.1);
+  if (t < 0) return null; const port = h > w, s = 0.75 + 0.25 * springStep(t, 2.6, 0.34), rot = -2 + 3.5 * Math.exp(-t * 5) * Math.cos(t * 2 * Math.PI * 2.6), s2 = easeOutCubic(clamp01((t - 0.3) / 0.3)), fs = Math.round(port ? w * 0.075 : h * 0.1);
   return <div style={{ position: "absolute", left: 0, right: 0, top: port ? h * 0.12 : h * 0.08, display: "flex", flexDirection: "column", alignItems: "center", gap: fs * 0.2 }}>
-    <div style={{ transform: `scale(${s}) rotate(-2deg)`, background: CREAM, border: `${Math.round(fs * 0.08)}px solid ${INK}`, borderRadius: fs * 0.35, padding: `${fs * 0.1}px ${fs * 0.5}px`,
+    <div style={{ opacity: clamp01(t / 0.12), transform: `scale(${s}) rotate(${rot}deg)`, background: CREAM, border: `${Math.round(fs * 0.08)}px solid ${INK}`, borderRadius: fs * 0.35, padding: `${fs * 0.1}px ${fs * 0.5}px`,
       boxShadow: `0 ${fs * 0.1}px 0 ${INK}`, font: `900 ${fs}px ${FONT}`, color: INK, letterSpacing: 2, whiteSpace: "nowrap" }}>{text}</div>
     <div style={{ opacity: s2, transform: `translateY(${(1 - s2) * 20}px)`, background: INK, color: "#6FE3D8", borderRadius: 999, padding: `${fs * 0.08}px ${fs * 0.4}px`, font: `800 ${Math.round(fs * 0.36)}px ${FONT}`, letterSpacing: 2 }}>{sub}</div>
   </div>;
