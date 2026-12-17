@@ -938,16 +938,19 @@ export function slamPropIK(u: number): P2 { const s = anticipationStrike(u), [x,
 const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 // v10.1 polish talk gestures: per-hand slots of 1.6-2.8 s; each slot holds one eased gesture (open palm out, hand to chest,
 // explain forward, small beat) or rests. Targets keep the elbow bent (hand between hip and chest height, never straight out).
-const GESTURES: P2[] = [[0.17, 0.39], [0.045, 0.43], [0.14, 0.47], [0.11, 0.34]];
+// hand targets relative to the shoulder in T units (arm reach = 2 x 0.136 = 0.272): all bent-elbow, chest-to-waist height
+const GESTURES: P2[] = [[0.17, 0.12], [0.08, 0.07], [0.19, 0.17], [0.12, 0.19]];
+const ARM_REST: P2 = [0.045, 0.232], ARM_MAX = 0.245; // relaxed hang keeps a soft elbow; never reach past 90 % (no straight, stretched arm)
+const clampReach = (q: P2): P2 => { const d = Math.hypot(q[0], q[1]); return d > ARM_MAX ? [q[0] * ARM_MAX / d, q[1] * ARM_MAX / d] : q; };
 function gestureArc(t: number, seed: number, side: 1 | -1, g: number): P2 {
-  const rest: P2 = [0.05, 0.255];
+  const rest = ARM_REST;
   let t0 = 0, k = 0; while (true) { const len = 1.6 + 1.2 * hash(k * 2.3 + seed); if (t < t0 + len || k > 400) break; t0 += len; k++; }
   const len = 1.6 + 1.2 * hash(k * 2.3 + seed), u = t - t0, on = hash(k * 7.7 + seed + side) < (side > 0 ? 0.68 : 0.4);
-  if (!on || g <= 0) return [rest[0] + 0.006 * Math.sin(t * 1.7 + seed), rest[1]];
+  if (!on || g <= 0) return clampReach([rest[0] + 0.006 * Math.sin(t * 1.7 + seed), rest[1]]);
   const tgt = GESTURES[Math.floor(hash(k * 3.1 + seed) * GESTURES.length) % GESTURES.length];
   const ein = easeInOut01(Math.min(1, u / 0.42)), eout = easeInOut01(Math.min(1, Math.max(0, (len - u) / 0.48))), env = Math.min(ein, eout) * Math.min(1, g);
   const beat = 0.012 * Math.sin(Math.PI * 2 * u / 0.62) * env; // small emphasis bobs on the speech beat
-  return [rest[0] + (tgt[0] - rest[0]) * env, rest[1] + (tgt[1] - rest[1]) * env + beat];
+  return clampReach([rest[0] + (tgt[0] - rest[0]) * env, rest[1] + (tgt[1] - rest[1]) * env + beat]);
 }
 const easeInOut01 = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 function rigCore(p: Pose, t: number, seed: number): Rig10 {
@@ -970,7 +973,7 @@ function rigCore(p: Pose, t: number, seed: number): Rig10 {
     let nod = 0; const beat = 2.3, kb = Math.floor(t / beat);
     for (let j = kb - 1; j <= kb; j++) if (j >= 0 && hash(j * 5.1 + seed) > 0.45) nod += nodImpulse(t - j * beat - 0.4 * hash(j + seed));
     r.headDY += nod * 0.0018; r.headRot += nod * 0.2 * DEG + Math.sin(t * 0.55 + seed) * 3 * DEG;
-    r.armR = [0.05, 0.255]; r.armL = [0.05, 0.255];
+    r.armR = ARM_REST; r.armL = ARM_REST;
   }
   if (POLISH && p.leanDeg) torso += p.leanDeg;
   if (act === "weld" || act === "saw" || act === "hammer" || act === "work") {

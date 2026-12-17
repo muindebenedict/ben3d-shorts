@@ -92,8 +92,8 @@ export const RoomWall: React.FC<{ z: number; x0: number; x1: number; top?: numbe
     {spans.map(([a, b], i) => <React.Fragment key={i}>
       <Quad x0={a} x1={b} y0={0} y1={wainscot} z={z} tw={2.3} th={2.3} map={wT} />
       <Quad x0={a} x1={b} y0={wainscot} y1={door ? Math.min(top, dh) : top} z={z} tw={1.6} th={3.2} map={pT} />
-      {/* rail + baseboard stop at the door casing (0.26 wide) so they never z-fight with it */}
-      {(() => { const ta = door && i === 1 ? a + 0.26 : a, tb = door && i === 0 ? b - 0.26 : b; return <>
+      {/* rail + baseboard stop 0.04 short of the door casing (0.26 wide): a physical gap, never overlapping the trim */}
+      {(() => { const ta = door && i === 1 ? a + 0.30 : a, tb = door && i === 0 ? b - 0.30 : b; return <>
         <IBox p={[(ta + tb) / 2, wainscot + 0.06, z + 0.07]} s={[tb - ta, 0.14, 0.14]} color={trim} />
         <IBox p={[(ta + tb) / 2, 0.15, z + 0.05]} s={[tb - ta, 0.3, 0.1]} color={shade(trim, 0.85)} />
       </>; })()}
@@ -134,11 +134,13 @@ export const FramedDoorway: React.FC<{ door: Door; z: number; depth?: number; ca
 
 /* ---------------- contact shadows + light pools (small cached decals; never full-room layers) ---------------- */
 const shadowRound = paintTex("shadow10round", 256, 256, (c, W) => { const g = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, "rgba(30,14,6,.75)"); g.addColorStop(0.35, "rgba(30,14,6,.45)"); g.addColorStop(0.7, "rgba(30,14,6,.12)"); g.addColorStop(1, "rgba(30,14,6,0)"); c.fillStyle = g; c.fillRect(0, 0, W, W); });
+// tight dark core for feet: steep falloff so shoes read planted on a warm floor at phone size
+const shadowCore = paintTex("shadow10core", 256, 256, (c, W) => { const g = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, "rgba(22,9,3,.95)"); g.addColorStop(0.45, "rgba(22,9,3,.8)"); g.addColorStop(0.75, "rgba(22,9,3,.3)"); g.addColorStop(1, "rgba(22,9,3,0)"); c.fillStyle = g; c.fillRect(0, 0, W, W); });
 const shadowRect = paintTex("shadow10rect", 256, 256, (c, W) => { c.filter = "blur(22px)"; c.fillStyle = "rgba(30,14,6,.7)"; c.fillRect(W * 0.2, W * 0.2, W * 0.6, W * 0.6); c.filter = "none"; });
-export const ContactShadow: React.FC<{ p: V3; w: number; d: number; o?: number; rect?: boolean; vertical?: boolean }> = ({ p, w, d, o = 1, rect, vertical }) => (
+export const ContactShadow: React.FC<{ p: V3; w: number; d: number; o?: number; rect?: boolean; vertical?: boolean; core?: boolean }> = ({ p, w, d, o = 1, rect, vertical, core }) => (
   <mesh position={vertical ? [p[0], p[1], p[2] + 0.015] : [p[0], p[1] + 0.012, p[2]]} rotation={vertical ? [0, 0, 0] : [-Math.PI / 2, 0, 0]} renderOrder={2}>
     <planeGeometry args={[w, d]} />
-    <meshBasicMaterial map={rect ? shadowRect : shadowRound} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+    <meshBasicMaterial map={rect ? shadowRect : core ? shadowCore : shadowRound} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
   </mesh>
 );
 const glowTex = paintTex("glow10", 256, 256, (c, W) => { const g = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, "rgba(255,214,150,.9)"); g.addColorStop(0.3, "rgba(255,190,120,.45)"); g.addColorStop(0.7, "rgba(255,170,100,.1)"); g.addColorStop(1, "rgba(255,170,100,0)"); c.fillStyle = g; c.fillRect(0, 0, W, W); });

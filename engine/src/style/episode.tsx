@@ -77,10 +77,10 @@ const H = PERSON_H, WALL_Z = -4;
 type Layout = { host: V3; guest: V3; shelf: { p: V3; w: number; h: number }; lamp: V3; plants: { p: V3; kind: "broad" | "snake"; s: number; seed: number }[]; door: Door };
 // 16:9 spreads the room; 9:16 pulls the set in so the wide shot is characters + shelf + lamp, nothing sliced at the frame edge
 const LAYOUT: Record<"land" | "port", Layout> = {
-  land: { host: [-1.35, 0, 0], guest: [1.35, 0, 0.2], shelf: { p: [-5.3, 0, -3.62], w: 2.8, h: 5.2 }, lamp: [3.75, 0, -3.15],
+  land: { host: [-1.35, 0, 0], guest: [1.35, 0, 0.2], shelf: { p: [-5.3, 0, -3.62], w: 2.8, h: 5.2 }, lamp: [5.3, 0, -3.15],
     plants: [{ p: [-3.35, 0, -2.7], kind: "broad", s: 1.05, seed: 2 }, { p: [5.0, 0, -3.2], kind: "snake", s: 1.0, seed: 5 }], door: { x: 7.0, w: 2.3, h: 4.5 } },
-  port: { host: [-1.0, 0, 0], guest: [1.0, 0, 0.2], shelf: { p: [-2.05, 0, -3.62], w: 2.1, h: 4.4 }, lamp: [2.15, 0, -3.15],
-    plants: [{ p: [0.05, 0, -3.35], kind: "snake", s: 0.95, seed: 5 }, { p: [3.6, 0, -2.4], kind: "broad", s: 0.95, seed: 2 }], door: { x: 5.6, w: 2.3, h: 4.5 } },
+  port: { host: [-1.0, 0, 0], guest: [1.0, 0, 0.2], shelf: { p: [-2.05, 0, -3.62], w: 2.1, h: 4.4 }, lamp: [2.95, 0, -3.4],
+    plants: [{ p: [0.05, 0, -3.35], kind: "snake", s: 0.95, seed: 5 }, { p: [3.75, 0, -2.5], kind: "broad", s: 0.95, seed: 2 }], door: { x: 5.6, w: 2.3, h: 4.5 } },
 };
 
 // shot -> two camera keys over the beat (a slow dolly); framed from the layout, never a fixed loop
@@ -125,7 +125,7 @@ const EpisodeSet: React.FC<{ t: number; f: number; landscape: boolean; beats: Be
   let bi = 0; for (let i = 0; i < beats.length; i++) if (t >= beats[i].t) bi = i;
   const beat = beats[bi], bEnd = beats[bi + 1]?.t ?? durSec, st = t - beat.t, speaker = beat.speaker ?? "none";
   const hostTalks = speaker === "host", guestTalks = speaker === "guest";
-  const shadow = (p: V3) => <><ContactShadow p={[p[0], 0, p[2] + 0.05]} w={1.35} d={0.6} o={0.75} /><ContactShadow p={[p[0], 0, p[2] + 0.05]} w={0.7} d={0.26} o={0.55} /></>;
+  const shadow = (p: V3) => <><ContactShadow p={[p[0], 0, p[2] + 0.05]} w={1.35} d={0.6} o={0.75} /><ContactShadow p={[p[0], 0, p[2] + 0.05]} w={0.82} d={0.3} o={0.85} core /></>;
   return (<>
     <Cam t={st} keys={shotKeys(beat.shot, L, landscape, bEnd - beat.t)} />
     <MoodLights mood="officeWarm" />
