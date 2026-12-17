@@ -4,9 +4,8 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { CAST, CastId } from "./cast";
-import { drawCharacter, Pose2D } from "./rig2d";
-import { CANVAS_W, CANVAS_H, PLANE_H, PLANE_W, FOOT_V } from "./metrics";
+import { drawCharacter, Pose2D, CastDef, canvasOf } from "./rig2d";
+import { CANVAS_W, FIG_PX, WORLD_FIG_H } from "./metrics";
 import { sunShadowDir, V3 } from "./runtime";
 
 export type CutoutMode = "a2c" | "alphaTest" | "blend";
@@ -16,6 +15,8 @@ export const poseKey = (cast: string, p: Pose2D) => {
   return cast + JSON.stringify({ ...p, t: anim }, round);
 };
 export const REDRAWS = { n: 0 }; // perf counter (benchmarks)
+const UID = new WeakMap<object, number>(); let uidN = 0;
+const uidOf = (d: object) => { let u = UID.get(d); if (u === undefined) { u = ++uidN; UID.set(d, u); } return u; };
 
 let blobTex: THREE.CanvasTexture | null = null;
 const blob = () => { if (blobTex) return blobTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!;
@@ -23,22 +24,25 @@ const blob = () => { if (blobTex) return blobTex; const cv = document.createElem
   blobTex = new THREE.CanvasTexture(cv); return blobTex; };
 
 const silVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
-const silFrag = `uniform sampler2D map; uniform float opacity; uniform vec3 color; varying vec2 vUv;
-void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.6 * clamp((vUv.y - ${FOOT_V.toFixed(4)}) / 0.9, 0.0, 1.0); gl_FragColor = vec4(color, a * opacity * fade); }`;
+const silFrag = `uniform sampler2D map; uniform float opacity; uniform float footV; uniform vec3 color; varying vec2 vUv;
+void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.6 * clamp((vUv.y - footV) / 0.9, 0.0, 1.0); gl_FragColor = vec4(color, a * opacity * fade); }`;
+// plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
+export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
 
-export const Puppet3D: React.FC<{ cast: CastId; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number }> =
-  ({ cast, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.32, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
+export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number }> =
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.32, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
+  const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
-    const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(CANVAS_H * dpr);
+    const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
     // no mipmaps: the Stage picks dpr per shot so the texture is never minified more than ~1.6x, and a per-frame
     // mipmap rebuild of a 1.7-megapixel canvas is the single biggest software-GL cost of a moving puppet
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     const geo = new THREE.PlaneGeometry(PLANE_W, PLANE_H); geo.translate(0, PLANE_H / 2 - FOOT_V * PLANE_H, 0);
     const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3)); sgeo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); sgeo.setIndex([0, 1, 2, 2, 1, 3]);
     const smat = new THREE.ShaderMaterial({ vertexShader: silVert, fragmentShader: silFrag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
-      uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, color: { value: new THREE.Color("#3A2A1E") } } });
+      uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, footV: { value: FOOT_V }, color: { value: new THREE.Color("#3A2A1E") } } });
     return { cv, ctx: cv.getContext("2d")!, tex, geo, sgeo, smat, key: "" };
-  }, [dpr, shadowOpacity]);
+  }, [dpr, shadowOpacity, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: st.tex, transparent: mode === "blend", alphaTest: mode === "alphaTest" ? 0.5 : mode === "a2c" ? 0.04 : 0.003,
     alphaToCoverage: mode === "a2c", depthWrite: mode !== "blend", side: THREE.DoubleSide, toneMapped: false, fog: false, color: new THREE.Color(tint) }), [st, mode, tint]);
   const key = poseKey(cast, pose);
@@ -46,8 +50,8 @@ export const Puppet3D: React.FC<{ cast: CastId; pose: Pose2D; p: V3; dpr?: numbe
     if (st.key === key) return; // hold: nothing to redraw or upload
     st.key = key; REDRAWS.n++;
     const c = st.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.cv.width, st.cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawCharacter(c, CAST[cast], pose); st.tex.needsUpdate = true;
-  }, [key, st, cast, pose, dpr]);
+    drawCharacter(c, def, pose); st.tex.needsUpdate = true;
+  }, [key, st, def, pose, dpr]);
   const grp = useRef<THREE.Group>(null), blobRef = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
     const g = grp.current; if (!g) return;
@@ -66,7 +70,7 @@ export const Puppet3D: React.FC<{ cast: CastId; pose: Pose2D; p: V3; dpr?: numbe
     <group ref={grp} position={p}><mesh geometry={st.geo} material={mat} renderOrder={renderOrder + (mode === "blend" ? 10 : 0)} /></group>
     {shadow ? <>
       <mesh geometry={st.sgeo} material={st.smat} renderOrder={1} frustumCulled={false} />
-      <mesh ref={blobRef} position={[p[0], floor + 0.008, p[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}><planeGeometry args={[0.62 * CAST[cast].scale, 0.3 * CAST[cast].scale]} />
+      <mesh ref={blobRef} position={[p[0], floor + 0.008, p[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}><planeGeometry args={[0.62 * def.scale * (def.ws ?? 1), 0.3 * def.scale * (def.ws ?? 1)]} />
         <meshBasicMaterial map={blob()} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh>
     </> : null}
   </>);

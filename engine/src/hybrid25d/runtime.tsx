@@ -67,7 +67,7 @@ export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: num
   useLayoutEffect(() => { if (mode === "baked") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />
-    <hemisphereLight args={[interior ? "#FFE9CC" : "#CFE6F5", interior ? "#8A6A4E" : "#B89C78", interior ? 1.0 : 1.15]} />
+    <hemisphereLight args={[interior ? "#FFE9CC" : "#D9E8EE", interior ? "#8A6A4E" : "#C4A27A", interior ? 1.0 : 1.18]} />
     <ambientLight intensity={interior ? 0.45 : 0.35} color="#FFF4E2" />
   </>);
 };

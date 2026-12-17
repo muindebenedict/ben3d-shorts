@@ -23,7 +23,8 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   worried: { eyes: "half_lid", lid: 0.3, mouth: "frown", browA: { h: 0.02, tilt: 0.38, arch: 0.1 }, browB: { h: 0.02, tilt: 0.38, arch: 0.1 } },
   shock: { eyes: "wide_glossy", lid: 0, mouth: "shock_o", browA: { h: 0.06, tilt: 0.1, arch: 0.5 }, browB: { h: 0.06, tilt: 0.1, arch: 0.5 }, shock: 1 },
   excited: { eyes: "wide_glossy", lid: 0, mouth: "laugh_wide", open: 1, browA: { h: 0.05, tilt: 0.05, arch: 0.5 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 }, sparkle: 1 },
-  flustered: { eyes: "wide_glossy", lid: 0, mouth: "smirk", browA: { h: 0.045, tilt: 0.22, arch: 0.4 }, browB: { h: 0.045, tilt: 0.22, arch: 0.4 } },
+  // flustered = embarrassed, not shocked: light blush hatch ticks, worried inner brows raised, a small sweat drop, wobbly smile
+  flustered: { eyes: "wide_glossy", lid: 0, mouth: "smirk", blush: 0.3, sweat: 0.55, look: [-0.4, 0.2], browA: { h: 0.03, tilt: 0.34, arch: 0.12 }, browB: { h: 0.03, tilt: 0.34, arch: 0.12 } },
   happy: { eyes: "happy_arc", mouth: "laugh_wide", open: 0.7, browA: { h: 0.03, tilt: 0.05, arch: 0.45 }, browB: { h: 0.03, tilt: 0.05, arch: 0.45 } },
   content: { eyes: "closed_soft", mouth: "smile_closed", browA: { h: 0.01, tilt: 0.08, arch: 0.35 }, browB: { h: 0.01, tilt: 0.08, arch: 0.35 } },
   skeptical: { eyes: "skeptical_skew", lid: 0.45, mouth: "deadpan_dash", look: [0.6, 0], browA: { h: -0.015, tilt: -0.1, arch: 0.1 }, browB: { h: 0.05, tilt: 0.05, arch: 0.6 } },
@@ -33,10 +34,11 @@ export const face = (...parts: (Partial<FaceState> | undefined)[]): FaceState =>
 
 export type FaceSpec = {
   iris: string; irisGlow?: string; lashes?: boolean; cheeks?: string; lowerLid?: boolean; foreheadLines?: boolean;
+  skin?: string; freckles?: string; crowFeet?: boolean; // modular cast: per-character face colour + age / character marks
   browColor: string; browW: number; eyeY: number; mouthY: number; eyeSep: number; eyeR: number;
   overlay?: (c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState) => void; // glasses, mustache (drawn after eyes, before mouth)
 };
-export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number };
+export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number; ear?: [number, number] };
 
 export const faceGeo = (a: number, b: number, k: number, spec: FaceSpec, lw: number): FaceGeo => {
   const s = spec.eyeSep, r = spec.eyeR * a, y = spec.eyeY * b;
@@ -50,8 +52,8 @@ export const faceGeo = (a: number, b: number, k: number, spec: FaceSpec, lw: num
   };
 };
 
-// skin with progressive flush: ivory -> crimson head at blush 1
-export const skinFor = (blush: number) => { const t = smooth((blush - 0.62) / 0.38); return t <= 0 ? SKIN : mix(SKIN, BLUSH_RED, t * 0.78); };
+// skin with progressive flush: ivory -> soft coral-rose head at blush 1 (eyes, brows, mouth stay crisp ink on top)
+export const skinFor = (blush: number, base = SKIN) => { const t = smooth((blush - 0.62) / 0.38); return t <= 0 ? base : mix(base, BLUSH_RED, t * 0.62); };
 export function mix(c1: string, c2: string, t: number) {
   const p = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const A = p(c1), B = p(c2);
   return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * clamp01(t)).toString(16).padStart(2, "0")).join("");
@@ -70,9 +72,11 @@ export function drawFace(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, 
     if (wash > 0) { const gr = c.createRadialGradient(cx, cy, 0, cx, cy, e.r * 1.5); gr.addColorStop(0, BLUSH_PEACH); gr.addColorStop(1, "rgba(243,180,154,0)");
       c.globalAlpha = wash * 0.95; c.fillStyle = gr; c.beginPath(); c.ellipse(cx, cy, e.r * 1.5 * e.sx, e.r * 0.95, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
     const ticks = smooth((bl - 0.08) / 0.22);
-    if (ticks > 0) { c.globalAlpha = ticks; for (let i = -1; i <= 1; i++) { const x = cx + i * e.r * 0.45 * e.sx; c.beginPath(); c.moveTo(x - e.r * 0.12, cy + e.r * 0.25); c.lineTo(x + e.r * 0.14, cy - e.r * 0.25); strokeInk(c, lw * 0.55, bl > 0.7 ? "#8E2A35" : "#C4574F"); } c.globalAlpha = 1; }
+    if (ticks > 0) { c.globalAlpha = ticks; for (let i = -1; i <= 1; i++) { const x = cx + i * e.r * 0.45 * e.sx; c.beginPath(); c.moveTo(x - e.r * 0.12, cy + e.r * 0.25); c.lineTo(x + e.r * 0.14, cy - e.r * 0.25); strokeInk(c, lw * 0.55, bl > 0.7 ? "#C9505C" : "#D86A6A"); } c.globalAlpha = 1; }
+    if (spec.freckles) { c.fillStyle = spec.freckles; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(cx + (i - 1.5) * e.r * 0.32 * e.sx, cy - e.r * 0.25 + (i % 2) * e.r * 0.22, Math.max(1.2, e.r * 0.07), 0, 7); c.fill(); } }
   }
   if (spec.foreheadLines) { c.globalAlpha = 0.55; for (const dy of [-0.52, -0.42]) { c.beginPath(); c.moveTo(g.eyes[0].x - 0.12 * a, dy * b); c.quadraticCurveTo((g.eyes[0].x + g.eyes[1].x) / 2, dy * b - 0.05 * b, g.eyes[1].x + 0.05 * a, dy * b + 0.01 * b); strokeInk(c, lw * 0.45); } c.globalAlpha = 1; }
+  if (spec.crowFeet) { c.globalAlpha = 0.6; for (const e of g.eyes) { if (!e.vis) continue; const ox = e.x + e.side * e.r * 1.0 * e.sx; for (const d of [-0.35, 0, 0.35]) { c.beginPath(); c.moveTo(ox, e.y + d * e.r * 0.6); c.lineTo(ox + e.side * e.r * 0.42, e.y + d * e.r * 1.2); strokeInk(c, lw * 0.4); } } c.globalAlpha = 1; }
   for (const e of g.eyes) if (e.vis) drawEye(c, e, f, spec, lw, g);
   for (const e of g.eyes) if (e.vis) drawBrow(c, e, e.side < 0 ? f.browA : f.browB, spec, g);
   spec.overlay?.(c, g, f);
@@ -108,7 +112,7 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   c.fillStyle = "#fff"; c.beginPath(); c.arc(ix - ir * 0.35, iy - ir * 0.32, ir * 0.22, 0, 7); c.fill();
   // upper lid: skin bar sliding down from the top (0 open .. 1 closed)
   const ly0 = -ry + 2 * ry * clamp01(lid);
-  c.fillStyle = skinFor(f.blush); c.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ly0 + ry * 1.2);
+  c.fillStyle = skinFor(f.blush, spec.skin); c.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ly0 + ry * 1.2);
   c.restore();
   c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 7); strokeInk(c, lw * 0.8);
   // heavy lid line (thick, slightly curved, overhanging the outer corner)
@@ -173,7 +177,7 @@ export function drawHeadFx(c: CanvasRenderingContext2D, a: number, b: number, f:
   }
   if (f.shock > 0) {
     c.globalAlpha = clamp01(f.shock);
-    for (let i = 0; i < 7; i++) { const ang = -Math.PI * 0.9 + (i / 6) * Math.PI * 0.8, r0 = Math.max(a, b) * 1.12, r1 = r0 + 0.22 * a;
+    for (let i = 0; i < 7; i++) { const ang = -Math.PI * 0.9 + (i / 6) * Math.PI * 0.8, r0 = Math.max(a, b) * 1.5, r1 = r0 + 0.24 * a; // clear gap off the tallest hair silhouette
       c.beginPath(); c.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0); c.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1); strokeInk(c, lw * 0.9); }
     c.globalAlpha = 1;
   }

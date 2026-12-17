@@ -64,8 +64,8 @@ export function makeGarage() {
   // crates stack + shelf unit at the right wall, toolbox
   for (const [x, y, z, s] of [[6.8, 0.3, 2.8, 0.6], [7.4, 0.3, 2.1, 0.6], [7.0, 0.9, 2.5, 0.55], [-6.2, 0.3, 2.2, 0.6], [-6.4, 0.3, 1.4, 0.55]]) b.box(crate, [x, y, z], [s, s, s], [0, r() * 0.4 - 0.2, 0], 0.5);
   b.box(lam("#3F5B78", { flat: true }), [-5.8, 0.22, -3.6], [0.7, 0.44, 0.4]); b.box(lam("#C2442E", { flat: true }), [-5.0, 0.18, -3.7], [0.5, 0.36, 0.3]);
-  // the pickup, parked under the raised door, nose toward the camera
-  pickup(b, 5.2, -1.2, -0.42);
+  // the pickup, parked right beside the workbench (reads in 16:9 AND 9:16), nose toward the camera
+  pickup(b, 3.6, -1.8, -0.5);
   // outside: driveway, picket fence, house siding, low-poly trees
   b.box(lam("#ffffff", { map: T.concrete() }), [5.4, 0.005, -9], [6, 0.01, 9.5], [0, 0, 0], 3, false);
   const fence = lam("#ffffff", { map: T.fence() }); for (let x = -12; x < 18; x += 0.32) { if (x > 2.6 && x < 8.2) continue; b.box(fence, [x, 0.65, -13.5], [0.16, 1.3, 0.05]); b.geo(fence, new THREE.ConeGeometry(0.115, 0.16, 4), [x, 1.38, -13.5], [0, Math.PI / 4, 0]); }

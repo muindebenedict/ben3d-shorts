@@ -6,7 +6,7 @@ export const SKIN_SHADE = "#E6E1DA";
 export const MOUTH_DARK = "#2A1F33";
 export const TONGUE = "#D98A8E";
 export const BLUSH_PEACH = "#F3B49A";
-export const BLUSH_RED = "#E0525A";
+export const BLUSH_RED = "#EC6A75"; // bright coral-rose (v1.1: was a dark crimson)
 export const SWEAT = "#6FB7E8";
 export const SPARK = "#FFE9A8";
 
@@ -31,9 +31,9 @@ export const PROP = {
 };
 // world (no ink anywhere): warm golden daylight
 export const WORLD = {
-  sky: ["#8EC3E6", "#CFE5F0", "#F4E6CC"], haze: "#EADCC4", sun: "#FFE2B0",
+  sky: ["#98CCEC", "#D6EBF3", "#F7EAD0"], haze: "#EADCC4", sun: "#FFD9A2", // v1.1: brighter sky, warmer sun (colour only, zero cost)
   stuccoYellow: "#E8C98E", stuccoCream: "#EBD9B6", stuccoTerra: "#D99A73", stuccoPeach: "#E9B48F",
-  shutterSage: "#8EAE84", shutterSlate: "#6F8FAE", roof: "#C4673F", cobble: "#B9AE9C", cobbleDark: "#9C917F",
+  shutterSage: "#98BC8C", shutterSlate: "#7B9CBE", roof: "#C4673F", cobble: "#B9AE9C", cobbleDark: "#9C917F",
   courtGreen: "#6E9E78", courtOrange: "#D98B56", line: "#F5F3EA", leaf: ["#5E9A4A", "#4F8740", "#6FAE56", "#7DBA5E"], trunk: "#6E4B33",
   iron: "#2C2C30", terracotta: "#B8623E", wood: "#9A6A43", woodDark: "#6E4A2E", woodLight: "#BC8B5C", concrete: "#B5AEA4",
   truck: "#E3D3B0", truckShade: "#CDBB95", glass: "#3D566E", tire: "#2A2A2D", chrome: "#C9CDD1",

@@ -11,6 +11,7 @@ export type VfxSpec =
   | { kind: "speed"; t0: number; t1: number; dir: -1 | 1 }
   | { kind: "sparkle"; t0: number; t1: number; at: [number, number, number] };
 export type BallFlight = { t: number; from: [number, number, number]; to: [number, number, number]; apex: number; dur: number; floor: [number, number, number] };
+import type { CastDict } from "./roles";
 export type Beat = {
   id: string; from: number; dur: number; set: SetId;
   cam?: { a: CamKey; b: CamKey }; cam9?: { a: CamKey; b: CamKey };   // 16:9 and 9:16 framings (eased over the beat)
@@ -19,6 +20,7 @@ export type Beat = {
   badges?: { t: number; actor: string; name: string; role: string; color: string }[];
   insert?: { kind: "sneaker_macro" | "cross_section"; t0: number; t1: number }[];
   title?: { t: number; text: string; sub: string };
+  cast?: CastDict; // optional per-beat cast: actor id -> preset name | { role, override } | { extra: true, seed } | CharacterSpec
 };
 
 const SON_C = "#2E9389", MOM_C = "#D4754B", DAD_C = "#6D4E3B";
@@ -34,17 +36,17 @@ export const SHOWCASE: Beat[] = [
       keys: [{ t: 0, view: "side_profile", facing: -1, expr: "smirk", arms: "relaxed" },
         { t: 2.45, view: "three_quarter", arms: "hold_ball", expr: "smirk", tr: 0.17 },
         { t: 2.78, arms: "shoot_ball", tr: 0.17 }, { t: 3.3, arms: "wave", tr: 0.2 },
-        { t: 3.9, view: "front", facing: 1, arms: "relaxed", expr: "smirk", look: [0, 0], tr: 0.2 }, { t: 4.4, expr: "happy", tr: 0.15 }] }],
-    ball: { t: 3.2, from: [-3.55, 1.98, 0.3], to: [-6.3, 3.2, -1.0], apex: 4.15, dur: 0.82, floor: [-5.85, 0.12, -0.55] },
+        { t: 3.9, view: "three_quarter", facing: 1, arms: "relaxed", expr: "smirk", look: [-0.5, 0], tilt: -0.06, tr: 0.2 }, { t: 4.4, expr: "happy", tr: 0.15 }] }],
+    ball: { t: 3.2, from: [-3.7, 2.0, 0.3], to: [-6.3, 3.2, -1.0], apex: 4.15, dur: 0.82, floor: [-5.85, 0.12, -0.55] },
     vfx: [{ kind: "speed", t0: 0, t1: 2.3, dir: -1 }, { kind: "dust", t: 2.47, at: [-3.4, 0, 0.3], size: 0.8 }, { kind: "ring", t: 3.55, at: [-3.4, 0, 0.3] }, { kind: "dust", t: 3.55, at: [-3.4, 0, 0.3] },
       { kind: "sparkle", t0: 4.05, t1: 4.6, at: [-6.3, 3.0, -1.0] }],
     captions: [{ t0: 0.2, t1: 2.4, text: "Saturday. The court is open." }, { t0: 3.7, t1: 4.95, text: "Nothing but net." }],
-    badges: [{ t: 0.6, actor: "son", name: "SON", role: "the hooper", color: SON_C }],
+    badges: [{ t: 0.3, actor: "son", name: "SON", role: "the hooper", color: SON_C }],
   },
   { // 5-11 s: balcony. Mother waters the flower box behind the iron railing, turns to camera on an eye-dart, push to close-up
     id: "balcony", from: 150, dur: 180, set: "balcony",
-    cam: { a: { pos: [2.6, 3.1, 9.6], look: [0.3, 4.4, 0.8], fov: 34 }, b: { pos: [1.1, 4.75, 3.9], look: [0.35, 4.72, 0.9], fov: 30 } },
-    cam9: { a: { pos: [2.0, 3.2, 9.8], look: [0.35, 4.45, 0.8], fov: 38 }, b: { pos: [0.95, 4.65, 4.6], look: [0.35, 4.55, 0.9], fov: 44 } },
+    cam: { a: { pos: [2.6, 3.1, 9.6], look: [0.3, 4.4, 0.8], fov: 34 }, b: { pos: [1.15, 4.68, 4.5], look: [0.35, 4.58, 0.9], fov: 31 } }, // headroom: bun + ribbon never touch the top
+    cam9: { a: { pos: [2.0, 3.2, 9.8], look: [0.35, 4.45, 0.8], fov: 38 }, b: { pos: [1.0, 4.55, 5.2], look: [0.35, 4.45, 0.9], fov: 46 } },
     actors: [{ id: "mother", mode: "stand", prop: "watering_can", gloves: true, path: [{ t: 0, p: [0.3, 3.45, 0.9] }],
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "content", arms: "relaxed" }, { t: 0.5, arms: "water", tr: 0.25 },
         { t: 2.6, arms: "relaxed", expr: "calm", tr: 0.22 }, { t: 3.25, view: "front", expr: "smirk", tr: 0.2 }, { t: 3.9, expr: "talk" },
@@ -55,8 +57,8 @@ export const SHOWCASE: Beat[] = [
   },
   { // 11-17 s: garage. Father seated at the workbench with the wrench; deadpan to camera, then the skeptical skew
     id: "garage", from: 330, dur: 180, set: "garage",
-    cam: { a: { pos: [2.4, 1.55, 3.9], look: [0.9, 1.05, -1.3], fov: 44 }, b: { pos: [0.35, 1.38, 2.35], look: [-0.5, 1.28, -1.2], fov: 33 } },
-    cam9: { a: { pos: [1.5, 1.5, 4.9], look: [-0.4, 1.05, -1.0], fov: 56 }, b: { pos: [0.2, 1.4, 2.9], look: [-0.55, 1.2, -1.2], fov: 48 } },
+    cam: { a: { pos: [0.6, 1.7, 5.4], look: [1.2, 1.1, -1.4], fov: 46 }, b: { pos: [0.35, 1.38, 2.35], look: [-0.5, 1.28, -1.2], fov: 33 } },
+    cam9: { a: { pos: [-3.0, 1.7, 5.0], look: [0.7, 1.1, -1.6], fov: 60 }, b: { pos: [0.2, 1.4, 2.9], look: [-0.55, 1.2, -1.2], fov: 48 } }, // pickup sits behind Father in depth
     actors: [{ id: "father", mode: "seated", prop: "wrench", path: [{ t: 0, p: [-0.55, 0, -1.25] }],
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "deadpan", arms: "wrench", look: [0.6, -0.4] },
         { t: 0.45, arms: "wrench_up", tr: 0.14 }, { t: 0.9, arms: "wrench", tr: 0.14 }, { t: 1.35, arms: "wrench_up", tr: 0.14 }, { t: 1.8, arms: "wrench", tr: 0.14 },

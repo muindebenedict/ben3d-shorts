@@ -14,8 +14,8 @@ import { makeCourt, COURT } from "./sets/Court";
 import { makeBalcony } from "./sets/Balcony";
 import { makeGarage } from "./sets/Garage";
 import { SetBatch } from "./sets/kit3d";
-import { CAST } from "./cast";
-import { PLANE_H, FIG_PX, WORLD_FIG_H } from "./metrics";
+import { castOf, CastDict } from "./roles";
+import { FIG_PX, WORLD_FIG_H } from "./metrics";
 import { MacroPropInsert, CrossSectionDiagram, CaptionBar, RoleBadge, TitleBadge, ImpactRing, DustPuffs, SpeedLines, Sparkles, Vignette } from "./inserts";
 import { INK, PROP } from "./palette";
 
@@ -50,11 +50,13 @@ const BallSprite: React.FC<{ p: V3; spin: number }> = ({ p, spin }) => {
   return <group ref={g} position={p}><mesh rotation={[0, 0, spin]}><planeGeometry args={[0.27, 0.27]} /><meshBasicMaterial map={ballTexture()} alphaTest={0.3} toneMapped={false} fog={false} /></mesh></group>;
 };
 
-export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?: CutoutMode; dpr?: number; overlays?: boolean; aa?: boolean };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true }) => {
+export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?: CutoutMode; dpr?: number; overlays?: boolean; aa?: boolean; cast?: CastDict };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast }) => {
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
   const t = (f - beat.from) / 30, u = Math.min(1, (f - beat.from) / Math.max(1, beat.dur - 1));
+  // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
+  const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
   const actors = useMemo(() => (beat.actors ?? []).map((a) => ({ a, s: resolveActor(a, t) })), [beat, t]);
   const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] : null;
   const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as { a: CamKey; b: CamKey } | undefined;
@@ -66,10 +68,10 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const dprOf = useMemo(() => {
     const out: Record<string, number> = {}; if (!cam) return out;
     for (const a of beat.actors ?? []) { let px = 0;
-      for (const uu of [0, 0.5, 1]) { const p = resolveActor(a, (uu * (beat.dur - 1)) / 30).pos, H = WORLD_FIG_H * CAST[a.id].scale;
+      for (const uu of [0, 0.5, 1]) { const p = resolveActor(a, (uu * (beat.dur - 1)) / 30).pos, H = WORLD_FIG_H * defs[a.id].scale;
         const q0 = projectPoint(cam.a, cam.b, uu, w, h, p), q1 = projectPoint(cam.a, cam.b, uu, w, h, [p[0], p[1] + H, p[2]]); px = Math.max(px, Math.abs(q0.y - q1.y)); }
-      const need = (px * 1.5) / (FIG_PX * CAST[a.id].scale); out[a.id] = Math.min(dpr, [0.5, 0.75, 1, 1.25, 1.5, 2].find((b) => b >= need) ?? 2); }
-    return out; }, [beat, cam, w, h, dpr]);
+      const need = (px * 1.5) / (FIG_PX * defs[a.id].scale); out[a.id] = Math.min(dpr, [0.35, 0.5, 0.75, 1, 1.25, 1.5, 2].find((b) => b >= need) ?? 2); }
+    return out; }, [beat, cam, w, h, dpr, defs]);
   return (
     <AbsoluteFill style={{ background: "#EADCC4" }}>
       {is3D && S && cam ? (
@@ -78,7 +80,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           <Haze near={S.haze[0]} far={S.haze[1]} />
           <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
-          {actors.map(({ a, s }) => <Puppet3D key={a.id} cast={a.id} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={S.tint} />)}
+          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={S.tint} />)}
           {ball ? <BallSprite p={ball} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera a={cam.a} b={cam.b} u={u} />
           <RenderOnce f={f} />
@@ -98,7 +100,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           })}
         </svg> : null}
         {(beat.badges ?? []).map((b, i) => { const ac = actors.find((x) => x.a.id === b.actor); if (!ac) return null;
-          const top: V3 = [ac.s.pos[0], ac.s.pos[1] + PLANE_H * 0.86 * CAST[ac.a.id].scale + 0.12, ac.s.pos[2]], q = proj(top);
+          const d = defs[ac.a.id], top: V3 = [ac.s.pos[0], ac.s.pos[1] + (d.top ?? 1.05) * WORLD_FIG_H * d.scale + 0.14, ac.s.pos[2]], q = proj(top);
           return <RoleBadge key={i} name={b.name} role={b.role} color={b.color} t={t - b.t} x={q.x} y={q.y} w={w} h={h} />; })}
         {(beat.captions ?? []).map((c, i) => <CaptionBar key={i} text={c.text} t={t} t0={c.t0} t1={c.t1} w={w} h={h} />)}
         {beat.title ? <TitleBadge text={beat.title.text} sub={beat.title.sub} t={t - beat.title.t} w={w} h={h} /> : null}

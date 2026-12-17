@@ -84,10 +84,11 @@ export const CaptionBar: React.FC<{ text: string; t: number; t0: number; t1: num
 
 // ---------- RoleBadge: name pill + role, pops in with overshoot near the character's head ----------
 export const RoleBadge: React.FC<{ name: string; role: string; color: string; t: number; x: number; y: number; w: number; h: number }> = ({ name, role, color, t, x, y, w, h }) => {
-  const port = h > w, s = easeOutBack(clamp01(t / 0.3)), out = clamp01((t - 2.4) / 0.25); if (t < 0 || out >= 1) return null;
-  const fs = Math.round(port ? w * 0.04 : h * 0.034);
-  return <div style={{ position: "absolute", left: Math.min(w - fs * 9, Math.max(fs * 0.5, x)), top: Math.max(fs, y), transform: `translate(-50%,-100%) scale(${s * (1 - out)})`, transformOrigin: "50% 100%",
-    display: "flex", alignItems: "center", gap: fs * 0.4, background: CREAM, border: `${Math.max(3, fs * 0.12)}px solid ${INK}`, borderRadius: 999, padding: `${fs * 0.25}px ${fs * 0.6}px ${fs * 0.25}px ${fs * 0.3}px` }}>
+  // one size for every badge (font from the frame, never from the character), fast 0.2 s pop, clamped fully on screen
+  const port = h > w, s = easeOutBack(clamp01(t / 0.2)), out = clamp01((t - 2.4) / 0.25); if (t < 0 || out >= 1) return null;
+  const fs = Math.round(port ? w * 0.04 : h * 0.036), ew = fs * (name.length * 0.78 + role.length * 0.5 + 2.4), m = fs * 0.6;
+  return <div style={{ position: "absolute", left: Math.min(w - ew / 2 - m, Math.max(ew / 2 + m, x)), top: Math.max(fs * 2.2, y), transform: `translate(-50%,-100%) scale(${s * (1 - out)})`, transformOrigin: "50% 100%",
+    display: "flex", alignItems: "center", gap: fs * 0.4, whiteSpace: "nowrap", background: CREAM, border: `${Math.max(3, Math.round(fs * 0.12))}px solid ${INK}`, borderRadius: 999, padding: `${fs * 0.25}px ${fs * 0.6}px ${fs * 0.25}px ${fs * 0.3}px` }}>
     <span style={{ background: color, color: CREAM, borderRadius: 999, padding: `${fs * 0.12}px ${fs * 0.45}px`, font: `800 ${fs}px ${FONT}`, letterSpacing: 1.5 }}>{name}</span>
     <span style={{ color: INK, font: `700 ${Math.round(fs * 0.85)}px ${FONT}` }}>{role}</span>
   </div>;

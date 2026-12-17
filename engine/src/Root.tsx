@@ -14,7 +14,8 @@ import { MotionCheckV10 } from "./videos/MotionCheckV10";
 import { FIGURES } from "./style/figures";
 import { Longform16x9, longformMetadata, LONGFORM_DEFAULT_FRAMES } from "./videos/Longform16x9";
 import { Short9x16, shortMetadata, SHORT_DEFAULT_FRAMES } from "./videos/Short9x16";
-import { CastTurnaround, ExpressionSheet, HandSheet } from "./hybrid25d/CastSheet";
+import { CastTurnaround, ExpressionSheet, HandSheet, RoleLineup } from "./hybrid25d/CastSheet";
+import { CrowdBench } from "./hybrid25d/bench";
 import { Hybrid25D16x9 } from "./videos/Hybrid25D16x9";
 import { Hybrid25D9x16 } from "./videos/Hybrid25D9x16";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
@@ -45,7 +46,9 @@ export const Root: React.FC = () => <>
   {/* Hybrid25D v1 (separate engine: engine/src/hybrid25d, skill .claude/skills/hybrid-25d) */}
   <Composition id="Hybrid25D16x9" component={Hybrid25D16x9} width={1920} height={1080} fps={30} durationInFrames={SHOWCASE_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   <Composition id="Hybrid25D9x16" component={Hybrid25D9x16} width={1080} height={1920} fps={30} durationInFrames={SHOWCASE_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
-  <Composition id="H25CastTurnaround" component={CastTurnaround} width={1290} height={1660} fps={30} durationInFrames={1} />
+  <Composition id="H25CastTurnaround" component={CastTurnaround} width={1290} height={1840} fps={30} durationInFrames={1} />
   <Composition id="H25ExpressionSheet" component={ExpressionSheet} width={1080} height={1080} fps={30} durationInFrames={1} defaultProps={{ cast: "son" as const }} />
   <Composition id="H25HandSheet" component={HandSheet} width={1920} height={1080} fps={30} durationInFrames={1} />
+  <Composition id="H25CrowdBench" component={CrowdBench} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ extras: true }} />
+  <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
 </>;

@@ -1,4 +1,4 @@
-# Hybrid25D v1: flat 2D cel cast inside a low-poly 3D world
+# Hybrid25D v1 (v1.1): flat 2D cel cast inside a low-poly 3D world
 
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
@@ -19,21 +19,88 @@ so every Stick3D comp stays pixel-identical.
 - **The 3D world has zero ink**: Lambert, `flatShading` for low-poly foliage/props, painted canvas textures, aerial haze (fog), sky dome.
 - Figures are **~2.7-3.0 heads tall**, heavy-lidded faces, no noses, no white backing cards / sticker borders.
 - Never paste raster crops of reference images. Everything is procedural vector canvas drawing.
-- Skin `#F8F7F4`; blush pushes the whole face toward `#E0525A` above 0.62 (`skinFor`).
-- Costume lock: a character's hair, outfit and accessories come only from `cast.ts`. Never restyle per shot.
+- Skin `#F8F7F4` (`colors.face` per spec); blush pushes the whole face toward a soft coral-rose `#EC6A75` above 0.62
+  (`skinFor`, 62 % mix + a light forehead-to-chin depth gradient); eyes, brows and mouth stay crisp ink on top.
+- Costume lock: a character's hair, outfit and accessories come only from its `CharacterSpec` (`spec.ts` / `roles.ts` /
+  the manifest `cast` dictionary). Never restyle per shot: one spec per actor id for the whole video.
 
-## 2. Cast (`engine/src/hybrid25d/cast.ts`, `palette.ts`, `metrics.ts`)
-| | Son | Mother | Father |
-|---|---|---|---|
-| Height scale | 0.90 | 1.00 (1.64 m) | 1.06 |
-| Hair | spiky `#1E2B3E` + slate band | bun `#6E4532`, coral clips `#D96B52`, peach ribbon | `#4A5057`, silver temples `#AEB3B8` |
-| Face | teal iris glow `#38B2AC` | lashes, rosy cheeks, earrings | glasses `#1E242D`, mustache `#2A2E35`, forehead lines |
-| Outfit | hoodie `#2E9389`/`#22746C`, drawstrings, kangaroo pocket; pants `#2B3647` with cuffs | quilted terracotta coat `#D4754B`, scarf `#EBB594`, trousers `#4B3942`, boots | jacket `#6D4E3B`, green collar `#3D5A45`, trousers `#524B42`, tool pouch, boots |
-| Props | basketball; chunky white/navy/teal sneakers with a side dial that glows | gloves, watering can, basket | wrench |
+## 2. Cast: data-driven paper-doll (`spec.ts`, `build.ts`, `parts/`, `roles.ts`)
+Every character is a JSON-serializable `CharacterSpec`; `buildCast(spec)` compiles it (memoized by spec JSON) into the
+`CastDef` the rig draws. The family is data too (`spec.ts`: `son`, `mother`, `father`; `cast.ts` keeps the v1 names).
 
-Views: `front`, `three_quarter`, `side_profile` + mirror (`facing: -1`). Hands: `relaxed`, `open_talk`, `point`, `fist`,
-`wave`, `grip_prop`. Limbs: analytic 2-bone IK (`rig2d.ik2`), bone lengths constant, reach clamped at 98.5 % (never stretched).
-Ears in turned views are skin-shade ovals with the rim on the BACK edge (an ear must never read as a third eye).
+```ts
+type CharacterSpec = { id; name?; archetype: "kid" | "teen" | "adult" | "broad" | "elder"; heightScale?; widthScale?;
+  colors: { face?, iris?, irisGlow?, hair, hairAccent?, primary, secondary, pants, shoes, accent, hat?, tones? };
+  hair: HairStyle; hairAccessory?: "ribbon" | "clips" | "headband" | [...]; hat?: HatKind;
+  outfit: { base: OutfitBase; overlays?: OutfitOverlay[] }; shoes?: "sneaker" | "sneaker_dial" | "flat" | "boot" | "loafer";
+  faceDetails?: { lashes?, glasses?: "round" | "rect", facialHair?: "mustache_curved" | "stubble" | "beard_short",
+                  marks?: ("freckles" | "cheek_blush" | "forehead_lines" | "crow_feet")[], earrings? };
+  defaultProp?: PropKind };
+```
+- **Archetypes** (`build.ts ARCHETYPES`): proportions, face layout, head shape, torso fit. `teen` = Son (0.90), `adult` =
+  Mother (1.00 = 1.64 m), `broad` = Father (1.06), `kid` (0.74, 2.5 heads), `elder` (0.96, small stoop, lower lids).
+  `heightScale` / `widthScale` vary a build without new proportions.
+- **Colours**: `primary` = main garment, `secondary` = collar / scarf / vest / apron, `accent` = buttons, ribbon, tie,
+  clips; folds and highlights are derived (`shade` / `tint`). `tones` pins exact named colours (the family uses it so
+  its locked hexes never drift: `primaryFold`, `brow`, `ribbon`, `glasses`, `pouch`, ...).
+- **Parts** (all views + mirror, rounded ink, no sawtooth):
+
+| Part | File | Options |
+|---|---|---|
+| Hair | `parts/hair.ts` | messy_swept (Son), bun_ribbon (Mother), short_part (Father), bob, ponytail, curly_round, bald_sides, side_sweep |
+| Hair accessory | `parts/hair.ts` | ribbon, clips, headband (anchored per style: `tie()` / `clips()`) |
+| Hat | `parts/hats.ts` | chef_toque, cap_visor, beanie, hard_hat, headset |
+| Outfit base | `parts/outfits.ts` | hoodie, chore_jacket, quilted_coat, shirt_collared, tee (short sleeves), sweater, simple_dress |
+| Outfit overlay | `parts/outfits.ts` | chef_coat, apron, cardigan_vest, lab_coat, tie_lanyard, scarf, tool_pouch |
+| Shoes | `parts/outfits.ts` | sneaker, sneaker_dial (Son, glows), flat, boot, loafer |
+| Face details | `parts/face.ts` + `face2d.ts` | glasses round/rect (thin frame, wide lens), mustache_curved, stubble, beard_short, earrings, lashes, marks |
+| Props | `parts/props.ts` | basketball, watering_can, wrench, basket, pan_spatula, clipboard, book_notebook, pointer, tray, coffee_cup, backpack (worn) |
+
+- **Roles** (`roles.ts ROLES`): chef, teacher, student, friend_a, friend_b, doctor, driver, shopkeeper, barista, elder.
+- **Extras**: `makeExtra(seed, opts?)` = deterministic background person (archetype, hair, outfit, glasses, facial hair,
+  height/width jitter) in a muted, desaturated palette so the hero cast always reads first. Id form `extra_<seed>`.
+- **Family**: Son = teen, messy_swept `#1E2B3E` + slate band, teal iris glow, hoodie `#2E9389`, sneaker_dial, basketball.
+  Mother = adult, bun_ribbon + coral clips + peach ribbon, lashes, rosy cheeks, earrings, quilted coat `#D4754B` + scarf, flats.
+  Father = broad, short_part with silver temples, rect glasses, curved mustache, forehead lines, chore jacket `#6D4E3B`
+  + green collar + tool pouch, boots, wrench.
+
+### Rig (v1.1 polish, applies to every spec)
+Views: `front`, `three_quarter`, `side_profile` + mirror (`facing: -1`). Limbs: analytic 2-bone IK (`draw.ik2`), constant
+bone lengths, reach clamped at 98.5 %. **Joints are rounded fillets** (`draw.fillet`): straight bones with a smooth sleeve /
+trouser bend, never a sharp box-pipe corner. **Front-view legs stay straight** (forward foot travel is depth, so feet stay
+under the hips; only a deep crouch opens the knees). Hanging `relaxed` arms are auto-straightened to 96.5 % reach for every
+build (no flared elbows); front-view work presets (`wrench`, `water`, `cook`, `clipboard`, `hold_front`) bring the hands
+in toward the body (`ARMS_FRONT`). Hands: `relaxed` = tapered palm, fingers together + crease; `fist` / `grip_prop` =
+rounded mass with three curled finger grooves + thumb wrap; `point`, `open_talk`, `wave`. **Turned ears sit ON the back
+contour** of the head (`headBackX`), drawn behind the head fill so only the outer half shows, inner helix C on it; glasses
+temples, earrings and headset cups use the same ear anchor. Canvas rows grow (+64 px steps) only when a hat or the shock-ring
+needs headroom (`CastDef.canvasH/footY`); the plane keeps the same px-to-metre scale, so heights stay consistent.
+
+### Cast in a manifest (JSON)
+Actor ids resolve: beat `cast` > stage `cast` prop > family / role presets > `extra_<seed>`.
+```json
+{ "cast": { "chefA": { "role": "chef", "override": { "facialHair": "none", "colors": { "secondary": "#3F6FA8" } } },
+            "kid2":  { "role": "student", "override": { "hair": "curly_round", "defaultProp": "none" } },
+            "bg1":   { "extra": true, "seed": 7 },
+            "nana":  { "id": "nana", "archetype": "elder", "hair": "bob", "colors": { "hair": "#D9D6D0", "primary": "#9C7FA8",
+                       "secondary": "#E8E2D6", "pants": "#4A4F5C", "shoes": "#3A3430", "accent": "#C46A4A" },
+                       "outfit": { "base": "sweater", "overlays": ["scarf"] }, "faceDetails": { "glasses": "round" } } },
+  "actors": [{ "id": "chefA", "mode": "stand", "prop": "pan_spatula", "path": [{ "t": 0, "p": [0, 0, 0] }], "keys": [{ "t": 0, "arms": "cook" }] },
+             { "id": "bg1", "mode": "stand", "calm": true, "path": [{ "t": 0, "p": [2, 0, -1] }], "keys": [{ "t": 0, "expr": "calm" }] }] }
+```
+Override shorthand: `lashes`, `glasses`, `facialHair`, `marks`, `earrings` go into `faceDetails`; `colors` / `outfit` merge
+(arrays replace). Extras: give them `calm: true` (sparse blinks, no eye-darts = fewer redraws) and held poses.
+
+### Adding a part (hat, uniform, hair, prop)
+- **Hat**: `parts/hats.ts` -> add the name to `HatKind`, write a `HatPart { front(h, col, trim), back?, top }` in head-local px
+  (origin head centre, +x = facing side, `a`/`b` half width/height, `k` turn, `h.ear` anchor), set `top` (headroom in b units),
+  add a default `[colour, trim]` in `HAT_COL`. Check it in `H25RoleLineup` front + three-quarter.
+- **Uniform**: `parts/outfits.ts` -> an `Overlay { torso?, front?, sleeve?, hem?, coversFront? }` (torso pass = over the
+  base garment, front pass = after collars; `sleeve` overrides the arm colour; `hem` lowers the whole outfit hem), add it
+  to `OutfitOverlay` + `OVERLAYS`. Use `torsoPath` / `garment()` so the cel fold band and ink match.
+- **Hair**: `parts/hair.ts` -> `HairPart { back?, front, tie?, clips?, top }`, rounded beziers only.
+- **Prop**: `parts/props.ts` -> `PropKind` + a branch in `drawProp` (`pre` behind the hand / `post` in front); add an arm
+  preset in `performance.ts` if it needs a new hold. Then list it in the table above.
 
 ## 3. Architecture (2D-on-3D)
 ```
@@ -62,7 +129,10 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Brows: `{ h, tilt, arch }` per brow (tilt + = worried inner end up, - = angry).
 - Eyes: lid 0..1 (presets around 50 / 40 / 100 % closed), modes `half_lid`, `wide_glossy`, `happy_arc`, `closed_soft`, `skeptical_skew`.
 - Mouths: `smirk`, `smile_closed`, `deadpan_dash`, `frown`, `talk_open_d`, `laugh_wide`, `shock_o`.
-- FX: `blush` 0 -> 1 (cheek wash -> ticks -> whole-face red), `sweat` drop, `sparkle`, `shock` lines.
+- FX: `blush` 0 -> 1 (ticks -> cheek wash -> whole-face coral-rose), `sweat` drop, `sparkle`, `shock` lines (ring at
+  1.5 x head radius: a clear gap off the tallest hair).
+- `flustered` = embarrassed, not shocked: light blush hatch ticks (preset blush 0.3), worried inner brows raised, small sweat
+  drop, glance aside. A preset blush is a floor; keyed `blush` ramps go above it.
 - Presets (`EXPR`): smirk, deadpan, calm, angry, worried, shock, excited, flustered, happy, content, skeptical, talk.
 
 ## 5. Motion rules @ 30 fps (`motion.ts`, `performance.ts`)
@@ -76,7 +146,7 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s).
 
 ## 6. Manifest (`showcase.ts`)
-`Beat = { id, from, dur, set: court|balcony|garage|insert, cam, cam9, actors[], ball?, vfx[], captions[], badges[], insert[], title? }`.
+`Beat = { id, from, dur, set: court|balcony|garage|insert, cam, cam9, actors[], ball?, vfx[], captions[], badges[], insert[], title?, cast? }`.
 Times inside a beat are seconds from the beat start. `cam` frames 16:9, `cam9` frames 9:16 (always author both: portrait
 needs its own, tighter camera; never reuse the landscape camera). Actors: `{ id, mode: stand|walk|run|seated, path[], keys[], talk[], jump?, prop? }`.
 A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engine edits.
@@ -94,6 +164,16 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 | Hybrid25D garage (held poses, 400-489) | 283 ms (~241 steady) | |
 | Hybrid25D `aa: false` (draft) | ~15 % faster than `decal` | |
 
+- v1.1 modular cast (same box, same 90-frame windows, mean of 2 interleaved runs, includes startup):
+
+| Run | 16:9 1920x1080 | 9:16 1080x1920 |
+|---|---|---|
+| v1 walk (67f2482) | 305 ms | 281 ms |
+| v1.1 walk (modular cast) | 294 ms | 287 ms |
+| `H25CrowdBench` family only (3 puppets) | 291 ms | |
+| `H25CrowdBench` family + 4 held calm extras | 323 ms (+11 %) | |
+
+  Modular specs compile once per spec (memoized), so the cast change is speed-neutral; a held calm extra costs ~8 ms/frame.
   "Steady" subtracts the measured ~3.8 s render startup (~42 ms/frame over 90 frames). Run-to-run noise on the 4-core box is
   about +-10 %. Decal wins: the baked map costs +60 % because every lit fragment does PCF lookups in software GL.
 - What made it fast (keep these): per-shot texture density (Stage picks the puppet canvas dpr from the largest on-screen
@@ -109,6 +189,9 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 
 ## 8. Checks before delivery
 - Stills of every beat in BOTH comps (`npx remotion still <bundle> Hybrid25D16x9|Hybrid25D9x16 out.png --frame=N --gl=swangle`).
-- 2D sheets: `H25CastTurnaround`, `H25ExpressionSheet` (`--props='{"cast":"mother"}'` etc.), `H25HandSheet`.
+- 2D sheets: `H25CastTurnaround`, `H25ExpressionSheet` (`--props='{"cast":"mother"}'` etc.), `H25HandSheet`,
+  `H25RoleLineup` (family + roles + seeded extras, front and three-quarter, each with its default prop).
+- Crowd cost: `H25CrowdBench` (`{"extras":false}` = 3-character baseline, `true` = + 4 held extras).
 - Occlusion: Mother behind the railing / flower boxes, Father behind the workbench, ball through the rim.
-- Legacy pixel check: `StyleV9` 0-2, `StyleV8` 0-2, `FigureHeroLegacy` 0-2, `MotionCheckV10` 45 identical to their baselines.
+- Legacy pixel check: `StyleV9` 0-2, `StyleV8` 0-2, `FigureHeroLegacy` 0-2, `MotionCheckV10` 45, `Longform16x9` /
+  `Short9x16` 45 + 330 identical to their baselines.
