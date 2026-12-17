@@ -29,6 +29,12 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   content: { eyes: "closed_soft", mouth: "smile_closed", browA: { h: 0.01, tilt: 0.08, arch: 0.35 }, browB: { h: 0.01, tilt: 0.08, arch: 0.35 } },
   skeptical: { eyes: "skeptical_skew", lid: 0.45, mouth: "deadpan_dash", look: [0.6, 0], browA: { h: -0.015, tilt: -0.1, arch: 0.1 }, browB: { h: 0.05, tilt: 0.05, arch: 0.6 } },
   talk: { eyes: "half_lid", lid: 0.4, mouth: "talk_open_d", open: 0.7 },
+  // v1.2 acting presets
+  surprised_shy: { eyes: "half_lid", lid: 0.12, mouth: "smile_closed", look: [-0.5, 0.15], browA: { h: 0.055, tilt: 0.12, arch: 0.55 }, browB: { h: 0.06, tilt: 0.08, arch: 0.55 } },
+  proud: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.03, tilt: 0.04, arch: 0.4 }, browB: { h: 0.05, tilt: 0.02, arch: 0.5 }, sparkle: 0.6 },
+  warm: { eyes: "half_lid", lid: 0.5, mouth: "smile_closed", browA: { h: 0.015, tilt: 0.06, arch: 0.35 }, browB: { h: 0.02, tilt: 0.04, arch: 0.4 } }, // amused half-smile, relaxed brows
+  beam: { eyes: "half_lid", lid: 0.22, mouth: "laugh_wide", open: 0.55, browA: { h: 0.035, tilt: 0.06, arch: 0.45 }, browB: { h: 0.035, tilt: 0.06, arch: 0.45 } }, // open-eyed big smile (blinks)
+  look_up: { eyes: "half_lid", lid: 0.08, mouth: "smile_closed", look: [0.55, -1.0], browA: { h: 0.04, tilt: 0.05, arch: 0.45 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 } },
 };
 export const face = (...parts: (Partial<FaceState> | undefined)[]): FaceState => Object.assign({}, FACE_DEFAULT, ...parts.filter(Boolean));
 
@@ -38,7 +44,7 @@ export type FaceSpec = {
   browColor: string; browW: number; eyeY: number; mouthY: number; eyeSep: number; eyeR: number;
   overlay?: (c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState) => void; // glasses, mustache (drawn after eyes, before mouth)
 };
-export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number; ear?: [number, number] };
+export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number; ear?: [number, number]; flushPaint?: (c: CanvasRenderingContext2D) => void };
 
 export const faceGeo = (a: number, b: number, k: number, spec: FaceSpec, lw: number): FaceGeo => {
   const s = spec.eyeSep, r = spec.eyeR * a, y = spec.eyeY * b;
@@ -53,7 +59,7 @@ export const faceGeo = (a: number, b: number, k: number, spec: FaceSpec, lw: num
 };
 
 // skin with progressive flush: ivory -> soft coral-rose head at blush 1 (eyes, brows, mouth stay crisp ink on top)
-export const skinFor = (blush: number, base = SKIN) => { const t = smooth((blush - 0.62) / 0.38); return t <= 0 ? base : mix(base, BLUSH_RED, t * 0.62); };
+export const skinFor = (blush: number, base = SKIN) => { const t = smooth((blush - 0.62) / 0.38); return t <= 0 ? base : mix(base, BLUSH_RED, t * 0.24); };
 export function mix(c1: string, c2: string, t: number) {
   const p = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const A = p(c1), B = p(c2);
   return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * clamp01(t)).toString(16).padStart(2, "0")).join("");
@@ -113,6 +119,7 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   // upper lid: skin bar sliding down from the top (0 open .. 1 closed)
   const ly0 = -ry + 2 * ry * clamp01(lid);
   c.fillStyle = skinFor(f.blush, spec.skin); c.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ly0 + ry * 1.2);
+  if (g.flushPaint) { c.save(); c.beginPath(); c.rect(-rx * 1.2, -ry * 1.2, rx * 2.4, ly0 + ry * 1.2); c.clip(); c.translate(-x, -y); g.flushPaint(c); c.restore(); }
   c.restore();
   c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 7); strokeInk(c, lw * 0.8);
   // heavy lid line (thick, slightly curved, overhanging the outer corner)
@@ -122,7 +129,7 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   strokeInk(c, lw * 1.35);
   if (spec.lashes) { const xo = out * (half + rx * 0.1); for (const d of [0, 1]) { c.beginPath(); c.moveTo(xo, ly1 + ry * 0.04); c.lineTo(xo + out * rx * (0.32 + 0.1 * d), ly1 - ry * (0.12 + 0.22 * d)); strokeInk(c, lw * 0.7); } }
   if (spec.lowerLid) { c.globalAlpha = 0.7; c.beginPath(); c.moveTo(-rx * 0.7, ry * 1.18); c.quadraticCurveTo(0, ry * 1.42, rx * 0.7, ry * 1.18); strokeInk(c, lw * 0.5); c.globalAlpha = 1; }
-  c.restore(); void g;
+  c.restore();
 }
 
 function drawBrow(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], br: Brow, spec: FaceSpec, g: FaceGeo) {
@@ -148,7 +155,12 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
       c.beginPath(); c.moveTo(w * 0.98, -0.1 * a); c.quadraticCurveTo(w * 1.15, -0.05 * a, w * 1.06, 0.0); strokeInk(c, lw * 0.8); break;
     case "deadpan_dash": c.beginPath(); c.moveTo(-w * 0.65, 0.02 * a); c.lineTo(w * 0.65, 0.02 * a); strokeInk(c, lw * 1.1); break;
     case "frown": c.beginPath(); c.moveTo(-w * 0.85, 0.07 * a); c.quadraticCurveTo(0, -0.06 * a, w * 0.85, 0.07 * a); strokeInk(c, lw * 1.1); break;
-    case "talk_open_d": if (o < 0.08) { c.beginPath(); c.moveTo(-w * 0.8, 0); c.quadraticCurveTo(0, 0.07 * a, w * 0.8, 0); strokeInk(c, lw * 1.1); } else open(w * (0.8 + 0.15 * o), 0.3 * a * o, o > 0.35); break;
+    case "talk_open_d": // 4 visemes from the openness: closed line / wide flat "ee" / open D / round "oh"
+      if (o < 0.08) { c.beginPath(); c.moveTo(-w * 0.8, 0); c.quadraticCurveTo(0, 0.07 * a, w * 0.8, 0); strokeInk(c, lw * 1.1); }
+      else if (o < 0.55) open(w * 1.05, 0.13 * a, false);
+      else if (o < 0.86) open(w * (0.8 + 0.15 * o), 0.3 * a * o, true);
+      else { c.beginPath(); c.ellipse(0, 0.09 * a, w * 0.48, 0.16 * a, 0, 0, 7); c.fillStyle = MOUTH_DARK; c.fill(); strokeInk(c, lw); }
+      break;
     case "laugh_wide": open(w * 1.25, 0.34 * a * Math.max(0.5, o), true); break;
     case "shock_o": c.beginPath(); c.ellipse(0, 0.05 * a, w * 0.42, 0.13 * a, 0, 0, 7); c.fillStyle = MOUTH_DARK; c.fill(); strokeInk(c, lw); break;
   }

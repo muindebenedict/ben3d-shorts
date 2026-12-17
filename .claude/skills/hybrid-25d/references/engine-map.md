@@ -15,13 +15,14 @@
 | `cast.ts` | v1 compat names | `CAST`, `CastId` (= string), `SON_CAST`, `MOTHER_CAST`, `FATHER_CAST` |
 | `performance.ts` | manifest track -> pose | `ActorTrack` (+ `calm`), `ActorKey`, `ArmPreset`, `ARMS_FRONT`, `resolveActor(track, t)` |
 | `Puppet3D.tsx` | canvas puppet on one plane | `<Puppet3D def pose p floor mode dpr tint />`, `planeOf(def)`, `poseKey`, `REDRAWS` |
-| `runtime.tsx` | render-once + camera + light | `RenderOnce`, `ShotCamera`, `projectPoint`, `SkyDome`, `Daylight`, `Haze`, `SUN` |
+| `runtime.tsx` | render-once + camera + light | `RenderOnce`, `ShotCamera`, `CamTrack` + `camAt` (keyed camera, pure), `projectPoint`, `SkyDome`, `Daylight`, `Haze`, `SUN` |
+| `ballmath.ts` | ball physics (pure) | `ballAt(flight, t)` -> `{ p, sq }`: parabola to the rim, floor bounce, 0.84 contact squash |
 | `sets/kit3d.ts` | painted textures + merged batches | `SetBatch`, `T`, `lam`, `paint`, `tree`, `building`, `bench`, `bicycle`, `lampPost`, `awning`, `planter`, `flowerBox` |
 | `sets/Court.tsx` `Balcony.tsx` `Garage.tsx` | the three sets | `makeCourt/COURT`, `makeBalcony/BALCONY`, `makeGarage/GARAGE` |
 | `sets/SetMeshes.tsx` | draws a batch | `<SetMeshes make mode id />` (module cache per id) |
 | `inserts.tsx` | HTML/SVG layer | `MacroPropInsert`, `CrossSectionDiagram`, `CaptionBar`, `RoleBadge`, `TitleBadge`, `ImpactRing`, `DustPuffs`, `SpeedLines`, `Sparkles`, `Vignette` |
 | `showcase.ts` | 30 s demo manifest | `Beat`, `SHOWCASE`, `SHOWCASE_FRAMES` |
-| `Stage.tsx` | plays a manifest | `<Hybrid25DStage beats shadowMode cutoutMode dpr overlays aa cast />`, `ballAt` |
+| `Stage.tsx` | plays a manifest | `<Hybrid25DStage beats shadowMode cutoutMode dpr overlays aa cast />`, `HoopNet` (rim + net shake), `BallSprite` (squash + ground shadow), re-exports `ballAt` |
 | `CastSheet.tsx` | 2D check sheets | comps `H25CastTurnaround`, `H25ExpressionSheet`, `H25HandSheet`, `H25RoleLineup` |
 | `bench.tsx` | crowd benchmark | comp `H25CrowdBench` (`extras` prop) |
 

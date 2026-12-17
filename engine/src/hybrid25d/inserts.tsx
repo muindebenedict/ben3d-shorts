@@ -20,10 +20,19 @@ export const MacroPropInsert: React.FC<{ t: number; dur: number; w: number; h: n
     const pose: Pose2D = { ...POSE_DEFAULT, sneakerGlow: glow + 0.04 * Math.sin(t * 9) * glow, t };
     c.translate(w * 0.5 - L * 0.14, h * (port ? 0.56 : 0.66)); c.rotate(-0.05 + 0.03 * push);
     CAST.son.drawShoe(c, 0, 0, L, sh, 1, Math.max(6, L * 0.012), pose, 0);
+    // laces: short white criss-crosses straddling the tongue line (toe-ward), a small bow at the collar; ink-outlined
+    const lw = Math.max(4, L * 0.0085), P0: [number, number] = [-0.05 * L, -1.0 * sh], P1: [number, number] = [0.19 * L, -0.79 * sh];
+    const dx = P1[0] - P0[0], dy = P1[1] - P0[1], dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, nx = -uy, ny = ux, q = L * 0.03;
+    const pass = (draw: () => void) => { for (const [col, w2] of [[INK, lw * 2.1], ["#F6F3EC", lw]] as [string, number][]) { c.strokeStyle = col; c.lineWidth = w2; c.lineCap = "round"; draw(); } };
+    for (const s0 of [0.22, 0.45, 0.68, 0.9]) { const x = P0[0] + dx * s0, y = P0[1] + dy * s0;
+      pass(() => { c.beginPath(); c.moveTo(x - ux * q - nx * q, y - uy * q - ny * q); c.lineTo(x + ux * q + nx * q, y + uy * q + ny * q); c.moveTo(x - ux * q + nx * q, y - uy * q + ny * q); c.lineTo(x + ux * q - nx * q, y + uy * q - ny * q); c.stroke(); }); }
+    pass(() => { const x = P0[0] + dx * 0.04, y = P0[1] + dy * 0.04 - sh * 0.02; c.beginPath(); c.ellipse(x - L * 0.03, y - sh * 0.05, L * 0.028, sh * 0.045, -0.7, 0, 7); c.stroke();
+      c.beginPath(); c.ellipse(x + L * 0.025, y - sh * 0.06, L * 0.026, sh * 0.042, 0.5, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - L * 0.02, y + sh * 0.09, x - L * 0.05, y + sh * 0.13); c.stroke(); });
   }, [t, w, h, glow, push, port]);
   const callIn = easeOutBack(clamp01((t - 0.55) / 0.35)), L = (port ? 0.7 : 0.62) * w * (1 + 0.1 * push);
   const dial = { x: w * 0.5 - L * 0.14 - 0.12 * L, y: h * (port ? 0.56 : 0.66) - 0.62 * L * 0.46 };
-  const lab = { x: dial.x + (port ? 0.05 : 0.22) * w, y: dial.y - (port ? 0.22 : 0.3) * h };
+  const lab = { x: dial.x + (port ? 0.05 : 0.2) * w, y: Math.max(h * (port ? 0.2 : 0.16), dial.y - (port ? 0.18 : 0.22) * h) }; // pill always fully inside the frame
+  const ticks = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2, r0 = L * 0.068 * callIn, r1 = r0 + L * (i % 3 ? 0.012 : 0.022); return { x1: dial.x + Math.cos(a) * r0, y1: dial.y + Math.sin(a) * r0, x2: dial.x + Math.cos(a) * r1, y2: dial.y + Math.sin(a) * r1, on: i / 12 <= glow }; });
   return <AbsoluteFill style={{ background: `radial-gradient(ellipse at 45% 55%, #FFF3DC 0%, #F3D9B4 55%, #D9B48C 100%)` }}>
     <div style={{ position: "absolute", left: 0, right: 0, top: h * (port ? 0.56 : 0.66) + 4, height: h, background: "linear-gradient(#CFA57A, #B98E66)" }} />
     <div style={{ position: "absolute", left: w * 0.12, width: w * 0.76, top: h * (port ? 0.56 : 0.66) - h * 0.012, height: h * 0.04, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(60,38,20,0.45), rgba(60,38,20,0))" }} />
@@ -31,10 +40,11 @@ export const MacroPropInsert: React.FC<{ t: number; dur: number; w: number; h: n
     <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
       <g opacity={clamp01(callIn)}>
         <circle cx={dial.x} cy={dial.y} r={L * 0.06 * callIn} fill="none" stroke={SON.shoeAccent} strokeWidth={w * 0.004} />
+        {ticks.map((k, i) => <line key={i} x1={k.x1} y1={k.y1} x2={k.x2} y2={k.y2} stroke={k.on ? "#6FE3D8" : INK} strokeWidth={w * 0.0028} strokeLinecap="round" />)}
         <line x1={dial.x + L * 0.05} y1={dial.y - L * 0.04} x2={lab.x} y2={lab.y + h * 0.03} stroke={INK} strokeWidth={w * 0.003} strokeLinecap="round" />
       </g>
     </svg>
-    <div style={{ position: "absolute", left: lab.x, top: lab.y - h * 0.035, transform: `scale(${callIn})`, transformOrigin: "0% 100%", background: INK, color: CREAM, borderRadius: w * 0.012,
+    <div style={{ position: "absolute", left: lab.x, top: lab.y - h * 0.035 - (port ? 0.045 : 0.026) * w * 1.3, transform: `scale(${callIn})`, transformOrigin: "0% 100%", background: INK, color: CREAM, borderRadius: w * 0.012,
       padding: `${h * 0.012}px ${w * 0.02}px`, font: `800 ${Math.round((port ? 0.045 : 0.026) * w)}px ${FONT}`, letterSpacing: 1.5 }}>SIDE DIAL <span style={{ color: "#6FE3D8" }}>{Math.round(glow * 100)}%</span></div>
   </AbsoluteFill>;
 };
@@ -42,7 +52,7 @@ export const MacroPropInsert: React.FC<{ t: number; dur: number; w: number; h: n
 // ---------- CrossSectionDiagram: dark blueprint cutaway (#17202C); the sole stack explodes apart, one leader + label per layer ----------
 export const CrossSectionDiagram: React.FC<{ t: number; w: number; h: number }> = ({ t, w, h }) => {
   const port = h > w, ex = easeInOutCubic(clamp01((t - 0.25) / 0.7)), S = port ? w * 0.5 : w * 0.42, x0 = port ? w * 0.07 : w * 0.14, sw = Math.max(3, w * 0.0028);
-  const top = port ? h * 0.26 : h * 0.21, gap = (port ? h * 0.06 : h * 0.07) * ex;
+  const top = port ? h * 0.25 : h * 0.19, gap = (port ? h * 0.055 : h * 0.055) * ex;
   const layers = [ // assembled thickness (fraction of S); exploded: stacked with `gap` between
     { name: "Knit upper", col: SON.shoeUpper, hh: 0.2, inset: 0.1 },
     { name: "Side dial", col: "#8FF7EC", hh: 0.07, inset: 0.38, dial: true },
@@ -57,7 +67,8 @@ export const CrossSectionDiagram: React.FC<{ t: number; w: number; h: number }> 
       <rect width={w} height={h} fill="url(#grid)" />
       <text x={w * 0.5} y={h * (port ? 0.16 : 0.12)} textAnchor="middle" fill={CREAM} style={{ font: `800 ${Math.round((port ? 0.06 : 0.034) * w)}px ${FONT}`, letterSpacing: 3 }}>INSIDE THE DIAL</text>
       {layers.map((l, i) => {
-        const hh = l.hh * S * 0.8, yy = y, inA = clamp01((t - 0.05 - i * 0.07) / 0.25), glow = l.name === "LED ring" || l.dial ? 0.55 + 0.45 * Math.sin(t * 8) : 0; y += hh + gap;
+        const hh = l.hh * S * 0.8, pad = l.dial ? hh * 1.1 * ex : 0, yy = y + pad, inA = clamp01((t - 0.05 - i * 0.07) / 0.25), glow = l.name === "LED ring" || l.dial ? 0.55 + 0.45 * Math.sin(t * 8) : 0;
+        y += hh + gap + pad * 2.1; // the dial circle (r = 0.95 hh) + glow ring (1.5 hh) get clear space above and below
         const lw = l.dial ? hh * 2.2 : S * (1 - 2 * l.inset), lxx = l.dial ? x0 + S * l.inset : x0 + S * l.inset, cy = yy + hh / 2;
         return <g key={i} opacity={inA}>
           {l.dial ? <circle cx={lxx + hh} cy={cy} r={hh * 0.95} fill={l.col} stroke={CREAM} strokeWidth={sw} /> : <rect x={lxx} y={yy} width={lw} height={hh} rx={Math.min(hh * 0.45, S * 0.04)} fill={l.col} stroke={CREAM} strokeWidth={sw} />}
@@ -109,9 +120,11 @@ export const ImpactRing: React.FC<{ x: number; y: number; t: number; s: number }
   return <ellipse cx={x} cy={y} rx={s * (0.3 + 0.9 * u)} ry={s * (0.09 + 0.25 * u)} fill="none" stroke={CREAM} strokeWidth={Math.max(2, s * 0.06 * (1 - u))} opacity={1 - u} />;
 };
 export const DustPuffs: React.FC<{ x: number; y: number; t: number; s: number; seed?: number }> = ({ x, y, t, s, seed = 1 }) => {
-  if (t < 0 || t > 0.6) return null; const u = t / 0.6;
-  return <g>{[0, 1, 2, 3, 4, 5].map((i) => { const side = i % 2 ? 1 : -1, d = easeOutCubic(u) * s * (0.5 + 0.5 * hash(seed + i)), r = s * (0.07 + 0.08 * hash(seed * 3 + i)) * (0.6 + u);
-    return <circle key={i} cx={x + side * d * (0.6 + 0.3 * i / 6)} cy={y - d * 0.22 * hash(i + seed) - s * 0.03} r={r} fill="#EADCC4" stroke={INK} strokeWidth={Math.max(1.5, s * 0.012)} opacity={(1 - u) * 0.9} />; })}</g>;
+  // puffs burst sideways, drift up, swell and dissolve (ease-out alpha): never a frozen ring of circles
+  const D = 0.8; if (t < 0 || t > D) return null; const u = t / D, a = Math.pow(1 - u, 1.6);
+  return <g>{[0, 1, 2, 3, 4, 5].map((i) => { const side = i % 2 ? 1 : -1, d = easeOutCubic(Math.min(1, u * 1.4)) * s * (0.45 + 0.45 * hash(seed + i)), r = s * (0.06 + 0.07 * hash(seed * 3 + i)) * (0.7 + 1.1 * easeOutCubic(u));
+    return <circle key={i} cx={x + side * d * (0.6 + 0.3 * i / 6)} cy={y - s * 0.03 - u * s * (0.12 + 0.12 * hash(i * 2.7 + seed)) - d * 0.12} r={r} fill="#EFE3CF" fillOpacity={0.85 * a}
+      stroke={INK} strokeOpacity={0.55 * a * (1 - u)} strokeWidth={Math.max(1.2, s * 0.01)} />; })}</g>;
 };
 export const SpeedLines: React.FC<{ x: number; y: number; t: number; s: number; dir: number }> = ({ x, y, t, s, dir }) => (
   <g>{[0, 1, 2, 3, 4].map((i) => { const ph = (t * 5 + hash(i) ) % 1, yy = y - s * (0.15 + 0.17 * i), len = s * (0.35 + 0.3 * hash(i * 7)), x0 = x - dir * s * (0.45 + ph * 0.5);

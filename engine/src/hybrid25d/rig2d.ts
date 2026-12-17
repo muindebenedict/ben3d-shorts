@@ -12,12 +12,13 @@ export type { P2 } from "./draw";
 export { drawProp } from "./parts/props";
 export type { PropKind } from "./parts/props";
 
-export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop";
+export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket";
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
 export type ArmPose = { hand: P2; shape: HandShape; rot?: number };
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 export type LegPose = { foot: P2; pitch?: number };
-export type PropState = { kind: PropKind; hand?: "near" | "far"; free?: P2; rot?: number; spin?: number; pour?: number };
+export type PropState = { kind: PropKind; hand?: "near" | "far"; free?: P2; rot?: number; spin?: number; pour?: number;
+  dribble?: number }; // basketball bounce phase 0..1 (0/1 = in the hand, 0.5 = floor contact)
 export type Pose2D = {
   view: View; facing: 1 | -1; t: number;
   lean: number; sy: number; hipDrop: number; seatY?: number;
@@ -106,6 +107,7 @@ export const headBackX = (a: number, b: number, k: number, n: number, chin: numb
 
 // legacy helper (front view lobes): ear x for a turn k without the head shape -> back contour of a default head
 export const earX = (a: number, k: number) => headBackX(a, a, k, 2.5, 0.16, 0.16 * a) + a * 0.05;
+const smoothFlush = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 // ---------- full character ----------
 export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: Pose2D) {
   const H = FIG_PX * cast.scale, P = cast.P, k = viewK(pose.view), lw = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * cast.scale));
@@ -160,7 +162,14 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const hp: [number, number] = [e[0], e[1]];
     const hand = pose.gloves ? cast.glove ?? "#F2C744" : SK;
     const pr = pose.prop && !pose.prop.free && (pose.prop.hand ?? "near") === (isNear ? "near" : "far") ? pose.prop : undefined;
-    const pp = (side: "pre" | "post") => pr && drawProp(c, pr, hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[1] + Math.sin(ang) * P.hand * H * 0.45 + (pr.kind === "basketball" ? -0.07 * H : 0), H, lw, pose.t, side, ang);
+    const dr = pr && pr.kind === "basketball" && pr.dribble !== undefined ? pr.dribble : -1;
+    if (dr >= 0) { // dribble: the ball leaves the palm straight DOWN in world space (undo the lean), squashes on the floor, returns
+      const L = pose.lean + (cast.stoop ?? 0), dx = e[0] - hip[0], dy = e[1] - hip[1], X = hip[0] + dx * Math.cos(L) - dy * Math.sin(L), Yh = hip[1] + dx * Math.sin(L) + dy * Math.cos(L);
+      const r = 0.072 * H, top = Yh + r * 0.95, s2 = (2 * dr - 1) ** 2, yc = lerp(-r, top, s2), sq = Math.abs(dr - 0.5) < 0.05 ? 0.84 : 1;
+      post.push(() => { c.save(); c.globalAlpha = 0.28 * (1 - 0.6 * s2); c.fillStyle = "#2A1C12"; c.beginPath(); c.ellipse(X + r * 0.1, 0, r * (1.05 - 0.4 * s2), r * 0.26, 0, 0, 7); c.fill(); c.restore();
+        c.save(); c.translate(X + r * 0.12, yc + (sq < 1 ? r * 0.16 : 0)); c.scale(1 / Math.sqrt(sq) * (sq < 1 ? 1.05 : 1), sq); drawProp(c, { ...pr!, dribble: undefined }, 0, 0, H, lw, pose.t, "post", 0); c.restore(); });
+    }
+    const pp = (side: "pre" | "post") => dr < 0 && pr && drawProp(c, pr, hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[1] + Math.sin(ang) * P.hand * H * 0.45 + (pr.kind === "basketball" ? -0.07 * H : 0), H, lw, pose.t, side, ang);
     pp("pre");
     const aw = P.armW * H * ws, path = fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
     if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
@@ -168,11 +177,15 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (cast.sleeve.cuff && !cast.sleeve.short) { const ux = Math.cos(ang), uy = Math.sin(ang), cx = e[0] - ux * 0.016 * H, cy = e[1] - uy * 0.016 * H, w2 = aw * 0.56;
       c.beginPath(); c.moveTo(cx - uy * w2, cy + ux * w2); c.lineTo(cx + uy * w2, cy - ux * w2); ink(c, 0.012 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.92, cy + ux * w2 * 0.92); c.lineTo(cx + uy * w2 * 0.92, cy - ux * w2 * 0.92); ink(c, 0.012 * H, cast.sleeve.cuff); }
     const hx = e[0] + Math.cos(ang) * 0.008 * H, hy = e[1] + Math.sin(ang) * 0.008 * H;
+    if (ap.shape === "pocket") { // hand tucked into the jacket pocket: the cuff disappears under a pocket lip
+      c.save(); c.translate(e[0], e[1] - 0.004 * H); c.beginPath(); c.roundRect(-aw * 0.95, -aw * 0.18, aw * 1.9, aw * 0.62, aw * 0.25); fillInk(c, cast.sleeve.fold, lw);
+      c.beginPath(); c.moveTo(-aw * 0.7, aw * 0.02); c.lineTo(aw * 0.7, aw * 0.02); ink(c, lw * 0.6); c.restore();
+      if (pr) pp("post"); return; }
     drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head
     else pp("post");
   };
-  const late: (() => void)[] = [];
+  const late: (() => void)[] = [], post: (() => void)[] = [];
 
   // ---- draw order: far leg, far arm (profile), back layers, near leg, torso, arms, head, props/fx ----
   if (k >= 0.2) drawLeg(pose.legFar, hipFar);
@@ -203,14 +216,21 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const hctx: HeadCtx = { c, a, b, k, lw, pose, skin, outline, ear: { x: earCx, y: earY, r: earR } };
   cast.hairBack?.(hctx);
   // ears are drawn BEHIND the head fill: the face covers the inner half, the outer half is the visible ear shape
-  const earShape = (x: number) => { c.beginPath(); c.ellipse(x, earY, earR, b * 0.2, 0, 0, 7); fillInk(c, skin, lw); };
+  const flush = clamp01((pose.face.blush - 0.55) / 0.45), earSkin = flush > 0 ? skinFor(0.62 + 0.38 * Math.min(1, flush * 1.6), SK) : skin; // ears warm up first
+  const earShape = (x: number) => { c.beginPath(); c.ellipse(x, earY, earR, b * 0.2, 0, 0, 7); fillInk(c, earSkin, lw); };
   if (k < 0.2) { earShape(-earCx); earShape(earCx); } else earShape(earCx);
   outline(c); fillInk(c, skin, lw * 1.05);
-  if (pose.face.blush > 0.62) { c.save(); outline(c); c.clip(); const gr = c.createLinearGradient(0, b, 0, -b); gr.addColorStop(0, "rgba(236,106,117,0.22)"); gr.addColorStop(0.65, "rgba(236,106,117,0.06)"); gr.addColorStop(1, "rgba(255,214,200,0)"); c.globalAlpha = Math.min(1, (pose.face.blush - 0.62) / 0.38); c.fillStyle = gr; c.fillRect(-a * 1.2, -b * 1.2, a * 2.4, b * 2.4); c.restore(); outline(c); ink(c, lw * 1.05); }
+  const flushPaint = (cc: CanvasRenderingContext2D) => { // coral-rose glow strongest on the cheeks / lower face, fading up into the forehead
+    cc.globalAlpha = smoothFlush(flush);
+    const gr = cc.createRadialGradient(0, b * 0.32, a * 0.1, 0, b * 0.2, a * 1.25); gr.addColorStop(0, "rgba(236,106,117,0.5)"); gr.addColorStop(0.5, "rgba(236,106,117,0.26)"); gr.addColorStop(1, "rgba(236,106,117,0.04)");
+    cc.fillStyle = gr; cc.fillRect(-a * 1.2, -b * 1.2, a * 2.4, b * 2.4);
+    const lg = cc.createLinearGradient(0, -b, 0, b * 0.1); lg.addColorStop(0, "rgba(255,226,214,0.35)"); lg.addColorStop(1, "rgba(255,226,214,0)"); cc.fillStyle = lg; cc.fillRect(-a * 1.2, -b * 1.2, a * 2.4, b * 1.3);
+    cc.globalAlpha = 1; };
+  if (flush > 0) { c.save(); outline(c); c.clip(); flushPaint(c); c.restore(); outline(c); ink(c, lw * 1.05); } // full blush, never a flat mask
   // inner helix "C" on the visible (outer) half of each ear
   const helix = (x: number, out: number) => { c.beginPath(); c.arc(x + out * earR * 0.18, earY + b * 0.01, earR * 0.5, out > 0 ? -1.2 : Math.PI - 1.2, out > 0 ? 1.2 : Math.PI + 1.2); ink(c, lw * 0.55); };
   if (k < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
-  const g = faceGeo(a, b, k, cast.face, lw); g.ear = [earCx, earY];
+  const g = faceGeo(a, b, k, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
   drawFace(c, g, pose.face, cast.face);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
@@ -218,6 +238,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   c.restore();
   for (const f of late) f();
   c.restore(); // lean
+  for (const f of post) f();
   if (pose.prop?.free) drawProp(c, pose.prop, pose.prop.free[0] * H, Y(pose.prop.free[1]), H, lw, pose.t, "post", 0);
   c.restore();
 }

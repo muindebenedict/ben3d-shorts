@@ -31,7 +31,7 @@ export const PROP = {
 };
 // world (no ink anywhere): warm golden daylight
 export const WORLD = {
-  sky: ["#98CCEC", "#D6EBF3", "#F7EAD0"], haze: "#EADCC4", sun: "#FFD9A2", // v1.1: brighter sky, warmer sun (colour only, zero cost)
+  sky: ["#82C3EE", "#C9E7F7", "#FFF1D6"], haze: "#EADCC4", sun: "#FFD597", // v1.1: brighter sky, warmer sun (colour only, zero cost)
   stuccoYellow: "#E8C98E", stuccoCream: "#EBD9B6", stuccoTerra: "#D99A73", stuccoPeach: "#E9B48F",
   shutterSage: "#98BC8C", shutterSlate: "#7B9CBE", roof: "#C4673F", cobble: "#B9AE9C", cobbleDark: "#9C917F",
   courtGreen: "#6E9E78", courtOrange: "#D98B56", line: "#F5F3EA", leaf: ["#5E9A4A", "#4F8740", "#6FAE56", "#7DBA5E"], trunk: "#6E4B33",

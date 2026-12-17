@@ -1,4 +1,4 @@
-# Hybrid25D v1 (v1.1): flat 2D cel cast inside a low-poly 3D world
+# Hybrid25D v1 (v1.2): flat 2D cel cast inside a low-poly 3D world
 
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
@@ -19,8 +19,13 @@ so every Stick3D comp stays pixel-identical.
 - **The 3D world has zero ink**: Lambert, `flatShading` for low-poly foliage/props, painted canvas textures, aerial haze (fog), sky dome.
 - Figures are **~2.7-3.0 heads tall**, heavy-lidded faces, no noses, no white backing cards / sticker borders.
 - Never paste raster crops of reference images. Everything is procedural vector canvas drawing.
-- Skin `#F8F7F4` (`colors.face` per spec); blush pushes the whole face toward a soft coral-rose `#EC6A75` above 0.62
-  (`skinFor`, 62 % mix + a light forehead-to-chin depth gradient); eyes, brows and mouth stay crisp ink on top.
+- Skin `#F8F7F4` (`colors.face` per spec). Blush has **3 readable stages** (v1.2): `0.25` = hatch ticks only, `0.55` =
+  soft peach cheek wash, `1.0` = coral `#EC6A75` flush (radial cheek gradient + light forehead wash, clipped to the head,
+  repainted over the eyelids) that **blends into the ears** (`earSkin` warms first). The skin mix stays light (`skinFor`
+  `t*0.24`) so the face never turns flat pink; eyes, brows and mouth stay crisp ink on top.
+- Light (v1.2): brighter sky `#82C3EE -> #C9E7F7 -> #FFF1D6`, warm sun `#FFD597` at 2.3, hemisphere `#DCEBF2 / #C9A57A`
+  at 1.2. Contact shadows are darker, crisper painted decals (`#2C1E14`, opacity 0.46, blob stops 0.9 / 0.72 / 0.3 / 0,
+  silhouette `smoothstep(0.25, 0.6)`); never baked shadow maps for delivery.
 - Costume lock: a character's hair, outfit and accessories come only from its `CharacterSpec` (`spec.ts` / `roles.ts` /
   the manifest `cast` dictionary). Never restyle per shot: one spec per actor id for the whole video.
 
@@ -133,7 +138,11 @@ manifest Beat[] (showcase.ts, JSON-friendly)
   1.5 x head radius: a clear gap off the tallest hair).
 - `flustered` = embarrassed, not shocked: light blush hatch ticks (preset blush 0.3), worried inner brows raised, small sweat
   drop, glance aside. A preset blush is a floor; keyed `blush` ramps go above it.
-- Presets (`EXPR`): smirk, deadpan, calm, angry, worried, shock, excited, flustered, happy, content, skeptical, talk.
+- Presets (`EXPR`): smirk, deadpan, calm, angry, worried, shock, excited, flustered, happy, content, skeptical, talk,
+  and v1.2 `surprised_shy` (wide eyes, raised brows, small o, for the beat before a blush), `proud` (soft smile + sparkle
+  0.6), `warm` (relaxed half-smile, for a calm parent: never `angry` for approval), `beam` (big open smile), `look_up`
+  (eyes + brows raised to track a ball / sky).
+- Talk mouth = 4 visemes picked from the syllable openness: closed, flat "ee" (< 0.55), D with tongue, round "oh" (> 0.86).
 
 ## 5. Motion rules @ 30 fps (`motion.ts`, `performance.ts`)
 - Pose-to-pose: every key HOLDS (flat tangents) and switches in **4-8 frames** (`tr`, default 6 f) with easeInOutCubic.
@@ -143,12 +152,33 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Gesture arms travel on bezier arcs (`arc2`), never straight lines; hair / scarf / ribbon follow-through = damped spring
   response to body travel (`follow`).
 - Talk = syllable holds of 3-6 frames with varied openness and short closed gaps (no metronome flapping).
-- Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s).
+- Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s). Stage a blush as
+  `surprised_shy` -> `smirk` + blush 0.25 -> 0.55 -> 1.0, about 0.35 s apart.
+
+### v1.2 motion (planted feet, physics, acting)
+- **Planted-foot gait**: stride amplitude comes from the real ground speed projected on the billboard
+  (`A = v * duty * T / 2 / legH * |dot(vel, right)|`), duty walk 0.6 / run 0.38. Stance feet slide back linearly at
+  ground speed (no skating), swing feet travel on a cosine; hip drop is derived from the leg reach (hip bob), run adds a
+  flight-phase lift. Arms counter-swing to the OPPOSITE leg (near arm with the far leg); run = fists, walk = relaxed.
+- Path keys take `ease` for the segment that starts at them (`"out"` decelerates into the next key, e.g. a run into a jump gather).
+- **Dribble**: `dribble: [t0, t1]` bounces a ball from the near hand to the floor once per stride (drawn in world-down
+  space, ground shadow ellipse, 0.84 squash at the floor). Stop the dribble on the gather key.
+- **Ball flight** (`ballmath.ts ballAt`): parabola to the apex then into the rim, floor bounce with a 0.84 squash for ~1 f,
+  ground shadow under the ball; `HoopNet` shakes the rim + net (`exp(-5.5 s) sin(2 pi 6.5 s)`) after the swish.
+- Head + eyes follow the ball up with `look_up` during the flight; then `proud` on the swish.
+- `blinks: [t...]` forces crisp 5-frame blinks at chosen beats (eyes must open with visible blinks while working).
+- `wrist: [t0, t1]` turns the wrench grip (1.6 Hz) on a bench prop: a working hand, not a static pose.
+- Waves oscillate (2.2 Hz, +-0.03 x, +-0.35 rad). Dust puffs only on takeoff + landing, fade `(1-u)^1.6` over 0.8 s.
+- Arm presets added: `pocket` / `pockets` (hand tucked, pocket lip drawn: no hand on the belt), `gather` (both hands
+  low on the ball before a jump), raised `water`, `wrench` / `wrench_up` at the bench height.
 
 ## 6. Manifest (`showcase.ts`)
 `Beat = { id, from, dur, set: court|balcony|garage|insert, cam, cam9, actors[], ball?, vfx[], captions[], badges[], insert[], title?, cast? }`.
 Times inside a beat are seconds from the beat start. `cam` frames 16:9, `cam9` frames 9:16 (always author both: portrait
-needs its own, tighter camera; never reuse the landscape camera). Actors: `{ id, mode: stand|walk|run|seated, path[], keys[], talk[], jump?, prop? }`.
+needs its own, tighter camera; never reuse the landscape camera). Actors: `{ id, mode: stand|walk|run|seated, path[], keys[], talk[], jump?, prop?, dribble?, blinks?, wrist? }`.
+Cameras are `CamTrack = { a, b, ease?, keys?: [{ t, k, ease? }] }` (`camAt` in `runtime.tsx`, pure, shared by the WebGL
+camera and the overlay projection): one connected move per shot, with mid keys for a beat (e.g. a lower heroic angle on a
+jump, a higher wide angle on a balcony). Variety comes from camera height / fov only: zero render cost.
 A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engine edits.
 
 ## 7. Speed guardrails + CI
@@ -174,6 +204,14 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 | `H25CrowdBench` family + 4 held calm extras | 323 ms (+11 %) | |
 
   Modular specs compile once per spec (memoized), so the cast change is speed-neutral; a held calm extra costs ~8 ms/frame.
+- v1.2 full 900-frame renders (same box, swangle, concurrency 2, JPEG, includes startup + encode):
+
+| Full render | 16:9 1920x1080 | 9:16 1080x1920 |
+|---|---|---|
+| v1.1 (28357d4) | 184.2 s, 205 ms/frame | 173.9 s, 193 ms/frame |
+| v1.2 (planted gait, dribble, HoopNet, keyed cameras, flush) | 173.9 s, 193 ms/frame | 150.8 s, 168 ms/frame |
+
+  Acting / physics / camera keys are pure math and add no measurable cost; dribble and blink redraws are bounded by `poseKey`.
   "Steady" subtracts the measured ~3.8 s render startup (~42 ms/frame over 90 frames). Run-to-run noise on the 4-core box is
   about +-10 %. Decal wins: the baked map costs +60 % because every lit fragment does PCF lookups in software GL.
 - What made it fast (keep these): per-shot texture density (Stage picks the puppet canvas dpr from the largest on-screen

@@ -8,6 +8,7 @@ export const easeOutCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 export const easeOutBack = (x: number, s = 1.6) => { const t = clamp01(x) - 1; return 1 + (s + 1) * t * t * t + s * t * t; };
 export const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const F = (frames: number) => frames / 30;
+export const frac = (x: number) => x - Math.floor(x);
 // damped spring step response: 0 -> 1 with at most ~1-2 visible overshoots
 export const springStep = (t: number, freq = 4.2, damp = 0.42) => (t <= 0 ? 0 : 1 - Math.exp(-damp * freq * 2 * Math.PI * t) * Math.cos(freq * 2 * Math.PI * Math.sqrt(1 - damp * damp) * t));
 // follow-through: response of a damped spring to the velocity of a driver x(t) (convolution, deterministic)

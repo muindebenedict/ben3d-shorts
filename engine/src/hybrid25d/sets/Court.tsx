@@ -29,8 +29,7 @@ export function makeCourt() {
   const [hx, , hz] = COURT.hoop, blue = lam("#3C6FA8", { flat: true }), white = lam("#F4F1E8");
   b.geo(blue, new THREE.CylinderGeometry(0.09, 0.11, 3.1, 8), [hx - 0.9, 1.55, hz]); b.box(blue, [hx - 0.45, 3.0, hz], [0.9, 0.1, 0.1]);
   b.box(white, [hx, 3.25, hz], [0.06, 1.05, 1.8]); b.box(lam("#E0692E"), [hx + 0.035, 3.12, hz], [0.02, 0.45, 0.6]); b.box(white, [hx + 0.045, 3.12, hz], [0.02, 0.36, 0.5]);
-  b.geo(lam("#E0692E"), new THREE.TorusGeometry(0.24, 0.022, 6, 18), [hx + 0.3, 2.95, hz], [Math.PI / 2, 0, 0]);
-  b.geo(lam("#ffffff", { map: (() => { const t = T.net(); t.repeat.set(3, 1); return t; })(), side: THREE.DoubleSide, alphaTest: 0.4 }), new THREE.CylinderGeometry(0.24, 0.16, 0.45, 12, 1, true), [hx + 0.3, 2.72, hz], [0, 0, 0], [1, 1, 1], false);
+  // rim + net are drawn by the Stage (<HoopNet>) so they can shake on a swish; rim centre = [hx + 0.3, 2.95, hz]
   b.decal(hx + 0.4, hz - 0.4, 3.4, 0.25, Math.atan2(-0.385, 0.705), 0.4, false);
   // buildings around the square (back row, left side, right side)
   const bl: [number, number, number, number, string, string][] = [[-14, -12, 6.5, 8, WORLD.stuccoYellow, WORLD.shutterSage], [-7.4, -12.5, 6.2, 10, WORLD.stuccoTerra, WORLD.shutterSlate], [-1.2, -12, 6, 8.5, WORLD.stuccoCream, WORLD.shutterSage],

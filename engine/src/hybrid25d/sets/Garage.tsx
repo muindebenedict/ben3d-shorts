@@ -5,26 +5,55 @@ import { SetBatch, T, lam, tree, shade, rnd } from "./kit3d";
 import { WORLD } from "../palette";
 
 export const GARAGE = { father: [-0.55, 0, -1.25] as [number, number, number], bench: { x: -0.8, z: -0.55, w: 3.0, d: 0.95, h: 0.74 }, stool: [-0.55, 0, -1.3] as [number, number, number] };
+// mini pickup, nose along local +x, width along local z. Every part is pre-rotated into local space and then turned
+// by rotY only (no mixed Euler orders), so wheels, arches and lights stay square to the body at any yaw.
 function pickup(b: SetBatch, x: number, z: number, rotY: number) {
   const cy = Math.cos(rotY), sy = Math.sin(rotY), at = (lx: number, ly: number, lz: number): [number, number, number] => [x + lx * cy + lz * sy, ly, z - lx * sy + lz * cy];
-  const body = lam(WORLD.truck, { flat: true }), dark = lam(WORLD.truckShade, { flat: true }), glass = lam("#ffffff", { map: T.glass() }), chrome = lam(WORLD.chrome, { flat: true }), tire = lam(WORLD.tire, { flat: true });
-  const R: [number, number, number] = [0, rotY, 0];
-  b.box(dark, at(0, 0.48, 0), [3.9, 0.22, 1.55], R);                           // chassis skirt
-  b.box(body, at(1.25, 0.86, 0), [1.4, 0.62, 1.6], R);                         // hood
-  b.box(body, at(0.15, 1.05, 0), [0.95, 1.0, 1.6], R);                         // cab lower
-  b.box(body, at(0.1, 1.82, 0), [0.85, 0.55, 1.5], R);                         // cab roof
-  b.box(glass, at(0.56, 1.8, 0), [0.04, 0.48, 1.36], [0, rotY, -0.28]);        // windshield
-  for (const s of [-1, 1]) b.box(glass, at(0.12, 1.8, s * 0.76), [0.7, 0.44, 0.03], R);
-  b.box(body, at(-1.15, 0.92, 0), [1.65, 0.14, 1.6], R);                       // bed floor
-  for (const s of [-1, 1]) b.box(body, at(-1.15, 1.17, s * 0.76), [1.65, 0.5, 0.08], R);
-  b.box(body, at(-1.95, 1.17, 0), [0.08, 0.5, 1.6], R);
-  b.box(lam("#ffffff", { map: T.grille() }), at(1.96, 0.88, 0), [0.04, 0.42, 0.9], R, 1, false);
-  b.box(chrome, at(2.0, 0.56, 0), [0.14, 0.16, 1.7], R); b.box(chrome, at(-2.0, 0.56, 0), [0.12, 0.14, 1.6], R);
-  for (const s of [-1, 1]) { b.geo(chrome, new THREE.CylinderGeometry(0.13, 0.13, 0.08, 10), at(1.95, 0.98, s * 0.6), [0, rotY, Math.PI / 2]); b.geo(lam("#FFF6D8", { emissive: "#5A4A2A" }), new THREE.CylinderGeometry(0.1, 0.1, 0.02, 10), at(2.0, 0.98, s * 0.6), [0, rotY, Math.PI / 2], [1, 1, 1], false); }
-  for (const [lx, lz] of [[1.25, 0.78], [1.25, -0.78], [-1.2, 0.78], [-1.2, -0.78]]) {
-    b.geo(tire, new THREE.CylinderGeometry(0.4, 0.4, 0.28, 12), at(lx, 0.4, lz), [Math.PI / 2, rotY, 0]); b.geo(chrome, new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), at(lx, 0.4, lz), [Math.PI / 2, rotY, 0], [1, 1, 1], false);
-    b.geo(dark, new THREE.CylinderGeometry(0.5, 0.5, 0.3, 10, 1, false, 0, Math.PI), at(lx, 0.55, lz * 1.02), [Math.PI / 2, rotY + Math.PI / 2, Math.PI / 2], [1, 1, 1], false); }
-  b.decal(x - 0.2, z + 0.1, 4.6, 2.3, -rotY, 0.55, false);
+  const body = lam(WORLD.truck, { flat: true }), trim = lam(WORLD.truckShade, { flat: true }), glass = lam("#ffffff", { map: T.glass() }), chrome = lam(WORLD.chrome, { flat: true });
+  const tire = lam(WORLD.tire, { flat: true }), well = lam("#1C1B1E", { flat: true, side: THREE.DoubleSide }), R: [number, number, number] = [0, rotY, 0];
+  const box = (m: THREE.Material, lx: number, ly: number, lz: number, s: [number, number, number], cast = true) => b.box(m, at(lx, ly, lz), s, R, 1, cast);
+  const along = (g: THREE.BufferGeometry, axis: "x" | "z") => (axis === "z" ? g.rotateX(Math.PI / 2) : g.rotateZ(Math.PI / 2)); // cylinder axis -> local x / z
+  const W = 0.8; // half body width
+  // wheels (front x 1.2, rear x -1.15): tire, hub, dark well behind, flush body-colour arch over each
+  for (const wx of [1.2, -1.15]) for (const s of [-1, 1]) {
+    b.geo(tire, along(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 16), "z"), at(wx, 0.4, s * 0.71), R);
+    b.geo(chrome, along(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 12), "z"), at(wx, 0.4, s * 0.845), R, [1, 1, 1], false);
+    b.geo(trim, along(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 8), "z"), at(wx, 0.4, s * 0.86), R, [1, 1, 1], false);
+    b.geo(well, new THREE.CircleGeometry(0.5, 14, 0, Math.PI), at(wx, 0.38, s * 0.56), R, [1, 1, 1], false);       // dark wheel well
+    b.geo(trim, new THREE.TorusGeometry(0.49, 0.055, 6, 16, Math.PI), at(wx, 0.4, s * W), R, [1, 1, 0.9], false); // flush arch lip
+  }
+  // lower body: sill between the wheels + front / rear overhangs; everything else sits above the wheel tops (0.8 m)
+  box(body, 0.03, 0.67, 0, [1.24, 0.46, 2 * W]); box(body, 1.86, 0.7, 0, [0.28, 0.4, 2 * W]); box(body, -1.82, 0.7, 0, [0.26, 0.4, 2 * W]);
+  box(trim, 0.03, 0.47, 0, [3.9, 0.06, 1.1], false);                                                   // chassis rail, hidden between wheels
+  box(body, 1.3, 1.1, 0, [1.4, 0.4, 2 * W]);                                                         // hood
+  box(trim, 1.3, 1.31, 0, [1.36, 0.03, 1.4], false);                                                // hood crease
+  box(body, 0.12, 1.22, 0, [0.96, 0.64, 2 * W]);                                                     // cab lower (doors)
+  box(body, 0.02, 1.8, 0, [0.68, 0.52, 1.5]); box(body, 0.06, 2.08, 0, [0.8, 0.06, 1.54]);           // cab upper + roof cap
+  const ws = new THREE.BoxGeometry(0.035, 0.6, 1.42); ws.rotateZ(0.42); b.geo(glass, ws, at(0.47, 1.8, 0), R);   // raked windshield
+  b.geo(body, (() => { const g = new THREE.BoxGeometry(0.04, 0.62, 0.06); g.rotateZ(0.42); return g; })(), at(0.47, 1.8, 0.74), R);
+  b.geo(body, (() => { const g = new THREE.BoxGeometry(0.04, 0.62, 0.06); g.rotateZ(0.42); return g; })(), at(0.47, 1.8, -0.74), R);
+  for (const s of [-1, 1]) {
+    box(glass, 0.04, 1.8, s * 0.752, [0.54, 0.4, 0.02], false);                                     // side windows
+    box(trim, 0.12, 1.22, s * 0.805, [0.02, 0.56, 0.02], false); box(trim, 0.6, 1.22, s * 0.805, [0.02, 0.56, 0.02], false); // door seams
+    box(chrome, 0.46, 1.34, s * 0.815, [0.12, 0.03, 0.03], false);                                   // door handle
+    box(trim, 0.62, 1.62, s * 0.86, [0.06, 0.14, 0.12]);                                             // side mirror
+  }
+  box(glass, -0.33, 1.8, 0, [0.02, 0.36, 1.2], false);                                               // rear cab window
+  // bed: floor, sides, tailgate, top rails
+  box(body, -1.15, 0.95, 0, [1.56, 0.1, 2 * W]);
+  for (const s of [-1, 1]) { box(body, -1.15, 1.2, s * 0.76, [1.56, 0.42, 0.08]); box(trim, -1.15, 1.42, s * 0.76, [1.6, 0.04, 0.12], false); }
+  box(body, -1.94, 1.2, 0, [0.08, 0.42, 2 * W]); box(trim, -1.94, 1.42, 0, [0.12, 0.04, 2 * W], false);
+  // front: grille, headlights, bumper; rear: taillights, bumper
+  b.box(lam("#ffffff", { map: T.grille() }), at(2.005, 1.04, 0), [0.03, 0.3, 0.86], R, 1, false);
+  for (const s of [-1, 1]) {
+    b.geo(chrome, along(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 14), "x"), at(1.99, 1.06, s * 0.6), R, [1, 1, 1], false);
+    b.geo(lam("#FFF6D8", { emissive: "#7A6436" }), along(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 14), "x"), at(2.02, 1.06, s * 0.6), R, [1, 1, 1], false);
+    box(lam("#D9483B", { emissive: "#5A1A14" }), -1.985, 1.18, s * 0.66, [0.03, 0.2, 0.14], false);  // taillight
+    box(lam("#F2B33D", { emissive: "#4A3210" }), 2.0, 0.84, s * 0.68, [0.03, 0.08, 0.14], false);    // indicator
+  }
+  box(chrome, 2.06, 0.62, 0, [0.12, 0.16, 1.74]); box(trim, 2.06, 0.62, 0, [0.13, 0.03, 1.75], false);
+  box(chrome, -2.0, 0.62, 0, [0.12, 0.14, 1.68]);
+  b.decal(x - 0.2, z + 0.1, 4.6, 2.3, -rotY, 0.6, false);
 }
 export function makeGarage() {
   const b = new SetBatch(), r = rnd(7), beam = lam("#ffffff", { map: T.wood("#8A6040") }), wallC = "#E8DCC4";
@@ -59,6 +88,10 @@ export function makeGarage() {
   const vise = lam("#3E4F66", { flat: true }); b.box(vise, [bx - 0.9, bh + 0.12, bz + 0.25], [0.32, 0.22, 0.26]); b.box(vise, [bx - 0.9, bh + 0.12, bz + 0.48], [0.26, 0.2, 0.1]); b.geo(lam(WORLD.chrome), new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), [bx - 0.9, bh + 0.12, bz + 0.6], [0, 0, Math.PI / 2]);
   b.box(lam("#C2442E"), [bx + 0.6, bh + 0.03, bz + 0.1], [0.5, 0.05, 0.08], [0, 0.4, 0]); b.box(lam("#8F98A2"), [bx + 0.4, bh + 0.025, bz - 0.15], [0.35, 0.03, 0.06], [0, -0.3, 0]);
   b.geo(lam("#8FA0AE", { flat: true }), new THREE.CylinderGeometry(0.08, 0.08, 0.22, 10), [bx + 1.1, bh + 0.11, bz - 0.2]);
+  // the job on the bench: a wheel hub with a big nut, right under Father's working hand (what the wrench turns)
+  const hubX = -0.15, hubZ = -0.92; b.geo(lam("#6F7882", { flat: true }), new THREE.CylinderGeometry(0.15, 0.16, 0.07, 14), [hubX, bh + 0.035, hubZ]);
+  b.geo(lam("#9AA4AE", { flat: true }), new THREE.CylinderGeometry(0.08, 0.09, 0.08, 10), [hubX, bh + 0.11, hubZ]); b.geo(lam("#C9CDD1", { flat: true }), new THREE.CylinderGeometry(0.045, 0.045, 0.06, 6), [hubX, bh + 0.17, hubZ]);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.geo(lam("#C9CDD1", { flat: true }), new THREE.CylinderGeometry(0.018, 0.018, 0.05, 6), [hubX + Math.cos(a) * 0.115, bh + 0.09, hubZ + Math.sin(a) * 0.115]); }
   // stool behind the bench (father sits on it)
   const [sx0, , sz0] = GARAGE.stool; b.geo(lam("#ffffff", { map: T.wood("#9C6A42") }), new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), [sx0, 0.47, sz0]); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6; b.box(leg, [sx0 + Math.cos(a) * 0.14, 0.23, sz0 + Math.sin(a) * 0.14], [0.05, 0.46, 0.05], [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12]); }
   // crates stack + shelf unit at the right wall, toolbox

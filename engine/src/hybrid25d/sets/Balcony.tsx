@@ -29,7 +29,10 @@ export function makeBalcony() {
   for (let x = x0 + 0.065; x < x1; x += 0.26) { b.geo(iron, new THREE.TorusGeometry(0.052, 0.009, 4, 14), [x, y0 + 0.36, rz]); b.geo(iron, new THREE.TorusGeometry(0.035, 0.008, 4, 12), [x + 0.13, y0 + 0.84, rz]); }
   for (const s of [-1, 1]) { b.box(iron, [s * 2.2, y1, rz / 2], [0.06, 0.06, rz]); for (let z = 0.05; z < rz; z += 0.13) b.geo(iron, new THREE.CylinderGeometry(0.013, 0.013, y1 - y0, 5), [s * 2.2, (y0 + y1) / 2, z]); }
   // flower boxes on the rail (in front of the mother) + potted plants on the balcony floor
-  flowerBox(b, -1.5, y1 + 0.03, rz + 0.02, 1.2, 4); flowerBox(b, 1.4, y1 + 0.03, rz + 0.02, 1.2, 9); // centre left open: her face reads flowerBox(b, 0, y0 + 0.15, rz + 0.22, 4.2, 12);
+  // flower boxes HANG on the outside of the railing (plants peek just over the top rail, below the Mother's chin), so the
+  // watering can is seen pouring over them instead of hiding behind a box at face height; iron hooks over the top rail
+  for (const [fx, seed] of [[-1.5, 4], [1.4, 9]] as [number, number][]) { flowerBox(b, fx, y1 - 0.5, rz + 0.2, 1.2, seed);
+    for (const q of [-0.45, 0.45]) { b.box(iron, [fx + q, y1 + 0.01, rz + 0.1], [0.04, 0.03, 0.24]); b.box(iron, [fx + q, y1 - 0.12, rz + 0.36], [0.04, 0.26, 0.03]); } } // centre left open: her face reads flowerBox(b, 0, y0 + 0.15, rz + 0.22, 4.2, 12);
   planter(b, -1.8, 0.62, 0.8, 3); // street planter under the balcony
   // windows: second + third floor, shuttered
   const glass = lam("#ffffff", { map: T.glass() }), sh = lam("#ffffff", { map: T.shutter(WORLD.shutterSage) }), sh2 = lam("#ffffff", { map: T.shutter("#8A5A38") });

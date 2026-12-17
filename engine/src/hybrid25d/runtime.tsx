@@ -20,22 +20,30 @@ export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
 
 export type V3 = [number, number, number];
 export type CamKey = { pos: V3; look: V3; fov: number };
-// camera eased between two keys over the shot (flat tangents both ends), optional hand-held drift off
-export const ShotCamera: React.FC<{ a: CamKey; b: CamKey; u: number }> = ({ a, b, u }) => {
+// camera track: a -> (optional timed keys) -> b over the shot. Each segment has its own ease ("linear" segments track a
+// subject at constant speed; "inout" = flat tangents). camAt is pure, so the 3D camera and the SVG overlays agree exactly.
+export type Ease = "inout" | "linear" | "out" | "in";
+export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[] };
+const easeBy = (e: Ease, r: number) => (e === "linear" ? r : e === "out" ? 1 - (1 - r) * (1 - r) : e === "in" ? r * r : easeInOutCubic(r));
+export const camAt = (c: CamTrack, t: number, dur: number): CamKey => {
+  const ks = [{ t: 0, k: c.a, ease: c.ease }, ...(c.keys ?? []), { t: dur, k: c.b, ease: undefined }];
+  let i = 0; for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j].t) i = j;
+  const A = ks[i], B = ks[i + 1], r = Math.max(0, Math.min(1, (t - A.t) / Math.max(1e-3, B.t - A.t))), e = easeBy(A.ease ?? "inout", r);
+  const L = (p: V3, q: V3): V3 => [lerp(p[0], q[0], e), lerp(p[1], q[1], e), lerp(p[2], q[2], e)];
+  return { pos: L(A.k.pos, B.k.pos), look: L(A.k.look, B.k.look), fov: lerp(A.k.fov, B.k.fov, e) };
+};
+export const ShotCamera: React.FC<{ k: CamKey }> = ({ k }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useLayoutEffect(() => {
-    const e = easeInOutCubic(u), L = (i: number, p: V3, q: V3) => lerp(p[i], q[i], e);
-    camera.position.set(L(0, a.pos, b.pos), L(1, a.pos, b.pos), L(2, a.pos, b.pos));
-    camera.fov = lerp(a.fov, b.fov, e); camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix();
-    camera.lookAt(L(0, a.look, b.look), L(1, a.look, b.look), L(2, a.look, b.look)); camera.updateMatrixWorld();
+    camera.position.set(...k.pos); camera.fov = k.fov; camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix();
+    camera.lookAt(...k.look); camera.updateMatrixWorld();
   });
   return null;
 };
 // pure-math projection of a world point to screen px (HTML/SVG VFX use it; no WebGL)
-export const projectPoint = (a: CamKey, b: CamKey, u: number, w: number, h: number, p: V3) => {
-  const e = easeInOutCubic(u), L = (i: number, x: V3, y: V3) => lerp(x[i], y[i], e);
-  const cam = new THREE.PerspectiveCamera(lerp(a.fov, b.fov, e), w / h, 0.1, 400);
-  cam.position.set(L(0, a.pos, b.pos), L(1, a.pos, b.pos), L(2, a.pos, b.pos)); cam.lookAt(L(0, a.look, b.look), L(1, a.look, b.look), L(2, a.look, b.look)); cam.updateMatrixWorld();
+export const projectPoint = (k: CamKey, w: number, h: number, p: V3) => {
+  const cam = new THREE.PerspectiveCamera(k.fov, w / h, 0.1, 400);
+  cam.position.set(...k.pos); cam.lookAt(...k.look); cam.updateMatrixWorld();
   const v = new THREE.Vector3(...p).project(cam);
   return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, visible: v.z < 1 };
 };
@@ -54,7 +62,7 @@ export const sunShadowDir = (): [number, number] => [-SUN.x / SUN.y, -SUN.z / SU
 export type ShadowMode = "decal" | "baked";
 export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean }> = ({ mode, shotId, bounds = 16, center = [0, 0, 0], intensity = 1, interior }) => {
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
-  const light = useMemo(() => { const l = new THREE.DirectionalLight(WORLD.sun, 2.1 * intensity); return l; }, [intensity]);
+  const light = useMemo(() => { const l = new THREE.DirectionalLight(WORLD.sun, 2.3 * intensity); return l; }, [intensity]);
   useLayoutEffect(() => {
     gl.shadowMap.enabled = mode === "baked"; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false;
     light.castShadow = mode === "baked";
@@ -67,7 +75,7 @@ export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: num
   useLayoutEffect(() => { if (mode === "baked") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />
-    <hemisphereLight args={[interior ? "#FFE9CC" : "#D9E8EE", interior ? "#8A6A4E" : "#C4A27A", interior ? 1.0 : 1.18]} />
+    <hemisphereLight args={[interior ? "#FFE9CC" : "#DCEBF2", interior ? "#8A6A4E" : "#C9A57A", interior ? 1.0 : 1.2]} />
     <ambientLight intensity={interior ? 0.45 : 0.35} color="#FFF4E2" />
   </>);
 };
