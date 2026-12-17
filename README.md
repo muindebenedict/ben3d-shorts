@@ -77,6 +77,10 @@ Workflow inputs are visible in public Actions logs, so audio comes from **reposi
 Two separate secrets let a long-form episode and a Short render at the same time without overwriting each other's voiceover; the Short workflow never falls back to `EPISODE_AUDIO_URL`. Each render job downloads its URL to `engine/public/audio/episode.mp3` (git-ignored) and fails loudly on an HTTP error, an empty file, or an HTML/JSON error page (mime + MP3 magic-byte check). With no secret set, the render is silent (smoke test) and still carries an audio track.
 Both compositions read `staticFile("audio/episode.mp3")` when it exists. Duration priority: `totalFrames` prop (the workflows always pass it) > `audioDurationSec` prop > audio file length > default.
 
+## Visual quality rules
+
+New sets must follow the hard set-quality rules in [`rules/ACTION-LIBRARY.md`](rules/ACTION-LIBRARY.md#v101-set-quality-rules-hard-every-new-set-both-episode-comps-first) (no sphere-stack plants, flat book slabs, cutout doors, floating props or thick black background outlines; procedural geometry + cached painted textures instead of `ModelGLB` in fast `frameloop="never"` scenes). The reusable kit is `engine/src/style/set10.tsx`.
+
 ## Delivery
 
 | Workflow | Release tag | Asset |

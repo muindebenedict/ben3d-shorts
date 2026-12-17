@@ -54,6 +54,7 @@ export type Pose = {
   vanish?: number /* 0..1 cartoon vanish; >=1 draws nothing */;
   talking?: boolean /* animated mouth shapes, head nods/tilts, brow lifts */; blink?: boolean /* natural blinks ~0.35/s (default on) */; seed?: number;
   gesture?: number /* 0..1 talking hand beats (only arms left at "down" without IK) */;
+  leanDeg?: number /* v10.1 polish: torso lean in degrees (+ = toward the facing side); ignored unless setPuppetPolish(true) */;
   /* ---- v8 ---- */
   style?: PuppetStyle /* "v7" = exact legacy drawing; default from setPuppetStyle() ("v8") */;
   lightDir?: -1 | 0 | 1 /* key-light side for the crescent shading: -1 screen-left (default), 1 screen-right, 0 front/top. Match the scene key light */;
@@ -79,6 +80,11 @@ export const INK8 = "#1e1714";  // v8 warm-charcoal puppet ink
 let STYLE: PuppetStyle = "v8";
 // whole-render default (e.g. call setPuppetStyle("v7") at the top of an old video's root before re-rendering a patch); Pose.style overrides
 export const setPuppetStyle = (st: PuppetStyle) => { STYLE = st; };
+// v10.1 polish (opt-in, only the 1080p episode comps call it; every other comp stays pixel-identical):
+// soft lit-side hair sheen instead of white highlight strokes, eased bent-elbow gesture arcs instead of 1.5 s arm flaps,
+// listener nods / head tilt, Pose.leanDeg torso lean.
+let POLISH = false;
+export const setPuppetPolish = (on: boolean) => { POLISH = on; };
 let K = INK8; // ink of the puppet currently being drawn (set at the start of drawPuppet)
 let LD = -1;   // v9: key-light side (canvas-local) of the puppet being drawn, for hair shading
 const lum = (hex?: string) => { if (!hex || hex[0] !== "#") return 1; const h = hex.length === 4 ? hex.slice(1).split("").map((ch) => ch + ch).join("") : hex.slice(1, 7); const n = parseInt(h, 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
@@ -706,15 +712,26 @@ function drawHairFront(c: CanvasRenderingContext2D, hair: string, fill: string, 
     top(Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(hx + a * 0.7, hy - 0.06 * T, hx + 0.02 * T, hy - 0.075 * T); c.quadraticCurveTo(hx - a * 0.6, hy - 0.085 * T, hx - a * 1.02, hy - 0.01 * T); c.closePath(); c.fill(); c.stroke();
     if (hair === "pony") { c.fillStyle = "#ff4fa0"; c.beginPath(); c.arc(hx - a * 0.93, hy - b * 0.4, 0.016 * T, 0, Math.PI * 2); c.fill(); c.stroke(); }
   }
-  c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 0.008 * T; c.beginPath(); c.ellipse(hx, hy, a * 0.8, b * 0.82, 0, Math.PI * 1.25, Math.PI * 1.45); c.stroke(); c.strokeStyle = K;
+  if (POLISH) softSheen(c, hx, hy, a, b, T); else { c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 0.008 * T; c.beginPath(); c.ellipse(hx, hy, a * 0.8, b * 0.82, 0, Math.PI * 1.25, Math.PI * 1.45); c.stroke(); } c.strokeStyle = K;
 }
 
+/* v10.1 polish: soft hair sheen on the key-light side (LD), following the head curve: a blurred low-alpha crescent, no hard white strokes.
+   Must be called while the hair shape is the current clip (hairShade) or right after the hair fill (short / grey / messy). */
+function softSheen(c: CanvasRenderingContext2D, hx: number, hy: number, a: number, b: number, T: number, clipped = false) {
+  const side = -(LD || -1), cx = hx + side * a * 0.32, cy = hy - b * 0.72;
+  c.save();
+  if (!clipped) { c.beginPath(); c.ellipse(hx, hy, a * 1.02, b * 1.03, 0, Math.PI, Math.PI * 2); c.clip(); }
+  const g = c.createRadialGradient(cx, cy, 0, cx, cy, a * 0.55); g.addColorStop(0, "rgba(255,246,232,.26)"); g.addColorStop(0.55, "rgba(255,246,232,.10)"); g.addColorStop(1, "rgba(255,246,232,0)");
+  c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, a * 0.62, b * 0.3, side * 0.35, 0, Math.PI * 2); c.fill();
+  c.restore(); void T;
+}
 /* ---------------- v9: hair shading (underside shadow + unlit-side crescent + crown highlight on the lit side), clipped to the hair shapes ---------------- */
 function hairShade(c: CanvasRenderingContext2D, shapes: Shp[], hx: number, hy: number, a: number, b: number, T: number, crown: boolean) {
   c.save(); c.beginPath(); for (const f of shapes) f(c); c.clip();
   const g = c.createLinearGradient(hx, hy - b * 1.5, hx, hy + 0.02 * T); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.55, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(25,8,0,.38)"); c.fillStyle = g; c.fillRect(hx - a * 2, hy - b * 2, a * 4, b * 3);
   const side = LD || 1; c.filter = `blur(${0.01 * T}px)`; c.fillStyle = "rgba(30,10,40,.22)"; c.beginPath(); c.ellipse(hx + side * a * 1.05, hy - b * 0.4, a * 0.5, b * 1.1, 0, 0, Math.PI * 2); c.fill(); c.filter = "none";
-  if (crown) { c.strokeStyle = "rgba(255,244,225,.55)"; c.lineWidth = 0.011 * T; c.lineCap = "round"; const off = -(LD || -1) * 0.25; c.beginPath(); c.ellipse(hx - (LD || -1) * a * 0.12, hy - b * 0.25, a * 0.78, b * 0.86, 0, Math.PI * (1.28 + off * 0.3), Math.PI * (1.52 + off * 0.3)); c.stroke();
+  if (crown && POLISH) softSheen(c, hx, hy, a, b, T, true);
+  else if (crown) { c.strokeStyle = "rgba(255,244,225,.55)"; c.lineWidth = 0.011 * T; c.lineCap = "round"; const off = -(LD || -1) * 0.25; c.beginPath(); c.ellipse(hx - (LD || -1) * a * 0.12, hy - b * 0.25, a * 0.78, b * 0.86, 0, Math.PI * (1.28 + off * 0.3), Math.PI * (1.52 + off * 0.3)); c.stroke();
     c.lineWidth = 0.006 * T; c.beginPath(); c.ellipse(hx - (LD || -1) * a * 0.12, hy - b * 0.25, a * 0.78, b * 0.86, 0, Math.PI * (1.57 + off * 0.3), Math.PI * (1.63 + off * 0.3)); c.stroke(); }
   c.restore();
 }
@@ -919,6 +936,20 @@ export function slamHandIK(u: number, hand: 1 | -1 = 1): P2 {
 // where the drawn slam hand (and a held prop) actually is, after the volume-preserving squash about the feet
 export function slamPropIK(u: number): P2 { const s = anticipationStrike(u), [x, y] = slamHandIK(u); return [x * s.scaleX, (y - 0.017) * s.scaleY + 0.017]; }
 const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
+// v10.1 polish talk gestures: per-hand slots of 1.6-2.8 s; each slot holds one eased gesture (open palm out, hand to chest,
+// explain forward, small beat) or rests. Targets keep the elbow bent (hand between hip and chest height, never straight out).
+const GESTURES: P2[] = [[0.17, 0.39], [0.045, 0.43], [0.14, 0.47], [0.11, 0.34]];
+function gestureArc(t: number, seed: number, side: 1 | -1, g: number): P2 {
+  const rest: P2 = [0.05, 0.255];
+  let t0 = 0, k = 0; while (true) { const len = 1.6 + 1.2 * hash(k * 2.3 + seed); if (t < t0 + len || k > 400) break; t0 += len; k++; }
+  const len = 1.6 + 1.2 * hash(k * 2.3 + seed), u = t - t0, on = hash(k * 7.7 + seed + side) < (side > 0 ? 0.68 : 0.4);
+  if (!on || g <= 0) return [rest[0] + 0.006 * Math.sin(t * 1.7 + seed), rest[1]];
+  const tgt = GESTURES[Math.floor(hash(k * 3.1 + seed) * GESTURES.length) % GESTURES.length];
+  const ein = easeInOut01(Math.min(1, u / 0.42)), eout = easeInOut01(Math.min(1, Math.max(0, (len - u) / 0.48))), env = Math.min(ein, eout) * Math.min(1, g);
+  const beat = 0.012 * Math.sin(Math.PI * 2 * u / 0.62) * env; // small emphasis bobs on the speech beat
+  return [rest[0] + (tgt[0] - rest[0]) * env, rest[1] + (tgt[1] - rest[1]) * env + beat];
+}
+const easeInOut01 = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 function rigCore(p: Pose, t: number, seed: number): Rig10 {
   const act = p.action ?? (p.talking ? "talk" : "idle"), k = p.actK ?? 1, upright = !p.stance || p.stance === "stand" || p.stance === "wide";
   const r: Rig10 = { hipX: 0, hipDrop: 0, bob: 0, ub: 0, headRot: 0, headDY: 0, hairTilt: 0, sx: 1, sy: 1, bSy: breathSy(t), osc: 0, wide: false, mouth: 1, armPrefBack: false };
@@ -929,10 +960,19 @@ function rigCore(p: Pose, t: number, seed: number): Rig10 {
     const beat = 0.62, kb = Math.floor(t / beat); let nod = 0;
     for (let j = kb - 1; j <= kb; j++) if (j >= 0 && hash(j * 3.7 + seed) > 0.35) nod += nodImpulse(t - j * beat);
     r.headDY += nod * 0.0022; r.headRot += nod * 0.25 * DEG;
+    if (POLISH) { r.armR = gestureArc(t, seed, 1, p.gesture ?? 1); r.armL = gestureArc(t, seed + 17, -1, (p.gesture ?? 1) * 0.6); r.headRot += Math.sin(t * 0.9 + seed) * 2.2 * DEG; }
+    else {
     const g = p.gesture ?? 1, slot = Math.floor(t / 1.5), fr = t / 1.5 - slot, env = Math.pow(Math.sin(Math.PI * fr), 2) * g, up = slot % 2 === 0;
     const lift = (on: boolean): P2 => on ? [0.06 + 0.1 * env, 0.2 - 0.1 * env] : [0.035, 0.235];
-    r.armR = lift(up); r.armL = lift(!up);
+    r.armR = lift(up); r.armL = lift(!up); }
   }
+  if (POLISH && act === "idle" && !p.talking) { // listener: slow head tilt + sparse acknowledging nods, relaxed hands
+    let nod = 0; const beat = 2.3, kb = Math.floor(t / beat);
+    for (let j = kb - 1; j <= kb; j++) if (j >= 0 && hash(j * 5.1 + seed) > 0.45) nod += nodImpulse(t - j * beat - 0.4 * hash(j + seed));
+    r.headDY += nod * 0.0018; r.headRot += nod * 0.2 * DEG + Math.sin(t * 0.55 + seed) * 3 * DEG;
+    r.armR = [0.05, 0.255]; r.armL = [0.05, 0.255];
+  }
+  if (POLISH && p.leanDeg) torso += p.leanDeg;
   if (act === "weld" || act === "saw" || act === "hammer" || act === "work") {
     const osc = workOsc(act, t) * k, oscLag = workOsc(act, t - 0.1) * k, amp = act === "weld" ? 4 : act === "work" ? 9 : 18;
     torso += 11 * k - 0.25 * osc; knee = lerpN(knee, 14, k); r.osc = osc * DEG; r.headDY += 0.006 * (oscLag / amp) * k;
