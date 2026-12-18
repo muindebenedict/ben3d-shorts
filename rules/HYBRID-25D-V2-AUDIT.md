@@ -326,6 +326,65 @@ inside this box's noise and the static CCTV camera.
 
 **Next:** confirm on the runner. The next `bench-hybrid25d.yml` run measures both `v2 CCTV, CSS` and `v2 CCTV, GL`.
 
+### 6e. GitHub Actions runner benchmark #2 (2026-12-18, commit d9a2156: GL rain + GL CCTV)
+
+**Run:** `bench-hybrid25d.yml` run [50309163665](https://github.com/muindebenedict/ben3d-shorts/actions/runs/50309163665),
+triggered by tag `bench-h25-d9a2156`.
+- Runner: `ubuntu-24.04`, **AMD EPYC 9V74 80-Core, 4 vCPU, 16 GB**, Linux 7.0.0-1020-azure, Node 22.23.5.
+  - This is a different CPU from run #1 (Xeon Platinum 8573C); GitHub does not pin the runner CPU model.
+  - Compare runs by ratio, not by absolute ms.
+- Settings: swangle, concurrency 2, JPEG + h264, 30-frame bursts, 3 interleaved reps, median.
+- The burst step took 23.6 min. Median per-burst setup was 6.3 s.
+- Reps agree within ±1.5 % (one 715 outlier on the first burst).
+- Raw data: artifact `h25-bench-2`.
+
+| burst | frames | 9:16 steady ms/frame (reps) | 9:16 vs baseline | 16:9 steady ms/frame (reps) | 16:9 vs baseline |
+|---|---|---|---|---|---|
+| v1.5 court (baseline) | 30-59 | 670 (715, 669, 670) | 1.00 | 657 (649, 657, 660) | 1.00 |
+| v2 daylight court | 30-59 | 676 (676, 675, 682) | 1.01 | 656 (656, 655, 661) | 1.00 |
+| v2 rain beat, rain off | 300-329 | 733 (728, 733, 740) | 1.09 | 771 (753, 771, 773) | 1.17 |
+| v2 rain beat, SVG rain | 300-329 | 912 (900, 912, 916) | 1.36 | 974 (971, 978, 974) | 1.48 |
+| v2 rain beat, GL rain (v2 default) | 300-329 | 742 (729, 742, 742) | **1.11** | 769 (768, 769, 779) | **1.17** |
+| v1.5 garage (baseline for CCTV) | 360-389 | 667 (663, 668, 667) | 1.00 | 720 (720, 723, 720) | 1.00 |
+| v2 CCTV, CSS blend layers (`fxMode="svg"`) | 420-449 | 1074 (1070, 1074, 1076) | 1.61 | 1017 (1020, 1001, 1017) | 1.41 |
+| v2 CCTV, WebGL grade (v2 default) | 420-449 | 775 (775, 785, 772) | **1.16** | 687 (681, 717, 687) | **0.95** |
+
+**Findings:**
+1. **The WebGL CCTV grade is confirmed on the runner.**
+   - The CCTV penalty falls from x1.61 to x1.16 (9:16) and from x1.41 to x0.95 (16:9), relative to the same v1.5
+     garage set.
+   - That saves 299 / 330 ms/frame against the CSS layers on this runner.
+   - The 9:16 residual (+108 ms over garage) is the framebuffer copy + full-screen quad + HUD/grain SVG at 1080x1920.
+2. **GL rain holds:** 1.11 / 1.17, the same as rain-off (1.09 / 1.17). SVG rain stays at 1.36 / 1.48.
+3. **v2 daylight stays free:** 1.01 / 1.00.
+4. **Run #1 and run #2 ratios agree within the CPU change:**
+   - SVG rain: 1.43 / 1.56 vs 1.36 / 1.48;
+   - CSS CCTV: 1.71 / 1.48 vs 1.61 / 1.41;
+   - GL rain: 1.11 / 1.18 vs 1.11 / 1.17.
+
+**Full-video projection (est, runner #2 ratios only):**
+- Inputs: the 900-frame `Hybrid25DV2` QA comp, with rain (120 f) and CCTV (120 f) at their GL ratios, and the other
+  660 f at v2-daylight cost (1.01 / 1.00).
+- The dialogue (golden band + focus haze), walk (`step: 2`) and camcorder finale were not burst-measured.
+- Scaled to the 144 / 168 ms/frame full-render baselines:
+
+| v2 state | 9:16 | 16:9 | budget 150 / 175 |
+|---|---|---|---|
+| CSS CCTV + SVG rain (`0f1c721`) | ~164 | ~188 | over / over |
+| GL rain, CSS CCTV (`9fb83eb`) | ~159 | ~181 | over / over |
+| **GL rain + GL CCTV (`d9a2156`, v2 default)** | **~150** | **~171** | **at the limit / under** |
+
+**Verdict:**
+- **16:9 is under budget** (~171 vs 175, ~2 % headroom).
+- **9:16 sits at the budget line** (~149-150 vs 150; 149.2 if the other beats cost exactly v1.5, 150.2 at the
+  measured 1.01), not clearly under.
+- The remaining 9:16 cost is the CCTV residual (x1.16) and the night look of the rain beat (x1.09-1.11).
+
+**Uncertainty:** the projection assumes the 3 unmeasured beats cost v1.5 and that burst ratios equal full-render ratios.
+Two ways to settle it on the runner:
+- extend `h25-bench.mjs` with bursts for the dialogue / walk / finale beats (cheap); or
+- run one full 900-frame render of `Hybrid25D9x16` and `Hybrid25DV2-9x16` on the same runner (definitive).
+
 ## 7. v2 rules (apply on top of HYBRID-25D-V1.md)
 1. Opt in per comp with `<Hybrid25DStage style="v2" ...>`. Without it, everything is v1.5 (ink, proportions, no crescent,
    no breathing, no ground shadows).
@@ -396,8 +455,10 @@ inside this box's noise and the static CCTV camera.
 - DOF is a fog approximation. A real blur would break the no-filter rule and the speed budget.
 - Reference key:fill (~2.1-3.2) is still higher than ours (~1.5) on whole frames. The rest of the gap is per-set content:
   shadowed alleys, practicals. Add occluders to `shade.tsx` for each new set.
-- CCTV: the grade moved into WebGL (`post.tsx`, section 6d). The cloud check is x1.08 / x0.89 of v1.5 garage (CSS was
-  x1.69 / x1.28), with grade parity within 0.002 sat. Confirm on the GitHub runner.
+- CCTV: the grade moved into WebGL (`post.tsx`, 6d). The runner confirms x1.16 / x0.95 of v1.5 garage (CSS x1.61 / x1.41,
+  section 6e).
+- Budget (6e): 16:9 projects to ~171 (under 175). 9:16 projects to ~150 (at the line). To settle it, burst-measure the
+  dialogue / walk / finale beats, or run one full 900-frame v1.5 + v2 render on the same runner.
 - Rain: GL rain (v2 default) costs nothing on the runner (6c). Closed.
 - CCTV grade: `color` opacity 0.40 -> 0.30 applied (section 6b).
 - Age variants and colour keys are tokens only so far; no showcase beat uses `ageVariant` yet.
