@@ -277,6 +277,55 @@ to the 144 / 168 baselines:
 **Decision input:** with rain fixed, CCTV's 4 CSS blend layers are what keep a v2 video over budget. Folding them into
 WebGL is projected to bring both aspects back under 150 / 175 ms/frame. Every other v2 look measured is at v1.5 cost.
 
+### 6d. CCTV grade moved into WebGL (cloud check, 2026-12-18)
+
+**What changed:** `fxMode="gl"`, the default for `style="v2"`, now draws the CCTV grade in WebGL (`post.tsx` `CctvPostGL`).
+- It renders the scene as before, copies the framebuffer (already sRGB, exactly what CSS blends over) into a
+  `FramebufferTexture`, then draws one clip-space quad.
+- The quad applies the same W3C compositing formulas in the same order and sRGB space:
+  1. stage band vignette;
+  2. saturation (`#808080`, 0.42);
+  3. multiply (`#7FB3B5`, 0.35);
+  4. color (`#3E8E93`, 0.30), with `Lum` / `ClipColor` / `SetLum`;
+  5. screen (`#2C4A4D`, 0.22);
+  6. 1 px scanline every 3 css px from the bottom (0.10);
+  7. CCTV frame vignette.
+- It takes over the frame through an R3F priority-1 `useFrame`, so there is no second scene render.
+- Grain, brackets, `CAM 02` label, REC dot and clock stay crisp SVG on top with plain alpha (no blend mode).
+- The grade constants live once in `frames.tsx` `CCTV`, shared by both paths.
+- `fxMode="svg"` keeps the CSS layers as the fallback. v1 never takes this path.
+
+**Parity** (full-res stills, frames 400 / 450 / 500, vs `7de2433`; grade = mean HSV S / V, mean R-B over the 3 frames):
+
+| | 9:16 vs 7de2433 | 16:9 vs 7de2433 | 9:16 sat / val / warm | 16:9 sat / val / warm |
+|---|---|---|---|---|
+| 7de2433 (CSS) | — | — | 0.346 / 0.319 / -25.3 | 0.344 / 0.331 / -26.5 |
+| CSS fallback (`fxMode="svg"`) | max 0 (identical) | max 0 (identical) | 0.346 / 0.319 / -25.3 | 0.344 / 0.331 / -26.5 |
+| WebGL grade (v2 default) | mean 0.93, max 3-16, 0.001 % px > 8 | mean 0.94, max 3-20, 0.001 % px > 8 | 0.348 / 0.320 / -25.1 | 0.345 / 0.331 / -26.2 |
+
+Notes:
+- The WebGL grade sits within 0.002 sat, 0.001 val and 0.3 warm of the CSS look. Its pixels differ by under 1 level on
+  average, about 1 level of rounding between Chrome's compositor and the shader.
+- The HUD, grain and scanline phase are identical.
+- v1.5 (12 frames, both aspects, all beats): pixel-identical to `7de2433`.
+
+**Speed** (this cloud container, 4 vCPU Xeon 2.1 GHz, `h25-bench.mjs --only v15_garage,v2_cctv_css,v2_cctv_gl`, 30-frame
+bursts, 3 reps, steady median):
+
+| burst | 9:16 ms/frame (reps) | 9:16 vs v1.5 garage | 16:9 ms/frame (reps) | 16:9 vs v1.5 garage |
+|---|---|---|---|---|
+| v1.5 garage (360-389) | 526 (526, 517, 552) | 1.00 | 573 (573, 555, 592) | 1.00 |
+| v2 CCTV, CSS blend layers | 888 (903, 755, 888) | **1.69** | 733 (811, 718, 733) | **1.28** |
+| v2 CCTV, WebGL grade | 570 (570, 568, 640) | **1.08** | 512 (481, 512, 525) | **0.89** |
+
+**Result:** the CCTV penalty drops from x1.69 / x1.28 (runner 6c: x1.71 / x1.48) to about v1.5 cost. The 16:9 0.89 is
+inside this box's noise and the static CCTV camera.
+
+**Projection (est, method of 6c):** with the runner's GL-rain ratios and these CCTV-GL ratios, the 900-frame v2 QA comp is
+**~148 ms/frame (9:16) and ~170 (16:9)**, within the 150 / 175 budgets.
+
+**Next:** confirm on the runner. The next `bench-hybrid25d.yml` run measures both `v2 CCTV, CSS` and `v2 CCTV, GL`.
+
 ## 7. v2 rules (apply on top of HYBRID-25D-V1.md)
 1. Opt in per comp with `<Hybrid25DStage style="v2" ...>`. Without it, everything is v1.5 (ink, proportions, no crescent,
    no breathing, no ground shadows).
@@ -347,8 +396,8 @@ WebGL is projected to bring both aspects back under 150 / 175 ms/frame. Every ot
 - DOF is a fog approximation. A real blur would break the no-filter rule and the speed budget.
 - Reference key:fill (~2.1-3.2) is still higher than ours (~1.5) on whole frames. The rest of the gap is per-set content:
   shadowed alleys, practicals. Add occluders to `shade.tsx` for each new set.
-- CCTV overlay is x1.71 / x1.48 on the GitHub runner (section 6c), the last thing keeping a v2 video over budget. Fold
-  its 4 CSS blend layers into WebGL (6b finding 4); projected ~146 / ~172 ms/frame. Pending sign-off.
+- CCTV: the grade moved into WebGL (`post.tsx`, section 6d). The cloud check is x1.08 / x0.89 of v1.5 garage (CSS was
+  x1.69 / x1.28), with grade parity within 0.002 sat. Confirm on the GitHub runner.
 - Rain: GL rain (v2 default) costs nothing on the runner (6c). Closed.
 - CCTV grade: `color` opacity 0.40 -> 0.30 applied (section 6b).
 - Age variants and colour keys are tokens only so far; no showcase beat uses `ageVariant` yet.

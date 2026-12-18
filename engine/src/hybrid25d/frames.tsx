@@ -26,20 +26,25 @@ const Scan: React.FC<{ a?: number; gap?: number }> = ({ a = 0.12, gap = 4 }) => 
 );
 const Desat: React.FC<{ a: number; tint?: string }> = ({ a, tint }) => (<>
   <AbsoluteFill style={{ background: "#808080", mixBlendMode: "saturation", opacity: a, pointerEvents: "none" }} />
-  {tint ? <AbsoluteFill style={{ background: tint, mixBlendMode: "multiply", opacity: 0.35, pointerEvents: "none" }} /> : null}
+  {tint ? <AbsoluteFill style={{ background: tint, mixBlendMode: "multiply", opacity: CCTV.tintA, pointerEvents: "none" }} /> : null}
 </>);
+/** CCTV grade, shared by the CSS fallback (fxMode "svg") and the WebGL pass (post.tsx, fxMode "gl") so they cannot drift */
+export const CCTV = { desat: 0.42, tint: "#7FB3B5", tintA: 0.35, color: "#3E8E93", colorA: 0.3, screen: "#2C4A4D", screenA: 0.22,
+  scanA: 0.1, scanGap: 3, vigRgb: "5,15,18", vigColor: "#050F12", vigA: 0.55, vigStop: 0.55 };
 
-export const FrameOverlay: React.FC<{ f: FrameSpec; t: number; w: number; h: number }> = ({ f, t, w, h }) => {
+/** gl: the CCTV grade is drawn in WebGL (post.tsx); only the HUD (grain, brackets, labels) is drawn here */
+export const FrameOverlay: React.FC<{ f: FrameSpec; t: number; w: number; h: number; gl?: boolean }> = ({ f, t, w, h, gl }) => {
   const port = h > w, u = Math.min(w, h), fs = Math.round(u * (port ? 0.04 : 0.032)), m = u * 0.045, sw = Math.max(2, u * 0.005);
   if ((f.t0 !== undefined && t < f.t0) || (f.t1 !== undefined && t > f.t1)) return null;
   switch (f.kind) {
     case "cctv": return <>
-      <Desat a={0.42} tint="#7FB3B5" />
-      {/* polish 2: hue pull to the reference teal (warm -27) + a low lift (val 0.36): security sensors crush colour, not light.
-          cloud check (AUDIT 6b): 0.40 gave sat 0.40 / warm -33; 0.30 gives 0.344 / -26.6 vs ref 0.350 / -26.9 */}
-      <AbsoluteFill style={{ background: "#3E8E93", mixBlendMode: "color", opacity: 0.3, pointerEvents: "none" }} />
-      <AbsoluteFill style={{ background: "#2C4A4D", mixBlendMode: "screen", opacity: 0.22, pointerEvents: "none" }} /><Scan a={0.1} gap={3} />{/* polish 1: measured ref CCTV sat 0.35 / warm -27 (0.75 desat gave 0.10) */}
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(5,15,18,0.55) 100%)" }} />
+      {gl ? null : <>{/* fxMode "svg" fallback: the same grade as CSS layers (fxMode "gl" draws it in WebGL: post.tsx CctvPostGL) */}
+        <Desat a={CCTV.desat} tint={CCTV.tint} />
+        {/* polish 2: hue pull to the reference teal (warm -27) + a low lift (val 0.36): security sensors crush colour, not light.
+            cloud check (AUDIT 6b): 0.40 gave sat 0.40 / warm -33; 0.30 gives 0.344 / -26.6 vs ref 0.350 / -26.9 */}
+        <AbsoluteFill style={{ background: CCTV.color, mixBlendMode: "color", opacity: CCTV.colorA, pointerEvents: "none" }} />
+        <AbsoluteFill style={{ background: CCTV.screen, mixBlendMode: "screen", opacity: CCTV.screenA, pointerEvents: "none" }} /><Scan a={CCTV.scanA} gap={CCTV.scanGap} />{/* polish 1: measured ref CCTV sat 0.35 / warm -27 (0.75 desat gave 0.10) */}
+        <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) ${CCTV.vigStop * 100}%, rgba(${CCTV.vigRgb},${CCTV.vigA}) 100%)` }} /></>}
       <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
         <Grain t={t} w={w} h={h} fps={f.fps ?? 12} a={0.14} /><Brackets w={w} h={h} m={m} L={u * 0.08} sw={sw} col="#E9F2F2" />
         <g transform={`translate(${m * 1.6},${m * 1.7})`}><rect x={0} y={-fs * 0.45} width={fs * 1.25} height={fs * 0.9} rx={fs * 0.12} fill="none" stroke="#E9F2F2" strokeWidth={sw * 0.8} />

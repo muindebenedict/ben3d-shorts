@@ -4,7 +4,7 @@
 // (tab open + bundle load), so short bursts compare like full renders. Bursts are interleaved per rep (box drift hits
 // every variant equally); the median over reps is reported, plus a ratio vs the v1.5 baseline of the same set.
 //
-// usage (from engine/): node scripts/h25-bench.mjs [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle]
+// usage (from engine/): node scripts/h25-bench.mjs [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle] [--only k1,k2]
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition, openBrowser } from "@remotion/renderer";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
@@ -13,6 +13,7 @@ const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const reps = Math.max(1, +arg("reps", 3)), nFrames = Math.max(12, +arg("frames", 30)), gl = arg("gl", "swangle");
 const jsonOut = path.resolve(arg("json", "out/bench.json")), mdOut = path.resolve(arg("md", "out/bench.md"));
+const ONLY = arg("only", "") ? arg("only", "").split(",") : null; // e.g. --only v15_garage,v2_cctv_css,v2_cctv_gl
 const WARM = 5; // rendered frames skipped before the steady-state clock starts
 
 // [key, label, comp suffix ("v1" | "v2"), first frame, props, baseline key]
@@ -23,8 +24,9 @@ const BURSTS = [
   ["v2_rain_svg", "v2 rain beat, SVG rain", "v2", 300, { fxMode: "svg" }, "v15_court"],
   ["v2_rain_gl", "v2 rain beat, GL rain (v2 default)", "v2", 300, { fxMode: "gl" }, "v15_court"],
   ["v15_garage", "v1.5 garage", "v1", 360, {}, null],
-  ["v2_cctv", "v2 CCTV (colour 0.30)", "v2", 420, {}, "v15_garage"],
-];
+  ["v2_cctv_css", "v2 CCTV, CSS blend layers (fxMode svg)", "v2", 420, { fxMode: "svg" }, "v15_garage"],
+  ["v2_cctv_gl", "v2 CCTV, WebGL grade (v2 default)", "v2", 420, { fxMode: "gl" }, "v15_garage"],
+].filter(([k]) => !ONLY || ONLY.includes(k));
 const ASPECTS = [["9:16", "Hybrid25D9x16", "Hybrid25DV2-9x16"], ["16:9", "Hybrid25D16x9", "Hybrid25DV2-16x9"]];
 const LABEL = Object.fromEntries(BURSTS.map(([k, l]) => [k, l]));
 const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -60,7 +62,7 @@ fs.writeFileSync(jsonOut, JSON.stringify({ runner, settings: { gl, concurrency: 
 const md = [`## Hybrid25D burst benchmark`, ``,
   `${runner.cpu} (${runner.vcpus} vCPU, ${runner.mem_gb} GB), ${gl}, concurrency 2, JPEG + h264, ${nFrames}-frame bursts, ${reps} reps, steady-state median` +
   (runner.sha ? `, commit \`${runner.sha.slice(0, 7)}\`` : ""), ``,
-  `Ratio = this burst / its v1.5 baseline on this runner (v2 court + rain vs v1.5 court, CCTV vs v1.5 garage). Budgets: v1.5 full renders were 144 (9:16) / 168 (16:9) ms/frame.`, ``];
+  `Ratio = this burst / its v1.5 baseline on this runner (v2 court + rain vs v1.5 court, CCTV CSS / GL vs v1.5 garage). Budgets: v1.5 full renders were 144 (9:16) / 168 (16:9) ms/frame.`, ``];
 for (const { aspect, rows } of summary) {
   md.push(`### ${aspect}`, ``, `| burst | frames | steady ms/frame (median) | reps | vs baseline |`, `|---|---|---|---|---|`);
   for (const r of rows) md.push(`| ${r.label} | ${r.frames} | ${r.steady_median_ms} | ${r.reps.join(", ")} | ${r.baseline ? `${r.ratio.toFixed(2)} (vs ${LABEL[r.baseline]})` : "baseline"} |`);
