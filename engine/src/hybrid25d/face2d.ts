@@ -37,7 +37,7 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   amused: { eyes: "half_lid", lid: 0.5, mouth: "smirk", browA: { h: 0.035, tilt: 0.1, arch: 0.5 }, browB: { h: 0.07, tilt: 0.02, arch: 0.65 } }, // warm deadpan: one brow up, dry smirk
   // mustache-friendly variants (v1.4): the smile sits lower, wider and deeper so it reads under a mustache at phone size,
   // brows get a soft warm lift; use them for any character with facial hair over the mouth
-  warm_stache: { eyes: "half_lid", lid: 0.5, mouth: "smile_closed", smileDy: 0.075, smileDeep: 1.55, browA: { h: 0.065, tilt: 0.16, arch: 0.7 }, browB: { h: 0.07, tilt: 0.14, arch: 0.7 } },
+  warm_stache: { eyes: "half_lid", lid: 0.48, mouth: "smile_closed", smileDy: 0.085, smileDeep: 1.8, browA: { h: 0.045, tilt: 0.1, arch: 0.55 }, browB: { h: 0.05, tilt: 0.09, arch: 0.55 } },
   amused_stache: { eyes: "half_lid", lid: 0.52, mouth: "smirk", smileDy: 0.07, smileDeep: 1.45, browA: { h: 0.045, tilt: 0.12, arch: 0.55 }, browB: { h: 0.085, tilt: 0.04, arch: 0.7 } },
   beam: { eyes: "half_lid", lid: 0.22, mouth: "laugh_wide", open: 0.55, browA: { h: 0.035, tilt: 0.06, arch: 0.45 }, browB: { h: 0.035, tilt: 0.06, arch: 0.45 } }, // open-eyed big smile (blinks)
   look_up: { eyes: "half_lid", lid: 0.08, mouth: "smile_closed", look: [0.55, -1.0], browA: { h: 0.04, tilt: 0.05, arch: 0.45 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 } },
@@ -118,7 +118,7 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   const lx = clamp01(0.5 + f.look[0] * 0.5), ly = f.look[1];
   c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 7); c.fillStyle = "#FFFFFF"; c.fill();
   c.save(); c.clip();
-  const ir = Math.min(rx * 0.82, ry * 0.7), ix = (lx - 0.5) * (rx - ir * 0.6) * 1.6, iy = ry * 0.28 + ly * ry * 0.2;
+  const ir = Math.min(rx * 0.82, ry * 0.7), ix = (lx - 0.5) * (rx - ir * 0.6) * 1.6, iy = ry * 0.28 + ly * ry * (ly < 0 ? 0.5 : 0.2); // v1.5: an upward look really lifts the low-set iris (eyes on a ball in the air)
   c.beginPath(); c.arc(ix, iy, ir, 0, 7); c.fillStyle = spec.iris; c.fill();
   if (spec.irisGlow) { const gr = c.createRadialGradient(ix, iy + ir * 0.75, 0, ix, iy + ir * 0.75, ir * 0.95); gr.addColorStop(0, spec.irisGlow); gr.addColorStop(1, "rgba(56,178,172,0)"); c.fillStyle = gr; c.beginPath(); c.arc(ix, iy, ir, 0, 7); c.fill(); }
   c.fillStyle = "#fff"; c.beginPath(); c.arc(ix - ir * 0.35, iy - ir * 0.32, ir * 0.22, 0, 7); c.fill();
@@ -150,11 +150,13 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
   const { a } = g, m = g.mouth, w = 0.3 * a * m.sx, o = clamp01(f.open);
   const dy = (f.mouth === "smile_closed" || f.mouth === "smirk") ? (f.smileDy ?? 0) * a : 0, dp = f.smileDeep ?? 1, ww = 1 + 0.12 * (dp - 1);
   c.save(); c.translate(m.x, m.y + dy);
+  // v1.5: the ink stroke always re-traces the MOUTH contour. (Before, the tongue ellipse was the current path when the
+  // stroke ran, so every open mouth got a stray outlined oval hanging below the lower lip.) Tongue = clipped fill only.
   const open = (W: number, H: number, tongue: boolean) => {
-    c.beginPath(); c.moveTo(-W, 0); c.quadraticCurveTo(0, -H * 0.12, W, 0); c.bezierCurveTo(W * 0.9, H * 1.1, -W * 0.9, H * 1.1, -W, 0); c.closePath();
-    c.fillStyle = MOUTH_DARK; c.fill();
-    if (tongue) { c.save(); c.clip(); c.fillStyle = TONGUE; c.beginPath(); c.ellipse(W * 0.1, H * 0.95, W * 0.62, H * 0.42, 0, 0, 7); c.fill(); c.restore(); }
-    strokeInk(c, lw);
+    const contour = () => { c.beginPath(); c.moveTo(-W, 0); c.quadraticCurveTo(0, -H * 0.12, W, 0); c.bezierCurveTo(W * 0.9, H * 1.1, -W * 0.9, H * 1.1, -W, 0); c.closePath(); };
+    contour(); c.fillStyle = MOUTH_DARK; c.fill();
+    if (tongue) { c.save(); contour(); c.clip(); c.fillStyle = TONGUE; c.beginPath(); c.ellipse(W * 0.1, H * 0.95, W * 0.62, H * 0.42, 0, 0, 7); c.fill(); c.restore(); }
+    contour(); strokeInk(c, lw);
   };
   switch (f.mouth) {
     case "smile_closed": c.beginPath(); c.moveTo(-w * ww, -0.02 * a * dp); c.quadraticCurveTo(0, 0.13 * a * dp, w * ww, -0.02 * a * dp); strokeInk(c, lw * (dp > 1 ? 1.25 : 1.1)); break;

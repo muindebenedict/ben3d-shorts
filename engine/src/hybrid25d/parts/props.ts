@@ -5,6 +5,7 @@
 import { PROP } from "../palette";
 import { ink, fillInk, band, C2 } from "../draw";
 import type { PropState } from "../rig2d";
+import { BALL_R } from "../metrics";
 
 export type PropKind = "basketball" | "watering_can" | "wrench" | "basket"
   | "pan_spatula" | "clipboard" | "book_notebook" | "pointer" | "tray" | "coffee_cup" | "backpack";
@@ -14,15 +15,17 @@ const X = { pan: "#3A3F47", panRim: "#5B626C", panHandle: "#2B2F35", egg: "#FFFD
   stick: "#8A5E3A", tip: "#E0533F", tray: "#C9CDD2", trayShade: "#A9AEB5", cup: "#F3EBDD", sleeve: "#B9824E", lid: "#FFFFFF", coffee: "#6B4429",
   pack: "#D6694A", packShade: "#B5533A", strap: "#4A3A33" };
 
-export function drawProp(c: C2, pr: PropState, x: number, y: number, H: number, lw: number, t: number, side: "pre" | "post", ang = 0) {
+export function drawProp(c: C2, pr: PropState, x: number, y: number, H: number, lw0: number, t: number, side: "pre" | "post", ang = 0) {
+  const lw = lw0;
   const r = 0.072 * H;
   void ang;
   if (pr.kind === "basketball" && side === "post") {
+    const r = BALL_R * H, lw = lw0 * 1.1; // bigger ball: seams a touch heavier so they stay crisp
     c.save(); c.translate(x, y); c.rotate(pr.spin ?? 0);
     c.beginPath(); c.arc(0, 0, r, 0, 7); fillInk(c, PROP.ball, lw);
     c.save(); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip(); c.globalAlpha = 0.22; c.fillStyle = "#7A3A10"; c.beginPath(); c.arc(r * 0.35, r * 0.35, r * 0.9, 0, 7); c.fill(); c.restore();
-    c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); ink(c, lw * 0.6);
-    c.beginPath(); c.arc(-r * 1.35, 0, r * 0.95, -0.75, 0.75); ink(c, lw * 0.6); c.beginPath(); c.arc(r * 1.35, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75); ink(c, lw * 0.6);
+    c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); ink(c, lw * 0.72);
+    c.beginPath(); c.arc(-r * 1.35, 0, r * 0.95, -0.75, 0.75); ink(c, lw * 0.72); c.beginPath(); c.arc(r * 1.35, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75); ink(c, lw * 0.72);
     c.restore();
   }
   if (pr.kind === "wrench" && side === "post") { // held through the fist: shaft along rot

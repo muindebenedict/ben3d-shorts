@@ -2,7 +2,7 @@
 // tube limbs with rounded caps/joins, swappable outlined hands, held props, and the per-character draw pipeline.
 // Everything is drawn facing +x; facing -1 mirrors the whole canvas. Units: figure height H (px), y up from the feet.
 import { INK, SKIN, WORLD } from "./palette";
-import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK } from "./metrics";
+import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } from "./metrics";
 import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT } from "./face2d";
 import { clamp01, lerp } from "./motion";
 import { P2, ink, fillInk, tube, fillet, headOf, ik2 } from "./draw";
@@ -176,7 +176,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     let dribTop = 0, dribH = 1;
     if (dr0 >= 0) { // ball height h: 1 in the hand, 0 on the floor (fast at the floor, slow at the top = gravity-like)
       const rest = armPts(ap, s, outward).e, Lr = pose.lean + (cast.stoop ?? 0), Yr = hip[1] + (rest[0] - hip[0]) * Math.sin(Lr) + (rest[1] - hip[1]) * Math.cos(Lr);
-      const r = 0.072 * H, x = Math.abs(2 * dr0 - 1), hb = 1 - (1 - x) * (1 - x), travel = (-r) - (Yr + r * 0.95); dribH = hb;
+      const r = BALL_R * H, x = Math.abs(2 * dr0 - 1), hb = 1 - (1 - x) * (1 - x), travel = (-r) - (Yr + r * 0.95); dribH = hb;
       const C = 0.6, hC = 1 - (1 - C) * (1 - C), dipC = (1 - hC) * travel; // contact zone: |2dr-1| >= C
       const dip = x >= C ? (1 - hb) * travel : dipC * (1 - 0.8 * Math.sin(Math.PI * clamp01((dr0 < 0.5 ? dr0 - (1 - C) / 2 : dr0 - (1 - C) / 2) / C)));
       dribTop = Yr + r * 0.95; ap = { ...ap, hand: [ap.hand[0], ap.hand[1] - dip / H] };
@@ -188,17 +188,18 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const dr = pr && pr.kind === "basketball" && pr.dribble !== undefined ? pr.dribble : -1;
     if (dr >= 0) { // dribble: the ball leaves the palm straight DOWN in world space (undo the lean), squashes on the floor, returns
       const L = pose.lean + (cast.stoop ?? 0), dx = e[0] - hip[0], dy = e[1] - hip[1], X = hip[0] + dx * Math.cos(L) - dy * Math.sin(L), Yh = hip[1] + dx * Math.sin(L) + dy * Math.cos(L);
-      const r = 0.072 * H, s2 = dribH, yc = lerp(-r, dribTop, s2), sq = Math.abs(dr - 0.5) < 0.034 ? 0.82 : Math.abs(dr - 0.5) < 0.07 ? 1.06 : 1;
+      const r = BALL_R * H, s2 = dribH, yc = lerp(-r, dribTop, s2), sq = Math.abs(dr - 0.5) < 0.034 ? 0.82 : Math.abs(dr - 0.5) < 0.07 ? 1.06 : 1;
       post.push(() => { c.save(); c.globalAlpha = 0.34 * (1 - 0.6 * s2); c.fillStyle = "#2A1C12"; c.beginPath(); c.ellipse(X + r * 0.1, 0, r * (1.05 - 0.4 * s2), r * 0.26, 0, 0, 7); c.fill(); c.restore();
         c.save(); c.translate(X + r * 0.12, yc + (sq < 1 ? r * 0.16 : 0)); c.scale(1 / Math.sqrt(sq) * (sq < 1 ? 1.05 : 1), sq); drawProp(c, { ...pr!, dribble: undefined }, 0, 0, H, lw, pose.t, "post", 0); c.restore(); });
     }
     const pp = (side: "pre" | "post") => {
       if (!(dr < 0 && pr)) return;
       const cr = pr.kind === "basketball" ? clamp01(ap.cradle ?? 0) : 0, cu = pr.kind === "basketball" ? clamp01(pr.catchU ?? 0) : 0;
-      let px = lerp(hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[0] - 0.018 * H, cr), py = lerp(hp[1] + Math.sin(ang) * P.hand * H * 0.45, hp[1] - 0.082 * H, cr) + (pr.kind === "basketball" ? -0.07 * H * (1 - cr) : 0);
+      const bR = BALL_R * H, up = bR * 0.97; // ball rests on the palm: centre one radius above it
+      let px = lerp(hp[0] + Math.cos(ang) * P.hand * H * 0.45, hp[0] - bR * 0.25, cr), py = lerp(hp[1] + Math.sin(ang) * P.hand * H * 0.45, hp[1] - bR * 1.14, cr) + (pr.kind === "basketball" ? -up * (1 - cr) : 0);
       const tf = pr.kind === "basketball" ? clamp01(pr.toFar ?? 0) : 0;
-      if (tf > 0 && isNear) { const f = armPts(pose.armFar, shFar, 1); px = lerp(px, f.e[0] + Math.cos(f.ang) * P.hand * H * 0.45, tf); py = lerp(py, f.e[1] + Math.sin(f.ang) * P.hand * H * 0.45 - 0.07 * H, tf); }
-      if (cu > 0) { px = lerp(px, hp[0] + 0.0086 * H, cu); py = lerp(py, hp[1] + 0.072 * H * 0.95, cu); } // catch: the palm on top draws the ball up into the hold
+      if (tf > 0 && isNear) { const f = armPts(pose.armFar, shFar, 1); px = lerp(px, f.e[0] + Math.cos(f.ang) * P.hand * H * 0.45, tf); py = lerp(py, f.e[1] + Math.sin(f.ang) * P.hand * H * 0.45 - up, tf); }
+      if (cu > 0) { px = lerp(px, hp[0] + bR * 0.12, cu); py = lerp(py, hp[1] + bR * 0.95, cu); } // catch: the palm on top draws the ball up into the hold
       if (pr.kind !== "wrench" || side !== "post") { drawProp(c, pr, px, py, H, lw, pose.t, side, ang); return; }
       // wrench: the open jaw is cut as a real U slot (no pale filler dot on the tip) and inked along the bite
       const L = 0.2 * H, w = 0.022 * H, rot = pr.rot ?? -1.2, x0 = L * 0.7 + w * 0.45, sw = w * 0.32;

@@ -50,8 +50,8 @@ export const SHOWCASE: Beat[] = [
         { t: 3.94, look: [0.82, -0.55], tilt: -0.12, tr: 0.12 },                  // drops into the rim
         { t: 4.1, facing: 1, expr: "proud", look: [0, 0], tilt: -0.04, tr: 0.12 }, // swish -> snap round to camera, proud smirk
         { t: 4.55, expr: "happy", tr: 0.15 }] }],
-    ball: { t: 3.2, from: [-3.78, 1.95, 0.3], to: [-6.3, 3.2, -1.0], apex: 3.85, dur: 0.82, floor: [-5.5, 0.2, -0.35] },
-    vfx: [{ kind: "speed", t0: 0, t1: 2.2, dir: -1 }, { kind: "dust", t: 2.88, at: [-3.5, 0, 0.3], size: 0.55 }, { kind: "ring", t: 3.5, at: [-3.5, 0, 0.3] }, { kind: "dust", t: 3.5, at: [-3.5, 0, 0.3], size: 0.8 },
+    ball: { t: 3.2, from: [-3.78, 1.99, 0.45], to: [-6.3, 3.2, -1.0], apex: 3.85, dur: 0.82, floor: [-5.5, 0.172, -0.35] },
+    vfx: [{ kind: "speed", t0: 1.5, t1: 2.2, dir: -1 }, { kind: "dust", t: 2.88, at: [-3.5, 0, 0.3], size: 0.55 }, { kind: "ring", t: 3.5, at: [-3.5, 0, 0.3] }, { kind: "dust", t: 3.5, at: [-3.5, 0, 0.3], size: 0.8 },
       { kind: "sparkle", t0: 4.05, t1: 4.7, at: [-6.3, 3.0, -1.0] }],
     captions: [{ t0: 0.2, t1: 2.3, text: "Saturday. The court is open." }, { t0: 3.7, t1: 4.95, text: "Nothing but net." }],
     badges: [{ t: 0.3, actor: "son", name: "SON", role: "the hooper", color: SON_C }],
@@ -93,7 +93,7 @@ export const SHOWCASE: Beat[] = [
     cam9: { a: { pos: [-2.0, 1.35, 8.3], look: [-2.0, 1.0, 1.4], fov: 54 }, ease: "linear", keys: [{ t: 5.2, k: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } }], b: { pos: [1.6, 1.35, 8.3], look: [1.6, 1.0, 1.4], fov: 54 } },
     actors: [
       { id: "father", mode: "walk", path: [{ t: 0, p: [-3.1, 0, 0.85] }, { t: 5.2, p: [0.5, 0, 0.85] }], blinks: [3.55],
-        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "amused_stache", arms: "hip_rest" }, { t: 3.6, expr: "warm_stache", look: [0.5, 0.1], tr: 0.2 }] },
+        keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "warm_stache", arms: "hip_rest" }, { t: 3.6, look: [0.5, 0.1], tr: 0.2 }] },
       { id: "mother", mode: "walk", prop: "basket", path: [{ t: 0, p: [-2.05, 0, 1.45] }, { t: 5.2, p: [1.55, 0, 1.45] }],
         keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "basket" }, { t: 1.2, expr: "talk", look: [0.8, -0.1] }, { t: 2.8, expr: "beam", tr: 0.15 }],
         talk: [[1.2, 2.7]] },

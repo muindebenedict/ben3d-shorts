@@ -1,4 +1,4 @@
-# Hybrid25D v1 (v1.4): flat 2D cel cast inside a low-poly 3D world
+# Hybrid25D v1 (v1.5): flat 2D cel cast inside a low-poly 3D world
 
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
@@ -160,6 +160,19 @@ manifest Beat[] (showcase.ts, JSON-friendly)
 - Blush and sneaker glow are numeric keys that ramp over the key's `tr` (e.g. 0 -> 1 over 2 s). Stage a blush as
   `surprised_shy` -> `smirk` + blush 0.25 -> 0.55 -> 1.0, about 0.35 s apart.
 
+### v1.5 fixes
+- **Open mouths**: the ink stroke always re-traces the mouth contour; the tongue is a fill clipped inside it. (Before, the
+  tongue ellipse was the current path when the stroke ran, so every open / talking / laughing mouth had a stray outlined
+  oval hanging over the lower lip onto the chin.)
+- **Basketball size**: `metrics.BALL_R` = 0.072 x 1.45 of figure height (2D held / dribbled / carried ball) and
+  `metrics.BALL_R3` = 0.135 x 1.45 (3D shot sprite, visible radius 0.171 m vs rim inner radius 0.218 m). Hand offsets scale
+  with the radius; seams are drawn a little heavier; `ball.from` sits in front of the shooter's plane (z + 0.15) so the
+  release frame never hides behind the head; ball floor contact y = 0.172. Darker floor shadow, scaled with the ball.
+- **Upward looks**: a negative `look[1]` lifts the low-set iris 2.5x more, so eyes on a ball in the air read at phone size.
+- **Speed lines** only while the runner is really fast (court 1.5-2.2 s), eased in / out.
+- `hold_ball`: bigger ball hugged at the chest, free hand tucked under it (two-hand carry, no straight arm).
+  `warm_stache`: deeper, lower smile arc and relaxed brows; Father keeps it for the whole walk and the finale.
+
 ### v1.4 fixes (engine-level, every future episode)
 - **Front-view elbows always bend OUTWARD** (`rig2d armPts`): the IK bias is outward-dominant for every front-view arm, so
   arms reaching onto a bench / table read `<  >` (elbows out, forearms angling in), never `>  <` pinched against the ribs.
@@ -267,6 +280,7 @@ A new video = a new `Beat[]` passed to `<Hybrid25DStage beats={...} />`; no engi
 | v1.2 (planted gait, dribble, HoopNet, keyed cameras, flush) | 173.9 s, 193 ms/frame | 150.8 s, 168 ms/frame |
 | v1.3 (12-principles motion pass, restored contact blob) | 161.5 s, 179 ms/frame | 142.3 s, 158 ms/frame |
 | v1.4 (elbow IK, wrench grip, ball carry, mustache smile) | 193.8 s, 215 ms/frame* | 171.0 s, 190 ms/frame* |
+| v1.5 (stray-oval fix, 1.45x ball, arm/smile/eyes polish) | 150.8 s, 168 ms/frame | 129.9 s, 144 ms/frame |
 
   *v1.4 was measured on a slower box. Same-box A/B on 9:16: v1.3 (72bc9dd) 200 ms/frame, v1.4 206 ms/frame (within the
   ~5 % run-to-run noise): the v1.4 fixes are speed-neutral.

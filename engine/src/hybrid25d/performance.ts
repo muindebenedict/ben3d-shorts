@@ -29,7 +29,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   talk_both: [{ hand: [0.17, -0.08], shape: "open_talk", rot: -0.6 }, { hand: [0.15, -0.09], shape: "open_talk", rot: -0.6 }],
   point: [{ hand: [0.26, 0.03], shape: "point" }, { hand: [0.05, -0.235], shape: "relaxed" }],
   wave: [{ hand: [0.09, 0.19], shape: "wave", rot: -0.3 }, { hand: [0.05, -0.235], shape: "relaxed" }],
-  hold_ball: [{ hand: [0.15, -0.15], shape: "open_talk", rot: -1.2, cradle: 1 }, { hand: [0.035, -0.23], shape: "relaxed" }], // ball hugged at the chest in the bent near arm (forearm across its lower half), free arm hangs and swings: never a rigid arm jutting forward
+  hold_ball: [{ hand: [0.15, -0.185], shape: "open_talk", rot: -1.2, cradle: 1 }, { hand: [0.02, -0.18], shape: "relaxed", rot: -0.35 }], // ball hugged at the chest in the bent near arm (forearm across its lower half), free arm hangs and swings: never a rigid arm jutting forward
   shoot_ball: [{ hand: [0.2, 0.24], shape: "open_talk", rot: -1.5 }, { hand: [0.17, 0.26], shape: "open_talk", rot: -1.3 }], // ball rides the forward (far) hand: released just above / outside the face, never over an eye // release in front of the face, never behind the head
   water: [{ hand: [0.24, 0.08], shape: "grip_prop", rot: 0.15 }, { hand: [0.12, -0.12], shape: "relaxed" }], // can lifted to chest height over the flower box (never up at the face)
   wrench: [{ hand: [0.21, -0.065], shape: "grip_prop" }, { hand: [0.15, -0.075], shape: "relaxed", rot: 0.9 }], // both hands down on the bench top, wrench angled forward at the part
@@ -39,7 +39,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   pocket: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.05, -0.235], shape: "relaxed" }],   // near hand tucked in the jacket pocket
   pockets: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.0, -0.205], shape: "pocket" }],
   hip_rest: [{ hand: [-0.06, -0.212], shape: "relaxed", soft: 0.4 }, { hand: [0.03, -0.23], shape: "relaxed" }], // near hand relaxed at the hip side, clear of the belt + tool pouch
-  gather: [{ hand: [0.17, -0.06], shape: "open_talk", rot: -1.3 }, { hand: [0.06, -0.055], shape: "open_talk", rot: -1.0 }], // both hands on the ball, crouch load
+  gather: [{ hand: [0.18, -0.095], shape: "open_talk", rot: -1.3 }, { hand: [0.075, -0.09], shape: "open_talk", rot: -1.0 }], // both hands on the ball, crouch load
   hold_front: [{ hand: [0.13, -0.1], shape: "grip_prop", rot: -0.4 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   tray: [{ hand: [0.15, 0.0], shape: "open_talk", rot: -1.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   clipboard: [{ hand: [0.1, -0.1], shape: "grip_prop", rot: -0.6 }, { hand: [0.12, -0.08], shape: "point", rot: -0.3 }],

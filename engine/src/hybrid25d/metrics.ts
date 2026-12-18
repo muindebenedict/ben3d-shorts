@@ -6,6 +6,8 @@ export const WORLD_FIG_H = 1.64;                  // metres for scale 1.00
 export const PLANE_H = (CANVAS_H / FIG_PX) * WORLD_FIG_H, PLANE_W = PLANE_H * CANVAS_W / CANVAS_H;
 export const FOOT_V = (CANVAS_H - FOOT_Y) / CANVAS_H; // plane bottom offset so feet sit exactly at y = 0
 export const FPS = 30;
+export const BALL_R = 0.072 * 1.45;              // v1.5 basketball radius (x figure height): a real basketball next to the cast, not a handball
+export const BALL_R3 = 0.135 * 1.45;             // 3D shot-ball sprite half-size (visible radius = 56/64 of it = 0.171 m, rim inner radius 0.218 m)
 export type View = "front" | "three_quarter" | "side_profile";
 export const viewK = (v: View) => (v === "front" ? 0 : v === "three_quarter" ? 0.5 : 1);
 // body proportions in figure-height units (y measured up from the ground)

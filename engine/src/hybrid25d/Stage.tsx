@@ -15,7 +15,7 @@ import { makeBalcony } from "./sets/Balcony";
 import { makeGarage } from "./sets/Garage";
 import { SetBatch, T, lam } from "./sets/kit3d";
 import { castOf, CastDict } from "./roles";
-import { FIG_PX, WORLD_FIG_H } from "./metrics";
+import { FIG_PX, WORLD_FIG_H, BALL_R3 } from "./metrics";
 import { MacroPropInsert, CrossSectionDiagram, CaptionBar, RoleBadge, TitleBadge, ImpactRing, DustPuffs, SpeedLines, Sparkles, Vignette } from "./inserts";
 import { INK, PROP } from "./palette";
 
@@ -37,23 +37,23 @@ const HoopNet: React.FC<{ at: V3; shake: number; punch?: number }> = ({ at, shak
 };
 let shTex: THREE.CanvasTexture | null = null;
 const ballShadowTex = () => { if (shTex) return shTex; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d")!;
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(16,10,6,1)"); g.addColorStop(0.45, "rgba(16,10,6,0.92)"); g.addColorStop(0.75, "rgba(20,13,8,0.42)"); g.addColorStop(1, "rgba(20,13,8,0)"); // v1.4: darker contact core c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(12,8,5,1)"); g.addColorStop(0.55, "rgba(12,8,5,0.95)"); g.addColorStop(0.8, "rgba(18,12,7,0.5)"); g.addColorStop(1, "rgba(20,13,8,0)"); // v1.4: darker contact core c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   shTex = new THREE.CanvasTexture(cv); return shTex; };
 let ballTex: THREE.CanvasTexture | null = null;
 const ballTexture = () => { if (ballTex) return ballTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!, r = 56, lw = 6;
   c.translate(64, 64); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = PROP.ball; c.fill(); c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
   c.save(); c.clip(); c.globalAlpha = 0.22; c.fillStyle = "#7A3A10"; c.beginPath(); c.arc(r * 0.35, r * 0.35, r * 0.9, 0, 7); c.fill(); c.restore();
-  c.lineWidth = lw * 0.6; c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke();
+  c.lineWidth = lw * 0.72; c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke();
   c.beginPath(); c.arc(-r * 1.35, 0, r * 0.95, -0.75, 0.75); c.stroke(); c.beginPath(); c.arc(r * 1.35, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75); c.stroke();
   ballTex = new THREE.CanvasTexture(cv); ballTex.colorSpace = THREE.SRGBColorSpace; return ballTex; };
 const BallSprite: React.FC<{ p: V3; spin: number; sq?: number; floor?: number }> = ({ p, spin, sq = 1, floor }) => {
-  const g = useRef<THREE.Group>(null), R = 0.135;
+  const g = useRef<THREE.Group>(null), R = BALL_R3;
   useFrame(({ camera }) => { if (g.current) g.current.quaternion.copy(camera.quaternion); });
   const hgt = floor === undefined ? 0 : Math.max(0, p[1] - R - floor);
   return <>
     <group ref={g} position={[p[0], p[1] - R * (1 - sq), p[2]]}><group scale={[1 / Math.sqrt(sq), sq, 1]}><mesh rotation={[0, 0, spin]}><planeGeometry args={[2 * R, 2 * R]} /><meshBasicMaterial map={ballTexture()} alphaTest={0.3} toneMapped={false} fog={false} /></mesh></group></group>
     {floor !== undefined ? <mesh position={[p[0], floor + 0.009, p[2]]} rotation={[-Math.PI / 2, 0, 0]} scale={Math.max(0.45, 1 - hgt * 0.18)} renderOrder={1}>
-      <planeGeometry args={[0.34, 0.26]} /><meshBasicMaterial map={ballShadowTex()} transparent depthWrite={false} opacity={Math.max(0.2, 1 - hgt * 0.22)} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh> : null}
+      <planeGeometry args={[0.34 * 1.45, 0.26 * 1.45]} /><meshBasicMaterial map={ballShadowTex()} transparent depthWrite={false} opacity={Math.max(0.2, 1 - hgt * 0.22)} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh> : null}
   </>;
 };
 
@@ -105,7 +105,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         {is3D ? <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
           {(beat.vfx ?? []).map((v, i) => {
             if (v.kind === "speed") { const s0 = actors[0]; if (!s0 || t < v.t0 || t > v.t1) return null; const p: V3 = [s0.s.pos[0], s0.s.pos[1] + 0.85, s0.s.pos[2]], q = proj(p);
-              return <SpeedLines key={i} x={q.x} y={q.y} t={t} s={metre(p)} dir={v.dir} />; }
+              return <g key={i} opacity={Math.min(1, (t - v.t0) / 0.25, (v.t1 - t) / 0.2)}><SpeedLines x={q.x} y={q.y} t={t} s={metre(p)} dir={v.dir} /></g>; } // eased in/out, never a pop
             if (v.kind === "sparkle") { if (t < v.t0 || t > v.t1) return null; const q = proj(v.at); return <Sparkles key={i} x={q.x} y={q.y} t={t - v.t0} s={metre(v.at)} />; }
             const q = proj(v.at), s = metre(v.at) * (v.size ?? 1);
             return v.kind === "ring" ? <ImpactRing key={i} x={q.x} y={q.y} t={t - v.t} s={s} /> : <DustPuffs key={i} x={q.x} y={q.y} t={t - v.t} s={s} seed={i + 1} />;
