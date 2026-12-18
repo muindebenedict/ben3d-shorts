@@ -1,0 +1,9 @@
+// engine/src/videos/<Name>.tsx  (register <Name>16x9 1920x1080 and <Name>9x16 1080x1920, fps 30, durationInFrames = last beat end)
+import React from "react";
+import { Hybrid25DStage, StageProps } from "../hybrid25d/Stage";
+import type { Beat } from "../hybrid25d/showcase";
+
+export const BEATS: Beat[] = [
+  // paste beats here (templates/beat-template.json), times inside a beat in seconds
+];
+export const NameVideo: React.FC<StageProps> = (p) => <Hybrid25DStage {...p} beats={BEATS} />;

@@ -1,0 +1,227 @@
+// Manifest actor track -> Pose2D + world position for time t (seconds since the shot start). Pure + deterministic.
+// Pose-to-pose: every key HOLDS (flat tangents) and switches with a snappy 4-8 frame eased transition; arm changes travel
+// on curved bezier arcs; blinks, eye-darts before turns, talk syllables, gait and jumps are generated here.
+import { Pose2D, POSE_DEFAULT, ArmPose, LegPose, PropState, P2 } from "./rig2d";
+import { EXPR, face, FaceState } from "./face2d";
+import { View, viewK } from "./metrics";
+import { F, arc2, blinkAt, clamp01, easeInOutCubic, follow, hash, jumpState, lerp, JumpSpec, STRIDE_F, frac, cyc, BOB, settle, easeBy, EaseName, smooth } from "./motion";
+import { WORLD_FIG_H } from "./metrics";
+
+export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
+  | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest";
+export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
+  ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
+export type PathKey = { t: number; p: [number, number, number]; ease?: "out" | "in" | "inout" }; // ease of the segment that STARTS here (default linear)
+export type ActorTrack = {
+  id: string; mode?: "stand" | "walk" | "run" | "seated"; path: PathKey[]; keys: ActorKey[]; talk?: [number, number][];
+  jump?: { t: number; crouch: number; air: number; height: number }; prop?: PropState["kind"] | "none"; ballRelease?: number; seed?: number; gloves?: boolean;
+  calm?: boolean; // background extra: slow sparse blinks, no eye-darts (fewer canvas redraws)
+  dribble?: [number, number]; // run/walk with a basketball: bounce it once per stride between t0 and t1 (ball back in hand at t1)
+  blinks?: number[];          // extra crisp 4-5 frame blinks (e.g. on a head turn), on top of the automatic ones
+  wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
+  pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
+};
+export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number] }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
+
+const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
+  relaxed: [{ hand: [0.05, -0.235], shape: "relaxed" }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  talk_open: [{ hand: [0.16, -0.09], shape: "open_talk", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  talk_both: [{ hand: [0.17, -0.08], shape: "open_talk", rot: -0.6 }, { hand: [0.15, -0.09], shape: "open_talk", rot: -0.6 }],
+  point: [{ hand: [0.26, 0.03], shape: "point" }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  wave: [{ hand: [0.09, 0.19], shape: "wave", rot: -0.3 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  hold_ball: [{ hand: [0.15, -0.185], shape: "open_talk", rot: -1.2, cradle: 1 }, { hand: [0.02, -0.18], shape: "relaxed", rot: -0.35 }], // ball hugged at the chest in the bent near arm (forearm across its lower half), free arm hangs and swings: never a rigid arm jutting forward
+  shoot_ball: [{ hand: [0.2, 0.24], shape: "open_talk", rot: -1.5 }, { hand: [0.17, 0.26], shape: "open_talk", rot: -1.3 }], // ball rides the forward (far) hand: released just above / outside the face, never over an eye // release in front of the face, never behind the head
+  water: [{ hand: [0.24, 0.08], shape: "grip_prop", rot: 0.15 }, { hand: [0.12, -0.12], shape: "relaxed" }], // can lifted to chest height over the flower box (never up at the face)
+  wrench: [{ hand: [0.21, -0.065], shape: "grip_prop" }, { hand: [0.15, -0.075], shape: "relaxed", rot: 0.9 }], // both hands down on the bench top, wrench angled forward at the part
+  wrench_up: [{ hand: [0.18, 0.04], shape: "grip_prop" }, { hand: [0.15, -0.055], shape: "relaxed", rot: 0.9 }],
+  basket: [{ hand: [0.03, -0.2], shape: "grip_prop" }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  hips: [{ hand: [0.05, -0.14], shape: "fist" }, { hand: [0.05, -0.14], shape: "fist" }],
+  pocket: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.05, -0.235], shape: "relaxed" }],   // near hand tucked in the jacket pocket
+  pockets: [{ hand: [-0.015, -0.205], shape: "pocket" }, { hand: [0.0, -0.205], shape: "pocket" }],
+  hip_rest: [{ hand: [-0.06, -0.212], shape: "relaxed", soft: 0.4 }, { hand: [0.03, -0.23], shape: "relaxed" }], // near hand relaxed at the hip side, clear of the belt + tool pouch
+  gather: [{ hand: [0.18, -0.095], shape: "open_talk", rot: -1.3 }, { hand: [0.075, -0.09], shape: "open_talk", rot: -1.0 }], // both hands on the ball, crouch load
+  hold_front: [{ hand: [0.13, -0.1], shape: "grip_prop", rot: -0.4 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  tray: [{ hand: [0.15, 0.0], shape: "open_talk", rot: -1.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  clipboard: [{ hand: [0.1, -0.1], shape: "grip_prop", rot: -0.6 }, { hand: [0.12, -0.08], shape: "point", rot: -0.3 }],
+  pointer: [{ hand: [0.2, -0.02], shape: "grip_prop" }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  cook: [{ hand: [0.17, -0.07], shape: "grip_prop" }, { hand: [0.12, -0.12], shape: "relaxed", rot: 0.3 }],
+};
+// front view: a forward reach is depth, not sideways -> hands come IN toward the body centre (negative = inward) and
+// down to the work, so seated/working arms stay relaxed near the bench instead of flaring out
+const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
+  wrench: [{ hand: [-0.085, -0.16], shape: "grip_prop", rot: 0.3, elbowDown: true }, { hand: [-0.095, -0.14], shape: "relaxed", rot: -0.55, elbowDown: true }], // wrench hand low at the part, other hand flat on the bench edge
+  wrench_up: [{ hand: [-0.02, 0.0], shape: "grip_prop" }, { hand: [-0.03, -0.075], shape: "relaxed", rot: 1.2 }],
+  water: [{ hand: [0.02, -0.12], shape: "grip_prop", rot: 0.2 }, { hand: [0.03, -0.2], shape: "relaxed" }],
+  hold_front: [{ hand: [-0.01, -0.12], shape: "grip_prop", rot: -0.4 }, { hand: [0.04, -0.235], shape: "relaxed" }],
+  clipboard: [{ hand: [-0.01, -0.12], shape: "grip_prop", rot: -0.6 }, { hand: [-0.02, -0.13], shape: "point", rot: -0.3 }],
+  cook: [{ hand: [0.0, -0.13], shape: "grip_prop" }, { hand: [0.02, -0.19], shape: "relaxed" }],
+  hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
+};
+const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
+const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
+const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined });
+
+const keyedIndex = (keys: { t: number }[], t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
+// world path (eased between keys; linear in the middle of long locomotion segments so gait speed stays constant)
+export const pathAt = (path: PathKey[], t: number): [number, number, number] => {
+  if (path.length === 1 || t <= path[0].t) return path[0].p; const i = keyedIndex(path, t); if (i >= path.length - 1) return path[path.length - 1].p;
+  const a = path[i], b = path[i + 1], r = clamp01((t - a.t) / (b.t - a.t));
+  const u = a.ease === "out" ? 1 - (1 - r) * (1 - r) : a.ease === "in" ? r * r : a.ease === "inout" ? easeInOutCubic(r) : r; // "out" starts at 2x the mean speed
+  return [lerp(a.p[0], b.p[0], u), lerp(a.p[1], b.p[1], u), lerp(a.p[2], b.p[2], u)];
+};
+const moving = (path: PathKey[], t: number) => { const a = pathAt(path, t), b = pathAt(path, t + 0.05); return Math.hypot(b[0] - a[0], b[2] - a[2]) > 1e-4; };
+
+// gait phase locked to ground travel: cadence is the nominal 24 f (walk) / 14 f (run) stride; when the speed would need a
+// stride longer than the cap, cadence rises instead (worldSpeed = 2 * strideLength / strideDuration * duty), so the
+// stance foot never skates. Integrated numerically from the path start (pure, deterministic, ~360 samples max).
+const A_CAP = { walk: 0.1, run: 0.16 } as const, DUTY = { walk: 0.6, run: 0.38 } as const;
+const speedAt = (path: PathKey[], t: number) => { const a = pathAt(path, t - 0.02), b = pathAt(path, t + 0.02); return Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.04; };
+const phaseRate = (v: number, m: "walk" | "run", Hm: number) => (v < 0.04 ? 0 : Math.max(30 / STRIDE_F[m], (v * DUTY[m]) / (2 * A_CAP[m] / 0.92 * Hm)));
+export const gaitPh = (path: PathKey[], t: number, m: "walk" | "run", Hm: number) => {
+  const t0 = path[0].t; if (t <= t0) return 0; const n = Math.ceil((t - t0) * 60), dt = (t - t0) / n; let ph = 0;
+  for (let i = 0; i < n; i++) ph += phaseRate(speedAt(path, t0 + (i + 0.5) * dt), m, Hm) * dt;
+  return ph;
+};
+
+// syllables: holds of 3-6 frames, varied openness, short closed gaps (no metronome flapping)
+export const syllable = (t: number, seed: number) => { let t0 = 0, k = 0; while (k < 4000) { const d = (3 + Math.floor(hash(seed + k * 1.7) * 4)) / 30; if (t < t0 + d) break; t0 += d; k++; }
+  const h = hash(seed * 3.1 + k); return h < 0.22 ? 0.05 : 0.35 + 0.65 * hash(seed + k * 9.3); };
+
+export type ActorState = { pose: Pose2D; pos: [number, number, number]; floor: number };
+export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): ActorState {
+  const seed = tr.seed ?? (tr.id === "son" ? 3 : tr.id === "mother" ? 11 : tr.id === "father" ? 23 : 31 + Math.floor(hash(tr.id.split("").reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7) % 9973) * 97));
+  const keys = tr.keys.length ? tr.keys : [{ t: 0 }];
+  const i = keyedIndex(keys, t), k = keys[i], prev = keys[Math.max(0, i - 1)];
+  const trn = k.tr ?? F(6), u = i === 0 ? 1 : clamp01((t - k.t) / trn);
+  // sticky values (hold until changed)
+  const sticky = <K extends keyof ActorKey>(name: K, upto = i): ActorKey[K] | undefined => { for (let j = upto; j >= 0; j--) if (keys[j][name] !== undefined) return keys[j][name]; return undefined; };
+  const view = (sticky("view") ?? "three_quarter") as View, facing = (sticky("facing") ?? 1) as 1 | -1;
+  const armsNow = (sticky("arms") ?? "relaxed") as ArmPreset, armsPrev = (sticky("arms", Math.max(0, i - 1)) ?? "relaxed") as ArmPreset;
+  const exprNow = sticky("expr") ?? "calm", exprPrev = sticky("expr", Math.max(0, i - 1)) ?? "calm";
+  let fs: FaceState = face(EXPR[u < 0.5 ? exprPrev : exprNow]);
+  // blush: numeric keys interpolate (progressive)
+  const ramp = (name: "blush" | "glow") => { const now = (sticky(name) as number | undefined) ?? 0, pv = (sticky(name, Math.max(0, i - 1)) as number | undefined) ?? 0; return lerp(pv, now, easeInOutCubic(k[name] !== undefined ? u : 1)); };
+  fs.blush = Math.max(fs.blush, ramp("blush")); // preset blush (e.g. flustered ticks) is a floor; keyed ramps can go above it
+  if (k.lid !== undefined) fs.lid = k.lid;
+  // gaze + head tilt glide to their new key (eased over the key's tr) instead of snapping
+  const lk = sticky("look") as P2 | undefined, lkP = sticky("look", Math.max(0, i - 1)) as P2 | undefined, lu = k.look !== undefined ? easeBy(k.ease, u) : 1;
+  if (lk) fs.look = lkP && lu < 1 ? [lerp(lkP[0], lk[0], lu), lerp(lkP[1], lk[1], lu)] : lk;
+  const tiltNow = (sticky("tilt") as number | undefined) ?? 0, tiltPrev = (sticky("tilt", Math.max(0, i - 1)) as number | undefined) ?? 0, headTilt = lerp(tiltPrev, tiltNow, k.tilt !== undefined ? easeBy(k.ease, u) : 1);
+  // eye-dart: 4 frames before a facing/view change the pupils already move toward the new side
+  const nxt = keys[i + 1]; if (!tr.calm && nxt && (nxt.facing !== undefined && nxt.facing !== facing || nxt.view !== undefined && nxt.view !== view) && t > nxt.t - F(4)) fs.look = [nxt.facing !== undefined && nxt.facing !== facing ? -0.9 : 0.6, 0];
+  // talk syllables
+  const talking = (tr.talk ?? []).some(([a, b]) => t >= a && t < b);
+  // lip-sync drives the MOUTH ONLY: vowels never pull surprise brows or wide eyes mid-sentence (brows held level, lids relaxed)
+  if (talking) { const o = syllable(t, seed); if (fs.mouth !== "laugh_wide") { fs = { ...fs, mouth: "talk_open_d", open: o }; }
+    const calmB = (b: FaceState["browA"]) => (b ? { ...b, h: Math.min(b.h, 0.025), tilt: Math.max(-0.08, Math.min(0.08, b.tilt)), arch: Math.min(b.arch, 0.4) } : b);
+    fs = { ...fs, browA: calmB(fs.browA), browB: calmB(fs.browB), shock: 0 };
+    if (fs.eyes === "wide_glossy") fs = { ...fs, eyes: "half_lid", lid: 0.4 }; else if (fs.eyes === "half_lid") fs = { ...fs, lid: Math.max(fs.lid, 0.4) }; }
+  // blinks (skip when eyes are closed arcs or wide shock)
+  if (fs.eyes === "half_lid" || fs.eyes === "skeptical_skew") {
+    fs.blink = tr.calm ? blinkAt(t / 2.6, seed) : blinkAt(t, seed); // extras: ~1 blink / 8-12 s
+    for (const b0 of tr.blinks ?? []) { const v = (t - b0) / F(5); if (v >= 0 && v <= 1) fs.blink = Math.max(fs.blink, v < 0.4 ? v / 0.4 : 1 - (v - 0.4) / 0.6); } // crisp keyed blink
+  }
+  // arms (curved arc transition between presets)
+  const front = view === "front", viewPrev = (sticky("view", Math.max(0, i - 1)) ?? "three_quarter") === "front";
+  let [an, af] = armsFor(armsNow, front); if (u < 1 && (armsPrev !== armsNow || viewPrev !== front)) { const [pn, pf] = armsFor(armsPrev, viewPrev); an = lerpArm(pn, an, u, k.ease); af = lerpArm(pf, af, u, k.ease); }
+  // locomotion: planted feet. Stride amplitude from the path speed projected on the billboard (the stance foot slides back
+  // exactly as fast as the ground under the plane), phase locked to travel distance, hip height = designed bob
+  // (contact -> down -> passing -> up) but never higher than the stance legs reach (straight leg at heel contact).
+  const mode = tr.mode ?? "stand", loco = mode === "walk" || mode === "run", mov = loco && moving(tr.path, t);
+  let legNear: LegPose = { foot: [-0.012, 0] }, legFar: LegPose = { foot: [0.025, 0] }, lean = 0, hipDrop = 0, sy = 1, y = 0, seatY: number | undefined;
+  const Hm = WORLD_FIG_H * (o.scale ?? 1), hipY = o.hipY ?? 0.365, legL = (o.leg ?? 0.33), ank = o.ank ?? 0.034; // per-build ankle height: a chunky sneaker (teen/kid) still lands on a straight leg
+  let dribbleS = -1, stopS = -1, catchU = 0;
+  const gait = (tg: number) => {
+    const run = mode === "run", m = run ? "run" : "walk", duty = DUTY[m], lift = run ? 0.1 : 0.045;
+    const pA = pathAt(tr.path, tg - 0.02), pB = pathAt(tr.path, tg + 0.02), vx = (pB[0] - pA[0]) / 0.04, vz = (pB[2] - pA[2]) / 0.04, v = Math.hypot(vx, vz);
+    let proj = 1; if (o.cam) { const yaw = Math.atan2(o.cam[0] - pA[0], o.cam[1] - pA[2]); proj = Math.max(0.3, Math.abs((vx * Math.cos(yaw) - vz * Math.sin(yaw)) / (v || 1))); }
+    const rate = phaseRate(v, m, Hm) || 30 / STRIDE_F[m], A = Math.min(A_CAP[m], (v * duty) / (2 * rate * Hm) * proj);
+    const ph = gaitPh(tr.path, tg, m, Hm);
+    const foot = (u0: number): LegPose & { st: boolean; s: number } => { const u = frac(u0);
+      if (u < duty) { const s = u / duty; return { foot: [A - 2 * A * s, 0], pitch: s < 0.15 ? 0.18 * (1 - s / 0.15) : 0, st: true, s }; }
+      const s = (u - duty) / (1 - duty); return { foot: [-A + 2 * A * (0.5 - 0.5 * Math.cos(Math.PI * s)), lift * Math.sin(Math.PI * s) * (run ? 1 : 0.9)], pitch: lerp(-0.3, 0.18, s) - (run ? 0.3 * Math.sin(Math.PI * s) : 0), st: false, s }; };
+    const fN = foot(ph), fF = foot(ph + 0.5);
+    // hip: designed bob, clamped so every stance foot that is not peeling off still reaches the ground with a straight leg
+    const reachH = (f: { foot: P2 }) => Math.sqrt(Math.max(0, legL * legL * 0.998 - f.foot[0] * f.foot[0])) + ank;
+    let hipH = hipY + cyc(BOB[m], frac(2 * ph));
+    for (const f of [fN, fF]) if (f.st && f.s < 0.8) hipH = Math.min(hipH, reachH(f));
+    // stance foot that can no longer reach (late stance, hip up) peels off: heel lifts, toe stays planted
+    const peel = (f: LegPose & { st: boolean; s: number }): LegPose => { if (!f.st) return f; const need = hipH - reachH(f); if (need <= 0) return f;
+      return { foot: [f.foot[0], need * 0.6], pitch: (f.pitch ?? 0) - Math.min(0.55, need * 14) }; };
+    let fy = 0; if (run && !fN.st && !fF.st) { const q = frac(2 * ph), fl = clamp01((q - duty * 2 + 1) / (2 - duty * 2)); fy = Hm * 0.03 * Math.sin(Math.PI * fl); } // flight: whole body up
+    return { legNear: peel(fN), legFar: peel(fF), hipDrop: Math.max(0, hipY - hipH), y: fy, A, ph, run };
+  };
+  // the instant the path stops (or a locomotion actor is between moves): settle from the last gait pose to a stand
+  const lastMoveT = (() => { if (!loco) return -1; let tt = -1; for (const pk of tr.path) if (pk.t <= t) tt = pk.t; return tt > tr.path[0].t ? tt : -1; })();
+  if (mov) {
+    const g = gait(t), run = g.run; legNear = g.legNear; legFar = g.legFar; hipDrop = g.hipDrop; y = g.y;
+    lean = run ? 0.244 : 0.035; // 14 deg run lean; walk: a slight forward intent, never a stoop
+    // arm counter-swing: each free arm swings opposite to its own leg (walk: relaxed, soft elbow on the forward swing;
+    // run: bent fists). Arms that rest on a prop keep their pose with a gentle sympathetic sway.
+    const sw = (f: LegPose) => -(f.foot[0] / Math.max(1e-3, g.A));
+    // a keyed hold on the ball (gather) while still running wins over the run fists: no free hand floating by the ribs
+    const heldBall = run && tr.prop === "basketball" && armsNow !== "relaxed" && (!tr.ballRelease || t < tr.ballRelease);
+    const swingArm = (cur: ArmPose, f: LegPose): ArmPose => { const w = sw(f);
+      if (run) return { hand: [0.05 + 0.12 * w, -0.145 + 0.045 * w], shape: "fist" };
+      if (cur.shape === "relaxed" && cur.hand[1] < -0.19) return { hand: [cur.hand[0] - 0.01 + 0.085 * w, -0.226 + 0.018 * Math.max(0, w)], shape: "relaxed", soft: 0.35 + 0.65 * Math.max(0, w) };
+      if (cur.shape === "relaxed") return { ...cur, hand: [cur.hand[0] + 0.03 * w, cur.hand[1] + 0.008 * Math.abs(w)] };
+      return { ...cur, hand: [cur.hand[0] + 0.008 * w, cur.hand[1] + 0.006 * Math.abs(w)] }; };
+    let sN = swingArm(an, legNear); const sF = swingArm(af, legFar);
+    if (tr.dribble && t >= tr.dribble[0] && t < tr.dribble[1]) { // one bounce per stride, synced to the gait; ball back in the hand at t1
+      const m = run ? "run" : "walk"; dribbleS = frac(g.ph - gaitPh(tr.path, tr.dribble[1], m, Hm) + 1e-6);
+      sN = DRIBBLE_HAND; }
+    else if (run && tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) sN = { hand: [0.16, -0.08], shape: "open_talk", rot: -1.2 };
+    if (heldBall && !(tr.dribble && t < tr.dribble[1])) { // gather: both hands blend in from what the run showed (dribble hand on top of the ball)
+      const [hn, hf] = armsFor(armsNow, front), caught = !!tr.dribble && Math.abs(k.t - tr.dribble[1]) < 0.05;
+      an = u < 1 ? lerpArm(caught ? DRIBBLE_HAND : sN, hn, u, k.ease) : hn; af = u < 1 ? lerpArm(sF, hf, u, k.ease) : hf;
+      if (caught && u < 1) catchU = 1 - easeBy(k.ease, u); }
+    else { an = sN; af = sF; }
+  } else if (lastMoveT >= 0 && t - lastMoveT < 0.3) { // stop: feet settle under the hips, hip rises back over 0.3 s
+    stopS = t - lastMoveT; const g = gait(lastMoveT - 1e-3), e = smooth(stopS / 0.3);
+    const mix = (a: LegPose, b: LegPose): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], e), lerp(a.foot[1], b.foot[1], e) + 0.03 * Math.sin(Math.PI * e) * (a.foot[1] > 0.005 ? 1 : 0)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, e) });
+    legNear = mix(g.legNear, legNear); legFar = mix(g.legFar, legFar); hipDrop = lerp(g.hipDrop, 0, e); lean = lerp(g.run ? 0.244 : 0.035, 0, e);
+  } else if (lastMoveT >= 0) stopS = t - lastMoveT;
+  // living holds: lively wave, wrist-turning tool work
+  if (armsNow === "wave") { // forearm sweeps, the wrist lags it (overlapping action), fades in with the raise: never a frozen hand
+    const e = smooth(u * 1.4), w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06));
+    an = { ...an, hand: [an.hand[0] + 0.035 * w * e, an.hand[1] + 0.012 * Math.abs(w) * e], rot: (an.rot ?? 0) + 0.45 * wl * e }; }
+  const pourOn = tr.pour && t >= tr.pour[0] && t < tr.pour[1], pourW = pourOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.pour![0])) * smooth((t - tr.pour![0]) / 0.3) * smooth((tr.pour![1] - t) / 0.3) : 0;
+  if (pourOn) an = { ...an, hand: [an.hand[0] + 0.006 * pourW, an.hand[1] - 0.008 * Math.abs(pourW)], rot: (an.rot ?? 0) + 0.12 * pourW };
+  const wristOn = tr.wrist && t >= tr.wrist[0] && t < tr.wrist[1], wristW = wristOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.wrist![0])) * smooth((t - tr.wrist![0]) / 0.25) : 0; // slow ratchet turn
+  if (wristOn) an = { ...an, hand: [an.hand[0] + 0.012 * wristW, an.hand[1] + 0.008 * Math.abs(wristW)] };
+  if (mode === "seated") { seatY = 0.26; legNear = { foot: [0.2, 0] }; legFar = { foot: [0.23, 0] }; }
+  if (tr.jump) {
+    const J: JumpSpec = { crouch: tr.jump.crouch, air: tr.jump.air, height: tr.jump.height }, js = jumpState(t - tr.jump.t, J);
+    const pre = { legNear, legFar, hipDrop, lean }; // the run / settle pose the crouch grows out of (no pop at the crouch start)
+    if (js.phase !== "pre") { sy = js.sy; hipDrop = 0.075 * js.crouch; y = js.y; lean = js.phase === "crouch" ? 0.12 * js.crouch : js.phase === "air" ? -0.05 : 0.06 * js.crouch;
+      if (js.phase === "air") { legNear = { foot: [0.07, 0.13], pitch: -0.55 }; legFar = { foot: [-0.09, 0.04], pitch: 0.35 }; lean = -0.13; } // asymmetric tuck, arched back
+      if (js.phase === "crouch" || js.phase === "land") { legNear = { foot: [-0.03, 0] }; legFar = { foot: [0.05, 0] }; }
+      if (js.phase === "crouch") { const e = js.crouch, mx = (a: LegPose, b: LegPose): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], e), lerp(a.foot[1], b.foot[1], e)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, e) });
+        legNear = mx(pre.legNear, legNear); legFar = mx(pre.legFar, legFar); hipDrop = Math.max(hipDrop, pre.hipDrop * (1 - e)); lean = lerp(pre.lean, lean, e); } }
+  }
+  const base = pathAt(tr.path, t), pos: [number, number, number] = [base[0], base[1] + y, base[2]];
+  // props
+  let prop: PropState | undefined;
+  if (tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) prop = { kind: "basketball", hand: "near", spin: t * 2, dribble: dribbleS >= 0 ? dribbleS : undefined, catchU: catchU > 0 ? catchU : undefined,
+    toFar: armsNow === "shoot_ball" ? easeBy(k.ease, u) : armsPrev === "shoot_ball" && u < 1 ? 1 - easeBy(k.ease, u) : undefined };
+  if (tr.prop === "watering_can") prop = { kind: "watering_can", hand: "near", pour: armsNow === "water" ? (-0.55 - 0.12 * pourW) * easeBy(k.ease, u) : armsPrev === "water" ? -0.55 * (1 - easeBy(k.ease, u)) : 0 };
+  if (tr.prop === "wrench") prop = { kind: "wrench", hand: "near", rot: (front ? 0.06 : armsNow === "wrench_up" ? -1.9 : -1.2) + (front ? 0.17 : 0.45) * wristW }; // front: angled forward-down at the part
+  if (tr.prop === "basket") prop = { kind: "basket", hand: "near" };
+  if (tr.prop === "pointer") prop = { kind: "pointer", hand: "near", rot: armsNow === "pointer" ? -0.35 : -1.3 };
+  if (tr.prop === "pan_spatula") prop = { kind: "pan_spatula", hand: "near", rot: armsNow === "cook" ? -0.1 + 0.08 * Math.sin(t * 9) * (talking ? 0 : 1) : 0.9 };
+  if (tr.prop === "clipboard" || tr.prop === "book_notebook" || tr.prop === "tray" || tr.prop === "coffee_cup") prop = { kind: tr.prop, hand: "near" };
+  // follow-through: hair tuft / scarf / ribbon / drawstrings respond to body travel + hip motion
+  const drive = (s: number) => { const p = pathAt(tr.path, s); return (p[0] * 0.6 + p[2] * 0.4) * facing; };
+  const fv = follow(drive, t); let fh = clamp01(Math.abs(fv * 0.6)) * Math.sign(fv || 1);
+  // overlapping action on stops and landings: hair tufts, bun ribbon, scarf tail and drawstrings swing on, then settle
+  // with 1-2 damped bounces (pure function of the time since the event)
+  if (stopS >= 0) fh += 0.55 * settle(stopS) * (mode === "run" ? 1.4 : 1);
+  if (tr.jump) { const land = t - (tr.jump.t + tr.jump.crouch + tr.jump.air); fh += 0.6 * settle(land, 2.8, 0.3);
+    const take = t - (tr.jump.t + tr.jump.crouch); if (take > 0 && land < 0) fh -= 0.35 * smooth(take / 0.15); }
+  if (mov) fh += 0.12 * Math.sin(2 * Math.PI * 2 * (t * 30 / STRIDE_F[mode === "run" ? "run" : "walk"]) - 0.6); // bob jiggle (lags the hip)
+  fh = Math.max(-1.2, Math.min(1.2, fh));
+  const airTilt = tr.jump && jumpState(t - tr.jump.t, { crouch: tr.jump.crouch, air: tr.jump.air, height: tr.jump.height }).phase === "air" ? -0.14 : 0; // chin up toward the rim
+  const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: 0 },
+    armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves };
+  return { pose, pos, floor: base[1] };
+}

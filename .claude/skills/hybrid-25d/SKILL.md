@@ -1,0 +1,40 @@
+---
+name: hybrid-25d
+description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
+---
+
+# Hybrid25D v1 skill
+
+Separate engine. It does not replace or change the Stick3D V10 skill (`CLAUDE.md`, `MASTER-PROMPT.md`, `rules/`).
+Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide technical choices yourself, state them in one line.
+
+## Read first
+1. `rules/HYBRID-25D-V1.md`: look, cast, 2D-on-3D architecture, expression system, motion rules, speed guardrails, checks.
+2. `references/engine-map.md`: which file does what and the API you build with.
+3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
+4. `templates/beat-template.json` + `templates/Video.tsx.template`: copy these for a new video.
+
+## Workflow (script + voiceover -> video)
+1. Script -> beat sheet: one `Beat` per shot, 3-6 s each. Frame-0 hook: something is already moving on frame 0.
+2. Pick sets (`court`, `balcony`, `garage`; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
+   reusing `kit3d.ts` builders). Author `cam` (16:9) AND `cam9` (9:16) for every 3D beat.
+3. Cast: the family (`son`, `mother`, `father`), role presets (chef, teacher, student, friend_a, friend_b, doctor, driver,
+   shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
+   `{ extra: true, seed }` or a full `CharacterSpec`). Missing hat / uniform / hair / prop -> add a part in `parts/`
+   (rules §2 "Adding a part"), never a one-off drawing in a video file. Extras: `calm: true`, held poses.
+4. Actors: paths, keys (expr / arms / view / facing / look / blush / glow), `talk` ranges from the voiceover word timings
+   (`tools/prep_voice.py` words.json), jumps and props. Expressions only from `EXPR`; add a preset there if one is missing.
+5. Inserts for explanations (`insert` beats): `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
+6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
+7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
+8. Commit engine additions + manifest (never media), push to the session branch.
+
+## Hard rules
+- Ink `#16223B` only on characters + hero props; the 3D world is never outlined.
+- No raster crops of references, no white backing cards/sticker borders, no noses, no per-shot costume changes
+  (one `CharacterSpec` per actor id for the whole video).
+- Keep `frameloop="never"` + `RenderOnce` last; no `ModelGLB`; no CSS blur/DOF/bloom/filter.
+- Puppets redraw only when `poseKey` changes. Cutout default `blend`. Shadow default `decal`.
+- Never edit Stick3D files (`episode.tsx`, `toon.tsx`, `set10.tsx`, `puppet.ts`, StyleV8/V9, FigureHeroLegacy, MotionCheckV10,
+  Longform16x9, Short9x16). Legacy stills must stay pixel-identical.
+- Do not trigger GitHub Actions renders or merge to `main` without the owner's go-ahead.

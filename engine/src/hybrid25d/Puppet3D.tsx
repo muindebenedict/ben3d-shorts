@@ -1,0 +1,79 @@
+// Flat 2D puppet inside the 3D world: offscreen high-DPI canvas -> CanvasTexture on ONE PlaneGeometry anchored at the feet
+// (y = 0), Y-billboarded to the camera. The canvas is redrawn ONLY when the drawn state changes (holds cost ~0 CPU).
+// Ground contact: a soft blob + a perspective silhouette shadow that reuses the same texture (one extra quad, no shadow map).
+import React, { useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
+import { drawCharacter, Pose2D, CastDef, canvasOf } from "./rig2d";
+import { CANVAS_W, FIG_PX, WORLD_FIG_H } from "./metrics";
+import { sunShadowDir, V3 } from "./runtime";
+
+export type CutoutMode = "a2c" | "alphaTest" | "blend";
+const round = (_k: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
+export const poseKey = (cast: string, p: Pose2D) => {
+  const anim = p.face.sparkle > 0 || (p.prop?.pour ?? 0) < -0.25 || (p.sneakerGlow ?? 0) > 0 ? Math.round(p.t * 30) : 0;
+  return cast + JSON.stringify({ ...p, t: anim }, round);
+};
+export const REDRAWS = { n: 0 }; // perf counter (benchmarks)
+const UID = new WeakMap<object, number>(); let uidN = 0;
+const uidOf = (d: object) => { let u = UID.get(d); if (u === undefined) { u = ++uidN; UID.set(d, u); } return u; };
+
+let blobTex: THREE.CanvasTexture | null = null;
+const blob = () => { if (blobTex) return blobTex; const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d")!;
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); // dark, crisp contact core that anchors the feet; soft only at the very rim
+  g.addColorStop(0, "rgba(30,19,11,0.95)"); g.addColorStop(0.45, "rgba(30,19,11,0.86)"); g.addColorStop(0.72, "rgba(30,19,11,0.38)"); g.addColorStop(1, "rgba(30,19,11,0)");
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  blobTex = new THREE.CanvasTexture(cv); return blobTex; };
+
+const silVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const silFrag = `uniform sampler2D map; uniform float opacity; uniform float footV; uniform vec3 color; varying vec2 vUv;
+void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vUv.y - footV) / 0.9, 0.0, 1.0); a = smoothstep(0.32, 0.52, a); gl_FragColor = vec4(color, a * opacity * fade); }`;
+// plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
+export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
+
+export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number }> =
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
+  const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
+  const st = useMemo(() => {
+    const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
+    // no mipmaps: the Stage picks dpr per shot so the texture is never minified more than ~1.6x, and a per-frame
+    // mipmap rebuild of a 1.7-megapixel canvas is the single biggest software-GL cost of a moving puppet
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+    const geo = new THREE.PlaneGeometry(PLANE_W, PLANE_H); geo.translate(0, PLANE_H / 2 - FOOT_V * PLANE_H, 0);
+    const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3)); sgeo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); sgeo.setIndex([0, 1, 2, 2, 1, 3]);
+    const smat = new THREE.ShaderMaterial({ vertexShader: silVert, fragmentShader: silFrag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+      uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, footV: { value: FOOT_V }, color: { value: new THREE.Color("#25180F") } } });
+    return { cv, ctx: cv.getContext("2d")!, tex, geo, sgeo, smat, key: "" };
+  }, [dpr, shadowOpacity, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: st.tex, transparent: mode === "blend", alphaTest: mode === "alphaTest" ? 0.5 : mode === "a2c" ? 0.04 : 0.003,
+    alphaToCoverage: mode === "a2c", depthWrite: mode !== "blend", side: THREE.DoubleSide, toneMapped: false, fog: false, color: new THREE.Color(tint) }), [st, mode, tint]);
+  const key = poseKey(cast, pose);
+  useLayoutEffect(() => {
+    if (st.key === key) return; // hold: nothing to redraw or upload
+    st.key = key; REDRAWS.n++;
+    const c = st.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.cv.width, st.cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawCharacter(c, def, pose); st.tex.needsUpdate = true;
+  }, [key, st, def, pose, dpr]);
+  const grp = useRef<THREE.Group>(null), blobRef = useRef<THREE.Mesh>(null);
+  useFrame(({ camera }) => {
+    const g = grp.current; if (!g) return;
+    const yaw = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); g.rotation.set(0, yaw, 0);
+    // silhouette shadow corners: feet line along the billboard's right vector, top edge thrown along the sun
+    const [sx, sz] = sunShadowDir(), rx = Math.cos(yaw), rz = -Math.sin(yaw), hw = PLANE_W / 2, Lk = 0.78, jy = Math.max(0, p[1] - floor);
+    const pos = st.sgeo.attributes.position as THREE.BufferAttribute, y = floor + 0.006;
+    const bx = p[0] + sx * jy, bz = p[2] + sz * jy, lo = -FOOT_V * PLANE_H * Lk, hi = (1 - FOOT_V) * PLANE_H * Lk;
+    pos.setXYZ(0, bx - rx * hw + sx * lo, y, bz - rz * hw + sz * lo); pos.setXYZ(1, bx + rx * hw + sx * lo, y, bz + rz * hw + sz * lo);
+    pos.setXYZ(2, bx - rx * hw + sx * hi, y, bz - rz * hw + sz * hi); pos.setXYZ(3, bx + rx * hw + sx * hi, y, bz + rz * hw + sz * hi);
+    pos.needsUpdate = true; st.sgeo.computeBoundingSphere();
+    st.smat.uniforms.opacity.value = shadowOpacity * Math.max(0.25, 1 - jy * 0.9);
+    if (blobRef.current) { const s = Math.max(0.35, 1 - jy * 0.55); blobRef.current.scale.set(s, s, 1); (blobRef.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * Math.max(0.3, 1 - jy * 0.7); }
+  });
+  return (<>
+    <group ref={grp} position={p}><mesh geometry={st.geo} material={mat} renderOrder={renderOrder + (mode === "blend" ? 10 : 0)} /></group>
+    {shadow ? <>
+      <mesh geometry={st.sgeo} material={st.smat} renderOrder={1} frustumCulled={false} />
+      <mesh ref={blobRef} position={[p[0], floor + 0.008, p[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}><planeGeometry args={[0.62 * def.scale * (def.ws ?? 1), 0.3 * def.scale * (def.ws ?? 1)]} />
+        <meshBasicMaterial map={blob()} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh>
+    </> : null}
+  </>);
+};

@@ -1,0 +1,13 @@
+{
+  "id": "shot-01", "from": 0, "dur": 150, "set": "court",
+  "cam":  { "a": { "pos": [3.6, 1.2, 4.9], "look": [0.9, 0.95, 0.1], "fov": 38 }, "b": { "pos": [-1.6, 1.6, 5.6], "look": [-4.3, 1.6, -0.5], "fov": 44 } },
+  "cam9": { "a": { "pos": [2.9, 1.05, 3.6], "look": [0.6, 0.95, 0.2], "fov": 50 }, "b": { "pos": [-2.4, 1.6, 5.4], "look": [-4.6, 1.95, -0.5], "fov": 60 } },
+  "actors": [
+    { "id": "son", "mode": "walk", "path": [{ "t": 0, "p": [2.0, 0, 0.3] }, { "t": 4.0, "p": [-2.0, 0, 0.3] }],
+      "keys": [{ "t": 0, "view": "three_quarter", "facing": -1, "expr": "calm", "arms": "relaxed" }, { "t": 3.0, "expr": "talk" }],
+      "talk": [[3.0, 4.5]] }
+  ],
+  "vfx": [],
+  "captions": [{ "t0": 0.2, "t1": 2.4, "text": "Caption line." }],
+  "badges": [{ "t": 0.6, "actor": "son", "name": "SON", "role": "the hooper", "color": "#2E9389" }]
+}
