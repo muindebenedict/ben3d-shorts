@@ -1,6 +1,10 @@
 // Hybrid25D v1 palette. Characters + hero props: flat fills, 2-tone cel bands, midnight-navy ink.
 // The 3D world never gets ink outlines (rules/HYBRID-25D-V1.md).
-export const INK = "#16223B";
+// v2: INK is a live binding so a v2 comp can switch the whole cast + hero props to the measured reference ink
+// (style.ts setH25Style). v1 comps never call it and keep #16223B (pixel-identical).
+export const INK_V1 = "#16223B";
+export let INK = INK_V1;
+export const setInk = (c: string) => { INK = c; };
 export const SKIN = "#F8F7F4";
 export const SKIN_SHADE = "#E6E1DA";
 export const MOUTH_DARK = "#2A1F33";

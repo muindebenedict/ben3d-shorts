@@ -31,7 +31,15 @@ export const MacroPropInsert: React.FC<{ t: number; dur: number; w: number; h: n
   }, [t, w, h, glow, push, port]);
   const callIn = easeOutBack(clamp01((t - 0.55) / 0.35)), L = (port ? 0.7 : 0.62) * w * (1 + 0.1 * push);
   const dial = { x: w * 0.5 - L * 0.14 - 0.12 * L, y: h * (port ? 0.56 : 0.66) - 0.62 * L * 0.46 };
-  const lab = { x: dial.x + (port ? 0.05 : 0.2) * w, y: Math.max(h * (port ? 0.2 : 0.16), dial.y - (port ? 0.18 : 0.22) * h) }; // pill always fully inside the frame
+  // v2: pill box is computed (not guessed) so the leader can end ON its nearest edge. Portrait: the pill sits up-LEFT of
+  // the dial (the lace bow is up-right), so the leader never runs through the laces; landscape: up-right as before.
+  const fs = Math.round((port ? 0.045 : 0.026) * w), padY = h * 0.012, padX = w * 0.02, pillW = 14 * (0.64 * fs + 1.5) + 2 * padX, pillH = fs * 1.25 + 2 * padY;
+  const lab = { x: port ? Math.max(w * 0.06, dial.x - pillW * 0.62) : dial.x + 0.2 * w, y: Math.max(h * (port ? 0.2 : 0.16), dial.y - (port ? 0.16 : 0.22) * h) }; // pill always fully inside the frame
+  const pTop = lab.y - h * 0.035 - fs * 1.3, box = { x0: lab.x, x1: lab.x + pillW, y0: pTop, y1: pTop + pillH };
+  // portrait: land on the pill's bottom edge LEFT of the dial so the leader angles up-left, clear of the lace bow (up-right)
+  const nx = port ? Math.max(box.x0 + w * 0.03, Math.min(box.x1 - w * 0.03, dial.x - L * 0.12)) : Math.max(box.x0, Math.min(box.x1, dial.x));
+  const near = { x: nx, y: Math.max(box.y0, Math.min(box.y1, dial.y)) };
+  const lv = Math.hypot(near.x - dial.x, near.y - dial.y) || 1, rr = L * 0.095, lead = { x1: dial.x + (near.x - dial.x) / lv * rr, y1: dial.y + (near.y - dial.y) / lv * rr, x2: near.x, y2: near.y };
   const ticks = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2, r0 = L * 0.068 * callIn, r1 = r0 + L * (i % 3 ? 0.012 : 0.022); return { x1: dial.x + Math.cos(a) * r0, y1: dial.y + Math.sin(a) * r0, x2: dial.x + Math.cos(a) * r1, y2: dial.y + Math.sin(a) * r1, on: i / 12 <= glow }; });
   return <AbsoluteFill style={{ background: `radial-gradient(ellipse at 45% 55%, #FFF3DC 0%, #F3D9B4 55%, #D9B48C 100%)` }}>
     <div style={{ position: "absolute", left: 0, right: 0, top: h * (port ? 0.56 : 0.66) + 4, height: h, background: "linear-gradient(#CFA57A, #B98E66)" }} />
@@ -41,11 +49,13 @@ export const MacroPropInsert: React.FC<{ t: number; dur: number; w: number; h: n
       <g opacity={clamp01(callIn)}>
         <circle cx={dial.x} cy={dial.y} r={L * 0.06 * callIn} fill="none" stroke={SON.shoeAccent} strokeWidth={w * 0.004} />
         {ticks.map((k, i) => <line key={i} x1={k.x1} y1={k.y1} x2={k.x2} y2={k.y2} stroke={k.on ? "#6FE3D8" : INK} strokeWidth={w * 0.0028} strokeLinecap="round" />)}
-        <line x1={dial.x + L * 0.05} y1={dial.y - L * 0.04} x2={lab.x} y2={lab.y + h * 0.03} stroke={INK} strokeWidth={w * 0.003} strokeLinecap="round" />
+        <line x1={lead.x1} y1={lead.y1} x2={lead.x2} y2={lead.y2} stroke={INK} strokeWidth={w * 0.003} strokeLinecap="round" />
+        <circle cx={lead.x2} cy={lead.y2} r={w * 0.0045} fill={INK} />
       </g>
     </svg>
-    <div style={{ position: "absolute", left: lab.x, top: lab.y - h * 0.035 - (port ? 0.045 : 0.026) * w * 1.3, transform: `scale(${callIn})`, transformOrigin: "0% 100%", background: INK, color: CREAM, borderRadius: w * 0.012,
-      padding: `${h * 0.012}px ${w * 0.02}px`, font: `800 ${Math.round((port ? 0.045 : 0.026) * w)}px ${FONT}`, letterSpacing: 1.5 }}>SIDE DIAL <span style={{ color: "#6FE3D8" }}>{Math.round(glow * 100)}%</span></div>
+    <div style={{ position: "absolute", left: lab.x, top: pTop, width: pillW, height: pillH, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap",
+      transform: `scale(${callIn})`, transformOrigin: port ? "100% 100%" : "0% 100%", background: INK, color: CREAM, borderRadius: w * 0.012,
+      padding: `${padY}px ${padX}px`, font: `800 ${fs}px ${FONT}`, lineHeight: 1, letterSpacing: 1.5, gap: fs * 0.3 }}>SIDE DIAL <span style={{ color: "#6FE3D8" }}>{Math.round(glow * 100)}%</span></div>
   </AbsoluteFill>;
 };
 
@@ -122,12 +132,27 @@ export const ImpactRing: React.FC<{ x: number; y: number; t: number; s: number }
   if (t < 0 || t > 0.4) return null; const u = easeOutCubic(t / 0.4);
   return <ellipse cx={x} cy={y} rx={s * (0.3 + 0.9 * u)} ry={s * (0.09 + 0.25 * u)} fill="none" stroke={CREAM} strokeWidth={Math.max(2, s * 0.06 * (1 - u))} opacity={1 - u} />;
 };
-export const DustPuffs: React.FC<{ x: number; y: number; t: number; s: number; seed?: number }> = ({ x, y, t, s, seed = 1 }) => {
-  // puffs burst sideways, drift up, swell and dissolve (ease-out alpha): never a frozen ring of circles
-  const D = 0.8; if (t < 0 || t > D) return null; const u = t / D, a = Math.pow(1 - u, 1.6);
-  return <g>{[0, 1, 2, 3, 4, 5].map((i) => { const side = i % 2 ? 1 : -1, d = easeOutCubic(Math.min(1, u * 1.4)) * s * (0.45 + 0.45 * hash(seed + i)), r = s * (0.06 + 0.07 * hash(seed * 3 + i)) * (0.7 + 1.1 * easeOutCubic(u));
-    return <circle key={i} cx={x + side * d * (0.6 + 0.3 * i / 6)} cy={y - s * 0.03 - u * s * (0.12 + 0.12 * hash(i * 2.7 + seed)) - d * 0.12} r={r} fill="#EFE3CF" fillOpacity={0.85 * a}
-      stroke={INK} strokeOpacity={0.55 * a * (1 - u)} strokeWidth={Math.max(1.2, s * 0.01)} />; })}</g>;
+// v2 directional dust burst: a ground-hugging fan thrown mostly toward `dir` (screen x: the travel / kick direction),
+// big lazy puffs on the leading side, small fast wisps behind, 3 ballistic grit specks; every puff expands, drifts,
+// slows (ease-out) and dissolves. Asymmetric by construction (no mirrored pairs). seed varies the scatter per event.
+export const DustPuffs: React.FC<{ x: number; y: number; t: number; s: number; seed?: number; dir?: number; power?: number }> = ({ x, y, t, s, seed = 1, dir = 1, power = 1 }) => {
+  const D = 0.95; if (t < 0 || t > D) return null; const u = t / D;
+  const puffs = Array.from({ length: 9 }, (_, i) => {
+    const h1 = hash(seed * 7.1 + i * 1.37), h2 = hash(seed * 3.3 + i * 5.11), h3 = hash(seed + i * 9.7);
+    const lead = i < 6, side = lead ? dir : -dir;                              // 6 leading, 3 trailing
+    const ang = (lead ? 0.12 + 0.75 * h1 : 0.25 + 0.5 * h1), spd = s * power * (lead ? 0.55 + 0.5 * h2 : 0.25 + 0.2 * h2);
+    const d = easeOutCubic(Math.min(1, u * (1.25 + 0.4 * h3))) * spd, delay = (lead ? 0 : 0.06) + 0.05 * h3, uu = clamp01((t - delay) / (D - delay));
+    const r = s * (lead ? 0.07 + 0.08 * h2 : 0.045 + 0.035 * h2) * (0.55 + 1.35 * easeOutCubic(uu)), a = Math.pow(1 - uu, 1.5) * (uu > 0 ? 1 : 0);
+    return { cx: x + side * Math.cos(ang) * d, cy: y - Math.sin(ang) * d * 0.42 - uu * s * 0.06 * h1, r, a, lead };
+  });
+  const grit = [0, 1, 2].map((i) => { const h1 = hash(seed * 11 + i * 3.7), vx = dir * s * (0.9 + 0.8 * h1), vy = s * (1.3 + 0.9 * hash(i + seed * 2)), tt = Math.min(t, 0.45);
+    return { cx: x + vx * tt, cy: y - (vy * tt - 0.5 * 9 * s * tt * tt), a: clamp01(1 - t / 0.45), r: Math.max(1.5, s * 0.012) }; });
+  return <g>
+    <ellipse cx={x + dir * s * 0.12 * easeOutCubic(u)} cy={y} rx={s * (0.25 + 0.55 * easeOutCubic(u))} ry={s * (0.05 + 0.06 * easeOutCubic(u))} fill="#D9C8AC" fillOpacity={0.35 * Math.pow(1 - u, 2)} />
+    {puffs.map((p, i) => p.a <= 0 ? null : <ellipse key={i} cx={p.cx} cy={p.cy} rx={p.r} ry={p.r * 0.78} fill="#EFE3CF" fillOpacity={0.82 * p.a}
+      stroke={INK} strokeOpacity={p.lead ? 0.45 * p.a * (1 - u) : 0} strokeWidth={Math.max(1.2, s * 0.009)} />)}
+    {grit.map((g, i) => g.a <= 0 ? null : <circle key={"g" + i} cx={g.cx} cy={g.cy} r={g.r} fill="#B9A585" opacity={g.a} />)}
+  </g>;
 };
 export const SpeedLines: React.FC<{ x: number; y: number; t: number; s: number; dir: number }> = ({ x, y, t, s, dir }) => (
   <g>{[0, 1, 2, 3, 4].map((i) => { const ph = (t * 5 + hash(i) ) % 1, yy = y - s * (0.15 + 0.17 * i), len = s * (0.35 + 0.3 * hash(i * 7)), x0 = x - dir * s * (0.45 + ph * 0.5);

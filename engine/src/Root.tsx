@@ -18,6 +18,8 @@ import { CastTurnaround, ExpressionSheet, HandSheet, RoleLineup } from "./hybrid
 import { CrowdBench } from "./hybrid25d/bench";
 import { Hybrid25D16x9 } from "./videos/Hybrid25D16x9";
 import { Hybrid25D9x16 } from "./videos/Hybrid25D9x16";
+import { Hybrid25DV2 } from "./videos/Hybrid25DV2";
+import { SHOWCASE_V2_FRAMES } from "./hybrid25d/showcaseV2";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
 export const Root: React.FC = () => <>
@@ -46,6 +48,9 @@ export const Root: React.FC = () => <>
   {/* Hybrid25D v1 (separate engine: engine/src/hybrid25d, skill .claude/skills/hybrid-25d) */}
   <Composition id="Hybrid25D16x9" component={Hybrid25D16x9} width={1920} height={1080} fps={30} durationInFrames={SHOWCASE_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   <Composition id="Hybrid25D9x16" component={Hybrid25D9x16} width={1080} height={1920} fps={30} durationInFrames={SHOWCASE_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
+  {/* Hybrid25D v2 QA showcase (rules/HYBRID-25D-V2-AUDIT.md) */}
+  <Composition id="Hybrid25DV2-16x9" component={Hybrid25DV2} width={1920} height={1080} fps={30} durationInFrames={SHOWCASE_V2_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
+  <Composition id="Hybrid25DV2-9x16" component={Hybrid25DV2} width={1080} height={1920} fps={30} durationInFrames={SHOWCASE_V2_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   <Composition id="H25CastTurnaround" component={CastTurnaround} width={1290} height={1840} fps={30} durationInFrames={1} />
   <Composition id="H25ExpressionSheet" component={ExpressionSheet} width={1080} height={1080} fps={30} durationInFrames={1} defaultProps={{ cast: "son" as const }} />
   <Composition id="H25HandSheet" component={HandSheet} width={1920} height={1080} fps={30} durationInFrames={1} />

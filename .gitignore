@@ -30,3 +30,6 @@ engine/public/audio/
 *.webm
 *.mkv
 *.log
+
+# reference videos for audits (never commit)
+99-refs/
