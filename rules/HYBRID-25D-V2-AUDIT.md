@@ -227,6 +227,56 @@ R-B):
 **Tooling fix:** `scripts/h25-stills.mjs` cached the selected composition per comp id, so later jobs reused the first job's
 `inputProps`. The cache key is now comp + props.
 
+### 6c. GitHub Actions runner benchmark (2026-12-18, commit 9fb83eb)
+
+**Run:** `bench-hybrid25d.yml` run [50296591931](https://github.com/muindebenedict/ben3d-shorts/actions/runs/50296591931),
+triggered by tag `bench-h25-9fb83eb` at `9fb83eb`.
+- Runner: `ubuntu-24.04`, **Intel Xeon Platinum 8573C, 4 vCPU, 16 GB**, Linux 7.0.0-1020-azure, Node 22.23.5.
+- Settings: `--gl=swangle`, concurrency 2, JPEG + h264. 30-frame bursts, 5 warm-up frames, 3 interleaved reps, median.
+- The burst step took 25.8 min. Median per-burst setup was 8.4 s.
+- Raw data: artifact `h25-bench-1` (`bench.json` / `bench.md`).
+- Reps agree within ±1.5 %, much tighter than the cloud container (±20 %, section 6b).
+
+| burst | frames | 9:16 steady ms/frame | 9:16 vs baseline | 16:9 steady ms/frame | 16:9 vs baseline |
+|---|---|---|---|---|---|
+| v1.5 court (baseline) | 30-59 | 790 (796, 790, 788) | 1.00 | 772 (767, 778, 772) | 1.00 |
+| v2 daylight court | 30-59 | 805 (812, 805, 794) | **1.02** | 778 (778, 785, 777) | **1.01** |
+| v2 rain beat, rain off | 300-329 | 874 (874, 881, 861) | 1.11 | 905 (893, 914, 905) | 1.17 |
+| v2 rain beat, SVG rain | 300-329 | 1131 (1139, 1131, 1113) | 1.43 | 1207 (1202, 1207, 1209) | 1.56 |
+| v2 rain beat, GL rain (v2 default) | 300-329 | 873 (877, 873, 869) | **1.11** | 910 (920, 910, 908) | **1.18** |
+| v1.5 garage (baseline for CCTV) | 360-389 | 789 (790, 788, 789) | 1.00 | 857 (857, 858, 846) | 1.00 |
+| v2 CCTV (colour 0.30) | 420-449 | 1352 (1358, 1337, 1352) | **1.71** | 1269 (1269, 1281, 1267) | **1.48** |
+
+
+**Findings (runner):**
+1. **v2 daylight is free:** 1.02 / 1.01 of v1.5.
+2. **GL rain removes the whole rain cost.** GL vs rain-off is 873 vs 874 (9:16) and 910 vs 905 (16:9). SVG rain had
+   added +257 / +302 ms/frame. The rain beat's remaining +11 / +17 % is the night look itself (band, rim halo, dutch +
+   handheld), not the FX.
+3. **CCTV is now the only big cost:** +563 ms/frame (9:16) and +412 (16:9) over the same garage set, x1.71 / x1.48.
+   Per frame, that is more than SVG rain ever cost. It matches the container ratios (1.47 / 1.51) and the 4 CSS
+   `mix-blend-mode` layers diagnosis in 6b.
+4. **Cloud container vs runner ratios agree:** SVG rain 1.42 / 1.53 vs 1.43 / 1.56; CCTV 1.47 / 1.51 vs 1.71 / 1.48. The
+   relative method holds; the container's absolute numbers were just noisier.
+
+**Absolute caveat:** burst steady-state on this runner is 772-857 ms/frame for v1.5 itself. That is 5x the 144 / 168
+ms/frame full-render baselines, which were measured on a different (cloud) box with a full 900-frame render. Bursts and
+full renders on different machines are not comparable in absolute terms, so the budget is still judged by ratio. A full
+v1.5 render on this runner was not measured. That would be the only way to get a runner-absolute budget.
+
+**Full-video projection (est):** the 900-frame `Hybrid25DV2` comp. Rain and CCTV beats (120 f each) use the runner ratios;
+the other 660 f are costed at 1.00, from v2 daylight 1.01-1.02 (dialogue / walk / camcorder finale not measured). Scaled
+to the 144 / 168 baselines:
+
+| v2 state | 9:16 | 16:9 | budget 150 / 175 |
+|---|---|---|---|
+| 0f1c721 (SVG rain, CCTV blend layers) | ~166 | ~191 | over / over |
+| **9fb83eb (GL rain, CCTV blend layers)** | **~160** | **~183** | over / over |
+| GL rain + CCTV at garage cost (blend layers folded into WebGL) | ~146 | ~172 | **within / within** |
+
+**Decision input:** with rain fixed, CCTV's 4 CSS blend layers are what keep a v2 video over budget. Folding them into
+WebGL is projected to bring both aspects back under 150 / 175 ms/frame. Every other v2 look measured is at v1.5 cost.
+
 ## 7. v2 rules (apply on top of HYBRID-25D-V1.md)
 1. Opt in per comp with `<Hybrid25DStage style="v2" ...>`. Without it, everything is v1.5 (ink, proportions, no crescent,
    no breathing, no ground shadows).
@@ -297,8 +347,8 @@ R-B):
 - DOF is a fog approximation. A real blur would break the no-filter rule and the speed budget.
 - Reference key:fill (~2.1-3.2) is still higher than ours (~1.5) on whole frames. The rest of the gap is per-set content:
   shadowed alleys, practicals. Add occluders to `shade.tsx` for each new set.
-- Rain cost was checked on the cloud box (section 6b). SVG rain is +31-35 %; `fxMode="gl"` (now the v2 default) brings it
-  to ~0-13 %. Confirm on a GitHub Actions runner.
-- CCTV overlay is +47-51 % (4 CSS blend layers). Fold it into GL (section 6b, finding 4).
+- CCTV overlay is x1.71 / x1.48 on the GitHub runner (section 6c), the last thing keeping a v2 video over budget. Fold
+  its 4 CSS blend layers into WebGL (6b finding 4); projected ~146 / ~172 ms/frame. Pending sign-off.
+- Rain: GL rain (v2 default) costs nothing on the runner (6c). Closed.
 - CCTV grade: `color` opacity 0.40 -> 0.30 applied (section 6b).
 - Age variants and colour keys are tokens only so far; no showcase beat uses `ageVariant` yet.
