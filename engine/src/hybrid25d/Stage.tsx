@@ -19,7 +19,7 @@ import { FIG_PX, WORLD_FIG_H, BALL_R3 } from "./metrics";
 import { MacroPropInsert, CrossSectionDiagram, CaptionBar, RoleBadge, TitleBadge, ImpactRing, DustPuffs, SpeedLines, Sparkles, Vignette } from "./inserts";
 import { INK, PROP } from "./palette";
 import { bandOf } from "./lighting";
-import { AmbientFX } from "./ambient";
+import { AmbientFX, RainGL, fxFade } from "./ambient";
 import { FrameOverlay, SpeechCard, TransitionFX } from "./frames";
 import { stepTime } from "./motion";
 import { STYLE, setH25Style, H25Style } from "./style";
@@ -95,8 +95,11 @@ const GradeQuad: React.FC<{ color: string; alpha: number; blend: "multiply" | "s
   return <mesh frustumCulled={false} renderOrder={10000} material={mat}><planeGeometry args={[2, 2]} /></mesh>;
 };
 
-export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?: CutoutMode; dpr?: number; overlays?: boolean; aa?: boolean; cast?: CastDict; style?: H25Style };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1" }) => {
+export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?: CutoutMode; dpr?: number; overlays?: boolean; aa?: boolean; cast?: CastDict; style?: H25Style;
+  /** ambient FX renderer. "gl" (default for style "v2"): rain as clip-space triangles inside the WebGL pass, same pixels
+   *  as SVG without the full-frame layer (cloud bench in rules/HYBRID-25D-V2-AUDIT.md 6b). "svg" (default for "v1"), "off" (benchmarks only) */
+  fxMode?: "svg" | "gl" | "off" };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg" }) => {
   if (STYLE.name !== style) setH25Style(style); // style is global render state (ink, proportions); v1 comps always reset it
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
@@ -144,6 +147,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}
           {band?.rim && STYLE.rimGlow ? actors.map(({ a, s }) => <RimHalo key={"h" + a.id} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} H={WORLD_FIG_H * defs[a.id].scale} color={band.rim!} a={0.5 * STYLE.rimGlow} />) : null}
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
+          {fxMode === "gl" ? (beat.fx ?? []).map((sp, i) => sp.kind === "rain" && fxFade(sp, t) > 0 ? <RainGL key={"rg" + i} t={t} w={w} h={h} s={sp} fade={fxFade(sp, t)} /> : null) : null}
           {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} />)}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
@@ -153,7 +157,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
       ) : null}
       {!is3D ? (beat.insert ?? []).map((ins, i) => t >= ins.t0 && t < ins.t1 ? (ins.kind === "sneaker_macro"
         ? <MacroPropInsert key={i} t={t - ins.t0} dur={ins.t1 - ins.t0} w={w} h={h} /> : <CrossSectionDiagram key={i} t={t - ins.t0} w={w} h={h} />) : null) : null}
-      {is3D && beat.fx?.length ? <AmbientFX specs={beat.fx} t={t} w={w} h={h} /> : null}
+      {(() => { const dom = !is3D || fxMode === "off" ? [] : fxMode === "gl" ? (beat.fx ?? []).filter((sp) => sp.kind !== "rain") : beat.fx ?? [];
+        return dom.length ? <AmbientFX specs={dom} t={t} w={w} h={h} /> : null; })()}
       {overlays ? <>
         <Vignette strength={is3D ? band?.vignette ?? 0.28 : 0.2} />
         {is3D ? <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>

@@ -35,8 +35,9 @@ export const FrameOverlay: React.FC<{ f: FrameSpec; t: number; w: number; h: num
   switch (f.kind) {
     case "cctv": return <>
       <Desat a={0.42} tint="#7FB3B5" />
-      {/* polish 2: hue pull to the reference teal (warm -27) + a low lift (val 0.36): security sensors crush colour, not light */}
-      <AbsoluteFill style={{ background: "#3E8E93", mixBlendMode: "color", opacity: 0.4, pointerEvents: "none" }} />
+      {/* polish 2: hue pull to the reference teal (warm -27) + a low lift (val 0.36): security sensors crush colour, not light.
+          cloud check (AUDIT 6b): 0.40 gave sat 0.40 / warm -33; 0.30 gives 0.344 / -26.6 vs ref 0.350 / -26.9 */}
+      <AbsoluteFill style={{ background: "#3E8E93", mixBlendMode: "color", opacity: 0.3, pointerEvents: "none" }} />
       <AbsoluteFill style={{ background: "#2C4A4D", mixBlendMode: "screen", opacity: 0.22, pointerEvents: "none" }} /><Scan a={0.1} gap={3} />{/* polish 1: measured ref CCTV sat 0.35 / warm -27 (0.75 desat gave 0.10) */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(5,15,18,0.55) 100%)" }} />
       <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>

@@ -14,10 +14,11 @@ const serveUrl = await bundle({ entryPoint: path.join(eng, "src/index.ts"), webp
 log("bundled");
 const comps = {};
 for (const j of jobs) {
-  comps[j.comp] ??= await selectComposition({ serveUrl, id: j.comp, chromiumOptions: { gl }, inputProps: j.props ?? {} });
+  const ck = j.comp + JSON.stringify(j.props ?? {}); // cache per comp AND props: selectComposition bakes inputProps into composition.props
+  comps[ck] ??= await selectComposition({ serveUrl, id: j.comp, chromiumOptions: { gl }, inputProps: j.props ?? {} });
   fs.mkdirSync(path.dirname(j.out), { recursive: true });
   const s = Date.now();
-  await renderStill({ serveUrl, composition: comps[j.comp], frame: j.frame, output: j.out, scale: j.scale ?? 1, chromiumOptions: { gl }, inputProps: j.props ?? {}, timeoutInMilliseconds: 120000 });
+  await renderStill({ serveUrl, composition: comps[ck], frame: j.frame, output: j.out, scale: j.scale ?? 1, chromiumOptions: { gl }, inputProps: j.props ?? {}, timeoutInMilliseconds: 120000 });
   log(`still ${j.comp} f${j.frame} -> ${path.basename(j.out)} (${Date.now() - s} ms)`);
 }
 log("done");
