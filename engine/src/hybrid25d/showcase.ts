@@ -7,11 +7,14 @@ import type { ActorTrack } from "./performance";
 export type SetId = "court" | "balcony" | "garage" | "insert";
 export type VfxSpec =
   | { kind: "ring"; t: number; at: [number, number, number]; size?: number }
-  | { kind: "dust"; t: number; at: [number, number, number]; size?: number }
+  | { kind: "dust"; t: number; at: [number, number, number]; size?: number; dir?: -1 | 1; power?: number } // dir: screen-x throw side (travel / kick direction)
   | { kind: "speed"; t0: number; t1: number; dir: -1 | 1 }
   | { kind: "sparkle"; t0: number; t1: number; at: [number, number, number] };
 export type BallFlight = { t: number; from: [number, number, number]; to: [number, number, number]; apex: number; dur: number; floor: [number, number, number] };
 import type { CastDict } from "./roles";
+import type { BandId, LightBand } from "./lighting";
+import type { AmbientSpec } from "./ambient";
+import type { FrameSpec, TransitionKind } from "./frames";
 export type Beat = {
   id: string; from: number; dur: number; set: SetId;
   cam?: CamTrack; cam9?: CamTrack;   // 16:9 and 9:16 framings: a -> optional timed keys -> b (per-segment ease)
@@ -21,6 +24,14 @@ export type Beat = {
   insert?: { kind: "sneaker_macro" | "cross_section"; t0: number; t1: number }[];
   title?: { t: number; text: string; sub: string };
   cast?: CastDict; // optional per-beat cast: actor id -> preset name | { role, override } | { extra: true, seed } | CharacterSpec
+  // ---- v2 (all optional; a beat without them renders exactly like v1.5) ----
+  light?: BandId | LightBand;        // lighting band (lighting.ts)
+  fx?: AmbientSpec[];                // ambient layers (ambient.tsx)
+  frame?: FrameSpec[];               // frame-in-frame overlays (frames.tsx); a cctv / camcorder frame with fps steps the whole shot
+  speech?: { t0: number; t1: number; actor: string; text: string; small?: string; label?: string; tagColor?: string }[];
+  transition?: { in?: TransitionKind; out?: TransitionKind; frames?: number; dir?: 1 | -1 }; // overlay half of a cut (camera half: camera.ts)
+  step?: 1 | 2 | 3;                  // characters on ones / twos / threes; the camera stays on ones
+  dof?: { amount?: number };         // focus haze: background recedes into the band fog past the subject (no blur pass)
 };
 
 const SON_C = "#2E9389", MOM_C = "#D4754B", DAD_C = "#6D4E3B";
@@ -51,7 +62,7 @@ export const SHOWCASE: Beat[] = [
         { t: 4.1, facing: 1, expr: "proud", look: [0, 0], tilt: -0.04, tr: 0.12 }, // swish -> snap round to camera, proud smirk
         { t: 4.55, expr: "happy", tr: 0.15 }] }],
     ball: { t: 3.2, from: [-3.78, 1.99, 0.45], to: [-6.3, 3.2, -1.0], apex: 3.85, dur: 0.82, floor: [-5.5, 0.172, -0.35] },
-    vfx: [{ kind: "speed", t0: 1.5, t1: 2.2, dir: -1 }, { kind: "dust", t: 2.88, at: [-3.5, 0, 0.3], size: 0.55 }, { kind: "ring", t: 3.5, at: [-3.5, 0, 0.3] }, { kind: "dust", t: 3.5, at: [-3.5, 0, 0.3], size: 0.8 },
+    vfx: [{ kind: "speed", t0: 1.5, t1: 2.2, dir: -1 }, { kind: "dust", t: 2.88, at: [-3.5, 0, 0.3], size: 0.55, dir: 1, power: 0.7 }, { kind: "ring", t: 3.5, at: [-3.5, 0, 0.3] }, { kind: "dust", t: 3.5, at: [-3.5, 0, 0.3], size: 0.8, dir: -1 },
       { kind: "sparkle", t0: 4.05, t1: 4.7, at: [-6.3, 3.0, -1.0] }],
     captions: [{ t0: 0.2, t1: 2.3, text: "Saturday. The court is open." }, { t0: 3.7, t1: 4.95, text: "Nothing but net." }],
     badges: [{ t: 0.3, actor: "son", name: "SON", role: "the hooper", color: SON_C }],
@@ -65,7 +76,8 @@ export const SHOWCASE: Beat[] = [
       pour: [0.55, 2.3],
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed", look: [0.4, 0.3] },
         { t: 0.35, arms: "water", look: [0.6, 0.6], tilt: 0.1, tr: 0.3, ease: "out" },   // can rises (ease-out), head + eyes dip to the flowers
-        { t: 2.6, arms: "relaxed", look: [0.3, 0.2], tilt: 0, tr: 0.3, ease: "in" },     // lowers (ease-in) { t: 3.05, view: "front", expr: "smirk", look: [0, 0], tr: 0.2 }, { t: 3.9, expr: "talk" },
+        { t: 2.6, arms: "relaxed", look: [0.3, 0.2], tilt: 0, tr: 0.3, ease: "in" },     // lowers (ease-in)
+        { t: 3.05, view: "front", expr: "smirk", look: [0, 0], tr: 0.2 }, { t: 3.9, expr: "talk" }, // v2: these two keys were swallowed by the comment above in v1.5
         { t: 5.2, expr: "happy", tr: 0.15 }],
       talk: [[3.9, 5.1]] }],
     captions: [{ t0: 0.4, t1: 2.8, text: "Mum runs the balcony garden." }, { t0: 3.9, t1: 5.4, text: "\u201cThey grow if you talk to them.\u201d" }],

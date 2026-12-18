@@ -3,10 +3,11 @@
 // Everything is drawn facing +x; facing -1 mirrors the whole canvas. Units: figure height H (px), y up from the feet.
 import { INK, SKIN, WORLD } from "./palette";
 import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } from "./metrics";
-import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT } from "./face2d";
+import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT, mix as mixSkin } from "./face2d";
 import { clamp01, lerp } from "./motion";
 import { P2, ink, fillInk, tube, fillet, headOf, ik2 } from "./draw";
 import { drawProp, PropKind } from "./parts/props";
+import { STYLE } from "./style";
 export { ink, fillInk, tube, ik2 } from "./draw";
 export type { P2 } from "./draw";
 export { drawProp } from "./parts/props";
@@ -28,6 +29,7 @@ export type Pose2D = {
   armNear: ArmPose; armFar: ArmPose; legNear: LegPose; legFar: LegPose;
   face: FaceState; prop?: PropState; follow: { hair: number; tail: number };
   sneakerGlow?: number; gloves?: boolean;
+  headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
   view: "three_quarter", facing: 1, t: 0, lean: 0, sy: 1, hipDrop: 0, head: { tilt: 0, dy: 0 },
@@ -239,30 +241,42 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (k < 0.2) { drawLeg(pose.legFar, hipFar); drawLeg(pose.legNear, hipNear); } else drawLeg(pose.legNear, hipNear);
   c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
   cast.drawTorso(body);
-  // head
+  // head (kh: the head may be mid-turn while the body holds its view)
+  const kh = pose.headK ?? k;
   const headH = (P.headTop - P.chin) * H, b = headH / 2, a = (P.headW * H) / 2;
-  const hc: P2 = [neck[0] + 0.012 * H * k, Y(P.chin) - b + (hipY - Y(pose.seatY ?? P.hipY)) + pose.head.dy * H];
+  const hc: P2 = [neck[0] + 0.012 * H * kh, Y(P.chin) - b + (hipY - Y(pose.seatY ?? P.hipY)) + pose.head.dy * H];
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
   // neck
-  c.beginPath(); c.roundRect(neck[0] - 0.035 * H, hc[1] + b * 0.7, 0.07 * H, neck[1] - hc[1] - b * 0.7 + 0.01 * H, 0.02 * H); fillInk(c, SK, lw);
+  // v2: the neck warms with the face (60 % of the head blush down to the collar, ~55 % at the very edge; QA pass 3: the old
+  // 25 % collar end still read white in the only visible sliver above a hood): no white neck under a flushed face
+  { const nf = smoothFlush((pose.face.blush - 0.55) / 0.45), ny0 = hc[1] + b * 0.7, ny1 = neck[1] + 0.01 * H;
+    c.beginPath(); c.roundRect(neck[0] - 0.035 * H, ny0, 0.07 * H, ny1 - ny0, 0.02 * H);
+    if (nf > 0 || pose.face.blush > 0.62) { // keyed to the RENDERED face flush (skin + flush layer ~#F2B1B6 at the chin), not skinFor alone (only 24 % red)
+      const fl = clamp01((pose.face.blush - 0.55) / 0.45), top = mixSkin(SK, "#F0ACB2", 0.62 * fl), gr = c.createLinearGradient(0, ny0, 0, ny1);
+      gr.addColorStop(0, mixSkin(top, "#EC6A75", 0.12 * nf)); gr.addColorStop(1, mixSkin(SK, "#F0ACB2", 0.55 * fl)); c.fillStyle = gr; c.fill(); ink(c, lw); }
+    else fillInk(c, SK, lw); }
   c.restore();
   cast.drawTorsoFront?.(body);
   if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
   c.translate(hc[0], hc[1]);
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
-  const outline = (cc: CanvasRenderingContext2D) => headPath(cc, a, b, k, shape.n, shape.chin);
+  const outline = (cc: CanvasRenderingContext2D) => headPath(cc, a, b, kh, shape.n, shape.chin);
   // ear anchor: front = both sides at the jaw hinge; turned = ON the back contour (half outside the silhouette),
   // at the hairline height, so it reads as an ear tucked behind the cheek line, never as a spot inside the face
-  const earY = b * (k < 0.2 ? 0.12 : 0.17), earR = a * (k < 0.2 ? 0.15 : 0.14);
-  const earCx = k < 0.2 ? a * 0.98 : headBackX(a, b, k, shape.n, shape.chin, earY) + earR * 0.25;
-  const hctx: HeadCtx = { c, a, b, k, lw, pose, skin, outline, ear: { x: earCx, y: earY, r: earR } };
+  const earY = b * (kh < 0.2 ? 0.12 : 0.17), earR = a * (kh < 0.2 ? 0.15 : 0.14);
+  const earCx = kh < 0.2 ? a * 0.98 : headBackX(a, b, kh, shape.n, shape.chin, earY) + earR * 0.25;
+  const hctx: HeadCtx = { c, a, b, k: kh, lw, pose, skin, outline, ear: { x: earCx, y: earY, r: earR } };
   cast.hairBack?.(hctx);
   // ears are drawn BEHIND the head fill: the face covers the inner half, the outer half is the visible ear shape
   const flush = clamp01((pose.face.blush - 0.55) / 0.45), earSkin = flush > 0 ? skinFor(0.62 + 0.38 * Math.min(1, flush * 1.6), SK) : skin; // ears warm up first
   const earShape = (x: number) => { c.beginPath(); c.ellipse(x, earY, earR, b * 0.2, 0, 0, 7); fillInk(c, earSkin, lw); };
-  if (k < 0.2) { earShape(-earCx); earShape(earCx); } else earShape(earCx);
+  if (kh < 0.2) { earShape(-earCx); earShape(earCx); } else earShape(earCx);
   outline(c); fillInk(c, skin, lw * 1.05);
+  if (STYLE.crescent > 0) { // v2: soft cool crescent on the side away from the key (screen upper-left), re-inked edge
+    c.save(); outline(c); c.clip(); const lx = -0.42 * a * pose.facing, gr = c.createRadialGradient(lx, -0.46 * b, a * 0.55, lx * 0.6, -0.3 * b, a * 1.9);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.55, "rgba(0,0,0,0)"); gr.addColorStop(1, STYLE.crescentColor); c.globalAlpha = STYLE.crescent; c.fillStyle = gr;
+    c.fillRect(-a * 1.3, -b * 1.3, a * 2.6, b * 2.6); c.restore(); outline(c); ink(c, lw * 1.05); }
   const flushPaint = (cc: CanvasRenderingContext2D) => { // coral-rose glow strongest on the cheeks / lower face, fading up into the forehead
     cc.globalAlpha = smoothFlush(flush);
     const gr = cc.createRadialGradient(0, b * 0.32, a * 0.1, 0, b * 0.2, a * 1.25); gr.addColorStop(0, "rgba(236,106,117,0.5)"); gr.addColorStop(0.5, "rgba(236,106,117,0.26)"); gr.addColorStop(1, "rgba(236,106,117,0.04)");
@@ -272,8 +286,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (flush > 0) { c.save(); outline(c); c.clip(); flushPaint(c); c.restore(); outline(c); ink(c, lw * 1.05); } // full blush, never a flat mask
   // inner helix "C" on the visible (outer) half of each ear
   const helix = (x: number, out: number) => { c.beginPath(); c.arc(x + out * earR * 0.18, earY + b * 0.01, earR * 0.5, out > 0 ? -1.2 : Math.PI - 1.2, out > 0 ? 1.2 : Math.PI + 1.2); ink(c, lw * 0.55); };
-  if (k < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
-  const g = faceGeo(a, b, k, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
+  if (kh < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
+  const g = faceGeo(a, b, kh, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
   drawFace(c, g, pose.face, cast.face);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);

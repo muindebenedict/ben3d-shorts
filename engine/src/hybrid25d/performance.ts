@@ -6,6 +6,8 @@ import { EXPR, face, FaceState } from "./face2d";
 import { View, viewK } from "./metrics";
 import { F, arc2, blinkAt, clamp01, easeInOutCubic, follow, hash, jumpState, lerp, JumpSpec, STRIDE_F, frac, cyc, BOB, settle, easeBy, EaseName, smooth } from "./motion";
 import { WORLD_FIG_H } from "./metrics";
+import { breathe } from "./motion";
+import { STYLE } from "./style";
 
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest";
@@ -20,6 +22,7 @@ export type ActorTrack = {
   blinks?: number[];          // extra crisp 4-5 frame blinks (e.g. on a head turn), on top of the automatic ones
   wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
+  breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
 export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number] }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
 
@@ -221,7 +224,13 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (mov) fh += 0.12 * Math.sin(2 * Math.PI * 2 * (t * 30 / STRIDE_F[mode === "run" ? "run" : "walk"]) - 0.6); // bob jiggle (lags the hip)
   fh = Math.max(-1.2, Math.min(1.2, fh));
   const airTilt = tr.jump && jumpState(t - tr.jump.t, { crouch: tr.jump.crouch, air: tr.jump.air, height: tr.jump.height }).phase === "air" ? -0.14 : 0; // chin up toward the rim
-  const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: 0 },
+  // v2 head turn: on a view change the HEAD eases through the in-between angles over the key's transition (reference: ~8
+  // frames, features slide across the head on ones) while the body holds its discrete view
+  const vPrev = (sticky("view", Math.max(0, i - 1)) ?? "three_quarter") as View;
+  const headK = STYLE.name === "v2" && k.view !== undefined && vPrev !== view && u < 1 ? lerp(viewK(vPrev), viewK(view), easeInOutCubic(u)) : undefined;
+  const br = STYLE.name === "v2" && (tr.breathe ?? (mode === "stand" || mode === "seated")) && !tr.jump ? breathe(t, seed) : 0;
+  if (br) sy *= 1 + br;
+  const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: br * 0.35 }, headK,
     armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves };
   return { pose, pos, floor: base[1] };
 }

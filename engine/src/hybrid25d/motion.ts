@@ -73,3 +73,35 @@ export const BOB = {
 // damped "settle" impulse (1-2 visible bounces): 0 at s = 0, peaks ~+1 early, rings down. For hair / ribbons / scarf /
 // drawstrings after a stop or a landing (overlapping action).
 export const settle = (s: number, freq = 2.6, damp = 0.32) => (s <= 0 ? 0 : Math.exp(-damp * freq * 2 * Math.PI * s) * Math.sin(freq * 2 * Math.PI * Math.sqrt(1 - damp * damp) * s) * 1.25);
+
+// ---------- v2 timing + principles (rules/HYBRID-25D-V2-AUDIT.md) ----------
+// stepped character time: characters on `step`s (1 = ones, 2 = twos, 3 = threes) while the camera stays on ones.
+// The Stage feeds actors stepTime(t) and the camera t, so held drawings sit inside a smoothly moving camera.
+export const stepTime = (t: number, step = 1, fps = 30) => (step <= 1 ? t : (Math.floor((t * fps) / step) * step) / fps);
+// anticipation -> action -> overshoot -> settle on one 0..1 curve: dips to -back over the first `split`, then runs to 1 + over
+export const anticipate = (x: number, back = 0.12, split = 0.3, over = 0.06) => {
+  const u = clamp01(x); if (u < split) return -back * Math.sin((Math.PI / 2) * (u / split));
+  const v = (u - split) / (1 - split); return lerp(-back, 1, easeOutBack(v, 1.0 + over * 14));
+};
+// overshoot ease: lands `over` past the target and settles back (easeOutBack with a chosen peak)
+export const overshoot = (x: number, over = 0.08) => easeOutBack(x, 1.0 + over * 14);
+// ease presets measured on the reference action: snap (strike / punch-in), heavy (big body), floaty (hair, cloth, bubbles)
+export const EASES = {
+  snap: (x: number) => 1 - Math.pow(1 - clamp01(x), 5),
+  heavy: (x: number) => { const t = clamp01(x); return t < 0.6 ? 0.35 * Math.pow(t / 0.6, 2) : 0.35 + 0.65 * easeOutCubic((t - 0.6) / 0.4); },
+  floaty: (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(x)),
+  settle: (x: number) => overshoot(x, 0.05),
+} as const;
+// volume-preserving squash & stretch from a vertical speed (m/s) and an impact flag: stretch along travel, squash on contact
+export const squashStretch = (vy: number, impact = 0, maxStretch = 0.12, maxSquash = 0.18) => {
+  const st = Math.min(maxStretch, Math.abs(vy) * 0.025), sq = Math.min(maxSquash, impact * maxSquash);
+  const sy = (1 + st) * (1 - sq); return { sy, sx: 1 / Math.sqrt(sy) };
+};
+// arcs: a point thrown along a ballistic arc (pure) for gestures, props and FX: p0 -> p1 with apex height h
+export const arcPath = (p0: [number, number, number], p1: [number, number, number], h: number, u: number): [number, number, number] => {
+  const t = clamp01(u); return [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t) + 4 * h * t * (1 - t), lerp(p0[2], p1[2], t)];
+};
+// idle breathing, quantized to `levels` steps so a held character redraws only a few times per second (not every frame)
+export const breathe = (t: number, seed = 1, amp = 0.007, rate = 0.27, levels = 6) => {
+  const raw = Math.sin(2 * Math.PI * rate * t + hash(seed) * 6.28); return (Math.round(((raw + 1) / 2) * levels) / levels * 2 - 1) * amp;
+};

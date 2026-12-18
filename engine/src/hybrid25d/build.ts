@@ -6,6 +6,7 @@ import type { CastDef, BodyCtx, HeadCtx } from "./rig2d";
 import type { FaceSpec } from "./face2d";
 import { shade, tint } from "./draw";
 import type { CharacterSpec, Archetype } from "./spec";
+import { STYLE } from "./style";
 import { HAIR, drawHairAccessories, HairAccessory } from "./parts/hair";
 import { HATS, HAT_COL } from "./parts/hats";
 import { BASES, OVERLAYS, shoeFor, Pal, Fit } from "./parts/outfits";
@@ -27,9 +28,16 @@ export const ARCHETYPES: Record<Archetype, Arch> = {
     face: { eyeY: 0.08, mouthY: 0.6, eyeSep: 0.37, eyeR: 0.16, browW: 0.085, lowerLid: true }, shape: { n: 2.5, chin: 0.14 }, fit: { top: 1.04, bot: 0.145 }, stoop: 0.05 },
 };
 
+// v2 proportions: smaller head share, shoulders raised by ~85 % of the chin lift (no giraffe neck), arms lengthened with
+// them so relaxed hands still hang at the hip. Head-relative parts (face, hair, hats) follow automatically.
+const styleP = (P: Proportions): Proportions => {
+  const f = STYLE.headShare; if (f === 1 && STYLE.headWidth === 1) return P;
+  const head = P.headTop - P.chin, chin = P.headTop - head * f, d = (chin - P.chin) * 0.85;
+  return { ...P, chin, headW: P.headW * STYLE.headWidth, shoulderY: P.shoulderY + d, upperArm: P.upperArm + d * 0.55, foreArm: P.foreArm + d * 0.4 };
+};
 const CACHE = new Map<string, CastDef>();
 export function buildCast(spec: CharacterSpec): CastDef {
-  const key = JSON.stringify(spec); const hit = CACHE.get(key); if (hit) return hit;
+  const key = STYLE.name + JSON.stringify(spec); const hit = CACHE.get(key); if (hit) return hit;
   const A = ARCHETYPES[spec.archetype], C = spec.colors, tn = C.tones ?? {}, ws = spec.widthScale ?? 1, scale = A.scale * (spec.heightScale ?? 1);
   const skin = C.face ?? SKIN;
   const pal: Pal = { skin, primary: C.primary, primaryFold: tn.primaryFold ?? shade(C.primary, 0.8), primaryLight: tn.primaryLight ?? tint(C.primary, 0.22),
@@ -49,7 +57,7 @@ export function buildCast(spec: CharacterSpec): CastDef {
     foreheadLines: marks.includes("forehead_lines"), crowFeet: marks.includes("crow_feet"), freckles: marks.includes("freckles") ? tn.freckles ?? "#C98B6B" : undefined,
     overlay: faceOverlay(fd.glasses ?? "none", tn.glasses ?? "#1E242D", fd.facialHair ?? "none", tn.facialHair ?? shade(C.hair, 0.85)) };
   // canvas headroom: hair / hat top and the shock-line ring must fit above the head
-  const Pp = A.P, hb = (Pp.headTop - Pp.chin) / 2, ha = Pp.headW / 2, hcY = (Pp.headTop + Pp.chin) / 2;
+  const Pp = styleP(A.P), hb = (Pp.headTop - Pp.chin) / 2, ha = Pp.headW / 2, hcY = (Pp.headTop + Pp.chin) / 2;
   const top = hcY + hb * Math.max(hair.top, hat?.top ?? 0), fxTop = hcY + 1.5 * Math.max(ha, hb) + 0.26 * ha;
   const needPx = Math.max(top, fxTop) * FIG_PX * scale + 14, extra = needPx > FOOT_Y ? Math.ceil((needPx - FOOT_Y) / 64) * 64 : 0;
   const def: CastDef = {

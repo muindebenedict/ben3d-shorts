@@ -1,0 +1,221 @@
+# Hybrid25D v2 audit: reference craft vs v1.5, and what v2 changed
+
+Scope: one local measurement pass over 16 short reference clips of a professional 2D-on-3D cartoon channel ("the
+reference", TOI), used **only to measure craft** (cut rhythm, timing, lighting bands, line/shading ratios, overlay grammar).
+Nothing from the reference is copied, traced or embedded: no frames, characters, logos, scripts or titles. Every v2
+character, prop, set, overlay and caption is our own. All clips, stills, sheets, strips, metrics and comparison PNGs stay in
+`99-refs/toy/` (gitignored); this file holds numbers and rules only.
+
+**Labels:** **measured** = computed by `99-refs/toy/extract_refs.py` / `analyze_refs.py` (ffmpeg scene cuts at 0.22 / 0.35,
+freezedetect, frame-difference motion at 320x180, HSV / luma stats on 20/50/80 % stills). **(est)** = an estimate (a pixel
+heuristic or read by eye off contact sheets). Treat (est) values as direction, not spec.
+
+## 1. Source set (measured)
+16 clips, all 1280x720 at 25 fps (3 were fetched video-only after an audio-format 403). Groups: action/sport (4),
+dialogue/story (4), dialogue + action mix (4), water/cinematic (4).
+
+| clip | shots | cuts/min | median shot s | held % | cam moving % | twos idx | sat | val | key:fill (est) | warm | ink (est) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1_jumps_dial | 16 | 28.2 | 1.76 | 6.2 | 31.0 | 0.114 | .34 | .684 | 2.14 | -22.6 | #2D1E59 |
+| 1_jumps_open | 22 | 34.7 | 1.72 | 7.5 | 60.5 | 0.047 | .337 | .753 | 2.48 | 8.5 | #19192F |
+| 1_jumps_plane | 33 | 34.1 | 1.40 | 9.9 | 8.4 | 0.044 | .317 | .735 | 2.01 | -4.7 | #381968 |
+| 1_jumps_replay | 13 | 43.3 | 1.24 | 21.4 | 43.0 | 0.078 | .436 | .658 | 2.91 | 28.3 | #191725 |
+| 2_mem_alley_end | 12 | 20.6 | 2.88 | 8.8 | 25.2 | 0.028 | .376 | .424 | 1.89 | 6.4 | #161D5E |
+| 2_mem_cctv_rain | 10 | 23.1 | 1.92 | 34.2 | 1.7 | 0.362 | .35 | .367 | 2.34 | -27.1 | #16222A |
+| 2_mem_open | 16 | 27.4 | 1.78 | 28.3 | 18.2 | 0.054 | .343 | .655 | 2.13 | -9.3 | #250754 |
+| 2_mem_studio_dad | 17 | 31.9 | 2.04 | 21.4 | 5.6 | 0.085 | .547 | .476 | 3.17 | 41.9 | #290F0D |
+| 3_lang_diorama | 18 | 36.0 | 1.58 | 8.0 | 35.6 | 0.023 | .379 | .551 | 2.35 | -1.4 | #1E1F28 |
+| 3_lang_penalty | 14 | 38.2 | 1.38 | 2.6 | 69.4 | 0.015 | .408 | .726 | 2.13 | 16.4 | #201331 |
+| 3_lang_plane_open | 22 | 37.7 | 1.46 | 6.6 | 51.8 | 0.044 | .406 | .737 | 2.27 | 28.2 | #231544 |
+| 3_lang_tablet | 20 | 42.9 | 1.48 | 4.9 | 54.8 | 0.063 | .566 | .666 | 2.46 | 71.8 | #2E0E48 |
+| 4_water_abyss | 13 | 22.9 | 2.56 | 7.2 | 13.2 | 0.030 | .662 | .306 | 2.14 | -22.6 | #00061B |
+| 4_water_biolum | 7 | 14.0 | 3.52 | 17.1 | 29.1 | 0.076 | .667 | .238 | 2.35 | -36.5 | #0B1629 |
+| 4_water_ferry_cine | 16 | 27.4 | 2.30 | 3.8 | 39.0 | 0.020 | .492 | .476 | 1.61 | -49.8 | #0B0A08 |
+| 4_water_pool_open | 17 | 28.3 | 1.60 | 0.4 | 83.2 | 0.000 | .53 | .89 | 2.08 | -65.1 | #1C138F |
+
+"held %" = frames identical to the previous frame. "twos idx" = share of motion frames that repeat a pose (0 = on ones).
+
+## 2. Camera and cut grammar (measured unless marked)
+- **266 shots**, median **1.68 s** (42 f @ 25), mean 1.98, p10 0.72, p90 3.40. Histogram <0.5 / 0.5-1 / 1-1.5 / 1.5-2 / 2-3 /
+  3-4 / 4-6 / 6+ s = 12 / 44 / 55 / 54 / 60 / 24 / 13 / 4.
+- **Action:** 34.6 cuts/min, median 1.44 s (IQR 0.96-2.15), camera moving 42.5 % of frames, held 9.5 %.
+- **Dialogue/story:** 32.3 cuts/min, median 1.64 s (1.20-2.28), camera moving 31.9 %, held 13 %.
+- **Cinematic/underwater:** 23.6 cuts/min, median 2.16 s (1.48-3.12), camera moving 41.1 %.
+- **Diegetic footage (CCTV):** camera moving 1.7 %, held 34.2 %, twos index 0.362: the footage itself is stepped (low fps);
+  everything else animates on ones (twos idx 0.00-0.11).
+- **Holds** (run length of identical frames): 1 f: 259, 2: 55, 3: 17, 4: 5, 5: 5, 6+: 57. Freezes >= 0.4 s: 45, median 0.6 s,
+  max 1.92 s. Holds are punctuation (a reaction, a reveal, a CCTV still), not a frame-rate saving.
+- Shot types (est, from contact sheets): establishing high/top-down ultra-wides, low and worm-angle hero shots, dutch tilts
+  on tension, OTS with a back-of-head foreground, tele CU/ECU for dialogue (head 40-90 % of frame height), POV hand
+  inserts, macro prop inserts with a HUD pill, foreground layers (fences, rails, glass).
+- Transitions (est): >90 % hard cuts; whip pans and short zoom punches inside action; dips/flashes at act changes.
+
+## 3. Twelve principles: craft matrix (reference vs v1.5 vs v2)
+| principle | reference (est from bursts/strips) | v1.5 | v2 |
+|---|---|---|---|
+| squash & stretch | ball + landing squash, 2-4 f | ball squash on bounce | + `squashStretch(vy, impact)` helper; landing ring + asymmetric dust |
+| anticipation | 4-8 f crouch / wind-up before every big move | 6 f crouch on the jump | + `anticipate(x, back, split, over)` |
+| staging | one read per shot, CU for dialogue | MS/MLS mostly | `camera.ts` sizes/angles/lenses; tele CU dialogue beat |
+| straight-ahead / pose-to-pose | pose-to-pose, eased | key poses + ease | unchanged (+ `EASES.snap/heavy/floaty/settle`) |
+| follow-through / overlap | hair, scarves, props lag | head/arm settle | v2 head-turn headK interpolation (no 1-frame view pop) |
+| slow in / out | everywhere; snaps on comedy | cubic in/out | + `snap`, `overshoot` camera eases |
+| arcs | ball + hand arcs | ball arc only | + `arcPath(p0, p1, h, u)` |
+| secondary action | blink, breathing, ear / blush warmth | blinks, blush stages | + quantized `breathe()` for stand / seated |
+| timing | ones for characters, stepped footage, 0.6 s holds | ones | + `step: 1 or 2 or 3` per beat (characters only), CCTV footage steps the whole shot |
+| exaggeration | big expressions, ECU reactions | expression presets | speech cards + CU framing to sell them |
+| solid drawing | white heads with a soft lavender crescent, violet ink | flat fills, navy ink | v2 crescent + indigo ink `#271B52` |
+| appeal | head ~28-29 % of the figure (full body, est) | teen head ~38 % | v2 `headShare 0.82` -> ~31 % (est) |
+
+## 4. Gap table: v1.5 vs reference (before v2)
+| area | reference | v1.5 | v2 action |
+|---|---|---|---|
+| cut rhythm | median 1.7 s, 30-42 cuts/min | 5-6 s beats | `PACING`, `cutPlan()` (shot plan inside a beat) |
+| camera | moving 32-43 %, low/high/dutch/OTS, shake | linear dolly / push | presets + `orbitArc`, `whipIn/Out`, `punchIn`, `handheld`, `impactShake`, roll |
+| ink | violet-indigo (#1C172C to #2D1E59, est) | navy #16223B | `INK_V2 #271B52` (v2 style only) |
+| head shading | soft lavender crescent on white heads | flat | crescent alpha 0.75, `#D6D0E4` |
+| proportions | head ~28-29 % (est) | 38 % teen | headShare 0.82, headWidth 0.84 |
+| lighting | 8+ bands (night, rain, interior, CCTV, underwater, abyss, biolum) | one daylight | `lighting.ts` 10 bands |
+| ambient FX | rain, bubbles, silt, bioluminescence, fish schools, motes | none | `ambient.tsx` 6 kinds x 3 depth layers |
+| frame-in-frame | CCTV, camcorder, phone chat, video player, live stream, glass/mesh | none | `frames.tsx` 8 kinds + speech cards + transitions |
+| cast shadows | hard building / tree shadows on the ground | actor decals only | `shade.tsx` analytic ground shadows (v2) |
+| DOF | strong background blur in CU | none | focus haze via band fog (approximation; no blur pass by rule) |
+
+## 5. The 3 v1.5 bugs (fixed; before = `HEAD` 6a312d3 rendered in a temporary worktree, after = working tree)
+1. **Side-dial leader line** (`inserts.tsx` `MacroPropInsert`): the leader rose vertically through the lace bow and stopped
+   short of the pill. Now the pill box is computed (font-size based), the leader runs from the dial ring to the nearest pill
+   edge with an end dot, angled away from the laces (portrait pill sits up-left). Verified f735 (9:16).
+2. **White neck under the blush** (`rig2d.ts`): v1.5 kept the neck at base skin (248,247,244) under a flushed face (chin
+   ~ (242,177,182)). The neck is now keyed to the rendered flush: about 60 % at the jaw and 55 % at the collar
+   (f640 sliver (243,201,203)). Pass 1 used `skinFor` (only 24 % red), so a near-white (246,227,226) sliver remained;
+   pass 3 fixed it.
+3. **Ball shadow + dust** (`Stage.tsx`, `inserts.tsx`, `showcase.ts`): the shadow texture's fill line had been swallowed
+   by a comment, and the ball flight ignored the 6.4 cm court slab, sinking the ball into the court. Now: a real radial
+   shadow, elongated along the sun vector and fading with height; a contact core on touch-down; the flight is offset by
+   `S.ground`; height uses the visible radius. Dust is directional: 6 leading and 3 trailing puffs, ground ellipse,
+   ballistic grit, with `dir` / `power` per event. Also restored 2 balcony keys swallowed by a comment (the front-turn
+   "smirk" and "talk").
+
+## 6. QA and parity passes
+QA comps: `Hybrid25DV2-16x9` / `Hybrid25DV2-9x16` (900 f, `showcaseV2.ts`, style "v2"):
+
+| beat | frames | what it covers |
+|---|---|---|
+| jump | 0-149 | action, squash / shadow / dust, impact shake, whip out |
+| v2_dialogue | 150-269 | tele CU, golden band, focus haze, speech card |
+| v2_rain | 270-389 | night_blue, rain, dutch + handheld, rim halo |
+| v2_cctv | 390-509 | CCTV band + frame, 12 fps stepped |
+| walk | 510-689 | blush, characters on twos |
+| insert | 690-809 | side dial |
+| finale | 810-899 | camcorder REC frame, title |
+
+The v1.5 comps stay as the baseline: they always reset style to v1. Their pixels changed only at the 3 bug fixes.
+
+Burst: 12 frames at 10 fps over the jump (f80-113), tiled 4x3. Comparison PNGs pair a reference still with ours, same metrics.
+
+**Before / Target / After** (whole-frame metrics; the reference and ours show different scenes, so only grade numbers are
+comparable):
+
+| pair | metric | target (ref) | before (v1-look / pass 0) | after (pass 2-3) | note |
+|---|---|---|---|---|---|
+| daylight action | sat / val / warm | .364 / .705 / +25.5 | .401 / .558 / +40.1 | .365 / .538 / +28.8 | val gap = white facades vs our stucco (content) |
+| daylight action | key:fill (est) | 2.57 | 1.53 | 1.56 | ref contrast comes from huge building shadows across the frame. `shade.tsx` adds them where geometry casts them |
+| dialogue CU | sat / warm | .495 / +35.0 | .538 / +55.6 | .513 / +51.3 | our balcony door is warm wood (content) |
+| rain / night | val / dark % | .400 / 36.9 | .270 / 82.1 | .344 / 39.5 | night band lifted (pass 1) |
+| rain / night | warm | +12.4 | -21.5 | -20.5 | deliberate: ours is moonlit blue, the ref has a warm window |
+| CCTV overlay | sat / val / warm | .350 / .364 / -26.9 | .100 / .277 / -2.9 | .408 / .337 / -32.7 | pass 1 desat 0.75 -> 0.42; pass 2 teal colour-blend + lift |
+| ink (est) | hex | #19192F-#2D1E59 | #16223B | #271B52 | measured on line pixels |
+
+Passes:
+- **Pass 1:** `day2` band (brighter and whiter sun, less fill) on court beats; night_blue lifted; golden grade eased;
+  CCTV desaturation 0.75 -> 0.42.
+- **Pass 1b:** pitch-based `frame()`. v2.0 clamped camera height, which collapsed high angles to top-down. Portrait
+  coverage is now x1.3. The dialogue beat became a tele CU (landscape) / MCU (portrait).
+- **Pass 2:** analytic ground cast shadows (`shade.tsx`); teal colour-blend + lift for CCTV.
+- **Pass 3:** neck keyed to the rendered flush. The band grade moved into a WebGL blend quad, so HUD and captions stay
+  ungraded. Rain batched into one path per depth layer.
+
+**Speed** (laptop, SwiftShader `--gl=swangle`, concurrency 1, 60-frame bursts at 1080x1920, wall time including bundling;
+relative numbers only, the cloud budget of <=150 ms/frame is checked on the cloud box):
+
+| shot | wall time | vs v1 court |
+|---|---|---|
+| v1 court | 76 s | baseline |
+| v2 court | 77 s | about 0 |
+| v2 rain | ~97-104 s | +27-36 % |
+| v2 rain without the rain layer | 86 s | +13 % |
+
+Rain alone is ~+20 %, from CPU stroke rasterization, not DOM count. Rule: rain `density <= 0.8` on beats > 3 s, or keep
+rain beats short (the reference's rain shots are 1-3 s anyway).
+
+## 7. v2 rules (apply on top of HYBRID-25D-V1.md)
+1. Opt in per comp with `<Hybrid25DStage style="v2" ...>`. Without it, everything is v1.5 (ink, proportions, no crescent,
+   no breathing, no ground shadows).
+2. Cut like the reference: plan ~1.7 s shots (dialogue 1.2-2.3 s, action 1.0-2.2 s, cinematic 1.5-3.1 s). One read per
+   shot. Camera moving 30-45 % of the time. Holds of 0.4-0.8 s only as punctuation.
+3. Dialogue = tele CU (landscape) / MCU (portrait). Reactions get their own 0.6-1.0 s cut. A speech card is optional; the
+   caption stays.
+4. Characters on ones by default. `step: 2` only for crowds, strolls and comedy beats. Diegetic footage (CCTV, camcorder)
+   steps the whole shot at its own fps.
+5. One lighting band per beat. Dark bands (night, abyss, biolum) get the rim halo automatically.
+6. Peak FX restraint: rain / bubbles / biolum on <= 1 beat in 3, and keep them short (speed).
+7. Frame-in-frame overlays tell the audience *how* they are seeing the scene (CCTV, phone, camcorder). Never as decoration.
+
+## 8. Modified and new files (all under `engine/`, Hybrid25D only; Stick3D untouched)
+- **Modified:**
+  - `src/hybrid25d/Stage.tsx`: bands, FX, frames, speech, transitions, stepping, focus haze, rim halo, ground shade,
+    GradeQuad, ball fixes, `style` prop.
+  - `src/hybrid25d/inserts.tsx`: DustPuffs, dial leader.
+  - `src/hybrid25d/showcase.ts`: v2 Beat fields, restored keys, dust dir.
+  - `src/hybrid25d/rig2d.ts`: neck flush, headK, crescent.
+  - `src/hybrid25d/runtime.tsx`: roll, shake, snap / overshoot eases, SkyDome / Daylight colours.
+  - `src/hybrid25d/motion.ts`: timing helpers.
+  - `src/hybrid25d/palette.ts`: live `INK` + `setInk`.
+  - `src/hybrid25d/build.ts`: `styleP` proportions, style-keyed cache.
+  - `src/hybrid25d/performance.ts`: head-turn interpolation, breathing.
+  - `src/Root.tsx`: the 2 v2 comps.
+- **New:**
+  - `src/hybrid25d/style.ts`: style tokens.
+  - `src/hybrid25d/camera.ts`: framing, moves, pacing.
+  - `src/hybrid25d/lighting.ts`: bands.
+  - `src/hybrid25d/ambient.tsx`: FX.
+  - `src/hybrid25d/frames.tsx`: overlays, speech card, transition FX.
+  - `src/hybrid25d/castkeys.ts`: colour keys, age variants, glow ramp.
+  - `src/hybrid25d/shade.tsx`: ground cast shadows.
+  - `src/hybrid25d/showcaseV2.ts`: QA manifest.
+  - `src/videos/Hybrid25DV2.tsx`: QA comp.
+  - `scripts/h25-stills.mjs`: batch stills from a jobs JSON.
+
+## 9. Preset reference
+- **Style:** `setH25Style("v1" | "v2")`. V2 = ink `#271B52`, headShare 0.82, headWidth 0.84, crescent 0.75 `#D6D0E4`,
+  rimGlow 1.
+- **Camera framing** (`camera.ts`):
+  - `frame(at, {size, angle, lens, yaw, side, roll, port, scale})`.
+  - Sizes: ecu, cu, mcu, ms, mls, ls, els.
+  - Angles (pitch): eye 2°, low -13°, worm -27°, high 30°, top 82°.
+  - Lenses, vertical fov land/port: tele 24/34, normal 38/52, wide 58/72, ultra 78/92.
+  - Named framings: `lowHero`, `highWide`, `closeup`, `topDown`, `ots(from, to)`.
+- **Camera moves:** `staticCam`, `dollyIn`, `pullBack`, `trackFollow`, `pan`, `tilt`, `orbitArc`, `whipOut`, `whipIn`,
+  `punchIn`, `dutch`, `handheld(amp, freq, seed)`, `impactShake(t0, amp, freq)`, `withShake`, `matchFrom`.
+- **Pacing:** `PACING`, `cutPlan(dur, "dialogue" | "action", seed)`.
+- **Eases:** CamTrack ease adds `snap` and `overshoot`. `motion.ts`: `stepTime`, `anticipate`, `overshoot`,
+  `EASES.{snap, heavy, floaty, settle}`, `squashStretch`, `arcPath`, `breathe`.
+- **Lighting bands** (`light:`): day, day2, golden, overcast_rain, night_blue, warm_interior, cctv, underwater, abyss,
+  biolum. Or pass a custom `LightBand`.
+- **FX** (`fx:`): rain, bubbles, silt, biolum, fish, motes, each with `{density, seed, color, wind, path, speed, count, t0, t1}`.
+- **Frames** (`frame:`): cctv, camcorder, vhs_pause, phone, tv, live, glass, mesh, with
+  `{label, clock, fps, lines, typing, progress, viewers, inset}`.
+- **Other beat fields:**
+  - `speech: [{t0, t1, actor, text, small, label, tagColor}]`
+  - `transition: {in, out: cut | whip | zoom | flash | dip, frames, dir}`
+  - `step: 1 | 2 | 3`
+  - `dof: {amount}`
+- **Cast** (`castkeys.ts`): `HERO_KEYS` (cobalt, teal, tangerine, plum, grass, coral, mustard, forest),
+  `keyed(spec, key, hero | support | extra)`, `ageVariant(spec, child | teen | adult | elder)`, `glowAt(value | state, t)`
+  over idle, charging, ready, peak, overload.
+
+## 10. Open items
+- DOF is a fog approximation. A real blur would break the no-filter rule and the speed budget.
+- Reference key:fill (~2.1-3.2) is still higher than ours (~1.5) on whole frames. The rest of the gap is per-set content:
+  shadowed alleys, practicals. Add occluders to `shade.tsx` for each new set.
+- Rain cost (+~20 % locally) needs a cloud-box timing check before a long rain sequence.
+- Age variants and colour keys are tokens only so far; no showcase beat uses `ageVariant` yet.

@@ -19,50 +19,75 @@ export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
 };
 
 export type V3 = [number, number, number];
-export type CamKey = { pos: V3; look: V3; fov: number };
+// roll: dutch angle in radians (+ = clockwise on screen). Optional, so every v1 track is unchanged.
+export type CamKey = { pos: V3; look: V3; fov: number; roll?: number };
 // camera track: a -> (optional timed keys) -> b over the shot. Each segment has its own ease ("linear" segments track a
 // subject at constant speed; "inout" = flat tangents). camAt is pure, so the 3D camera and the SVG overlays agree exactly.
-export type Ease = "inout" | "linear" | "out" | "in";
-export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[] };
-const easeBy = (e: Ease, r: number) => (e === "linear" ? r : e === "out" ? 1 - (1 - r) * (1 - r) : e === "in" ? r * r : easeInOutCubic(r));
+// v2 eases: "snap" (punch-in / whip: 85 % of the move in the first third), "overshoot" (lands 4 % past, settles back).
+export type Ease = "inout" | "linear" | "out" | "in" | "snap" | "overshoot";
+// v2 shake layers (deterministic, summed): "handheld" = slow 2-axis drift + tiny roll for the whole window; "impact" = a
+// sharp hit at t0 that decays (exp) within ~0.35 s. amp in metres of camera translation (look shifts with it).
+export type CamShake = { kind: "handheld" | "impact"; t0?: number; t1?: number; amp?: number; freq?: number; seed?: number };
+export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[]; shake?: CamShake[] };
+const easeBy = (e: Ease, r: number) => (e === "linear" ? r : e === "out" ? 1 - (1 - r) * (1 - r) : e === "in" ? r * r
+  : e === "snap" ? 1 - Math.pow(1 - r, 5) : e === "overshoot" ? (() => { const s = 1.7, q = r - 1; return 1 + (s + 1) * q * q * q + s * q * q; })() : easeInOutCubic(r));
+const hsh = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+// smooth value noise from summed sines with hashed phases (no frame-to-frame jitter, deterministic)
+const wob = (t: number, seed: number, f: number) => Math.sin(2 * Math.PI * f * t + 6.28 * hsh(seed)) * 0.6 + Math.sin(2 * Math.PI * f * 1.73 * t + 6.28 * hsh(seed + 1.3)) * 0.4;
+export const shakeAt = (sh: CamShake[] | undefined, t: number): { d: V3; roll: number } => {
+  const d: V3 = [0, 0, 0]; let roll = 0; if (!sh) return { d, roll };
+  for (const s of sh) { const seed = s.seed ?? 1, t0 = s.t0 ?? 0;
+    if (s.kind === "handheld") { if (t < t0 || (s.t1 !== undefined && t > s.t1)) continue; const A = s.amp ?? 0.012, f = s.freq ?? 0.7;
+      d[0] += A * wob(t, seed, f); d[1] += A * 0.7 * wob(t, seed + 5, f * 1.21); roll += A * 0.9 * wob(t, seed + 9, f * 0.8); }
+    else { const u = t - t0; if (u < 0 || u > 0.6) continue; const A = (s.amp ?? 0.05) * Math.exp(-u * 9), f = s.freq ?? 17;
+      d[0] += A * Math.sin(2 * Math.PI * f * u + 1.1); d[1] += A * 0.8 * Math.sin(2 * Math.PI * f * 1.31 * u); roll += A * 0.6 * Math.sin(2 * Math.PI * f * 0.77 * u + 0.4); } }
+  return { d, roll };
+};
 export const camAt = (c: CamTrack, t: number, dur: number): CamKey => {
   const ks = [{ t: 0, k: c.a, ease: c.ease }, ...(c.keys ?? []), { t: dur, k: c.b, ease: undefined }];
   let i = 0; for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j].t) i = j;
   const A = ks[i], B = ks[i + 1], r = Math.max(0, Math.min(1, (t - A.t) / Math.max(1e-3, B.t - A.t))), e = easeBy(A.ease ?? "inout", r);
   const L = (p: V3, q: V3): V3 => [lerp(p[0], q[0], e), lerp(p[1], q[1], e), lerp(p[2], q[2], e)];
-  return { pos: L(A.k.pos, B.k.pos), look: L(A.k.look, B.k.look), fov: lerp(A.k.fov, B.k.fov, e) };
+  const out: CamKey = { pos: L(A.k.pos, B.k.pos), look: L(A.k.look, B.k.look), fov: lerp(A.k.fov, B.k.fov, e) };
+  const roll = lerp(A.k.roll ?? 0, B.k.roll ?? 0, e), sh = shakeAt(c.shake, t);
+  if (c.shake) { out.pos = [out.pos[0] + sh.d[0], out.pos[1] + sh.d[1], out.pos[2] + sh.d[2]]; out.look = [out.look[0] + sh.d[0], out.look[1] + sh.d[1], out.look[2] + sh.d[2]]; }
+  if (roll || sh.roll) out.roll = roll + sh.roll;
+  return out;
 };
+const orient = (cam: THREE.PerspectiveCamera, k: CamKey) => { cam.position.set(...k.pos); cam.up.set(0, 1, 0); cam.lookAt(...k.look); if (k.roll) cam.rotateZ(-k.roll); cam.updateMatrixWorld(); };
 export const ShotCamera: React.FC<{ k: CamKey }> = ({ k }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useLayoutEffect(() => {
-    camera.position.set(...k.pos); camera.fov = k.fov; camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix();
-    camera.lookAt(...k.look); camera.updateMatrixWorld();
+    camera.fov = k.fov; camera.near = 0.1; camera.far = 400; camera.updateProjectionMatrix(); orient(camera, k);
   });
   return null;
 };
 // pure-math projection of a world point to screen px (HTML/SVG VFX use it; no WebGL)
 export const projectPoint = (k: CamKey, w: number, h: number, p: V3) => {
   const cam = new THREE.PerspectiveCamera(k.fov, w / h, 0.1, 400);
-  cam.position.set(...k.pos); cam.lookAt(...k.look); cam.updateMatrixWorld();
+  orient(cam, k);
   const v = new THREE.Vector3(...p).project(cam);
   return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, visible: v.z < 1 };
 };
 
-const skyTex = (() => { let t: THREE.CanvasTexture | null = null; return () => {
-  if (t) return t; const cv = document.createElement("canvas"); cv.width = 4; cv.height = 512; const c = cv.getContext("2d")!;
-  const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, WORLD.sky[0]); g.addColorStop(0.55, WORLD.sky[1]); g.addColorStop(0.75, WORLD.sky[2]); g.addColorStop(1, WORLD.sky[2]);
-  c.fillStyle = g; c.fillRect(0, 0, 4, 512); t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }; })();
+const SKY = new Map<string, THREE.CanvasTexture>();
+const skyTex = (cols: readonly string[] = WORLD.sky) => { const key = cols.join(","), hit = SKY.get(key); if (hit) return hit;
+  const cv = document.createElement("canvas"); cv.width = 4; cv.height = 512; const c = cv.getContext("2d")!;
+  const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, cols[0]); g.addColorStop(0.55, cols[1]); g.addColorStop(0.75, cols[2]); g.addColorStop(1, cols[2]);
+  c.fillStyle = g; c.fillRect(0, 0, 4, 512); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; SKY.set(key, t); return t; };
 // drawn LAST in the opaque pass (renderOrder 100, depth-tested): it only shades pixels the set left uncovered (no full-screen overdraw)
-export const SkyDome: React.FC<{ r?: number }> = ({ r = 180 }) => (
-  <mesh renderOrder={100}><sphereGeometry args={[r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2 + 0.25]} /><meshBasicMaterial map={skyTex()} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>
+export const SkyDome: React.FC<{ r?: number; colors?: readonly string[] }> = ({ r = 180, colors }) => (
+  <mesh renderOrder={100}><sphereGeometry args={[r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2 + 0.25]} /><meshBasicMaterial map={skyTex(colors)} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>
 );
 // sun direction (towards the light). Shadows fall along -SUN on the ground.
 export const SUN = new THREE.Vector3(-0.55, 0.78, 0.3).normalize();
 export const sunShadowDir = (): [number, number] => [-SUN.x / SUN.y, -SUN.z / SUN.y]; // ground offset per metre of height
 export type ShadowMode = "decal" | "baked";
-export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean }> = ({ mode, shotId, bounds = 16, center = [0, 0, 0], intensity = 1, interior }) => {
+// v2: optional band colours (lighting.ts); every default is the v1 value
+export type LightCols = { sun?: string; sunI?: number; hemiSky?: string; hemiGround?: string; hemiI?: number; amb?: string; ambI?: number };
+export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols }> = ({ mode, shotId, bounds = 16, center = [0, 0, 0], intensity = 1, interior, cols = {} }) => {
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
-  const light = useMemo(() => { const l = new THREE.DirectionalLight(WORLD.sun, 2.3 * intensity); return l; }, [intensity]);
+  const light = useMemo(() => { const l = new THREE.DirectionalLight(cols.sun ?? WORLD.sun, (cols.sunI ?? 2.3) * intensity); return l; }, [intensity, cols.sun, cols.sunI]);
   useLayoutEffect(() => {
     gl.shadowMap.enabled = mode === "baked"; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false;
     light.castShadow = mode === "baked";
@@ -75,8 +100,8 @@ export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: num
   useLayoutEffect(() => { if (mode === "baked") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />
-    <hemisphereLight args={[interior ? "#FFE9CC" : "#DCEBF2", interior ? "#8A6A4E" : "#C9A57A", interior ? 1.0 : 1.2]} />
-    <ambientLight intensity={interior ? 0.45 : 0.35} color="#FFF4E2" />
+    <hemisphereLight args={[cols.hemiSky ?? (interior ? "#FFE9CC" : "#DCEBF2"), cols.hemiGround ?? (interior ? "#8A6A4E" : "#C9A57A"), cols.hemiI ?? (interior ? 1.0 : 1.2)]} />
+    <ambientLight intensity={cols.ambI ?? (interior ? 0.45 : 0.35)} color={cols.amb ?? "#FFF4E2"} />
   </>);
 };
 export const Haze: React.FC<{ near?: number; far?: number; color?: string }> = ({ near = 18, far = 95, color = WORLD.haze }) => {

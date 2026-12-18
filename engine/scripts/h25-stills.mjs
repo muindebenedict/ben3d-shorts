@@ -1,0 +1,23 @@
+// Hybrid25D batch stills: bundle ONCE, then render many (comp, frame) stills. Fast local QA without full renders.
+// usage: node scripts/h25-stills.mjs <jobs.json> [gl]
+//   jobs.json = [{ "comp": "Hybrid25D9x16", "frame": 735, "out": "C:/.../x.png", "scale": 0.5 }, ...]
+import { bundle } from "@remotion/bundler";
+import { renderStill, selectComposition } from "@remotion/renderer";
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const [jobsPath, glArg] = process.argv.slice(2);
+const jobs = JSON.parse(fs.readFileSync(jobsPath, "utf8"));
+const gl = glArg ?? (fs.existsSync(path.join(eng, "../.gl-flag")) ? fs.readFileSync(path.join(eng, "../.gl-flag"), "utf8").trim() : "swangle");
+const t0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
+log("bundling");
+const serveUrl = await bundle({ entryPoint: path.join(eng, "src/index.ts"), webpackOverride: (c) => c });
+log("bundled");
+const comps = {};
+for (const j of jobs) {
+  comps[j.comp] ??= await selectComposition({ serveUrl, id: j.comp, chromiumOptions: { gl }, inputProps: j.props ?? {} });
+  fs.mkdirSync(path.dirname(j.out), { recursive: true });
+  const s = Date.now();
+  await renderStill({ serveUrl, composition: comps[j.comp], frame: j.frame, output: j.out, scale: j.scale ?? 1, chromiumOptions: { gl }, inputProps: j.props ?? {}, timeoutInMilliseconds: 120000 });
+  log(`still ${j.comp} f${j.frame} -> ${path.basename(j.out)} (${Date.now() - s} ms)`);
+}
+log("done");
