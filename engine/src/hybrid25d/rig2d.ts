@@ -192,7 +192,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const { p0, j, e } = legPts(lp, hx);
     const L = P.shoeL * H * lerp(0.8, 1, k), h = P.shoeH * H, wl = k < 0.2 ? lp.wall ?? 0 : 0;
     const leg = fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws;
-    if (cast.pants.shorts) { tube(c, leg, lW * 0.8, SK, lw); const sock = headOf([...leg].reverse(), P.shin * H * 0.42).reverse(); tube(c, sock, lW * 0.86, cast.pants.shorts, lw, "#D9DCE8", -1); tube(c, headOf(leg, P.thigh * H * 1.02), lW * 1.22, cast.pants.fill, lw, cast.pants.fold, -1); }
+    if (cast.pants.shorts) { tube(c, leg, lW * 0.8, SK, lw); const sock = headOf([...leg].reverse(), P.shin * H * 0.42).reverse(); tube(c, sock, lW * 0.86, cast.pants.shorts, lw, "#D9DCE8", -1); const sho = headOf(leg, P.thigh * H * 1.04), run = (l: P2[]) => { c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); }; // wide leg with a straight open hem
+      c.save(); run(sho); ink(c, 0.01); c.lineCap = "butt"; c.lineJoin = "round"; run(sho); c.lineWidth = lW * 1.24 + 2 * lw; c.strokeStyle = INK; c.stroke(); const inn = headOf(leg, P.thigh * H * 1.04 - lw); run(inn); c.lineWidth = lW * 1.24; c.strokeStyle = cast.pants.fill; c.stroke(); run(inn.map(([x, y]) => [x - lW * 0.3, y] as P2)); c.lineWidth = lW * 0.5; c.strokeStyle = cast.pants.fold; c.stroke(); c.restore(); c.beginPath(); c.arc(sho[0][0], sho[0][1], lW * 0.62, 0, 7); c.fillStyle = cast.pants.fill; c.fill(); }
     else tube(c, leg, lW, cast.pants.fill, lw, cast.pants.fold, -1);
     if (cast.pants.side) limbStripe(c, cast.pants.shorts ? headOf(leg, P.thigh * H * 0.98) : leg, (k < 0.2 ? (hx < 0 ? 0.3 : -0.3) : 0.02) * lW, lW * 0.15, cast.pants.side);
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;

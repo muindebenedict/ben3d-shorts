@@ -88,14 +88,17 @@ Measured: dialogue sequence 35 shots in 64 s (median 1.4 s, long holds 4-5 s onl
 ## 9. Engine map
 | Rule | Use |
 |---|---|
-| varied extras, anti-twin rows | `characters/crowd.ts` (`castPresets`, `crowdPresets`, `antiTwin`, `crowdRow`) |
-| named cast of an episode | one `CharacterSpec` per id in the episode's `cast` |
-| crowd poses | `stand_idle`, `stand_watch`, `sit_bleacher`, `scatter_react`, `walk_pass`, `cheer_hands_up`, `back_view` |
-| head tint, blush, sweat, sparkles | actor keys `blush`, `glow`, emotes in `performance.ts` |
-| depth-softened extras | actor `soft` |
-| callouts, dotted vectors, cross-section | `CalloutV2`, `DottedVector`, `cross_section` insert |
-| foreground wipe | `foregroundWipe()` actor helper |
-| checks | `CastLineup` comp + the `stills-h25-*` cloud job |
+| varied extras, anti-twin rows | `characters.ts` (`crowdPresets`, `makePerson`, `antiTwin`, `crowdRow`) |
+| named cast of an episode | `castPresets` in `characters.ts`, one locked `CharacterSpec` per id |
+| full bleachers | `gymStands()` (`sets/school/GymA.tsx`) |
+| crowd poses | `stand_idle`, `stand_watch`, `sit_bleacher`, `scatter_react`, `walk_pass`, `cheer_hands_up`, `judge_react`, `scared`, `back_view`, `back_cheer` |
+| head tint, fading marks | actor `headTint` (`EMO` colours), actor `mark` (`swell`, `scuff`, `bandage`) |
+| blush, sweat, sparkles | actor keys `blush`, `glow`, expressions in `EXPR` |
+| depth-softened extras | `soft` + `haze` on the `crowd` item or one entry |
+| callouts, dotted vectors, cross-section | HUD `callout`, HUD `vectors`, `cross_section` insert |
+| foreground wipe, heads in front of the lens | `foregroundWipe()`, or a `back_view` entry near the camera with `soft: 7`, `order: 30` |
+| indoor motion streaks | HUD `streaks` with `soft: true` |
+| checks | `H25CastLineup` + `H25KitCheck` comps + the `stills-h25-*` cloud job |
 
 ## Log
 - 2026-12-21: first pass, 19 screenshots + 2 screen recordings (64 s dialogue in a cabin, 31 s street chase). All sections created.

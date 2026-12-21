@@ -71,7 +71,7 @@ const makeCart = () => { const b = new SetBatch(), S = steel("#B9C2CC"), D = ste
   for (const [x, z] of caster) { b.geo(D, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), [x, 0.178, z]); strut(b, D, [x, 0.17, z], [x - 0.02, 0.145, z], 0.05, true); for (const q of [-0.034, 0.034]) strut(b, D, [x - 0.015, 0.155, z + q], [x - 0.03, 0.085, z + q], 0.018); b.geo(bolt, new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), [x - 0.03, 0.085, z], [Math.PI / 2, 0, 0]); }
   // on the lower shelf: vinegar jugs, a box of baking soda, a rolled cable
   b.geo(mat("#EFF4F2", { gloss: 60 }), new THREE.CylinderGeometry(0.075, 0.08, 0.17, 16), [-0.5, 0.31, 0.1]); b.geo(mat("#D8452F"), new THREE.CylinderGeometry(0.03, 0.03, 0.035, 12), [-0.5, 0.412, 0.1]); b.geo(mat("#F0A93A"), rbox(0.16, 0.17, 0.09, 0.008), [-0.28, 0.31, -0.05], [0, 0.4, 0]); b.geo(dk, new THREE.TorusGeometry(0.1, 0.022, 7, 20), [0.42, 0.25, 0.1], [Math.PI / 2, 0, 0]);
-  b.geo(woodM("#C08A55", 4), rbox(1.7, 0.03, 1.16, 0.008), [0, 0.505, 0]); b.geo(mat("#ffffff", { clear: true, t: placard() }), quad(1.02, 0.34), [0.1, 0.335, Z + 0.047], [0, 0, 0], [1, 1, 1], false); return b; };
+  b.geo(woodM("#C08A55", 4), rbox(1.7, 0.03, 1.16, 0.008), [0, 0.505, 0]); b.geo(mat("#ffffff", { cut: true, still: true, t: placard() }), quad(1.02, 0.34), [0.1, 0.335, Z + 0.047], [0, 0, 0], [1, 1, 1], false); return b; };
 const tyre = (() => { const g = new THREE.CylinderGeometry(0.085, 0.085, 0.045, 20, 1); g.rotateX(Math.PI / 2); return g; })(), hub = (() => { const g = new THREE.CylinderGeometry(0.046, 0.046, 0.052, 6, 1); g.rotateX(Math.PI / 2); return g; })();
 
 // ---------- grounding: soft contact under each caster + the projected silhouette of the whole thing ----------

@@ -12,6 +12,10 @@
 | `build.ts` | spec -> CastDef compiler (memoized) | `buildCast(spec)`, `ARCHETYPES` |
 | `roles.ts` | role presets, extras, cast refs | `ROLES`, `makeExtra(seed, opts)`, `CastRef`, `CastDict`, `specOf`, `castOf(id, dict)`, `applyOverride` |
 | `parts/hair.ts` `hats.ts` `outfits.ts` `props.ts` `face.ts` | paper-doll parts | `HAIR`, `drawHairAccessories`, `HATS`, `HAT_COL`, `BASES`, `OVERLAYS`, `shoeFor`, `torsoPath`, `drawProp`, `drawBackpack`, `drawGlasses`, `drawFacialHair`, `drawEarrings` |
+| `characters.ts` | character library (data only) | `castPresets`, `crowdPresets`, `TRAITS`, `makePerson(seed)`, `antiTwin`, `crowdRow`, `CROWD_POSES`, `foregroundWipe`, `seatDrop`, `EMO` |
+| `parts/hair2.ts` `outfits2.ts` `face2.ts` | extra hair, hats, garments, glasses, beards, age lines, gag marks, back views | `HAIR2`, `HATS2`, `BASES2`, `OVERLAYS2`, `drawTorsoBackView`, `drawHairBackView`, `drawStateMark` |
+| `items.tsx` `hud.tsx` | episode items + HUD devices | item `crowd` (`who` entries, `q`, `soft`, `haze`, `order`); HUD `callout` (dotted leader), `vectors` (dotted forces), `streaks` (`soft`), `bubble`, `burst`, `tether` |
+| `CastLineup.tsx` `KitCheck.tsx` | check sheets | comps `H25CastLineup`, `H25KitCheck` |
 | `cast.ts` | v1 compat names | `CAST`, `CastId` (= string), `SON_CAST`, `MOTHER_CAST`, `FATHER_CAST` |
 | `performance.ts` | manifest track -> pose | `ActorTrack` (+ `calm`), `ActorKey`, `ArmPreset`, `ARMS_FRONT`, `resolveActor(track, t)` |
 | `Puppet3D.tsx` | canvas puppet on one plane | `<Puppet3D def pose p floor mode dpr tint />`, `planeOf(def)`, `poseKey`, `REDRAWS` |

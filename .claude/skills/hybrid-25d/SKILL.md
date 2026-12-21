@@ -1,6 +1,6 @@
 ---
 name: hybrid-25d
-description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
+description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
 ---
 
 # Hybrid25D v1 skill
@@ -13,6 +13,21 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
 4. `templates/beat-template.json` + `templates/Video.tsx.template`: copy these for a new video.
+5. `docs/ref_style_guide.md`: the owner's style and camera bible (clarity, world, crowds, acting, camera, pacing, transitions,
+   explainers, FX). Every new video follows it by default (`style="v2"`, `shadowMode="crisp"`, `polish`).
+
+## Standing rule: "check ref"
+The owner drops screenshots and videos in the local `refs/` (or `ref/`) folder. When they say "check ref" or similar, do all of this
+without asking them to describe anything:
+1. `py tools/ref_scan.py`: lists new / changed files and samples every new video with ffmpeg (contact sheets, cut list) into
+   `refs/.analysis/`. No 3D rendering.
+2. Look at every new image and every contact sheet yourself. Note what is NEW: clarity, set and prop detail, crowd variety,
+   acting, camera moves, pacing, transitions, FX.
+3. Merge the new rules into `docs/ref_style_guide.md` (keep the old ones) and add a line to its log.
+4. Apply them to the current work and name what changed. Missing engine support -> add an opt-in part, HUD or helper.
+5. `py tools/ref_scan.py --done`, then `--clean`.
+Craft only: never copy a reference's characters, logos, text, places or story. `refs/`, `ref/`, `audio/`, `out/` stay git-ignored:
+never stage them, their frames or their sheets.
 
 ## Workflow (script + voiceover -> video)
 1. Script -> beat sheet: one `Beat` per shot, 3-6 s each. Frame-0 hook: something is already moving on frame 0.
@@ -22,6 +37,9 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
    shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
    `{ extra: true, seed }` or a full `CharacterSpec`). Missing hat / uniform / hair / prop -> add a part in `parts/`
    (rules §2 "Adding a part"), never a one-off drawing in a video file. Extras: `calm: true`, held poses.
+   For `style="v2"` videos start from the character library `engine/src/hybrid25d/characters.ts`: `castPresets` (locked named cast),
+   `crowdPresets` (20 reusable people), `makePerson(seed)`, `crowdRow` / `antiTwin` (no look-alikes side by side), `CROWD_POSES`,
+   `back: true` for back views. New recurring person -> new preset there, then check `H25CastLineup`. Fill every public place.
 4. Actors: paths, keys (expr / arms / view / facing / look / blush / glow), `talk` ranges from the voiceover word timings
    (`tools/prep_voice.py` words.json), jumps and props. Expressions only from `EXPR`; add a preset there if one is missing.
 5. Inserts for explanations (`insert` beats): `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.

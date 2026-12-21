@@ -32,7 +32,7 @@ const longHair = (len: number, wave: number): HairPart => ({
     const { c, a, b, k, pose, lw } = h, sw = pose.follow.hair * 0.1 * a, n = 5, L = -1.13 * a - 0.12 * a * k, R = 1.13 * a - 0.3 * a * k, yy = (i: number) => (-0.5 + ((len + 0.5) * i) / n) * b;
     c.beginPath(); c.moveTo(L * 0.8, -0.5 * b);
     for (let i = 0; i < n; i++) c.quadraticCurveTo(L - wave * a * (i % 2 ? 0.02 : 0.2), (yy(i) + yy(i + 1)) / 2, L + sw * ((i + 1) / n), yy(i + 1));
-    c.quadraticCurveTo(0, (len + 0.12) * b, R + sw, len * b);
+    c.quadraticCurveTo(L * 0.94 + sw, (len + 0.17) * b, L * 0.62 + sw, (len + 0.15) * b); c.quadraticCurveTo(L * 0.34, (len + 0.02) * b, L * 0.3, 0.8 * b); c.lineTo(R * 0.3, 0.8 * b); c.quadraticCurveTo(R * 0.34, (len + 0.02) * b, R * 0.62 + sw, (len + 0.15) * b); c.quadraticCurveTo(R * 0.94 + sw, (len + 0.17) * b, R + sw, len * b); // two soft falls: the neck and collar stay visible
     for (let i = n - 1; i >= 0; i--) c.quadraticCurveTo(R + wave * a * (i % 2 ? 0.02 : 0.2), (yy(i) + yy(i + 1)) / 2, i ? R + sw * (i / n) : R * 0.8, yy(i));
     c.closePath(); fillInk(c, col.fold, lw);
   },

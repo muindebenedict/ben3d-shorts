@@ -117,3 +117,12 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - Poses: stances `wedge / wedge2` (soles flat on two walls, `LegPose.wall`), `lock -> strain -> faceplant` (soles stay glued, body hinges); arms `brace_walls` (flat palms), `hug_bag`, `splat`; `propOff` drops a held prop.
 - Cloud QA: `.github/workflows/stills-hybrid25d.yml` (tag `stills-h25-*`: hero stills + 15-still regression + ms/frame; `stills-h25-q*`: heroes only), `tools/stills_report.py`.
 - Sound: about one cue per 3 s of narration, each on a visible action; `audio_mix.warm()` rolls the treble off bright tones.
+
+## Added with the character library (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- `characters.ts`: 11 locked named characters, 20 crowd presets, trait pools, `makePerson(seed)`, `antiTwin`, `crowdRow`, poses (sit, watch, scatter, scared, walk, cheer, judge, back view), `foregroundWipe`.
+- Rig: `pose.back` (every outfit, hair and hat seen from behind), `headTint`, `mark` (swell / scuff / bandage that fades), shorts + socks, side stripes, glasses pushed up, age lines.
+- Crowd item: each person + pose is drawn once into a texture, then costs one quad and two floor shadows; `soft` + `haze` push them back behind the hero.
+- Sets: Gym A has open bleachers (`gymStands`) and trees outside every indoor window (`TT.skyview`); `moped` is a curved step-through scooter; the road texture has no repair patch.
+- HUD: `callout` (card + dotted leader), `vectors` (dotted force arrows), `streaks` `soft: true` for indoors.
+- Checks: comps `H25CastLineup` and `H25KitCheck`; both land in the `stills-h25-*` artifact.
+- "check ref": `tools/ref_scan.py` + `docs/ref_style_guide.md` (standing rule in the hybrid-25d skill).

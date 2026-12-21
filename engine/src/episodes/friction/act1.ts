@@ -40,7 +40,7 @@ beat("open_slide", 0, (s, d) => { const p = run(0, [-11.5, 0, 1.6], d, [-5.6, 0,
 beat("wide_chase", 2.3, (_s, d) => { const p = run(0, [-7.5, 0, 1.6], d, [1.6, 0, 1.6]); return { set: "gym_a", light: GYM_L,
   cam: { a: cam([-2.6, 2.3, 9.6], [-4.4, 1.5, -1], 46), b: cam([-1.2, 2.1, 9.2], [-0.9, 1.5, -1], 46), ease: "linear" },
   actors: [you(p, [{ t: 0, facing: 1, expr: "worried", arms: "flail", stance: "skate" }])],
-  items: [{ kind: "volcano", path: run(0, [-16.5, 0, 1.3], d, [-2.3, 0, 1.3]), wob: 1, foam: 1, splash: 1 }, { kind: "crowd", list: kids(12, -13, 1.75, -1.9, "stand", 3) }, { kind: "crowd", q: 0.6, order: 30, list: [one("c_dad", "back_view", -4.0, 7.5, { soft: 7, shadow: 0 }), one("c_mom", "back_view", -0.55, 7.55, { soft: 7, shadow: 0, v: 2 })] }], // two heads in the foreground: depth + parallax
+  items: [{ kind: "volcano", path: run(0, [-16.5, 0, 1.3], d, [-2.3, 0, 1.3]), wob: 1, foam: 1, splash: 1 }, { kind: "crowd", list: kids(12, -13, 1.75, -1.9, "stand", 3) }],
   sfx: [] }; });
 beat("volcano_front", 5.2, (s, d) => { const p = run(0, [-6.2, 0, 1.6], d, [1.9, 0, 1.6]); return { set: "gym_a", light: GYM_L,
   cam: withShake(trackFollow(cam([-3.0, 0.6, 3.9], [-7.0, 1.3, 1.1], 48), pts(p)), handheld(0.02, 1.3, 5)),
@@ -68,7 +68,7 @@ beat("grab_table", 17.0, (s) => { const z = 1.78, a = GYM.grab.x - 0.75, b = GYM
   const p: PathKey[] = [{ t: 0, p: [a - 2.2, 0, z], ease: "out" }, { t: s(17.75), p: [a, 0, z] }, { t: s(18.6), p: [a + 0.05, 0, z], ease: "in" }, { t: s(19.9), p: [b, 0, z] }, { t: s(20.4), p: [b + 1.9, 0, z] }];
   return { set: "gym_a", light: GYM_L, cam: { a: cam([5.7, 1.35, 6.0], [5.4, 0.95, 1.4], 38), b: cam([6.6, 1.25, 5.2], [6.6, 0.95, 1.4], 38), ease: "inout" },
     actors: [you(p, [{ t: 0, facing: 1, expr: "shock", arms: "reach_table", stance: "skate" }, { t: s(17.75), expr: "worried" }, { t: s(18.7), expr: "shock", look: [0.5, 0.7] }, { t: s(19.95), arms: "flail" }])],
-    items: [{ kind: "crowd", list: kids(6, 1.5, 1.7, -2.2, "scared", 9) }], vfx: [{ kind: "dust", t: s(17.78), at: [a, 0, z], size: 0.6, dir: 1 }],
+    items: [{ kind: "crowd", list: kids(5, 1.5, 1.3, -2.2, "scared", 9) }], vfx: [{ kind: "dust", t: s(17.78), at: [a, 0, z], size: 0.6, dir: 1 }],
     sfx: [{ t: s(17.6), type: "impact_thud", gain_db: M }, { t: s(18.75), type: "sneaker_chirp", gain_db: M, dur: 0.9 }] }; });
 beat("try_again", 20.35, (s, d) => { const p = run(0, [-6, 0, 1.6], d, [-1.4, 0, 1.6]); return { set: "gym_a", light: GYM_L, cam: track(p, { size: "mcu", yaw: 8, side: 0.12 }),
   actors: [you(p, [{ t: 0, facing: 1, expr: "angry", arms: "relaxed", stance: "skate" }, { t: s(20.6), arms: "reach_table", tr: 0.14 }, { t: s(21.15), arms: "flail", expr: "worried" }, { t: s(21.72), arms: "relaxed", expr: "deadpan", look: [0, 0] }])],
@@ -226,7 +226,7 @@ beat("sam_in", 127.6, (s) => ({ set: "hallway", light: HALL_L, cam: dollyIn(cam(
     { id: "sam", mode: "stand", prop: "duct_tape", path: [{ t: 0, p: [18.9, 0, 0.95], ease: "out" }, { t: s(128.35), p: SAM }], keys: [{ t: 0, facing: -1, expr: "calm", arms: "relaxed", stance: "stand" }, { t: s(127.95), stance: "lean_in", tr: 0.3, expr: "skeptical" }, { t: s(128.5), arms: "offer", tr: 0.22, look: [0.2, 0.5] }] }],
   items: [PILE, LOCKERS_B("stand_watch")], sfx: [] }));
 beat("sam_line", 130.0, (s) => ({ set: "hallway", light: HALL_L, dof: { amount: 0.55 }, cam: staticCam(frame([SAM[0] - 0.12, 0, SAM[2]], { size: "mcu", scale: 0.86, yaw: -10, side: -0.14 })),
-  actors: [{ id: "sam", mode: "stand", prop: "duct_tape", path: stay(SAM), keys: [{ t: 0, facing: -1, expr: "skeptical", arms: "offer", stance: "lean_in", look: [0.2, 0.5] }], talk: [[s(130.14), s(131.2)]] }], items: [PILE, { kind: "crowd", q: 0.5, soft: 6, haze: 0.35, list: [one("c_beanie", "stand_idle", 17.75, -1.05, { v: 0, flip: true })] }], // one faint student, Sam is the focus
+  actors: [{ id: "sam", mode: "stand", prop: "duct_tape", path: stay(SAM), keys: [{ t: 0, facing: -1, expr: "skeptical", arms: "offer", stance: "lean_in", look: [0.2, 0.5] }], talk: [[s(130.14), s(131.2)]] }], items: [PILE, { kind: "crowd", q: 0.5, soft: 6, haze: 0.35, list: [one("c_beanie", "stand_idle", 18.55, -1.05, { v: 0, flip: true })] }], // one faint student, Sam is the focus
   hud: [{ kind: "bubble", t0: s(130.1), t1: s(131.5), x: 0.19, y: 0.24, to: [0.46, 0.46], text: "Have you thought\nthis through?" }], sfx: [] }));
 beat("obviously", 131.55, (s) => ({ set: "hallway", light: HALL_L, cam: dollyIn(frame([YB[0], -0.12, YB[2]], { size: "mcu", scale: YS, yaw: 6 }), 0.06),
   actors: [youPile([{ t: 0, facing: 1, expr: "deadpan", arms: "relaxed", stance: "sit_floor", look: [0.5, -0.4] }, { t: s(131.62), expr: "smirk", look: [0, 0], tr: 0.1 }], { talk: [[s(131.68), s(132.35)]] })], items: [PILE],

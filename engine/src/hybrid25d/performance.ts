@@ -71,8 +71,8 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   belly: [{ hand: [0.08, -0.17], shape: "relaxed", rot: 0.9 }, { hand: [0.1, -0.15], shape: "relaxed", rot: 1.0 }],
   sip: [{ hand: [0.25, 0.02], shape: "grip_prop", rot: -0.3 }, { hand: [0.2, -0.11], shape: "fist" }],
   tow: [{ hand: [-0.235, -0.03], shape: "fist", rot: 0.2 }, { hand: [0.2, 0.06], shape: "open_talk" }],                 // near arm dragged straight back by a strap
-  cheer: [{ hand: [0.1, 0.235], shape: "wave", rot: -0.1 }, { hand: [0.1, 0.225], shape: "wave", rot: 0.1 }],                       // both hands up
-  cheer_one: [{ hand: [0.08, 0.235], shape: "fist" }, { hand: [0.07, -0.21], shape: "fist" }],
+  cheer: [{ hand: [-0.17, 0.2], shape: "wave", rot: -0.1 }, { hand: [0.2, 0.2], shape: "wave", rot: 0.1 }],                       // both hands up
+  cheer_one: [{ hand: [0.21, 0.19], shape: "fist" }, { hand: [0.07, -0.21], shape: "fist" }],
   arms_crossed: [{ hand: [0.115, -0.115], shape: "relaxed", rot: 0.5 }, { hand: [0.03, -0.12], shape: "relaxed", rot: 0.5 }],
   cover_mouth: [{ hand: [0.13, 0.06], shape: "relaxed", rot: -0.5 }, { hand: [0.07, -0.13], shape: "relaxed" }],
   phone: [{ hand: [0.15, -0.055], shape: "grip_prop", rot: -0.7 }, { hand: [0.05, -0.235], shape: "relaxed" }],
@@ -117,7 +117,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   balance: [{ hand: [0.22, 0.0], shape: "open_talk" }, { hand: [0.22, 0.02], shape: "open_talk" }],
   flail: [{ hand: [0.2, 0.1], shape: "wave" }, { hand: [0.2, 0.12], shape: "wave" }],
   belly: [{ hand: [-0.045, -0.165], shape: "relaxed", rot: 0.9, elbowDown: true }, { hand: [-0.03, -0.15], shape: "relaxed", rot: -0.9, elbowDown: true }],
-  cheer: [{ hand: [0.085, 0.235], shape: "wave" }, { hand: [0.085, 0.235], shape: "wave" }], cheer_one: [{ hand: [0.06, 0.24], shape: "fist" }, { hand: [0.03, -0.21], shape: "fist" }],
+  cheer: [{ hand: [0.17, 0.2], shape: "wave" }, { hand: [0.17, 0.2], shape: "wave" }], cheer_one: [{ hand: [0.17, 0.2], shape: "fist" }, { hand: [0.03, -0.21], shape: "fist" }],
   arms_crossed: [{ hand: [-0.12, -0.115], shape: "relaxed", rot: 0.2 }, { hand: [-0.12, -0.13], shape: "relaxed", rot: -0.2 }], cover_mouth: [{ hand: [-0.06, 0.05], shape: "relaxed", rot: -0.4 }, { hand: [-0.03, -0.14], shape: "relaxed" }], phone: [{ hand: [-0.02, -0.075], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };

@@ -24,7 +24,7 @@ const Tile: React.FC<{ cell: Cell; w: number }> = ({ cell, w }) => {
 };
 const NAMED_KEYS: Record<string, [Partial<ActorKey>, Partial<ActorTrack>?]> = {
   you: [{ expr: "smirk", arms: "hips" }, { pack: {} }], sam: [{ expr: "skeptical", arms: "offer" }, { prop: "duct_tape" }], henderson: [{ expr: "deadpan", arms: "clipboard" }, { prop: "clipboard" }], street_neighbor: [{ expr: "calm", arms: "hug_bag" }, { prop: "groceries" }],
-  scooter_rider: [{ expr: "content", arms: "sip" }, { prop: "coffee_cup" }], devon: [{ expr: "smirk", arms: "arms_crossed" }], marcus: [{ expr: "proud", arms: "hips" }], judge_head: [{ expr: "skeptical", arms: "clipboard" }, { prop: "clipboard" }], judge_2: [{ expr: "amused", arms: "clipboard" }, { prop: "clipboard" }],
+  scooter_rider: [{ expr: "content", arms: "sip" }, { prop: "coffee_cup" }], devon: [{ expr: "smirk", arms: "hips" }], marcus: [{ expr: "proud", arms: "hips" }], judge_head: [{ expr: "skeptical", arms: "clipboard" }, { prop: "clipboard" }], judge_2: [{ expr: "amused", arms: "clipboard" }, { prop: "clipboard" }],
   judge_3: [{ expr: "calm", arms: "hold_front" }, { prop: "book_notebook" }], nervous_freshman: [{ expr: "worried", arms: "belly" }] };
 const crowdCell = (id: string, pose: CrowdPose, v: number, label?: string, sub?: string): Cell => { const P = CROWD_POSES[pose], q = P.vars[v % P.vars.length], go = P.mode === "run" ? 27 : 12; return { id, label: label ?? id, sub: sub ?? crowdPresets[id]?.name ?? castPresets[id]?.name, key: { view: q.view ?? "three_quarter", expr: q.expr, arms: q.arms, stance: P.stance, look: q.look }, tr: { prop: q.prop, back: P.back, ...(P.mode && P.mode !== "stand" ? { mode: P.mode, path: [{ t: 0, p: [0, 0, 0] }, { t: 9, p: [go, 0, 0] }] } : {}) } }; };
 
