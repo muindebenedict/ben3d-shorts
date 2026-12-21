@@ -12,7 +12,7 @@ import { STYLE } from "./style";
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant";
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -30,6 +30,9 @@ export type ActorTrack = {
   roll?: { t: number; v: number }[]; // whole-body roll about the feet (rad, + = counter-clockwise on screen), eased between keys
   pack?: { off?: number; slip?: number }; // worn brick backpack: strap bounce always on, strap slips down at `slip`, detached from time `off`
   hide?: [number, number];    // hidden between these times
+  back?: boolean;             // seen from behind for the whole track (no face; hair, hood and backpack on the camera side)
+  mark?: { kind: "scuff" | "swell" | "bandage"; keys: { t: number; v: number }[] }; // gag mark that stays and fades: carry the end value into the next beat
+  headTint?: { col: string; keys: { t: number; v: number }[] };                    // whole-head emotion wash (EMO in characters.ts)
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
 export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number] }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
@@ -68,6 +71,11 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   belly: [{ hand: [0.08, -0.17], shape: "relaxed", rot: 0.9 }, { hand: [0.1, -0.15], shape: "relaxed", rot: 1.0 }],
   sip: [{ hand: [0.25, 0.02], shape: "grip_prop", rot: -0.3 }, { hand: [0.2, -0.11], shape: "fist" }],
   tow: [{ hand: [-0.235, -0.03], shape: "fist", rot: 0.2 }, { hand: [0.2, 0.06], shape: "open_talk" }],                 // near arm dragged straight back by a strap
+  cheer: [{ hand: [0.1, 0.235], shape: "wave", rot: -0.1 }, { hand: [0.1, 0.225], shape: "wave", rot: 0.1 }],                       // both hands up
+  cheer_one: [{ hand: [0.08, 0.235], shape: "fist" }, { hand: [0.07, -0.21], shape: "fist" }],
+  arms_crossed: [{ hand: [0.115, -0.115], shape: "relaxed", rot: 0.5 }, { hand: [0.03, -0.12], shape: "relaxed", rot: 0.5 }],
+  cover_mouth: [{ hand: [0.13, 0.06], shape: "relaxed", rot: -0.5 }, { hand: [0.07, -0.13], shape: "relaxed" }],
+  phone: [{ hand: [0.15, -0.055], shape: "grip_prop", rot: -0.7 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.1, -0.175], shape: "open_talk" }],               // both arms wrapped around a paper bag
   splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
@@ -109,6 +117,8 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   balance: [{ hand: [0.22, 0.0], shape: "open_talk" }, { hand: [0.22, 0.02], shape: "open_talk" }],
   flail: [{ hand: [0.2, 0.1], shape: "wave" }, { hand: [0.2, 0.12], shape: "wave" }],
   belly: [{ hand: [-0.045, -0.165], shape: "relaxed", rot: 0.9, elbowDown: true }, { hand: [-0.03, -0.15], shape: "relaxed", rot: -0.9, elbowDown: true }],
+  cheer: [{ hand: [0.085, 0.235], shape: "wave" }, { hand: [0.085, 0.235], shape: "wave" }], cheer_one: [{ hand: [0.06, 0.24], shape: "fist" }, { hand: [0.03, -0.21], shape: "fist" }],
+  arms_crossed: [{ hand: [-0.12, -0.115], shape: "relaxed", rot: 0.2 }, { hand: [-0.12, -0.13], shape: "relaxed", rot: -0.2 }], cover_mouth: [{ hand: [-0.06, 0.05], shape: "relaxed", rot: -0.4 }, { hand: [-0.03, -0.14], shape: "relaxed" }], phone: [{ hand: [-0.02, -0.075], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
 const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
@@ -301,6 +311,8 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off; pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
+  if (tr.back) { pose.back = true; pose.view = "front"; pose.headK = undefined; }
+  if (tr.mark) pose.mark = { kind: tr.mark.kind, k: Math.round(keyed(tr.mark.keys, t) * 20) / 20 }; if (tr.headTint) pose.headTint = { col: tr.headTint.col, k: Math.round(keyed(tr.headTint.keys, t) * 20) / 20 };
   const out: ActorState = { pose, pos, floor: tr.floorY ?? base[1] };
   if (tr.roll) out.roll = keyed(tr.roll, t); if (tr.hide) out.hide = t >= tr.hide[0] && t < tr.hide[1];
   return out;

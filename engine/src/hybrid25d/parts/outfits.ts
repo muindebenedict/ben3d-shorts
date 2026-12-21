@@ -14,7 +14,7 @@ export const OUTFIT_OVERLAYS: OutfitOverlay[] = ["chef_coat", "apron", "cardigan
 export type Pal = { skin: string; primary: string; primaryFold: string; primaryLight: string; secondary: string; secondaryFold: string; accent: string;
   pants: string; pantsFold: string; shoes: string; tones: Record<string, string> };
 export type Fit = { top: number; bot: number }; // torso top width (x shoulder half-width) / hem half-width (H units, already width-scaled)
-type Sleeve = { fill: string; fold: string; cuff?: string; short?: boolean };
+export type Sleeve = { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number }; // side: stripe along the arm; bands: cross stripes / plaid
 export type Base = { hem: number; torso: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve: (p: Pal) => Sleeve; dress?: boolean };
 // hem (H units vs the hip, negative = below): the build uses the LOWEST hem of base + overlays for the whole outfit
 export type Overlay = { hem?: number; torso?: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; sleeve?: (p: Pal) => Sleeve; coversFront?: boolean };
@@ -38,7 +38,7 @@ const creases = (b: BodyCtx, fold: string, tw: number, bw: number) => { const { 
   for (const [x0, y0, x1, y1, w] of [[tw * 1.05, 0.2 * h, tw * 0.3, 0.4 * h, 0.011], [tw * 1.05, 0.34 * h, tw * 0.46, 0.52 * h, 0.008], [-tw * 1.05, 0.24 * h, -tw * 0.26, 0.44 * h, 0.011], [bw * 1.1, 0.8 * h, bw * 0.2, 0.68 * h, 0.01], [bw * 1.1, 0.92 * h, bw * 0.42, 0.84 * h, 0.007], [-bw * 1.1, 0.86 * h, -bw * 0.3, 0.74 * h, 0.01]]) {
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.beginPath(); c.moveTo(x0, y + y0 - w * H); c.quadraticCurveTo(mx, y + my - w * H * 0.6, x1, y + y1); c.quadraticCurveTo(mx, y + my + w * H * 1.5, x0, y + y0 + w * H); c.closePath(); c.fill(); } };
 // fill + fold band + ink in one call; `inside` draws details clipped to the garment
-const garment = (b: BodyCtx, topW: number, botW: number, flare: number, bulge: number, fill: string, fold: string, foldW: number, inside?: () => void, hemY = b.hemY) => {
+export const garment = (b: BodyCtx, topW: number, botW: number, flare: number, bulge: number, fill: string, fold: string, foldW: number, inside?: () => void, hemY = b.hemY) => {
   const { c, lw } = b; torsoPath(c, b, topW, botW, flare, bulge, hemY); fillInk(c, fill, lw);
   c.save(); torsoPath(c, b, topW, botW, flare, bulge, hemY); c.clip(); foldBand(c, b, fold, foldW); if (STYLE.polish) creases(b, fold, topW, botW); inside?.(); c.restore();
   torsoPath(c, b, topW, botW, flare, bulge, hemY); ink(c, lw);
@@ -83,7 +83,7 @@ const quilted: Base = { hem: -0.135, sleeve: (p) => ({ fill: p.primary, fold: p.
     for (let i = 0; i < 4; i++) dot(c, px - 0.004 * H, sh[1] + 0.09 * H + i * 0.07 * H, 0.009 * H, T(p, "button", p.accent), lw * 0.5);
     for (const s of (k < 0.2 ? [-1, 1] : [1])) { const x = px + s * 0.07 * H * b.ws * (1 - 0.3 * k) + (k >= 0.2 ? 0.01 * H : 0), y = hemY - 0.09 * H; c.beginPath(); c.moveTo(x - 0.035 * H, y); c.lineTo(x + 0.035 * H, y); c.lineTo(x + 0.03 * H, y + 0.025 * H); c.lineTo(x - 0.03 * H, y + 0.025 * H); c.closePath(); fillInk(c, p.primaryFold, lw * 0.7); } } };
 
-const collarPoints = (b: BodyCtx, col: string, fold: string) => { const { c, H, k, lw, neck } = b, cx = neck[0] + 0.01 * H * k, y = neck[1] + 0.01 * H;
+export const collarPoints = (b: BodyCtx, col: string, fold: string) => { const { c, H, k, lw, neck } = b, cx = neck[0] + 0.01 * H * k, y = neck[1] + 0.01 * H;
   for (const s of [-1, 1]) { if (k > 0.8 && s < 0) continue; const ww = s < 0 ? 1 - 0.45 * k : 1; c.beginPath(); c.moveTo(cx + s * 0.005 * H, y + 0.03 * H); c.lineTo(cx + s * 0.045 * H * ww, y - 0.014 * H); c.lineTo(cx + s * 0.06 * H * ww, y + 0.006 * H); c.lineTo(cx + s * 0.03 * H * ww, y + 0.05 * H); c.closePath(); fillInk(c, col, lw * 0.85);
     c.beginPath(); c.moveTo(cx + s * 0.012 * H, y + 0.03 * H); c.lineTo(cx + s * 0.04 * H * ww, y + 0.0 * H); ink(c, lw * 0.4, fold); } };
 const shirt: Base = { hem: -0.035, sleeve: (p) => ({ fill: p.primary, fold: p.primaryFold, cuff: p.primaryLight }),
@@ -93,7 +93,7 @@ const shirt: Base = { hem: -0.035, sleeve: (p) => ({ fill: p.primary, fold: p.pr
     const x = px + 0.06 * H * b.ws * (1 - 0.3 * k), y = sh[1] + 0.07 * H; c.beginPath(); c.roundRect(x - 0.026 * H, y, 0.052 * H, 0.05 * H, 0.006 * H); fillInk(c, p.primary, lw * 0.6); c.beginPath(); c.moveTo(x - 0.026 * H, y + 0.012 * H); c.lineTo(x + 0.026 * H, y + 0.012 * H); ink(c, lw * 0.4, p.primaryFold); },
   front: (b, p) => collarPoints(b, p.primaryLight, p.primaryFold) };
 
-const crew = (b: BodyCtx, col: string) => { const { c, H, k, lw, neck } = b, cx = neck[0] + 0.01 * H * k, y = neck[1] + 0.006 * H; c.beginPath(); c.ellipse(cx, y, 0.05 * H * (1 - 0.3 * k), 0.018 * H, 0, 0, Math.PI); ink(c, 0.014 * H + 2 * lw * 0.8); c.beginPath(); c.ellipse(cx, y, 0.05 * H * (1 - 0.3 * k), 0.018 * H, 0, 0, Math.PI); ink(c, 0.014 * H, col); };
+export const crew = (b: BodyCtx, col: string) => { const { c, H, k, lw, neck } = b, cx = neck[0] + 0.01 * H * k, y = neck[1] + 0.006 * H; c.beginPath(); c.ellipse(cx, y, 0.05 * H * (1 - 0.3 * k), 0.018 * H, 0, 0, Math.PI); ink(c, 0.014 * H + 2 * lw * 0.8); c.beginPath(); c.ellipse(cx, y, 0.05 * H * (1 - 0.3 * k), 0.018 * H, 0, 0, Math.PI); ink(c, 0.014 * H, col); };
 const tee: Base = { hem: -0.03, sleeve: (p) => ({ fill: p.primary, fold: p.primaryFold, short: true }),
   torso: (b, p, f) => { const { c, H, k, hemY } = b, botW = f.bot * H * (1 - 0.25 * k);
     garment(b, b.shW * f.top, botW, 0, 0.014, p.primary, p.primaryFold, 0.16 + 0.12 * k, () => { c.fillStyle = p.secondary; c.fillRect(-0.3 * H, b.sh[1] + 0.1 * H, 0.6 * H, 0.03 * H); c.globalAlpha = 0.35; c.fillStyle = p.primaryLight; c.fillRect(b.shW * (0.5 - 0.3 * k), b.sh[1], 0.02 * H, hemY - b.sh[1]); c.globalAlpha = 1; }); },

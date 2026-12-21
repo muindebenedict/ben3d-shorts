@@ -10,9 +10,20 @@ import { STYLE } from "./style";
 import { HAIR, drawHairAccessories, HairAccessory } from "./parts/hair";
 import { HATS, HAT_COL } from "./parts/hats";
 import { BASES, OVERLAYS, shoeFor, Pal, Fit } from "./parts/outfits";
-import { faceOverlay, drawEarrings } from "./parts/face";
+import { faceOverlay, drawEarrings, GlassesKind, FacialHair } from "./parts/face";
 import { drawBackpack } from "./parts/props";
 import { drawBrickWorn } from "./parts/school";
+import { HAIR2, HATS2, HAT_COL2, Hat2, drawHairBackView } from "./parts/hair2";
+import { BASES2, OVERLAYS2, drawTorsoBackView } from "./parts/outfits2";
+import { drawGlasses2, drawFacialHair2, drawMarks2, drawPushedUp } from "./parts/face2";
+import type { HairPart } from "./parts/hair";
+import type { Base, Overlay } from "./parts/outfits";
+import type { FaceGeo, FaceState } from "./face2d";
+
+// old parts + the cast library (hair2 / outfits2 / face2) in one lookup
+const HAIRS: Record<string, HairPart> = { ...HAIR, ...HAIR2 }, HATS_ALL: Record<string, Hat2 | null> = { ...HATS, ...HATS2 }, HAT_COLS: Record<string, [string, string]> = { ...HAT_COL, ...HAT_COL2 };
+const BASES_ALL: Record<string, Base> = { ...BASES, ...BASES2 }, OVERLAYS_ALL: Record<string, Overlay> = { ...OVERLAYS, ...OVERLAYS2 };
+const GLASSES1 = ["none", "round", "rect"], FHAIR1 = ["none", "mustache_curved", "stubble", "beard_short"];
 
 type Arch = { scale: number; P: Proportions; face: Pick<FaceSpec, "eyeY" | "mouthY" | "eyeSep" | "eyeR" | "browW" | "lowerLid">; shape: { n: number; chin: number }; fit: Fit; stoop?: number };
 const P = (o: Partial<Proportions>): Proportions => ({ ...BASE_PROP, ...o });
@@ -44,34 +55,42 @@ export function buildCast(spec: CharacterSpec): CastDef {
   const pal: Pal = { skin, primary: C.primary, primaryFold: tn.primaryFold ?? shade(C.primary, 0.8), primaryLight: tn.primaryLight ?? tint(C.primary, 0.22),
     secondary: C.secondary, secondaryFold: tn.secondaryFold ?? shade(C.secondary, 0.82), accent: C.accent, pants: C.pants, pantsFold: tn.pantsFold ?? shade(C.pants, 0.8), shoes: C.shoes, tones: tn };
   const hairCols = { hair: C.hair, fold: tn.hairFold ?? shade(C.hair, 0.78), accent: C.hairAccent };
-  const hair = HAIR[spec.hair], hat = spec.hat && spec.hat !== "none" ? HATS[spec.hat] : null, [hatC, hatT] = spec.hat ? HAT_COL[spec.hat] : ["", ""];
+  const hair = HAIRS[spec.hair], hat = spec.hat && spec.hat !== "none" ? HATS_ALL[spec.hat] : null, [hatC, hatT] = spec.hat ? HAT_COLS[spec.hat] : ["", ""];
   const hatCol = C.hat ?? hatC, hatTrim = tn.hatTrim ?? hatT;
   const acc: HairAccessory[] = ([] as HairAccessory[]).concat(spec.hairAccessory ?? []).filter((x) => x !== "none");
-  const base = BASES[spec.outfit.base], ovs = (spec.outfit.overlays ?? []).map((o) => OVERLAYS[o]);
+  const base = BASES_ALL[spec.outfit.base], ovs = (spec.outfit.overlays ?? []).map((o) => OVERLAYS_ALL[o]);
   const fit: Fit = { top: A.fit.top, bot: A.fit.bot * ws };
   const hem = Math.min(base.hem, ...ovs.map((o) => o.hem ?? 0));
   const sleeve = [...ovs].reverse().find((o) => o.sleeve)?.sleeve?.(pal) ?? base.sleeve(pal);
-  const fd = spec.faceDetails ?? {}, marks = fd.marks ?? [];
+  const fd = spec.faceDetails ?? {}, marks: string[] = fd.marks ?? [];
   const wearPack = spec.defaultProp === "backpack";
   const face: FaceSpec = { ...A.face, iris: C.iris ?? "#2A2A35", irisGlow: C.irisGlow, lashes: fd.lashes, skin,
     browColor: tn.brow ?? shade(C.hair, 0.72), cheeks: marks.includes("cheek_blush") ? tn.cheeks ?? "#F0A7A0" : undefined,
     foreheadLines: marks.includes("forehead_lines"), crowFeet: marks.includes("crow_feet"), freckles: marks.includes("freckles") ? tn.freckles ?? "#C98B6B" : undefined,
-    overlay: faceOverlay(fd.glasses ?? "none", tn.glasses ?? "#1E242D", fd.facialHair ?? "none", tn.facialHair ?? shade(C.hair, 0.85)) };
+    overlay: faceOverlay((GLASSES1.includes(fd.glasses ?? "none") ? fd.glasses ?? "none" : "none") as GlassesKind, tn.glasses ?? "#1E242D", (FHAIR1.includes(fd.facialHair ?? "none") ? fd.facialHair ?? "none" : "none") as FacialHair, tn.facialHair ?? shade(C.hair, 0.85)) };
+  if (fd.browW) face.browW *= fd.browW; if (fd.eyeR) face.eyeR *= fd.eyeR;
+  const m2 = marks.filter((m) => ["laugh_lines", "eye_bags", "cheek_lines", "beauty_spot"].includes(m)), g2 = !GLASSES1.includes(fd.glasses ?? "none"), f2 = !FHAIR1.includes(fd.facialHair ?? "none"), first = face.overlay;
+  if (m2.length || g2 || f2) face.overlay = (c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState) => { drawMarks2(c, g, m2); if (f2) drawFacialHair2(c, g, fd.facialHair!, tn.facialHair ?? shade(C.hair, 0.85)); first?.(c, g, f); if (g2) drawGlasses2(c, g, fd.glasses!, tn.glasses ?? "#1E242D"); };
+  // hair above a hat's cut line is tucked under it (no curls poking through the crown)
+  const tucked = (h: HeadCtx, draw: () => void) => { const cut = hat?.cut; if (cut === undefined) return draw(); if (cut > 2) return; h.c.save(); h.c.beginPath(); h.c.rect(-4 * h.a, cut * h.b, 8 * h.a, 8 * h.b); h.c.clip(); draw(); h.c.restore(); };
   // canvas headroom: hair / hat top and the shock-line ring must fit above the head
   const Pp = styleP(A.P), hb = (Pp.headTop - Pp.chin) / 2, ha = Pp.headW / 2, hcY = (Pp.headTop + Pp.chin) / 2;
   const top = hcY + hb * Math.max(hair.top, hat?.top ?? 0), fxTop = hcY + 1.5 * Math.max(ha, hb) + 0.26 * ha;
   const needPx = Math.max(top, fxTop) * FIG_PX * scale + 14, extra = needPx > FOOT_Y ? Math.ceil((needPx - FOOT_Y) / 64) * 64 : 0;
   const def: CastDef = {
     id: spec.id, name: spec.name ?? spec.id, scale, P: Pp, face, hemY: Pp.hipY + hem, shape: A.shape, skin, ws, stoop: A.stoop, glove: tn.glove,
-    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff },
+    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff, ...(spec.legs?.shorts ? { shorts: tn.sock ?? "#FFFFFF" } : {}), ...(spec.legs?.side ? { side: spec.legs.side } : {}) },
     canvasH: CANVAS_H + extra, footY: FOOT_Y + extra, top,
     drawBack: (b: BodyCtx) => { base.back?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, tn.backpack); } },
     drawTorso: (b: BodyCtx) => { base.torso(b, pal, fit); for (const o of ovs) o.torso?.(b, pal, fit); },
     drawTorsoFront: (b: BodyCtx) => { if (!ovs.some((o) => o.coversFront)) base.front?.(b, pal); for (const o of ovs) o.front?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw); } },
     drawShoe: shoeFor(spec.shoes ?? "sneaker", pal),
-    hairBack: (h: HeadCtx) => { hair.back?.(h, hairCols); hat?.back?.(h, hatCol, hatTrim); },
-    hairFront: (h: HeadCtx) => { hair.front?.(h, hairCols); if (acc.length) drawHairAccessories(h, hair, acc, { ribbon: tn.ribbon ?? C.accent, clip: tn.clip ?? C.accent, band: tn.headband ?? C.accent }); hat?.front(h, hatCol, hatTrim); },
-    headExtra: fd.earrings ? (h: HeadCtx) => drawEarrings(h, tn.earring ?? C.accent, tn.earringGold ?? "#E3B85A") : undefined,
+    hairBack: (h: HeadCtx) => { tucked(h, () => hair.back?.(h, hairCols)); hat?.back?.(h, hatCol, hatTrim); },
+    hairFront: (h: HeadCtx) => { tucked(h, () => hair.front?.(h, hairCols)); if (acc.length) drawHairAccessories(h, hair, acc, { ribbon: tn.ribbon ?? C.accent, clip: tn.clip ?? C.accent, band: tn.headband ?? C.accent }); hat?.front(h, hatCol, hatTrim); },
+    headExtra: fd.earrings || fd.glasses === "pushed_up" ? (h: HeadCtx) => { if (fd.earrings) drawEarrings(h, tn.earring ?? C.accent, tn.earringGold ?? "#E3B85A"); if (fd.glasses === "pushed_up") drawPushedUp(h, tn.glasses ?? "#1E242D"); } : undefined,
+    // seen from behind (pose.back)
+    drawTorsoBack: (b: BodyCtx) => drawTorsoBackView(b, pal, fit, { base: spec.outfit.base, overlays: spec.outfit.overlays ?? [], dress: base.dress, pack: wearPack && !b.pose.packOff ? tn.backpack ?? "#D6694A" : undefined }),
+    headBack: (h: HeadCtx) => { tucked(h, () => drawHairBackView(h, spec.hair, hairCols)); if (hat) { if (hat.backView) hat.backView(h, hatCol, hatTrim); else { hat.back?.({ ...h, k: 0 }, hatCol, hatTrim); hat.front({ ...h, k: 0 }, hatCol, hatTrim); } } },
   };
   CACHE.set(key, def); return def;
 }

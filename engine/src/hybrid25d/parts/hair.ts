@@ -13,7 +13,7 @@ export type HairPart = { back?: (h: HeadCtx, col: HairCols) => void; front?: (h:
 export const HAIR_STYLES: HairStyle[] = ["messy_swept", "bun_ribbon", "short_part", "bob", "ponytail", "curly_round", "bald_sides", "side_sweep"];
 
 const shape = (c: C2, path: () => void, fill: string, lw: number) => { path(); fillInk(c, fill, lw); };
-const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ink(c, w, col); };
+export const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ink(c, w, col); };
 
 // ---------- messy_swept (Son): rounded tufts swept toward the facing side, soft rounded fringe locks ----------
 const messyPath = (h: HeadCtx) => {
@@ -137,7 +137,7 @@ const bob: HairPart = { top: 1.25,
 };
 
 // ---------- ponytail: smooth cap, tail from the back of the crown with follow-through ----------
-const capPath = (h: HeadCtx, fringe = true) => {
+export const capPath = (h: HeadCtx, fringe = true) => {
   const { c, a, b, k } = h, sh = -0.05 * a * k;
   c.beginPath();
   c.moveTo(-1.02 * a + sh, 0.15 * b);

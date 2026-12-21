@@ -8,6 +8,7 @@ import { clamp01, lerp } from "./motion";
 import { P2, ink, fillInk, tube, fillet, headOf, ik2 } from "./draw";
 import { drawProp, PropKind } from "./parts/props";
 import { STYLE } from "./style";
+import { drawStateMark, StateMark } from "./parts/face2";
 export { ink, fillInk, tube, ik2 } from "./draw";
 export type { P2 } from "./draw";
 export { drawProp } from "./parts/props";
@@ -32,6 +33,8 @@ export type Pose2D = {
   sneakerGlow?: number; gloves?: boolean;
   packOff?: boolean; packDy?: number; // worn backpack: detached / bounce offset (figure heights, + up)
   ox?: number; // draws the whole figure shifted by ox (H units, along facing) on its canvas; the actor position compensates, so the feet stay put
+  back?: boolean; // seen from behind (crowds, over-shoulder foregrounds): view "front", no face, hair / hood / backpack on the camera side
+  mark?: StateMark; headTint?: { col: string; k: number }; // persistent gag mark on the cheek; whole-head emotion wash (embarrassed pink, rage red, sick green)
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -49,7 +52,8 @@ export type HeadCtx = { c: CanvasRenderingContext2D; a: number; b: number; k: nu
   ear: { x: number; y: number; r: number } }; // ear centre (on the back contour when turned; front view: the right ear, mirror for the left)
 export type CastDef = {
   id: string; name: string; scale: number; P: Proportions; face: FaceSpec;
-  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean }; pants: { fill: string; fold: string; cuff?: string }; hemY: number;
+  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string }; hemY: number;
+  drawTorsoBack?: (b: BodyCtx) => void; headBack?: (h: HeadCtx) => void; // back view (pose.back)
   drawTorso: (b: BodyCtx) => void; drawTorsoFront?: (b: BodyCtx) => void; drawBack?: (b: BodyCtx) => void;
   drawShoe: (c: CanvasRenderingContext2D, x: number, y: number, L: number, h: number, k: number, lw: number, pose: Pose2D, pitch: number) => void;
   hairBack?: (h: HeadCtx) => void; hairFront: (h: HeadCtx) => void; headExtra?: (h: HeadCtx) => void;
@@ -137,6 +141,14 @@ function shortSleeve(c: CanvasRenderingContext2D, path: P2[], aw: number, len: n
   c.save(); c.globalCompositeOperation = "destination-over"; c.beginPath(); cap(); ink(c, lw * 2.4); c.restore();
 }
 
+// cross stripes / a long side stripe painted on a finished limb (cast library garments)
+function limbBands(c: CanvasRenderingContext2D, path: P2[], w: number, col: string, from: number, to: number, n: number, thick: number) {
+  let L = 0; const seg = path.slice(1).map((p, i) => { const d = Math.hypot(p[0] - path[i][0], p[1] - path[i][1]); L += d; return d; });
+  for (let j = 0; j < n; j++) { let q = L * (n > 1 ? from + ((to - from) * j) / (n - 1) : to), i = 0; while (i < seg.length - 1 && q > seg[i]) q -= seg[i++]; const a = path[i], b = path[i + 1], d = seg[i] || 1, ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d, x = a[0] + ux * q, y = a[1] + uy * q;
+    c.beginPath(); c.moveTo(x - uy * w, y + ux * w); c.lineTo(x + uy * w, y - ux * w); c.lineWidth = thick; c.strokeStyle = col; c.lineCap = "butt"; c.stroke(); }
+}
+function limbStripe(c: CanvasRenderingContext2D, path: P2[], off: number, w: number, col: string) { c.beginPath(); path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, x = p[0] - (dy / d) * off, y = p[1] + (dx / d) * off; i ? c.lineTo(x, y) : c.moveTo(x, y); }); ink(c, w, col); }
+
 /** where the rig puts a palm: figure-height units from the feet, x to screen right, y up (straps, sparks and items attach here) */
 export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
   const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
@@ -179,7 +191,10 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const drawLeg = (lp: LegPose, hx: number) => {
     const { p0, j, e } = legPts(lp, hx);
     const L = P.shoeL * H * lerp(0.8, 1, k), h = P.shoeH * H, wl = k < 0.2 ? lp.wall ?? 0 : 0;
-    tube(c, fillet(p0, j, e, P.limbW * H * 0.9), P.limbW * H * ws, cast.pants.fill, lw, cast.pants.fold, -1);
+    const leg = fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws;
+    if (cast.pants.shorts) { tube(c, leg, lW * 0.8, SK, lw); const sock = headOf([...leg].reverse(), P.shin * H * 0.42).reverse(); tube(c, sock, lW * 0.86, cast.pants.shorts, lw, "#D9DCE8", -1); tube(c, headOf(leg, P.thigh * H * 1.02), lW * 1.22, cast.pants.fill, lw, cast.pants.fold, -1); }
+    else tube(c, leg, lW, cast.pants.fill, lw, cast.pants.fold, -1);
+    if (cast.pants.side) limbStripe(c, cast.pants.shorts ? headOf(leg, P.thigh * H * 0.98) : leg, (k < 0.2 ? (hx < 0 ? 0.3 : -0.3) : 0.02) * lW, lW * 0.15, cast.pants.side);
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;
       c.beginPath(); c.moveTo(cx - uy * w2 * 0.55, cy + ux * w2 * 0.55); c.lineTo(cx + uy * w2 * 0.55, cy - ux * w2 * 0.55); ink(c, 0.013 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.5, cy + ux * w2 * 0.5); c.lineTo(cx + uy * w2 * 0.5, cy - ux * w2 * 0.5); ink(c, 0.013 * H, cast.pants.cuff); }
     if (STYLE.polish) crease(c, p0, j, e, P.limbW * H * ws, lw);
@@ -254,6 +269,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     else if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
     else tube(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
     if (STYLE.polish && !cast.sleeve.short) crease(c, s, j, e, aw, lw);
+    if (cast.sleeve.side) limbStripe(c, path, outward * (k < 0.2 ? -0.22 : 0.06) * aw, aw * 0.16, cast.sleeve.side);
+    if (cast.sleeve.bands) { if (cast.sleeve.short) limbBands(c, headOf(path, P.upperArm * H * 0.62), aw * 0.5, cast.sleeve.bands, 0.34, 0.84, cast.sleeve.bandN ?? 2, aw * 0.2); else { c.save(); c.globalAlpha = 0.6; limbBands(c, path, aw * 0.47, cast.sleeve.bands, 0.12, 0.88, cast.sleeve.bandN ?? 6, aw * 0.17); c.restore(); } }
     if (cast.sleeve.cuff && !cast.sleeve.short) { const ux = Math.cos(ang), uy = Math.sin(ang), cx = e[0] - ux * 0.016 * H, cy = e[1] - uy * 0.016 * H, w2 = aw * 0.56;
       c.beginPath(); c.moveTo(cx - uy * w2, cy + ux * w2); c.lineTo(cx + uy * w2, cy - ux * w2); ink(c, 0.012 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.92, cy + ux * w2 * 0.92); c.lineTo(cx + uy * w2 * 0.92, cy - ux * w2 * 0.92); ink(c, 0.012 * H, cast.sleeve.cuff); }
     const hx = e[0] + Math.cos(ang) * 0.008 * H, hy = e[1] + Math.sin(ang) * 0.008 * H;
@@ -275,11 +292,12 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (k >= 0.2) drawLeg(pose.legFar, hipFar);
   c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
   if (k >= 0.2) drawArm(pose.armFar, shFar, 1, false);
-  cast.drawBack?.(body);
+  const back = !!pose.back && k < 0.2;
+  if (!back) cast.drawBack?.(body);
   c.restore();
   if (k < 0.2) { drawLeg(pose.legFar, hipFar); drawLeg(pose.legNear, hipNear); } else drawLeg(pose.legNear, hipNear);
   c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
-  cast.drawTorso(body);
+  if (back) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else cast.drawTorso(body);
   // head (kh: the head may be mid-turn while the body holds its view)
   const kh = pose.headK ?? k;
   const headH = (P.headTop - P.chin) * H, b = headH / 2, a = (P.headW * H) / 2;
@@ -295,8 +313,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       gr.addColorStop(0, mixSkin(top, "#EC6A75", 0.12 * nf)); gr.addColorStop(1, mixSkin(SK, "#F0ACB2", 0.55 * fl)); c.fillStyle = gr; c.fill(); ink(c, lw); }
     else fillInk(c, SK, lw); }
   c.restore();
-  cast.drawTorsoFront?.(body);
-  if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
+  if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
+  if (back) { /* arms already behind the torso */ } else if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
   c.translate(hc[0], hc[1]);
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
@@ -306,12 +324,13 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const earY = b * (kh < 0.2 ? 0.12 : 0.17), earR = a * (kh < 0.2 ? 0.15 : 0.14);
   const earCx = kh < 0.2 ? a * 0.98 : headBackX(a, b, kh, shape.n, shape.chin, earY) + earR * 0.25;
   const hctx: HeadCtx = { c, a, b, k: kh, lw, pose, skin, outline, ear: { x: earCx, y: earY, r: earR } };
-  cast.hairBack?.(hctx);
+  if (!back) cast.hairBack?.(hctx);
   // ears are drawn BEHIND the head fill: the face covers the inner half, the outer half is the visible ear shape
   const flush = clamp01((pose.face.blush - 0.55) / 0.45), earSkin = flush > 0 ? skinFor(0.62 + 0.38 * Math.min(1, flush * 1.6), SK) : skin; // ears warm up first
   const earShape = (x: number) => { c.beginPath(); c.ellipse(x, earY, earR, b * 0.2, 0, 0, 7); fillInk(c, earSkin, lw); };
   if (kh < 0.2) { earShape(-earCx); earShape(earCx); } else earShape(earCx);
   outline(c); fillInk(c, skin, lw * 1.05);
+  if (back) { cast.headBack?.(hctx); c.restore(); for (const f of late) f(); c.restore(); for (const f of post) f(); c.restore(); return; }
   if (STYLE.crescent > 0) { // v2: soft cool crescent on the side away from the key (screen upper-left), re-inked edge
     c.save(); outline(c); c.clip(); const lx = -0.42 * a * pose.facing, gr = c.createRadialGradient(lx, -0.46 * b, a * 0.55, lx * 0.6, -0.3 * b, a * 1.9);
     gr.addColorStop(0, "rgba(0,0,0,0)"); if (STYLE.polish) { gr.addColorStop(0.6, STYLE.crescentColor + "00"); gr.addColorStop(0.66, STYLE.crescentColor + "B8"); } else gr.addColorStop(0.55, "rgba(0,0,0,0)"); gr.addColorStop(1, STYLE.crescentColor); c.globalAlpha = STYLE.crescent; c.fillStyle = gr;
@@ -327,7 +346,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const helix = (x: number, out: number) => { c.beginPath(); c.arc(x + out * earR * 0.18, earY + b * 0.01, earR * 0.5, out > 0 ? -1.2 : Math.PI - 1.2, out > 0 ? 1.2 : Math.PI + 1.2); ink(c, lw * 0.55); };
   if (kh < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
   const g = faceGeo(a, b, kh, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
-  drawFace(c, g, pose.face, cast.face);
+  if (pose.headTint && pose.headTint.k > 0) { c.save(); outline(c); c.clip(); const gr = c.createLinearGradient(0, b, 0, -b); gr.addColorStop(0, pose.headTint.col); gr.addColorStop(1, pose.headTint.col + "88"); c.globalAlpha = clamp01(pose.headTint.k) * 0.72; c.fillStyle = gr; c.fillRect(-1.3 * a, -1.3 * b, 2.6 * a, 2.6 * b); c.restore(); outline(c); ink(c, lw * 1.05); }
+  drawFace(c, g, pose.face, cast.face); if (pose.mark) drawStateMark(c, g, pose.mark);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
   drawHeadFx(c, a, b, pose.face, lw, pose.t);

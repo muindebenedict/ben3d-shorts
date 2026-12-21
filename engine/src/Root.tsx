@@ -1,3 +1,5 @@
+import { CastLineup as H25CastLineup } from "./hybrid25d/CastLineup";
+import { KitCheck } from "./hybrid25d/KitCheck";
 import React from "react";
 import { Composition } from "remotion";
 import "@fontsource/inter/900.css";
@@ -54,6 +56,8 @@ export const Root: React.FC = () => <>
   <Composition id="Hybrid25DV2-16x9" component={Hybrid25DV2} width={1920} height={1080} fps={30} durationInFrames={SHOWCASE_V2_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   <Composition id="Hybrid25DV2-9x16" component={Hybrid25DV2} width={1080} height={1920} fps={30} durationInFrames={SHOWCASE_V2_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   {/* Episode 1: "What If You Could Control Your Friction Every Morning?" (RULES.md, engine/src/episodes/friction) */}
+  <Composition id="H25CastLineup" component={H25CastLineup} width={2880} height={2560} fps={30} durationInFrames={1} />
+  <Composition id="H25KitCheck" component={KitCheck} width={1920} height={1080} fps={30} durationInFrames={90} />
   <Composition id="FrictionAct1" component={FrictionAct1} width={1920} height={1080} fps={30} durationInFrames={ACT1_FRAMES} />
   <Composition id="H25CastTurnaround" component={CastTurnaround} width={1290} height={1840} fps={30} durationInFrames={1} />
   <Composition id="H25ExpressionSheet" component={ExpressionSheet} width={1080} height={1080} fps={30} durationInFrames={1} defaultProps={{ cast: "son" as const }} />

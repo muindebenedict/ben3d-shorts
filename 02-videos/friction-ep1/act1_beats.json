@@ -15,6 +15,7 @@
    ],
    "items": [
     "crowd",
+    "crowd",
     "suds"
    ],
    "hud": [
@@ -40,7 +41,9 @@
     "you"
    ],
    "items": [
+    "crowd",
     "volcano",
+    "crowd",
     "crowd"
    ],
    "hud": [],
@@ -59,6 +62,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "volcano",
     "crowd"
    ],
@@ -81,6 +85,7 @@
    "set": "gym_a",
    "actors": [],
    "items": [
+    "crowd",
     "volcano"
    ],
    "hud": [],
@@ -104,6 +109,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "volcano",
     "crowd"
    ],
@@ -125,11 +131,13 @@
    "frames": 54,
    "set": "gym_a",
    "actors": [
-    "judge_a",
-    "judge_b",
-    "judge_c"
+    "judge_head",
+    "judge_2",
+    "judge_3"
    ],
-   "items": [],
+   "items": [
+    "crowd"
+   ],
    "hud": [],
    "voice": "Judges dive behind their clipboards.",
    "mouth": [],
@@ -155,6 +163,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "suds",
     "suds",
     "suds"
@@ -182,6 +191,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "crowd"
    ],
    "hud": [],
@@ -209,6 +219,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "crowd"
    ],
    "hud": [],
@@ -232,6 +243,7 @@
     "screamer"
    ],
    "items": [
+    "crowd",
     "crowd"
    ],
    "hud": [
@@ -259,6 +271,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "volcano"
    ],
    "hud": [],
@@ -277,7 +290,9 @@
     "you"
    ],
    "items": [
-    "volcano"
+    "crowd",
+    "volcano",
+    "crowd"
    ],
    "hud": [],
    "voice": "Big mistake.",
@@ -300,6 +315,7 @@
     "you"
    ],
    "items": [
+    "crowd",
     "volcano",
     "crowd"
    ],
@@ -750,8 +766,8 @@
    "set": "school_street",
    "actors": [
     "you",
-    "neighbor",
-    "rider"
+    "street_neighbor",
+    "scooter_rider"
    ],
    "items": [
     "groceries",
@@ -802,7 +818,9 @@
    "actors": [
     "henderson"
    ],
-   "items": [],
+   "items": [
+    "crowd"
+   ],
    "hud": [
     "bubble"
    ],
@@ -827,7 +845,10 @@
     "henderson",
     "you"
    ],
-   "items": [],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
    "hud": [
     "bubble"
    ],
@@ -892,7 +913,8 @@
    ],
    "items": [
     "pack",
-    "skid"
+    "skid",
+    "crowd"
    ],
    "hud": [
     "tether",
@@ -923,7 +945,8 @@
    ],
    "items": [
     "pack",
-    "skid"
+    "skid",
+    "crowd"
    ],
    "hud": [
     "tether",
@@ -954,7 +977,8 @@
     "you"
    ],
    "items": [
-    "book_tower"
+    "book_tower",
+    "crowd"
    ],
    "hud": [
     "burst"
@@ -1005,7 +1029,9 @@
     "henderson"
    ],
    "items": [
-    "book_tower"
+    "book_tower",
+    "crowd",
+    "crowd"
    ],
    "hud": [],
    "voice": "Mr. Henderson strolls over, dangling your bag.",
@@ -1072,7 +1098,8 @@
     "sam"
    ],
    "items": [
-    "book_tower"
+    "book_tower",
+    "crowd"
    ],
    "hud": [],
    "voice": "Sam leans in with silver duct tape.",
@@ -1090,7 +1117,8 @@
     "sam"
    ],
    "items": [
-    "book_tower"
+    "book_tower",
+    "crowd"
    ],
    "hud": [
     "bubble"
