@@ -85,8 +85,8 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.1, -0.175], shape: "open_talk" }],               // both arms wrapped around a paper bag
   splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
-  grip_pull: [{ hand: [0.24, 0.1], shape: "fist" }, { hand: [0.2, 0.12], shape: "fist" }],                           // both fists up on a handle at chin height (short teen at a locker)
-  grip_heave: [{ hand: [0.28, 0.13], shape: "fist" }, { hand: [0.12, 0.13], shape: "fist" }],                            // same grip with the body hung back in "heave": reach pushed forward and down so the fists stay on the handle
+  grip_pull: [{ hand: [0.24, 0.07], shape: "fist" }, { hand: [0.2, 0.09], shape: "fist" }],                           // both fists up on a handle at chin height (short teen at a locker)
+  grip_heave: [{ hand: [0.28, 0.07], shape: "fist" }, { hand: [0.12, 0.07], shape: "fist" }],                            // same grip with the body hung back in "heave": reach pushed forward and down so the fists stay on the handle
 };
 // stances: planted feet + hip drop + lean for a body that is NOT walking (skating at 10 %, bracing, toppling). Feet stay on the
 // ground line (y 0) unless the pose is a brace / wedge against a vertical surface.
