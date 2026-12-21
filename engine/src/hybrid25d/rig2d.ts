@@ -163,7 +163,7 @@ export type BodyPart = "pack" | "shoe_near" | "shoe_far";
 export function partPoint(cast: CastDef, pose: Pose2D, part: BodyPart): P2 {
   const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k);
   if (part !== "pack") { const near = part === "shoe_near", lp = near ? pose.legNear : pose.legFar, hx = near ? lerp(-P.hipW, -0.012, k) : lerp(P.hipW, 0.02, k); return [pose.facing * (hx + lp.foot[0] + (k < 0.2 ? 0 : P.shoeL * 0.22) + (pose.ox ?? 0)), lp.foot[1] + P.shoeH * 0.62]; }
-  const hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop], x = (k < 0.2 ? -shW : -shW * 0.95 - 0.055 * k - 0.07) - hip[0], y = -P.shoulderY + pose.hipDrop - (pose.packDy ?? 0) + 0.1 - hip[1], L = pose.lean + (cast.stoop ?? 0);
+  const hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop], x = (k < 0.2 ? -shW : -shW * 0.95 - 0.055 * k - 0.072) - hip[0], y = -P.shoulderY + pose.hipDrop - (pose.packDy ?? 0) + 0.145 - hip[1], L = pose.lean + (cast.stoop ?? 0);
   return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
 }
 // ---------- full character ----------
