@@ -263,7 +263,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       if (pr) pp("post"); return; }
     const gripUnder = pr?.kind === "wrench" && ap.shape === "grip_prop"; // tool shaft passes UNDER the curled fingers (fist wraps the handle)
     if (gripUnder) pp("post");
-    if (ap.flat) { c.save(); c.translate(hx, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
+    if (ap.flat) { c.save(); c.translate(hx + outward * 0.024 * H, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
     else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
     if (gripUnder || cradled) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head

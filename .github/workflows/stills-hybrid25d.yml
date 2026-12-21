@@ -3,7 +3,7 @@ name: Stills Hybrid25D (Act 1 heroes + regression)
 # Stills only: no video render, no audio, no Release. Produces ONE artifact with the 11 Act 1 hero stills (1920x1080 PNG), a
 # contact sheet, the 15-still v1.5 / v2 pixel regression against the baseline commit, and a short ms/frame spot check.
 # Trigger without touching main: push a tag `stills-h25-<anything>`; `stills-h25-q<anything>` = hero stills only (quick look);
-# `stills-h25-qs<anything>` = heroes + a half-size still of every beat.
+# `stills-h25-qs<anything>` = heroes + a half-size still of every beat (the full job makes that sheet too).
 on:
   workflow_dispatch:
   push:
@@ -43,11 +43,11 @@ jobs:
       - run: |
           node scripts/h25-qa-jobs.mjs hero out/heroes ${{ matrix.shard }} 3 > jobs.json
           node scripts/h25-stills.mjs jobs.json swangle
-      - if: startsWith(github.ref_name, 'stills-h25-qs')
+      - if: ${{ startsWith(github.ref_name, 'stills-h25-qs') || !startsWith(github.ref_name, 'stills-h25-q') }}
         run: |
           node scripts/h25-qa-jobs.mjs sweep out/sweep ${{ matrix.shard }} 3 > jobs2.json
           node scripts/h25-stills.mjs jobs2.json swangle
-      - if: startsWith(github.ref_name, 'stills-h25-qs')
+      - if: ${{ startsWith(github.ref_name, 'stills-h25-qs') || !startsWith(github.ref_name, 'stills-h25-q') }}
         uses: actions/upload-artifact@v7
         with: { name: "part-sweep-${{ matrix.shard }}", path: engine/out/sweep, retention-days: 1 }
       - uses: actions/upload-artifact@v7

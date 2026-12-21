@@ -69,7 +69,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   sip: [{ hand: [0.25, 0.02], shape: "grip_prop", rot: -0.3 }, { hand: [0.2, -0.11], shape: "fist" }],
   tow: [{ hand: [-0.235, -0.03], shape: "fist", rot: 0.2 }, { hand: [0.2, 0.06], shape: "open_talk" }],                 // near arm dragged straight back by a strap
   hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.1, -0.175], shape: "open_talk" }],               // both arms wrapped around a paper bag
-  splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.19, 0.02], shape: "open_talk" }],                      // face down: palms slapped on the floor
+  splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
 };
 // stances: planted feet + hip drop + lean for a body that is NOT walking (skating at 10 %, bracing, toppling). Feet stay on the
@@ -85,7 +85,7 @@ const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean:
   // soles glued to the floor: lock -> strain -> the whole body hinges over them onto its face
   lock: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.012, lean: 0.06 },
   strain: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.014, lean: 0.3 },
-  faceplant: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.045, lean: 1.88, ox: -0.2 },
+  faceplant: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.045, lean: 1.95, ox: -0.2 },
   brace: { near: { foot: [-0.21, 0.13], pitch: -0.7 }, far: { foot: [0.05, 0] }, drop: 0.045, lean: 0.24 },              // one heel back on the bedpost
   sit_edge: { near: { foot: [0.15, 0] }, far: { foot: [0.19, 0] }, drop: 0, lean: 0.03, seatY: 0.3 },
   sit_floor: { near: { foot: [0.24, 0], pitch: 0.7 }, far: { foot: [0.28, 0], pitch: 0.7 }, drop: 0, lean: -0.12, seatY: 0.075 },

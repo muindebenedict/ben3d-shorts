@@ -25,7 +25,7 @@ const cabinQuad = (a: V3, b: V3, c: V3, d: V3) => { const g = new THREE.BufferGe
 
 /** 4.3 m sedan. ground = false skips the contact shadows */
 export function sedan(b: SetBatch, col: string, tag: string) {
-  const W = 1.74, body = paintM(col, { gloss: 90, reflect: 0.2 }), lo = paintM(dark(col, 0.72)), sm = seam(col), ch = chrome(), glass = mat("#9FC4DE", { t: TT.pane(), gloss: 100, reflect: 0.34 }), X = [1.32, -1.32], wr = 0.33;
+  const W = 1.74, body = paintM(col, { gloss: 90, reflect: 0.2 }), lo = paintM(dark(col, 0.72)), sm = seam(col), ch = chrome(), glass = mat("#7FA9C8", { t: TT.pane(), gloss: 100, reflect: 0.34 }), X = [1.32, -1.32], wr = 0.33;
   // body tub: one bevelled side profile with real wheel arches
   const s = new THREE.Shape(); s.moveTo(-2.06, 0.26); s.lineTo(-2.13, 0.5); s.quadraticCurveTo(-2.15, 0.84, -2.02, 0.93); s.quadraticCurveTo(-1.8, 0.985, -1.3, 0.975); s.lineTo(0.76, 0.965); s.quadraticCurveTo(1.5, 0.92, 1.86, 0.82); s.quadraticCurveTo(2.12, 0.74, 2.14, 0.54); s.lineTo(2.07, 0.26);
   const cut = 0.4, q = Math.asin(0.07 / cut); for (const x of X) { s.lineTo(x + cut * Math.cos(q), 0.26); s.absarc(x, wr, cut, -q, Math.PI + q, false); } s.closePath();
@@ -47,6 +47,7 @@ export function sedan(b: SetBatch, col: string, tag: string) {
     // lamps
     b.geo(ch, rbox(0.1, 0.19, 0.36, 0.04, 3), [2.045, 0.675, zz(0.6)], [0, zz(0.16), 0.1]); b.geo(mat("#FFF6D8", { emissive: "#7A6A3C", gloss: 90, reflect: 0.18 }), rbox(0.1, 0.14, 0.3, 0.045, 3), [2.07, 0.675, zz(0.6)], [0, zz(0.16), 0.1]); b.geo(mat("#F59B3A", { emissive: "#5A2A08", gloss: 80 }), rbox(0.08, 0.08, 0.1, 0.03), [2.02, 0.68, zz(0.79)], [0, zz(0.5), 0]);
     b.geo(mat("#E8392F", { emissive: "#6E0F0C", gloss: 90, reflect: 0.12 }), rbox(0.08, 0.2, 0.34, 0.035, 3), [-2.095, 0.76, zz(0.6)], [0, zz(-0.1), 0]); b.geo(mat("#FFF3E0", { emissive: "#4A4236" }), rbox(0.07, 0.07, 0.12, 0.02), [-2.115, 0.69, zz(0.5)]);
+    b.geo(mat("#E8392F", { emissive: "#6E0F0C", gloss: 90 }), rbox(0.24, 0.15, 0.05, 0.022, 3), [-1.93, 0.775, zz(W / 2 - 0.012)]); b.geo(mat("#FFF6D8", { emissive: "#7A6A3C", gloss: 90 }), rbox(0.2, 0.12, 0.05, 0.022, 3), [1.9, 0.69, zz(W / 2 - 0.018)]); // lamps wrap round the corners: readable in profile
     for (const x of X) wheel(b, x, wr, zz(W / 2 - 0.12), wr, 0.2, z, 5, x * 2); }
   // wheel wells, bumpers, grille, plates, seams across hood / trunk, wipers, aerial, exhaust
   for (const x of X) b.geo(black(), new THREE.CylinderGeometry(0.43, 0.43, W - 0.34, 22), [x, wr + 0.02, 0], [Math.PI / 2, 0, 0], [1, 1, 1], false); b.box(black(), [0, 0.24, 0], [3.9, 0.08, W - 0.4], [0, 0, 0], 1, false);
