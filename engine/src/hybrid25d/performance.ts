@@ -125,7 +125,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   belly: [{ hand: [-0.045, -0.165], shape: "relaxed", rot: 0.9, elbowDown: true }, { hand: [-0.03, -0.15], shape: "relaxed", rot: -0.9, elbowDown: true }],
   cheer: [{ hand: [0.17, 0.2], shape: "wave" }, { hand: [0.17, 0.2], shape: "wave" }], cheer_one: [{ hand: [0.17, 0.2], shape: "fist" }, { hand: [0.03, -0.21], shape: "fist" }],
   arms_crossed: [{ hand: [-0.12, -0.115], shape: "relaxed", rot: 0.2 }, { hand: [-0.12, -0.13], shape: "relaxed", rot: -0.2 }], cover_mouth: [{ hand: [-0.06, 0.05], shape: "relaxed", rot: -0.4 }, { hand: [-0.03, -0.14], shape: "relaxed" }], phone: [{ hand: [-0.02, -0.075], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
-  rub_eyes: [{ hand: [-0.05, 0.13], shape: "fist", rot: 0.3 }, { hand: [-0.05, 0.13], shape: "fist", rot: 0.3 }],
+  rub_eyes: [{ hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }, { hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
 const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];

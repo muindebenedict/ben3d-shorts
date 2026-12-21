@@ -23,7 +23,7 @@
   "breathe": ["Devon speaks", "Speech bubble"],
   "lean_back": ["You lean back, chair on two legs, arms crossed", ""],
   "bad_call": ["Punch in as the face drops", ""],
-  "heels_slip": ["Floor-level: heels skate forward", "HEELS arrow"],
+  "heels_slip": ["Floor-level: heels skate forward", "Motion arrow at the heels"],
   "slide_off": ["You slide off the front, chair kicks back, thud", "Dust and impact burst"],
   "homework": ["Teacher hunts for homework", "Homework? Anyone? You?"],
   "idea": ["On the floor, worried, then the idea lands", ""],

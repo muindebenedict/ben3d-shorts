@@ -8,3 +8,8 @@
    motion paths, callouts, match-cut from the 3D shot.
 3. **Layout checks for that helper and for the sets:** keep clear top margin on wall posters (no text cut by the frame edge), and keep
    stacked dotted arrows clearly apart, with their labels.
+
+## Status after the Act 2 build
+- Items 2 and 3 are done: `cutaway` HUD (`engine/src/hybrid25d/cutaway.tsx`) and `scripts/h25-layout-check.mjs`. Reuse both in Acts 3-6.
+- Item 1: every Marcus shot uses `castPresets.marcus`; the close-up sole and the cutaway use the same three colours (`#FF1F3D`, `#FFFFFF`, `#FFD9DF`).
+- Carry forward: Devon keeps a fading scuff on the forehead side until the end of first period; Sam keeps the dark circles (`mark: tired`) from lunch on; the note says 2:14 a.m.
