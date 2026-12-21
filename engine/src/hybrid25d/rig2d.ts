@@ -31,6 +31,7 @@ export type Pose2D = {
   armNear: ArmPose; armFar: ArmPose; legNear: LegPose; legFar: LegPose;
   face: FaceState; prop?: PropState; follow: { hair: number; tail: number };
   sneakerGlow?: number; gloves?: boolean;
+  armsOver?: boolean; // hands in front of the face (rubbing eyes)
   packOff?: boolean; packDy?: number; // worn backpack: detached / bounce offset (figure heights, + up)
   ox?: number; // draws the whole figure shifted by ox (H units, along facing) on its canvas; the actor position compensates, so the feet stay put
   back?: boolean; // seen from behind (crowds, over-shoulder foregrounds): view "front", no face, hair / hood / backpack on the camera side
@@ -315,7 +316,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     else fillInk(c, SK, lw); }
   c.restore();
   if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
-  if (back) { /* arms already behind the torso */ } else if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
+  if (back || pose.armsOver) { /* arms already behind the torso, or drawn after the head */ } else if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
   c.translate(hc[0], hc[1]);
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
@@ -353,6 +354,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   cast.headExtra?.(hctx);
   drawHeadFx(c, a, b, pose.face, lw, pose.t);
   c.restore();
+  if (pose.armsOver) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); }
   for (const f of late) f();
   c.restore(); // lean
   for (const f of post) f();

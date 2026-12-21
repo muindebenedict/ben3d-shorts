@@ -42,8 +42,9 @@ never stage them, their frames or their sheets.
    `back: true` for back views. New recurring person -> new preset there, then check `H25CastLineup`. Fill every public place.
 4. Actors: paths, keys (expr / arms / view / facing / look / blush / glow), `talk` ranges from the voiceover word timings
    (`tools/prep_voice.py` words.json), jumps and props. Expressions only from `EXPR`; add a preset there if one is missing.
-5. Inserts for explanations (`insert` beats): `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
+5. Inserts for explanations (`insert` beats): the `cutaway` HUD (`cutaway.tsx`, data-driven grip / force cross-section) first, then `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
 6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
+   Before any still: `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
 7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
 

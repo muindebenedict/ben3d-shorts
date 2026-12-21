@@ -48,7 +48,7 @@ const FireLeaf: React.FC<ItemProps> = ({ it, t }) => { const a = keyed(it.open, 
 /** a locker that opens.  it: at (floor point under the middle of the door plane), open [{t,v}] (rad, hinge on the left), n (number) */
 const LockerOpen: React.FC<ItemProps> = ({ it, t }) => { const [x, , z] = it.at as V3, a = -keyed(it.open, t);
   return <><group position={[x, 0, z]}><Mesh id="locker_in" build={(b) => { const d = mat(dark(LOCKER_G, 0.34)); b.box(d, [0, 1.1, 0.004], [0.42, 1.95, 0.004], [0, 0, 0], 1, false); b.box(mat(dark(LOCKER_G, 0.62)), [0, 1.62, 0.02], [0.4, 0.025, 0.03]); b.box(mat(dark(LOCKER_G, 0.62)), [0, 0.42, 0.02], [0.4, 0.025, 0.03]); ["#D9483A", "#2F79C2", "#F0B22F", "#8D62BE"].forEach((k, i) => b.box(mat(k), [-0.13 + i * 0.075, 1.75 + (i % 2) * 0.012, 0.016], [0.058, 0.22 + (i % 2) * 0.03, 0.02], [0, 0, i === 3 ? 0.12 : 0], 1, false)); b.box(mat("#FFF1B0"), [0.06, 1.24, 0.01], [0.13, 0.13, 0.004], [0, 0, 0.1], 1, false); b.geo(chrome(), new THREE.TorusGeometry(0.03, 0.006, 6, 14, Math.PI), [-0.08, 1.52, 0.02], [0, 0, Math.PI]); }} /></group>
-    <group position={[x - 0.213, 0, z + 0.012]} rotation={[0, a, 0]}><Mesh id={`locker_door${it.n ?? 237}`} build={(b) => { b.geo(mat("#ffffff", { t: TT.locker("#439F60", it.n ?? 237), bump: 2.2, gloss: 26 }), quad(0.426, 1.96), [0.213, 1.1, 0.012]); b.geo(mat(dark(LOCKER_G, 0.7)), quad(0.426, 1.96), [0.213, 1.1, -0.012], [0, Math.PI, 0]); b.box(mat(dark(LOCKER_G, 0.5)), [0.425, 1.1, 0], [0.006, 1.96, 0.024], [0, 0, 0], 1, false); }} /></group></>; };
+    <group position={[x - 0.213, 0, z + 0.034]} rotation={[0, a, 0]}><Mesh id={`locker_door${it.n ?? 237}`} build={(b) => { b.geo(mat("#ffffff", { t: TT.locker("#439F60", it.n ?? 237), bump: 2.2, gloss: 26 }), quad(0.426, 1.96), [0.213, 1.1, 0.012]); b.geo(mat(dark(LOCKER_G, 0.7)), quad(0.426, 1.96), [0.213, 1.1, -0.012], [0, Math.PI, 0]); b.box(mat(dark(LOCKER_G, 0.5)), [0.425, 1.1, 0], [0.006, 1.96, 0.024], [0, 0, 0], 1, false); }} /></group></>; };
 
 /** Sam's demo.  it: at (tabletop point, middle of the ramp), run [{t,v}] (metres the glider has crept), put [{t,v}] (metres above the table while it is being set down) */
 export const RAMP3 = { len: 0.66, hi: 0.12, lo: 0.03 };
@@ -66,8 +66,8 @@ export const drawPen = (c: C2, len: number, lw: number) => { const w = len * 0.1
 Object.assign(ART, {
   pen: { w: 420, h: 90, m: 0.055, draw: (c: C2) => { c.translate(210, 48); drawPen(c, 390, L); } },
   // Marcus's lifted shoe, sole to the camera. Colours = castPresets.marcus (neon #FF1F3D, white midsole, #FFD9DF accent)
-  sole_lift: { w: 760, h: 900, m: 0.98, draw: (c: C2) => { const RED = "#FF1F3D", DEEP = "#C9102C"; c.translate(380, 0);
-    band(c, () => { c.beginPath(); c.moveTo(210, -10); c.quadraticCurveTo(190, 200, 96, 330); }, 86, "#A9714B", L * 1.3); band(c, () => { c.beginPath(); c.moveTo(118, 296); c.lineTo(78, 356); }, 104, "#FFFFFF", L * 1.3);
+  sole_lift: { w: 760, h: 1240, m: 1.35, draw: (c: C2) => { const RED = "#FF1F3D", DEEP = "#C9102C"; c.translate(380, 340);
+    band(c, () => { c.beginPath(); c.moveTo(236, -360); c.quadraticCurveTo(214, 160, 96, 330); }, 86, "#A9714B", L * 1.3); band(c, () => { c.beginPath(); c.moveTo(118, 296); c.lineTo(78, 356); }, 104, "#FFFFFF", L * 1.3);
     const g = c.createRadialGradient(-40, 540, 40, -40, 540, 400); g.addColorStop(0, "rgba(255,90,110,0.55)"); g.addColorStop(1, "rgba(255,90,110,0)"); c.fillStyle = g; c.fillRect(-380, 140, 760, 760);
     c.save(); c.translate(-30, 560); c.rotate(0.24);
     const sole = (d: number) => { c.beginPath(); c.moveTo(-8, -286 - d); c.bezierCurveTo(108 + d, -290 - d, 142 + d, -160, 122 + d, -44); c.bezierCurveTo(108 + d, 34, 106 + d, 90, 112 + d, 170); c.bezierCurveTo(118 + d, 262 + d, 60, 300 + d, 0, 300 + d); c.bezierCurveTo(-66, 300 + d, -112 - d, 262 + d, -108 - d, 176); c.bezierCurveTo(-104 - d, 86, -126 - d, 34, -138 - d, -52); c.bezierCurveTo(-154 - d, -176, -112 - d, -284 - d, -8, -286 - d); c.closePath(); };

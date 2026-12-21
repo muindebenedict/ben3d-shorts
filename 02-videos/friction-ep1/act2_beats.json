@@ -1672,7 +1672,6 @@
     "crowd"
    ],
    "hud": [
-    "vectors",
     "callout"
    ],
    "voice": "mat dragged straight to the gym doors for the fair.",
@@ -1948,7 +1947,6 @@
     "glider_ramp"
    ],
    "hud": [
-    "vectors",
     "callout"
    ],
    "voice": "inches and stops.",

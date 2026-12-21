@@ -12,7 +12,7 @@ import { STYLE } from "./style";
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant";
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -76,10 +76,11 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   arms_crossed: [{ hand: [0.115, -0.115], shape: "relaxed", rot: 0.5 }, { hand: [0.03, -0.12], shape: "relaxed", rot: 0.5 }],
   cover_mouth: [{ hand: [0.13, 0.06], shape: "relaxed", rot: -0.5 }, { hand: [0.07, -0.13], shape: "relaxed" }],
   phone: [{ hand: [0.15, -0.055], shape: "grip_prop", rot: -0.7 }, { hand: [0.05, -0.235], shape: "relaxed" }],
-  phone_up: [{ hand: [0.185, 0.085], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],       // filming: phone held up at eye height
+  phone_up: [{ hand: [0.25, 0.045], shape: "grip_prop", rot: -0.35 }, { hand: [0.05, -0.235], shape: "relaxed" }],       // filming: phone held up at eye height
   rub_eyes: [{ hand: [0.045, 0.125], shape: "fist", rot: -0.4 }, { hand: [0.15, 0.13], shape: "fist", rot: 0.4 }],
   shove: [{ hand: [0.265, -0.01], shape: "open_talk", rot: -0.9 }, { hand: [0.25, 0.03], shape: "open_talk", rot: -0.9 }],  // both palms flat on somebody's shoulder
   write: [{ hand: [0.215, -0.13], shape: "grip_prop", rot: 0.3 }, { hand: [0.14, -0.155], shape: "relaxed", rot: 0.7 }],
+  wave_out: [{ hand: [0.25, 0.09], shape: "wave", rot: 0.15 }, { hand: [0.05, -0.235], shape: "relaxed" }],           // clear of the head in three-quarter views
   tap: [{ hand: [0.245, -0.12], shape: "point", rot: 0.35 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.1, -0.175], shape: "open_talk" }],               // both arms wrapped around a paper bag
   splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
@@ -315,6 +316,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (br) sy *= 1 + br;
   const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: br * 0.35 }, headK,
     armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves, ox: ox || undefined };
+  if (armsNow === "rub_eyes") pose.armsOver = true;
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs

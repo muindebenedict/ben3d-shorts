@@ -11,7 +11,7 @@ export const SHEETS = [["cast_lineup", "H25CastLineup", 0], ["kit_check", "H25Ki
 export const SHEETS2 = [["cutaway_backpack", "H25CutawayCheck", 66], ["cutaway_tape", "H25CutawayCheck", 156], ["cutaway_marcus", "H25CutawayCheck", 246], ["cast_lineup", "H25CastLineup", 0]];
 export const REGRESSION = [...[60, 110, 300, 560, 640, 735, 850].map((f) => ["Hybrid25D16x9", f, 0.5]), ...[735, 640].map((f) => ["Hybrid25D9x16", f, 0.5]), ...[100, 200, 330, 600].map((f) => ["Hybrid25DV2-16x9", f, 0.5]), ["H25RoleLineup", 0, 1], ["H25ExpressionSheet", 0, 1]];
 const [kind, out, shard = "0", of = "1"] = process.argv.slice(2), dir = path.resolve(out), ACT = process.env.H25_ACT === "2" ? "2" : "1";   // H25_ACT=2 -> hero / sweep / sheets of Act 2
-const beats = kind === "sweep" || (kind === "hero" && ACT === "2") ? JSON.parse(fs.readFileSync(new URL(`../../02-videos/friction-ep1/act${ACT}_beats.json`, import.meta.url), "utf8")).beats : [];
+const beats = kind === "sweep" || ACT === "2" ? JSON.parse(fs.readFileSync(new URL(`../../02-videos/friction-ep1/act${ACT}_beats.json`, import.meta.url), "utf8")).beats : [];
 const at = (id, u) => { const b = beats.find((x) => x.id === id); if (!b) throw new Error(`no beat ${id}`); return b.from_frame + Math.round(b.frames * u); };
 const HEROES = ACT === "2" ? HERO2.map(([id, u], i) => [`${String(i + 1).padStart(2, "0")}_${id}`, at(id, u)]) : HERO, COMP = `FrictionAct${ACT}`;
 const jobs = kind === "sweep" ? beats.map((b, i) => ({ comp: COMP, frame: b.from_frame + Math.round(b.frames * 0.82), out: path.join(dir, `${String(i + 1).padStart(2, "0")}_${b.id}.png`), scale: 0.5 })).filter((_, i) => i % +of === +shard)

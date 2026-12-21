@@ -126,3 +126,12 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - HUD: `callout` (card + dotted leader), `vectors` (dotted force arrows), `streaks` `soft: true` for indoors.
 - Checks: comps `H25CastLineup` and `H25KitCheck`; both land in the `stills-h25-*` artifact.
 - "check ref": `tools/ref_scan.py` + `docs/ref_style_guide.md` (standing rule in the hybrid-25d skill).
+
+## Added in friction Act 2 (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- `cutaway.tsx`: HUD `cutaway`, the reusable flat 2D cross-section for `{ set: "insert" }` beats. Data only: `{ title, sides: [CUT_SIDE.youShoe(), CUT_SIDE.pack()], from: [x, y] }`; bodies `sneaker | pack | tape`; grip % drives how deep the sole sinks into the floor bumps; arrows sit in fixed lanes (`LANES`) so stacked arrows can never touch. Test comp `H25CutawayCheck`.
+- `sets/school/kitA2.ts`: `poster` (clamps the top edge), `onTop` (returns the resting height of a tabletop prop and draws its contact shadow; use it for every prop on a surface), `lockerBank`, `foldTable`, `chairParts`, `deskParts`, `oakDoor`, `wallClock`. `Act2Sets.ts`: `classroom`, `bwing`, `bwing_both` (camera down the corridor), `gym_ramp`, `gym_doors`, `cafeteria`; register with `registerAct2.ts`.
+- `items2.tsx`: `school_chair` (tips, slides), `laptop` (turning blueprint), `fire_leaf`, `locker_open`, `glider_ramp`; sprite art `pen`, `sole_lift`.
+- `hud2.tsx`: `pop` (sound word), `waves` (sound arcs), `angle` (gauge on the 3D world), `share` (who did what), `pen_macro`, `notebook` (page spread with a camera).
+- Poses: arms `phone_up | rub_eyes | shove | write | tap`; hand props `pen | phone_film | thermos`; mark `tired` (dark circles); crowd `film | sit_desk | gossip`; `pack.on` puts the backpack back on.
+- `scripts/h25-layout-check.mjs`: projects every shot of the act and fails on cut poster tops, clipped heads, stacked arrows, overlays off frame, and shots with no camera drift. Run it before asking the cloud for stills. `scripts/h25-beatsheet.mjs` writes the readable beat sheet from the manifest.
+- Cloud stills: a tag containing `a2` renders Act 2 (`stills-h25-qs-a2-1` = quick, `stills-h25-a2-1` = full, with proof that the approved Act 1 stills did not move).

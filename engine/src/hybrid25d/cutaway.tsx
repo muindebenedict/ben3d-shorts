@@ -80,7 +80,7 @@ const Lens: React.FC<{ s: CutSide; uid: string; dx: number; t: number }> = ({ s,
       <path d={`M ${-r} ${r} L ${curve(top, -r, r)} L ${r} ${r} Z`} fill="#E9DCC2" stroke={INK} strokeWidth={6} /><path d={`M ${-r} ${r} L ${curve((x) => top(x) + 5, -r, r)} L ${r} ${r} Z`} fill={`url(#fl${uid})`} />
       {hits.map((x, i) => <circle key={i} cx={x} cy={top(x) - 2} r={(grip ? 15 : 9) + 2 * Math.sin(t * 6 + i)} fill="none" stroke={pctCol(s.pct)} strokeWidth={grip ? 7 : 5} />)}
       {grip ? null : [0, 1, 2].map((i) => { const x = ((i * 130 + t * 210) % (2 * r + 80)) - r - 40; return <path key={i} d={`M ${x} ${-40 - i * 34} h 74`} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" opacity={0.85} />; })}
-      <Label x={0} y={136} s={grip ? "BUMPS LOCK IN" : "SKIMS THE PEAKS"} px={29} /></g>
+      <Label x={0} y={112} s={grip ? "BUMPS LOCK IN" : "SKIMS PEAKS"} px={28} /></g>
     <circle r={r} fill="none" stroke={INK} strokeWidth={22} /><circle r={r} fill="none" stroke={pctCol(s.pct)} strokeWidth={10} /></g>; };
 
 const Panel: React.FC<{ s: CutSide; t: number; uid: string }> = ({ s, t, uid }) => {
@@ -96,16 +96,16 @@ const Panel: React.FC<{ s: CutSide; t: number; uid: string }> = ({ s, t, uid }) 
       {Array.from({ length: 7 }, (_, i) => <rect key={i} x={floorX + i * 220 + 4} y={FLOOR} width={212} height={46} rx={6} fill={i % 2 ? "#F7F1E2" : "#BBD8D0"} stroke={INK} strokeWidth={5} />)}
       <line x1={0} x2={W} y1={FLOOR} y2={FLOOR} stroke={INK} strokeWidth={8} />
       <ellipse cx={cx} cy={FLOOR + 5} rx={bw * 1.06} ry={9} fill="rgba(30,22,60,0.5)" />
-      {moving ? [0, 1, 2, 3].map((i) => { const y = FLOOR - 44 - i * 56, L = 90 + 50 * hash(i * 3 + Math.floor(t * 12)); return <path key={i} d={`M ${cx - d * (bw + 26)} ${y} h ${-d * L}`} stroke="#FFFFFF" strokeWidth={9 - i} strokeLinecap="round" opacity={0.9} />; }) : null}
+      {moving ? [0, 1, 2, 3].map((i) => { const y = FLOOR - 140 - i * 42, L = 90 + 50 * hash(i * 3 + Math.floor(t * 12)); return <path key={i} d={`M ${cx - d * (bw + 26)} ${y} h ${-d * L}`} stroke="#FFFFFF" strokeWidth={9 - i} strokeLinecap="round" opacity={0.9} />; }) : null}
       <g transform={`translate(${cx + jolt},${FLOOR - 2 + bob}) rotate(${lean}) scale(${s.flip ? -1 : 1},1)`}>{s.body === "sneaker" ? <Sneaker s={s} uid={uid} /> : s.body === "pack" ? <Pack uid={uid} /> : <Tape uid={uid} />}</g>
-      {(s.arrows ?? []).map((a, i) => <Dots key={i} x0={cx + a.dir * (bw + 34)} y={LANES[a.lane]} dir={a.dir} len={Math.max(70, 216 * a.len)} col={a.col ?? (a.lane === "floor" ? "#E8604C" : "#3E9CD8")} t={t - (a.t ?? 0.35 + i * 0.18)} label={a.label} />)}
+      {(s.arrows ?? []).map((a, i) => <Dots key={i} x0={cx + a.dir * (bw + 34)} y={LANES[a.lane]} dir={a.dir} len={Math.max(70, 176 * a.len)} col={a.col ?? (a.lane === "floor" ? "#E8604C" : "#3E9CD8")} t={t - (a.t ?? 0.35 + i * 0.18)} label={a.label} />)}
       {/* leader cone from the contact patch into the lens */}
       <g opacity={clamp01((t - 0.2) / 0.2)}><path d={`M ${cx - 26} ${FLOOR + 4} L ${LENS.x - LENS.r * 0.86} ${LENS.y - 78} L ${LENS.x + LENS.r * 0.86} ${LENS.y - 78} L ${cx + 26} ${FLOOR + 4} Z`} fill={CREAM} opacity={0.8} />
         <circle cx={cx} cy={FLOOR} r={26} fill="none" stroke={INK} strokeWidth={14} /><circle cx={cx} cy={FLOOR} r={26} fill="none" stroke={col} strokeWidth={7} /></g>
       <g transform={`translate(${LENS.x},${LENS.y}) scale(${Math.max(0.001, lens)})`}><Lens s={s} uid={uid} dx={d * travel * 1.6} t={t} /></g>
     </g>
     <path d={wobble(8, 8, W - 16, H - 16, k)} fill="none" stroke={INK} strokeWidth={13} strokeLinejoin="round" />
-    <g transform={`translate(${26 + cw / 2},${54}) rotate(-3) scale(${pop})`}><rect x={-cw / 2} y={-46} width={cw} height={92} rx={30} fill={col} stroke={INK} strokeWidth={8} /><text y={25} textAnchor="middle" fill="#FFFFFF" stroke={INK} strokeWidth={9} paintOrder="stroke" style={{ font: `900 68px ${FONT}` }}>{chip}</text></g>
+    <g transform={`translate(${s.arrows?.some((a) => a.lane === "top" && a.dir < 0) ? W - 26 - cw / 2 : 26 + cw / 2},${54}) rotate(-3) scale(${pop})`}><rect x={-cw / 2} y={-46} width={cw} height={92} rx={30} fill={col} stroke={INK} strokeWidth={8} /><text y={25} textAnchor="middle" fill="#FFFFFF" stroke={INK} strokeWidth={9} paintOrder="stroke" style={{ font: `900 68px ${FONT}` }}>{chip}</text></g>
     <g transform={`translate(${W / 2},${H - 8}) scale(${pop})`}><rect x={-(s.name.length * 13.4 + 34)} y={-33} width={s.name.length * 26.8 + 68} height={66} rx={18} fill={CREAM} stroke={INK} strokeWidth={8} /><text y={14} textAnchor="middle" fill={INK} style={{ font: `900 40px ${FONT}` }}>{s.name}</text></g>
   </g>;
 };
