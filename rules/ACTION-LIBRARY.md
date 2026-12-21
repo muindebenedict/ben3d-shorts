@@ -136,3 +136,12 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - `scripts/h25-layout-check.mjs`: projects every shot of the act and fails on cut poster tops, clipped heads, stacked arrows, overlays off frame, and shots with no camera drift. Run it before asking the cloud for stills. `scripts/h25-beatsheet.mjs` writes the readable beat sheet from the manifest.
 - Cloud stills: a tag containing `a2` renders Act 2 (`stills-h25-qs-a2-1` = quick, `stills-h25-a2-1` = full, with proof that the approved Act 1 stills did not move).
 - Hybrid25D pinned callouts: `{ kind: "callout", on: ["marcus", "shoe_far"], ... }` follows the drawn prop (`partPoint` in `rig2d.ts`: pack, shoe_near, shoe_far).
+- Act 2 patch pass: `scripts/h25-probe.mjs <beat> <t,...> [--pt name=x,y,z] [--world]` prints the on-screen hands, soles, pack and head of
+  every actor (yawed billboard rig + roll, the way Puppet3D draws them) plus any world point: stage contact with it before any still.
+  Lint gains `bubble` (bubble placed away from its speaker over a silent head), `contact` (PUSH / PULL arrows on a hand or sole) and a
+  named `WAIVE` list for approved older shots. Poses: arms `grip_pull` (fists on a handle at chin height), `grip_heave` (same grip with
+  the body hung back), stances `heave` (lean back on a stuck door), `kick` (sole shot up into a kick plate). `locker_open` has a 3D chrome
+  pull bar (world point `HANDLE(openAngle)` in act2.ts) and hides the wall padlock inside the open cavity. `cutaway` pairs
+  share one pill width (`matchPills: false` keeps an approved shot). `pen_macro` keeps the name ink through the slip. Cloud stills: a
+  tag containing `fix` adds the patch-pass moments (`FIX2` in `h25-qa-jobs.mjs`). `.github/workflows/render-act2-patch.yml` (tag
+  `patch-act2-*`) re-renders only the listed chunks, reuses the rest from a verified run and proves every reused frame identical.

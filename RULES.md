@@ -63,3 +63,23 @@ Checked before any still is shown. Items marked (lint) fail `node scripts/h25-la
   clear vertical space.
 - **Continuous micro-motion (drift: lint):** gentle camera drift on holds and close-ups, passerby wipes on motivated transitions, no
   dead-frozen frames. After the render, measure frame-to-frame change over the whole film and look at every quiet stretch.
+- **Interactive prop contact and honest physics (contact: lint):** when the narration grabs, pulls or opens a door, handle or object, the
+  hand closes on the real handle (a modelled bar or knob, never a flat closed face) and the door or object visibly moves or resists.
+  Force arrows start or end at the actual contact point (hand on handle, sole on floor or kick plate), never float above heads.
+  Newton's third law is checked against the motion: the reaction arrow points the way the body actually slides.
+  Stage it with `node scripts/h25-probe.mjs <beat> <t,...> --pt handle=x,y,z`, which prints hands, soles, pack and head on screen.
+- **Prop-state and tipped-furniture continuity:** track every worn or dropped prop (backpack) and every tipped piece of furniture (fallen
+  chair) through each later shot of the same place until it is picked up or a reset beat puts it back. The pick-up is shown on screen.
+  A body sliding under desks or through a doorway needs real clearance: if the rig cannot fit, the lane moves (the aisle in front of the
+  desks), it never clips through slabs or legs.
+- **Persistent ink and consistent units:** ink already drawn stays on the page through every later writing or pen-slip keyframe, and a
+  slip adds its stroke after the old ones. Every line of a notebook or diagram equation carries the same units as its inputs
+  (`0.31 - 0.3 = 0.01 N` next to `push = 0.31 N`; `N`, `m/s²`, `kg` written out).
+- **Clear dialogue and pointer targeting (bubble: lint):** a speech bubble sits next to its speaker with a short tail, never over a silent
+  character standing near the speaker. Callouts into a prop's interior aim at the named empty space or the prop's centre, never at its
+  edge, lock or hinge (probe the cavity first).
+- **Readable small props and matched pills:** a taped, patched or labelled small prop is high contrast before its callout card appears
+  (duct tape = silver gradient, dark ink edge, sheen, crinkles). Paired cutaway name pills share one width and one font size
+  (`cutaway` matches them by default; `matchPills: false` only for an already approved shot).
+- **Waivers:** an approved shot that predates a lint rule stays pixel-identical and is listed by name in `WAIVE` in
+  `engine/scripts/h25-layout-check.mjs`, with the reason. New shots are never waived.

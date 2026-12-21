@@ -1,0 +1,159 @@
+name: Patch Hybrid25D Act 2 (re-render only the changed chunks)
+
+# Partial re-render of FrictionAct2 after a code patch. The 16 fixed ranges are the ones of render-act2-h25.yml (7 x 469 + 9 x 468, 0..7494).
+# RERENDER lists the chunks whose frames the patch can change; every other chunk is reused, byte for byte, from the verified
+# render run OLD_RUN (artifact act2-chunk-N). If an old chunk artifact has expired, its range is cut from that run's verified silent
+# film (stream copy at the chunk's own first IDR frame), and the frame checksums below prove it is the same frames.
+# Checks: the film decodes to exactly the chunk frames in order (no skip, repeat or swap at any join), every reused range is
+# frame-identical to the old film, even 1/30 s timestamps, 1920x1080 h264 yuv420p 30 fps, silent, faststart.
+# Start without touching main: push a tag `patch-act2-<anything>`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["patch-act2-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: patch-act2-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COMP: FrictionAct2
+  FPS: "30"
+  TOTAL: "7495"
+  CHUNKS: "16"
+  OLD_RUN: "50903714622"
+  RERENDER: "1 3 4 7 8 11 12 14"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Same 16 ranges as the full render, every frame exactly once
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          y = open(".github/workflows/render-act2-h25.yml").read(); total = int(os.environ["TOTAL"]); nxt = 0
+          rows = re.findall(r'n: "(\d+)", range: "(\d+)-(\d+)", count: "(\d+)"', y)
+          for i, (n, a, b, c) in enumerate(rows):
+              assert int(n) == i + 1 and int(a) == nxt and int(b) - int(a) + 1 == int(c), (n, a, b, c)
+              nxt = int(b) + 1
+          assert len(rows) == int(os.environ["CHUNKS"]) and nxt == total, (len(rows), nxt)
+          me = dict((n, (a, b, c)) for n, a, b, c in re.findall(r'n: "(\d+)", range: "(\d+)-(\d+)", count: "(\d+)"', open(".github/workflows/render-act2-patch.yml").read()))
+          want = os.environ["RERENDER"].split()
+          assert sorted(me, key=int) == want and all(me[n] == rows[int(n) - 1][1:] for n in me), (me, want)
+          assert json.load(open("02-videos/friction-ep1/act2_beats.json"))["frames"] == total
+          print(f"re-render {want}, reuse {[str(i) for i in range(1, len(rows) + 1) if str(i) not in want]}")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: "1", range: "0-468", count: "469" }
+          - { n: "3", range: "938-1406", count: "469" }
+          - { n: "4", range: "1407-1875", count: "469" }
+          - { n: "7", range: "2814-3282", count: "469" }
+          - { n: "8", range: "3283-3750", count: "468" }
+          - { n: "11", range: "4687-5154", count: "468" }
+          - { n: "12", range: "5155-5622", count: "468" }
+          - { n: "14", range: "6091-6558", count: "468" }
+    name: chunk ${{ matrix.n }} (${{ matrix.range }})
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - run: npx remotion browser ensure
+      - name: Render frames ${{ matrix.range }}
+        run: |
+          mkdir -p out/chunk; t0=$(date +%s)
+          npx remotion render "$COMP" "out/chunk/chunk-${{ matrix.n }}.mp4" --frames="${{ matrix.range }}" --gl=swangle --concurrency=2 \
+            --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info
+          t1=$(date +%s); f="out/chunk/chunk-${{ matrix.n }}.mp4"
+          n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$f" | tr -dc 0-9)
+          [ "$n" = "${{ matrix.count }}" ] || { echo "::error::chunk ${{ matrix.n }} has $n frames, expected ${{ matrix.count }}"; exit 1; }
+          echo "| ${{ matrix.n }} | ${{ matrix.range }} | $n | $((t1 - t0)) | $(( (t1 - t0) * 1000 / n )) | $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) |" | tee "out/chunk/time-${{ matrix.n }}.md"
+      - uses: actions/upload-artifact@v7
+        with: { name: "act2p-chunk-${{ matrix.n }}", path: engine/out/chunk, retention-days: 7, if-no-files-found: error }
+
+  stitch:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "act2p-chunk-*", path: new, merge-multiple: true }
+      - name: Old chunks and old film from the verified run
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { pattern: "act2-chunk-*", path: old, merge-multiple: true, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v8
+        with: { name: act2-silent, path: oldfilm, run-id: "${{ env.OLD_RUN }}", github-token: "${{ github.token }}" }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Assemble 16 chunks (new where patched, old elsewhere)
+        run: |
+          set -euo pipefail; mkdir -p chunks act2
+          sha256sum -c <(sed 's#act2/act2_silent.mp4#oldfilm/act2_silent.mp4#' oldfilm/sha256.txt)
+          start=0; : > src.md
+          for i in $(seq "$CHUNKS"); do
+            c=$([ "$i" -le 7 ] && echo 469 || echo 468)
+            if echo " $RERENDER " | grep -q " $i "; then cp "new/chunk-$i.mp4" chunks/; cp "new/time-$i.md" chunks/; echo "| $i | $start-$((start + c - 1)) | re-rendered |" >> src.md
+            elif [ -f "old/chunk-$i.mp4" ]; then cp "old/chunk-$i.mp4" chunks/; echo "| $i | $start-$((start + c - 1)) | reused (old chunk artifact) |" >> src.md
+            else ffmpeg -v error -y -ss "$(python3 -c "print($start/30)")" -i oldfilm/act2_silent.mp4 -map 0:v:0 -frames:v "$c" -c copy -an "chunks/chunk-$i.mp4"; echo "| $i | $start-$((start + c - 1)) | reused (cut from old film) |" >> src.md; fi
+            n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "chunks/chunk-$i.mp4" | tr -dc 0-9)
+            [ "$n" = "$c" ] || { echo "::error::chunk $i has $n frames, expected $c"; exit 1; }
+            start=$((start + c))
+          done
+          [ "$start" = "$TOTAL" ]; cat src.md
+      - name: Stitch (stream copy, no re-encode)
+        run: |
+          for i in $(seq "$CHUNKS"); do echo "file '$PWD/chunks/chunk-$i.mp4'" >> list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -map 0:v:0 -c copy -an -video_track_timescale 15360 -movflags +faststart act2/act2_silent.mp4
+          ls -l chunks act2
+      - name: Verify (seams, reused ranges, timestamps, streams)
+        run: |
+          set -euo pipefail; F=act2/act2_silent.mp4
+          # 1. every decoded frame of the film is the matching frame of the matching chunk, in order (no skip, no repeat, no swap at any join)
+          for i in $(seq "$CHUNKS"); do ffmpeg -v error -i "chunks/chunk-$i.mp4" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}' > "want-$i.txt"; cat "want-$i.txt"; done > want.txt
+          ffmpeg -v error -i "$F" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}' > got.txt
+          wc -l want.txt got.txt; cmp want.txt got.txt; [ "$(wc -l < got.txt)" = "$TOTAL" ]
+          # 2. per chunk against the old verified film: reused ranges must be identical, patched ranges report how many frames changed
+          python3 - <<'PY' | tee seams.md
+          import os
+          old = open("oldfilm/frames.md5.txt").read().split(); got = open("got.txt").read().split(); re = os.environ["RERENDER"].split(); s = 0; bad = 0
+          assert len(old) == len(got) == int(os.environ["TOTAL"])
+          print("| chunk | frames | source | frames differing from v1 | join into next chunk |"); print("|---|---|---|---|---|")
+          for i in range(1, 17):
+              c = 469 if i <= 7 else 468; d = sum(o != g for o, g in zip(old[s:s + c], got[s:s + c])); e = s + c
+              join = "end" if e == len(got) else ("repeat!" if got[e - 1] == got[e] and old[e - 1] != old[e] else "ok")
+              print(f"| {i} | {s}-{e - 1} | {'re-rendered' if str(i) in re else 'reused'} | {d} | {join} |")
+              if (str(i) not in re and d) or join == "repeat!": bad += 1
+              s = e
+          print(f"\nchanged frames in all: {sum(o != g for o, g in zip(old, got))}")
+          raise SystemExit(bad)
+          PY
+          # 3. timestamps: exactly 0/30, 1/30, 2/30 ...
+          ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$F" | tr -d , | sort -n | awk -v f="$FPS" -v t="$TOTAL" '{d=$1-(NR-1)/f; if (d<0) d=-d; if (d>m) m=d; if (d>0.002) bad++} END{printf "timestamps: %d, worst error %.6f s, bad %d\n", NR, m, bad; exit !(NR==t && !bad)}'
+          # 4. streams
+          ffprobe -v error -show_entries stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_frames,duration,color_space,color_range -show_entries format=duration,size -of default=nw=1 "$F" | tee probe.txt
+          for w in codec_name=h264 pix_fmt=yuv420p width=1920 height=1080 r_frame_rate=30/1 nb_frames=$TOTAL; do grep -qx "$w" probe.txt || { echo "::error::missing $w"; exit 1; }; done
+          if grep -q codec_type=audio probe.txt; then echo "::error::the film must be silent here"; exit 1; fi
+          python3 -c "import sys; b=open('$F','rb').read(1<<20); m=b.find(b'moov'); sys.exit(0 if 0 <= m < b.find(b'mdat') else 1)" || { echo "::error::moov is not before mdat (no faststart)"; exit 1; }
+          { echo "### Act 2 patched silent film: VERIFIED"; echo; echo "| chunk | range | source |"; echo "|---|---|---|"; cat src.md; echo; cat seams.md; echo; echo "| chunk | frames | count | render s | ms/frame | cpu |"; echo "|---|---|---|---|---|---|"; cat chunks/time-*.md; echo; echo '```'; cat probe.txt; echo '```'; } | tee act2/report.md >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$F" | tee act2/sha256.txt; cp got.txt act2/frames.md5.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: act2-silent, path: act2, retention-days: 30, if-no-files-found: error }
