@@ -1,7 +1,7 @@
 // Node-side entry for scripts/h25-layout-check.mjs: the pure camera / performance / anchor code, no rendering.
 export { camAt, projectPoint } from "./runtime";
 export { pathAt, resolveActor } from "./performance";
-export { partPoint } from "./rig2d";
+export { partPoint, handPoint } from "./rig2d";
 export { castOf } from "./roles";
 export { WORLD_FIG_H } from "./metrics";
 export { FRICTION_CAST } from "../episodes/friction/cast";

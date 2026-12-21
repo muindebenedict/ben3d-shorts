@@ -83,7 +83,7 @@ const Lens: React.FC<{ s: CutSide; uid: string; dx: number; t: number }> = ({ s,
       <Label x={0} y={112} s={grip ? "BUMPS LOCK IN" : "SKIMS PEAKS"} px={28} /></g>
     <circle r={r} fill="none" stroke={INK} strokeWidth={22} /><circle r={r} fill="none" stroke={pctCol(s.pct)} strokeWidth={10} /></g>; };
 
-const Panel: React.FC<{ s: CutSide; t: number; uid: string }> = ({ s, t, uid }) => {
+const Panel: React.FC<{ s: CutSide; t: number; uid: string; pill?: number }> = ({ s, t, uid, pill }) => { const pn = Math.max(pill ?? 0, s.name.length); // paired panels share one name-pill width
   const k = Math.floor(t * 7) % 5, stop = s.stopAt ?? -1, sp = s.speed ?? (s.pct <= 10 ? 1 : 0), slid = stop >= 0 ? Math.min(t, stop) : t, travel = 150 * sp * slid, moving = sp > 0 && (stop < 0 || t < stop), d = s.arrows?.[0]?.dir ?? 1;
   const jolt = stop >= 0 && t > stop ? Math.exp(-(t - stop) * 9) * 9 * Math.sin((t - stop) * 60) : 0, lean = moving ? -d * 2.2 + Math.sin(t * 5) * 0.7 : 0, bob = moving ? Math.sin(t * 9) * 2 : 0;
   const col = pctCol(s.pct), pop = easeOutBack(clamp01((t - 0.08) / 0.28)), lens = easeOutBack(clamp01((t - 0.22) / 0.34), 1.2), cx = W / 2, bw = BODY_W[s.body];
@@ -106,7 +106,7 @@ const Panel: React.FC<{ s: CutSide; t: number; uid: string }> = ({ s, t, uid }) 
     </g>
     <path d={wobble(8, 8, W - 16, H - 16, k)} fill="none" stroke={INK} strokeWidth={13} strokeLinejoin="round" />
     <g transform={`translate(${s.arrows?.some((a) => a.lane === "top" && a.dir < 0) ? W - 26 - cw / 2 : 26 + cw / 2},${54}) rotate(-3) scale(${pop})`}><rect x={-cw / 2} y={-46} width={cw} height={92} rx={30} fill={col} stroke={INK} strokeWidth={8} /><text y={25} textAnchor="middle" fill="#FFFFFF" stroke={INK} strokeWidth={9} paintOrder="stroke" style={{ font: `900 68px ${FONT}` }}>{chip}</text></g>
-    <g transform={`translate(${W / 2},${H - 8}) scale(${pop})`}><rect x={-(s.name.length * 13.4 + 34)} y={-33} width={s.name.length * 26.8 + 68} height={66} rx={18} fill={CREAM} stroke={INK} strokeWidth={8} /><text y={14} textAnchor="middle" fill={INK} style={{ font: `900 40px ${FONT}` }}>{s.name}</text></g>
+    <g transform={`translate(${W / 2},${H - 8}) scale(${pop})`}><rect x={-(pn * 13.4 + 34)} y={-33} width={pn * 26.8 + 68} height={66} rx={18} fill={CREAM} stroke={INK} strokeWidth={8} /><text y={14} textAnchor="middle" fill={INK} style={{ font: `900 40px ${FONT}` }}>{s.name}</text></g>
   </g>;
 };
 
@@ -119,7 +119,7 @@ export const Cutaway: React.FC<HudProps> = ({ o, t: tt, w, h }) => {
     <g clipPath="url(#cutopen)"><rect width={w} height={h} fill="#2C3A66" /><rect width={w} height={h} fill="url(#cutdots)" />
       <g transform={`translate(${w / 2},${h / 2}) scale(${push}) translate(${-w / 2},${-h / 2})`}>
         {o.title ? <text x={w / 2} y={h * 0.102} textAnchor="middle" fill={CREAM} stroke={INK} strokeWidth={h * 0.012} paintOrder="stroke" style={{ font: `900 ${h * 0.062}px ${FONT}`, letterSpacing: h * 0.001 }}>{o.title}</text> : null}
-        {sides.map((s, i) => <g key={i} transform={`translate(${(w - tw) / 2 + i * (W * sc + gap)},${y0}) scale(${sc})`}><Panel s={s} t={t - i * 0.08} uid={`c${i}`} /></g>)}</g></g>
+        {sides.map((s, i) => <g key={i} transform={`translate(${(w - tw) / 2 + i * (W * sc + gap)},${y0}) scale(${sc})`}><Panel s={s} t={t - i * 0.08} uid={`c${i}`} pill={o.matchPills === false ? 0 : Math.max(...sides.map((q) => q.name.length))} /></g>)}</g></g>
     {op < 1 ? <circle cx={lerp(fx * w, w / 2, op)} cy={lerp(fy * h, h / 2, op)} r={R} fill="none" stroke={INK} strokeWidth={h * 0.012} /> : null}</svg>;
 };
 registerHud("cutaway", Cutaway as React.FC<HudProps>);

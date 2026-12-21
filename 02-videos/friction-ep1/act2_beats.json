@@ -390,7 +390,8 @@
    "items": [
     "crowd",
     "crowd",
-    "school_chair"
+    "school_chair",
+    "pack"
    ],
    "hud": [
     "burst"
@@ -448,7 +449,8 @@
    ],
    "items": [
     "crowd",
-    "school_chair"
+    "school_chair",
+    "pack"
    ],
    "hud": [
     "burst"
@@ -472,7 +474,9 @@
    "actors": [],
    "items": [
     "crowd",
-    "crowd"
+    "crowd",
+    "school_chair",
+    "pack"
    ],
    "hud": [
     "vectors"
@@ -499,7 +503,8 @@
    "items": [
     "crowd",
     "crowd",
-    "school_chair"
+    "school_chair",
+    "pack"
    ],
    "hud": [
     "burst"
@@ -525,7 +530,8 @@
    ],
    "items": [
     "crowd",
-    "crowd"
+    "crowd",
+    "school_chair"
    ],
    "hud": [
     "streaks"
@@ -1038,7 +1044,9 @@
     "locker_open"
    ],
    "hud": [
-    "pop"
+    "pop",
+    "vectors",
+    "vectors"
    ],
    "voice": "your sneakers lose grip",
    "mouth": [],

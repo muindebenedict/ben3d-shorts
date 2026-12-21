@@ -53,6 +53,13 @@ jobs:
       - if: matrix.shard == 0
         uses: actions/upload-artifact@v7
         with: { name: part-sheets, path: engine/out/sheets, retention-days: 1, if-no-files-found: error }
+      - if: ${{ matrix.shard == 1 && contains(github.ref_name, 'fix') }}   # a tag with "fix" also renders the patch-pass moments (FIX2)
+        run: |
+          node scripts/h25-qa-jobs.mjs fixes out/fixes > jobs4.json
+          node scripts/h25-stills.mjs jobs4.json swangle
+      - if: ${{ matrix.shard == 1 && contains(github.ref_name, 'fix') }}
+        uses: actions/upload-artifact@v7
+        with: { name: part-fixes, path: engine/out/fixes, retention-days: 1, if-no-files-found: error }
       - if: ${{ startsWith(github.ref_name, 'stills-h25-qs') || !startsWith(github.ref_name, 'stills-h25-q') }}
         run: |
           node scripts/h25-qa-jobs.mjs sweep out/sweep ${{ matrix.shard }} 6 > jobs2.json
@@ -159,6 +166,7 @@ jobs:
           mkdir -p act1/heroes && cp parts/part-heroes-*/*.png act1/heroes/ && cp parts/part-sheets/*.png act1/
           python3 tools/stills_report.py sheet act1/heroes act1/contact_sheet.png 3
           if ls -d parts/part-sweep-* >/dev/null 2>&1; then mkdir -p act1/sweep && cp parts/part-sweep-*/*.png act1/sweep/ && python3 tools/stills_report.py sheet act1/sweep act1/sweep_sheet.png 4; fi
+          if [ -d parts/part-fixes ]; then mkdir -p act1/fixes && cp parts/part-fixes/*.png act1/fixes/ && python3 tools/stills_report.py sheet act1/fixes act1/fixes_sheet.png 4; fi
           if [ -d parts/part-regression ]; then cp -r parts/part-regression act1/regression; fi
           if [ -d parts/part-regression-act1 ]; then cp -r parts/part-regression-act1 act1/regression_act1; fi
           if [ -d parts/part-speed ]; then cp parts/part-speed/speed.md act1/; fi
