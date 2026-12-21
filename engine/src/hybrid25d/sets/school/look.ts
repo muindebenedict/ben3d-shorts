@@ -12,7 +12,7 @@ type C2 = CanvasRenderingContext2D;
 export type Tex = { map: THREE.CanvasTexture; bump?: THREE.CanvasTexture };
 const TEX = new Map<string, Tex>();
 const canvas = (w: number, h: number) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; };
-const wrap = (cv: HTMLCanvasElement, srgb: boolean, repeat: boolean) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const wrap = (cv: HTMLCanvasElement, srgb: boolean, repeat: boolean) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = srgb ? 4 : 1; if (!srgb) t.minFilter = THREE.LinearMipmapNearestFilter; /* bump is sampled 3x per pixel: cheap filter, no visible loss */ if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 /** draw(colour ctx, height ctx, W, H): the height canvas starts black (= deepest) and becomes the bumpMap */
 export const tex = (key: string, w: number, h: number, draw: (c: C2, b: C2, W: number, H: number) => void, o: { repeat?: boolean; bump?: boolean } = {}): Tex => {
   const hit = TEX.get(key); if (hit) return hit; const a = canvas(w, h), q = canvas(o.bump === false ? 1 : w, o.bump === false ? 1 : h), ca = a.getContext("2d")!, cb = q.getContext("2d")!;
@@ -103,6 +103,7 @@ export const mat = (color: string, o: MatOpt = {}): THREE.Material => {
   const p = { color, map: o.t?.map ?? null, emissive: o.emissive ?? "#000000", side: o.side ?? THREE.FrontSide, alphaTest: o.cut ? 0.5 : 0, transparent: !!o.clear, opacity: o.opacity ?? 1, depthWrite: !o.clear, flatShading: !!o.flat, envMap: o.reflect ? env() : null, reflectivity: o.reflect ?? 1, combine: THREE.MixOperation };
   const x = o.gloss ? new THREE.MeshPhongMaterial({ ...p, shininess: o.gloss, specular: "#C8C4B8" }) : new THREE.MeshLambertMaterial(p);
   if (o.bump && o.t?.bump) { x.bumpMap = o.t.bump; x.bumpScale = o.bump; }
+  if (o.cut && o.t) o.t.map.anisotropy = 1;
   if (o.leaf) { x.side = THREE.DoubleSide; x.customProgramCacheKey = () => "h25leaf"; x.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;"); }; } // cards keep their canopy (sphere) normals on both faces
   x.userData.noRecv = !!(o.leaf || o.clear || o.still); MATS.set(key, x); m = x; return x; };
 export const paintM = (c: string, o: MatOpt = {}) => mat(c, { gloss: 60, reflect: 0.14, ...o });            // smooth glossy enamel

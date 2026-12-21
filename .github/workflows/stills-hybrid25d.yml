@@ -99,7 +99,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
       - run: npx remotion browser ensure
       - run: |
-          node scripts/h25-spot.mjs --frames 30 --md out/speed.md 06_street_blur:FrictionAct1:2745 01_loom:FrictionAct1:796 v2_court:Hybrid25DV2-16x9:30
+          node scripts/h25-spot.mjs --frames 24 --md out/speed.md v2_court:Hybrid25DV2-16x9:30 06_street_blur:FrictionAct1:2745 01_loom:FrictionAct1:796 09_book_slam:FrictionAct1:3395 v2_court_b:Hybrid25DV2-16x9:30 06_street_blur_b:FrictionAct1:2745 01_loom_b:FrictionAct1:796
           cat out/speed.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with: { name: part-speed, path: engine/out/speed.md, retention-days: 1, if-no-files-found: error }
