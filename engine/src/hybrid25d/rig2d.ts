@@ -250,7 +250,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
     const aw = P.armW * H * ws, path = fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
-    if (cast.sleeve.short && STYLE.polish) { tube(c, path, aw * 0.86, SK, lw); shortSleeve(c, path, aw, P.upperArm * H * 0.84, lw, cast.sleeve.fill, cast.sleeve.fold); }
+    if (cast.sleeve.short && STYLE.polish) { tube(c, path, aw * 0.86, SK, lw); shortSleeve(c, path, aw, P.upperArm * H * 0.66, lw, cast.sleeve.fill, cast.sleeve.fold); }
     else if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
     else tube(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
     if (STYLE.polish && !cast.sleeve.short) crease(c, s, j, e, aw, lw);
@@ -263,7 +263,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       if (pr) pp("post"); return; }
     const gripUnder = pr?.kind === "wrench" && ap.shape === "grip_prop"; // tool shaft passes UNDER the curled fingers (fist wraps the handle)
     if (gripUnder) pp("post");
-    if (ap.flat) { c.save(); c.translate(hx, hy); c.scale(outward, 1); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
+    if (ap.flat) { c.save(); c.translate(hx, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
     else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
     if (gripUnder || cradled) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head

@@ -150,7 +150,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         <ThreeCanvas width={w} height={h} frameloop="never" flat gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
           <SkyDome colors={band?.sky} />
           <Haze {...hazeOf()} />
-          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} />
+          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
           {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t }) : null}
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}

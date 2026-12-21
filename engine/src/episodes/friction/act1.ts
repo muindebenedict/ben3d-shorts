@@ -108,7 +108,7 @@ beat("blink", 47.2, (s) => ({ set: "bedroom", light: MORNING, cam: staticCam(fra
 // ---- four frame-in-frame cutaways: 0, 100, 300, 1000 % ----
 beat("cut_0", 49.6, (s) => { const h = 0.58, k0 = cam([-0.4, 1.55, 4.6], [-0.65, 1.02, -0.9], 40); return { set: "bedroom", light: MORNING,
   cam: { a: k0, keys: [{ t: s(51.35), k: k0, ease: "out" }], b: cam([0.9, 1.4, 4.6], [0.95, 0.92, -0.6], 40) },
-  actors: [you([{ t: 0, p: [-1.5, h, -1.0] }, { t: s(51.4), p: [-1.5, h, -1.0], ease: "out" }, { t: s(52.15), p: [0.0, h, -0.75], ease: "in" }, { t: s(52.42), p: [0.6, 0, -0.45], ease: "out" }, { t: s(53.2), p: [1.75, 0, -0.1] }],
+  actors: [you([{ t: 0, p: [-1.5, h, -0.8] }, { t: s(51.4), p: [-1.5, h, -0.8], ease: "out" }, { t: s(52.15), p: [0.0, h, -0.5], ease: "in" }, { t: s(52.42), p: [0.6, 0, -0.4], ease: "out" }, { t: s(53.2), p: [1.75, 0, -0.1] }],
     [{ t: 0, facing: 1, expr: "calm", arms: "relaxed", stance: "sit_floor" }, { t: s(50.3), expr: "surprised_shy", tilt: -0.18, arms: "head_grab", tr: 0.3 }, { t: s(50.74), expr: "content", tilt: 0.3, arms: "belly", tr: 0.07 }, { t: s(51.4), expr: "shock", arms: "flail", tilt: -0.1 }], NOPACK)],
   hud: [{ kind: "burst", at: [-1.05, h + 0.75, -1.0], t0: s(50.74), a0: -50, a1: 20, n: 4, s: 0.9, col: "#FFFFFF" }, { kind: "card", v: 0, bg: "#4DB3DE" }], vfx: [{ kind: "dust", t: s(52.45), at: [0.6, 0, -0.4], size: 0.8, dir: 1 }],
   sfx: [{ t: 0, type: "whoosh_fast", gain_db: M }, { t: s(51.4), type: "slide_sweep", gain_db: M, dur: 0.9 }, { t: s(52.45), type: "impact_thud", gain_db: M }] }; });
@@ -155,11 +155,11 @@ beat("luge", 88.1, (s, d) => { const p = run(0, st(-8), d, st(9)); return { set:
   actors: [you(p, [{ t: 0, facing: 1, expr: "surprised_shy", arms: "balance", stance: "surf" }, { t: s(89.6), expr: "excited" }], { roll: HILL })], hud: [{ kind: "streaks", n: 18, deg: 8, road: 9, trail: "you" }],
   sfx: [{ t: 0, type: "slide_sweep", gain_db: M, dur: 2.5 }] }; });
 beat("street_blur", 90.8, (s, d) => { const x0 = -6, v = 5.4, X = (t: number) => x0 + v * t, p = run(0, st(x0, 1.5), d, st(X(d), 1.5)), g = s(92.15), o = s(93.15), m = s(94.6), gx = X(g) + 0.3; // pass times: each gag is ahead of you, in clear view, while it is named
-  return { set: "school_street", light: STREET_L, cam: withShake(track(p, { size: "ls", yaw: 6, lens: "wide", side: 0.62 }, 0.12), handheld(0.016, 1.2, 9)),
+  return { set: "school_street", light: STREET_L, cam: withShake(track(p, { size: "ls", yaw: 6, lens: "wide", side: 0.86, scale: 1.12 }, 0.12), handheld(0.016, 1.2, 9)),
     actors: [you(p, [{ t: 0, facing: 1, expr: "excited", arms: "balance", stance: "surf" }, { t: g, expr: "surprised_shy" }, { t: s(92.6), expr: "excited" }, { t: o + 0.1, expr: "shock" }, { t: s(93.5), expr: "happy" }], { roll: HILL }),
-      { id: "neighbor", mode: "stand", prop: "groceries", propOff: g, path: stay(st(gx + 0.7, -0.2)), keys: [{ t: 0, facing: -1, expr: "calm", arms: "hug_bag" }, { t: g, expr: "shock", arms: "flail", tr: 0.12 }] },
+      { id: "neighbor", mode: "stand", prop: "groceries", propOff: g, path: stay(st(gx + 0.42, -0.2)), keys: [{ t: 0, facing: -1, expr: "calm", arms: "hug_bag" }, { t: g, expr: "shock", arms: "flail", tr: 0.12 }] },
       { id: "rider", mode: "stand", prop: "coffee_cup", roll: HILL, path: stay(st(X(m) + 0.5, -0.1, 0.2)), keys: [{ t: 0, facing: -1, expr: "calm", arms: "sip", stance: "sit_edge", look: [0, 0] }, { t: m, expr: "shock", look: [0.8, 0] }] }],
-    items: [{ kind: "sprite", art: "groceries", t0: g, flip: true, path: [{ t: g, p: st(gx + 0.36, -0.1, 0.74), ease: "out" }, { t: g + 0.3, p: st(gx + 0.6, 0, 1.75), ease: "in" }, { t: g + 0.7, p: st(gx + 1.3, 0.1, 0) }], floor: streetY(gx), roll: [{ t: g, v: 0 }, { t: g + 0.7, v: -2.4 }] },
+    items: [{ kind: "sprite", art: "groceries", t0: g, flip: true, path: [{ t: g, p: st(gx + 0.08, -0.1, 0.74), ease: "out" }, { t: g + 0.3, p: st(gx + 0.4, 0, 1.75), ease: "in" }, { t: g + 0.7, p: st(gx + 1.3, 0.1, 0) }], floor: streetY(gx), roll: [{ t: g, v: 0 }, { t: g + 0.7, v: -2.4 }] },
       { kind: "sprite", art: "dog", path: stay(st(X(o) + 0.5, 0.0)), fps: 7, flip: true, roll: HILL }, { kind: "moped", path: stay(st(X(m) + 0.1, -0.34)), yaw: Math.PI }],
     hud: [{ kind: "streaks", n: 14, deg: 8.5, road: 14, trail: "you" }], sfx: [{ t: g, type: "whoosh_fast", gain_db: S }, { t: m, type: "whoosh_fast", gain_db: M }] }; });
 

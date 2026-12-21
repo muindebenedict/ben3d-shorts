@@ -21,12 +21,12 @@ type Riv = { a: number; w: number; end: number };
 // camera side is +z (a = PI/2): three big flows there, thinner ones around the back
 const RIV: Riv[] = [{ a: 1.5, w: 0.105, end: 0.5 }, { a: 0.75, w: 0.085, end: 0.86 }, { a: 2.25, w: 0.09, end: 0.24 }, { a: 1.12, w: 0.05, end: 1.2 }, { a: 1.9, w: 0.052, end: 1.05 }, { a: 0.1, w: 0.085, end: 0.42 }, { a: 3.0, w: 0.08, end: 0.74 }, { a: 3.8, w: 0.07, end: 0.95 }, { a: 4.7, w: 0.09, end: 0.6 }, { a: 5.5, w: 0.07, end: 1.0 }];
 const rivA = (k: Riv, y: number) => k.a + 0.1 * Math.sin(y * 4.6 + k.a * 5) + 0.045 * Math.sin(y * 11 + k.a * 9);
-const rivW = (k: Riv, y: number) => k.w * (1 + 0.55 * smooth((y - 1.2) / 0.6) + 0.45 * Math.exp(-Math.pow((y - k.end - 0.06) / 0.1, 2)) + 0.22 * Math.sin(y * 17 + k.a * 7));
+const rivW = (k: Riv, y: number) => k.w * (0.92 + 0.12 * smooth((y - 1.2) / 0.6) + 0.45 * Math.exp(-Math.pow((y - k.end - 0.06) / 0.1, 2)) + 0.22 * Math.sin(y * 17 + k.a * 7));
 /** lava 0..1 (1 = middle of a flow) at angle a, height y */
 const lava = (a: number, y: number) => { let m = 0; for (const k of RIV) { let d = a - rivA(k, y); d = Math.abs(((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * radius(y); const W = rivW(k, y), dy = Math.max(0, k.end + 0.05 - y), q = Math.hypot(d, dy * 1.2) / W; if (q < 1.25) m = Math.max(m, 1.25 - q); } return Math.min(1, m * 1.6); };
-const rock = (a: number, y: number) => { const c = Math.cos(a), s = Math.sin(a), R = radius(y), x = c * R, z = s * R, big = n3(x * 3.1 + 9, y * 2.2, z * 3.1), mid = n3(x * 7.3 + 4, y * 5.1 + 7, z * 7.3), fine = n3(x * 17, y * 15, z * 17 + 3), ridge = 1 - Math.abs(2 * n3(c * 2.6 + 20, y * 1.1, s * 2.6 + 20) - 1), crack = Math.pow(1 - Math.abs(2 * n3(x * 5 + 31, y * 4.2, z * 5 + 11) - 1), 7);
-  return { h: 0.42 * big + 0.24 * mid + 0.1 * fine + 0.34 * ridge - 0.34 * crack, big, mid, fine, crack }; };
-const ROWS = 60, COLS = 112, IN = 10; // the last IN rows fold over the rim into the crater
+const rock = (a: number, y: number) => { const c = Math.cos(a), s = Math.sin(a), R = radius(y), x = c * R, z = s * R, big = n3(x * 3.1 + 9, y * 2.2, z * 3.1), mid = n3(x * 7.3 + 4, y * 5.1 + 7, z * 7.3), fine = n3(x * 17, y * 15, z * 17 + 3), ridge = 1 - Math.abs(2 * n3(c * 2.6 + 20, y * 1.1, s * 2.6 + 20) - 1), crag = 1 - Math.abs(2 * n3(x * 9 + 13, y * 6.5 + 3, z * 9 + 5) - 1), chip = 1 - Math.abs(2 * n3(x * 21 + 2, y * 17, z * 21 + 8) - 1), crack = Math.pow(1 - Math.abs(2 * n3(x * 5 + 31, y * 4.2, z * 5 + 11) - 1), 7);
+  return { h: 0.42 * big + 0.24 * mid + 0.1 * fine + 0.26 * ridge + 0.34 * (crag * crag - 0.3) + 0.16 * (chip * chip - 0.3) - 0.34 * crack, big, mid, fine, crack }; };
+const ROWS = 96, COLS = 176, IN = 16; // the last IN rows fold over the rim into the crater
 const prof = (v: number): [number, number, number] => { const k = v * ROWS; if (k <= ROWS - IN) { const y = (k / (ROWS - IN)) * TOP; return [radius(y), y, 0]; } const u = (k - (ROWS - IN)) / IN; return [lerp(0.29, 0.13, Math.pow(u, 0.7)), TOP + 0.055 * Math.sin(Math.min(1, u * 2.6) * Math.PI * 0.5) - 0.3 * Math.pow(Math.max(0, u - 0.25) / 0.75, 1.2), u]; };
 let CONE: THREE.BufferGeometry | null = null;
 const cone = () => { if (CONE) return CONE; const pos: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -50,7 +50,7 @@ const coneTex = () => tex("volcano", 896, 640, (c, b, W, H) => { const A = c.cre
 // ---------- froth beads: they sit ON the flows ----------
 type Bead = { p: V3; s: number; ph: number; f: number; c: number };
 const BEADS: Bead[] = (() => { const L: Bead[] = []; const add = (a: number, y: number, s: number, out = 0, r?: number) => { const i = L.length, R = r ?? radius(y) + 0.035 + out; L.push({ p: [Math.cos(a) * R, y, Math.sin(a) * R], s, ph: 6.28 * hash(i * 9.1), f: 0.7 + 0.8 * hash(i * 5.3), c: hash(i * 2.9) }); };
-  for (let i = 0; i < 54; i++) { const u = (i + 0.5) / 54, a = i * 2.39996, r = 0.27 * Math.sqrt(u); add(a, 1.76 + 0.17 * Math.sqrt(Math.max(0, 1 - u)) + 0.03 * hash(i * 3.3), 0.05 + 0.045 * hash(i * 7.7) + 0.03 * (1 - u), 0, r); } // heap in the crater
+  for (let i = 0; i < 54; i++) { const u = (i + 0.5) / 54, a = i * 2.39996, r = 0.27 * Math.sqrt(u); add(a, 1.74 + 0.2 * Math.sqrt(Math.max(0, 1 - u)) + 0.03 * hash(i * 3.3), 0.036 + 0.034 * hash(i * 7.7) + 0.03 * (1 - u), 0, r * 0.88); } // heap in the crater
   RIV.forEach((k, m) => { const n = Math.round(9 + 9 * (TOP - k.end)); for (let i = 0; i < n; i++) { const y = lerp(1.82, k.end + 0.02, (i + hash(i + m * 7)) / n), side = i % 3 ? (i % 2 ? 1 : -1) * (0.62 + 0.4 * hash(i * 3.1 + m)) : 0.5 * (hash(i * 5.7 + m) - 0.5), W = rivW(k, y); add(rivA(k, y) + (side * W) / radius(y), y, 0.017 + 0.026 * hash(i * 4.3 + m * 3), -0.012); }
     for (let i = 0; i < 6; i++) add(rivA(k, k.end) + ((i - 2.5) * 0.026) / radius(k.end), k.end + 0.012 * Math.sin(i * 2.4), 0.03 + 0.016 * hash(i * 6.1 + m), 0.004); }); // soft bulging toe
   return L; })();
@@ -67,7 +67,7 @@ const makeCart = () => { const b = new SetBatch(), S = steel("#B9C2CC"), D = ste
   for (const y of [0.2, 0.47]) { for (const z of [-Z, Z]) strut(b, S, [-X, y, z], [X, y, z], t); for (const x of [-X, X]) strut(b, S, [x, y, -Z], [x, y, Z], t); b.geo(mat("#D7DDE3", { gloss: 30 }), rbox(2 * X, 0.03, 2 * Z, 0.01), [0, y + 0.012, 0]); // shelf pan with a raised lip
     for (const z of [-Z, Z]) b.geo(S, rbox(2 * X + 0.05, 0.055, 0.018, 0.006), [0, y + 0.045, z * 1.02]); for (const x of [-X, X]) b.geo(S, rbox(0.018, 0.055, 2 * Z + 0.04, 0.006), [x * 1.015, y + 0.045, 0]); }
   for (const x of [-X, X]) { strut(b, D, [x, 0.22, -Z], [x, 0.45, Z], 0.018); strut(b, D, [x, 0.45, -Z], [x, 0.22, Z], 0.018); } strut(b, D, [-X, 0.22, -Z], [X, 0.45, -Z], 0.02); strut(b, D, [-X, 0.45, -Z], [X, 0.22, -Z], 0.02);
-  for (const z of [-0.44, 0.44]) { strut(b, S, [-X, 0.45, z], [-X - 0.13, 1.02, z], 0.036, true); b.geo(D, new THREE.SphereGeometry(0.024, 10, 8), [-X - 0.13, 1.02, z]); } strut(b, S, [-X - 0.13, 1.02, -0.44], [-X - 0.13, 1.02, 0.44], 0.038, true); strut(b, mat("#D8452F"), [-X - 0.13, 1.02, -0.3], [-X - 0.13, 1.02, 0.3], 0.054, true);
+  for (const z of [-0.44, 0.44]) { strut(b, S, [-X, 0.45, z], [-X - 0.13, 1.02, z], 0.036, true); b.geo(D, new THREE.SphereGeometry(0.024, 10, 8), [-X - 0.13, 1.02, z]); } strut(b, S, [-X - 0.13, 1.02, -0.44], [-X - 0.13, 1.02, 0.44], 0.038, true); strut(b, dk, [-X - 0.13, 1.02, -0.3], [-X - 0.13, 1.02, 0.3], 0.054, true);
   for (const [x, z] of caster) { b.geo(D, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), [x, 0.178, z]); strut(b, D, [x, 0.17, z], [x - 0.02, 0.145, z], 0.05, true); for (const q of [-0.034, 0.034]) strut(b, D, [x - 0.015, 0.155, z + q], [x - 0.03, 0.085, z + q], 0.018); b.geo(bolt, new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), [x - 0.03, 0.085, z], [Math.PI / 2, 0, 0]); }
   // on the lower shelf: vinegar jugs, a box of baking soda, a rolled cable
   b.geo(mat("#EFF4F2", { gloss: 60 }), new THREE.CylinderGeometry(0.075, 0.08, 0.17, 16), [-0.5, 0.31, 0.1]); b.geo(mat("#D8452F"), new THREE.CylinderGeometry(0.03, 0.03, 0.035, 12), [-0.5, 0.412, 0.1]); b.geo(mat("#F0A93A"), rbox(0.16, 0.17, 0.09, 0.008), [-0.28, 0.31, -0.05], [0, 0.4, 0]); b.geo(dk, new THREE.TorusGeometry(0.1, 0.022, 7, 20), [0.42, 0.25, 0.1], [Math.PI / 2, 0, 0]);
@@ -102,7 +102,7 @@ export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
       <SetMeshes make={makeCart} mode="decal" id="item:avcart" />
       {caster.map(([x, z], i) => <group key={i} position={[x - 0.03, 0.085, z]} rotation={[0, 0.3 * wob * Math.sin(t * 23 + i * 2), 0]}><group rotation={[0, 0, spin]}><mesh geometry={tyre} material={mat("#2B2A33", { gloss: 14 })} /><mesh geometry={hub} material={mat("#AEB6C0", { gloss: 60 })} /></group></group>)}
       <group position={[0, VOLCANO.base, 0]}>
-        <mesh geometry={cone()} material={mat("#ffffff", { t: coneTex(), bump: 3.2, side: THREE.DoubleSide })} />
+        <mesh geometry={cone()} material={mat("#ffffff", { t: coneTex(), bump: 5, side: THREE.DoubleSide })} />
         <instancedMesh ref={inst} args={[beadGeo, foamM, N]} frustumCulled={false} />
       </group>
     </group></group></>;

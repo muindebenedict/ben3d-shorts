@@ -2,7 +2,8 @@ name: Stills Hybrid25D (Act 1 heroes + regression)
 
 # Stills only: no video render, no audio, no Release. Produces ONE artifact with the 11 Act 1 hero stills (1920x1080 PNG), a
 # contact sheet, the 15-still v1.5 / v2 pixel regression against the baseline commit, and a short ms/frame spot check.
-# Trigger without touching main: push a tag `stills-h25-<anything>`; `stills-h25-q<anything>` = hero stills only (quick look).
+# Trigger without touching main: push a tag `stills-h25-<anything>`; `stills-h25-q<anything>` = hero stills only (quick look);
+# `stills-h25-qs<anything>` = heroes + a half-size still of every beat.
 on:
   workflow_dispatch:
   push:
@@ -42,6 +43,13 @@ jobs:
       - run: |
           node scripts/h25-qa-jobs.mjs hero out/heroes ${{ matrix.shard }} 3 > jobs.json
           node scripts/h25-stills.mjs jobs.json swangle
+      - if: startsWith(github.ref_name, 'stills-h25-qs')
+        run: |
+          node scripts/h25-qa-jobs.mjs sweep out/sweep ${{ matrix.shard }} 3 > jobs2.json
+          node scripts/h25-stills.mjs jobs2.json swangle
+      - if: startsWith(github.ref_name, 'stills-h25-qs')
+        uses: actions/upload-artifact@v7
+        with: { name: "part-sweep-${{ matrix.shard }}", path: engine/out/sweep, retention-days: 1 }
       - uses: actions/upload-artifact@v7
         with: { name: "part-heroes-${{ matrix.shard }}", path: engine/out/heroes, retention-days: 1, if-no-files-found: error }
 
@@ -109,6 +117,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-numpy fonts-dejavu-core
           mkdir -p act1/heroes && cp parts/part-heroes-*/*.png act1/heroes/
           python3 tools/stills_report.py sheet act1/heroes act1/contact_sheet.png 3
+          if ls -d parts/part-sweep-* >/dev/null 2>&1; then mkdir -p act1/sweep && cp parts/part-sweep-*/*.png act1/sweep/ && python3 tools/stills_report.py sheet act1/sweep act1/sweep_sheet.png 4; fi
           if [ -d parts/part-regression ]; then cp -r parts/part-regression act1/regression; fi
           if [ -d parts/part-speed ]; then cp parts/part-speed/speed.md act1/; fi
           ls -lR act1
