@@ -84,7 +84,7 @@ beat("glance", 25.1, (s, d) => { const p = run(0, [-3.4, 0, 1.6], d, [-1.0, 0, 1
 beat("loom", 26.5, (s) => ({ set: "gym_a", light: LOOM, cam: withShake({ a: dutch(cam([0.95, 0.24, 3.1], [0.05, 1.45, 0], 60), -4), b: dutch(cam([0.8, 0.2, 2.65], [0.0, 1.5, 0], 62), -7), ease: "out" }, impactShake(s(26.62), 0.05)),
   actors: [you(stay([1.02, 0, 0.75]), [{ t: 0, facing: -1, expr: "shock", arms: "head_grab", stance: "skate", look: [0.4, -0.9], tilt: -0.16 }])],
   items: [{ kind: "volcano", path: [{ t: 0, p: [-1.7, 0, 0.35], ease: "out" }, { t: 0.7, p: [-0.75, 0, 0.35] }], wob: 0.6, foam: 1.6, splash: 1.8, tip: 0.17 },
-    { kind: "crowd", q: 0.8, soft: 1.2, haze: 0.06, list: [one("judge_head", "judge_react", 3.2, -2.2, { flip: true, v: 0 }), one("judge_2", "judge_react", 4.0, -2.35, { flip: true, v: 1 }), one("judge_3", "judge_react", 4.75, -2.15, { flip: true, v: 2 }),   // judges by the display tables, right of you
+    { kind: "crowd", q: 0.8, soft: 1.2, haze: 0.06, list: [one("judge_head", "judge_react", 2.75, -2.75, { flip: true, v: 0 }), one("judge_2", "judge_react", 3.45, -2.9, { flip: true, v: 1 }), one("judge_3", "judge_react", 4.15, -2.75, { flip: true, v: 2 }),   // judges by the display tables, right of you
       { who: "c_beanie", pose: "scatter_react", v: 1, path: run(0, [-1.9, 0, -1.7], 1.05, [-5.1, 0, -1.9]) }, { who: "c_puffs", pose: "scatter_react", v: 2, path: run(0, [-3.0, 0, -1.2], 1.05, [-5.9, 0, -1.4]) }, one("c_spiky", "scared", -5.3, -2.6, { v: 0 })] }], sfx: [{ t: s(26.6), type: "impact_thud", gain_db: S }] }));
 beat("rewind", 27.55, (_s, d) => { const F = 4.8, p = run(0, [-9.5, 0, 1.6], F, [8.5, 0, 1.6]); return { set: "gym_a", light: GYM_L, play: { t0: F, rate: -F / d },
   cam: { a: cam([-7.5, 1.9, 8.6], [-9, 1.3, 0], 46), b: cam([6.2, 1.9, 8.6], [7, 1.3, 0], 46), ease: "linear" }, actors: [you(p, [{ t: 0, facing: 1, expr: "shock", arms: "flail", stance: "skate" }])],
@@ -234,7 +234,9 @@ beat("obviously", 131.55, (s) => ({ set: "hallway", light: HALL_L, cam: dollyIn(
 
 export const ACT1: Beat[] = DEFS.map((x, i) => {
   const from = Math.round(x.at * 30), end = i + 1 < DEFS.length ? Math.round(DEFS[i + 1].at * 30) : ACT1_FRAMES, t0 = from / 30;
-  const m = x.make((a) => Math.round((a - t0) * 1000) / 1000, (end - from) / 30); if (m.set === "gym_a") m.items = [STANDS, ...(m.items ?? [])];
+  const m = x.make((a) => Math.round((a - t0) * 1000) / 1000, (end - from) / 30); if (m.set === "gym_a") { // a person named on the floor of a small group is not also sitting in the stands
+    const near = new Set((m.items ?? []).flatMap((it) => (it.kind === "crowd" ? (it.list as CrowdEntry[]).map((e) => e.who) : [])));
+    m.items = [near.size && near.size <= 6 ? { ...STANDS, list: STANDS.list.filter((e) => !near.has(e.who)) } : STANDS, ...(m.items ?? [])]; }
   return { id: x.id, from, dur: end - from, ...m };
 });
 export const A1 = Object.fromEntries(ACT1.map((b) => [b.id, b.from])) as Record<string, number>;

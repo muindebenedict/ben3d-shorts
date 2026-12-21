@@ -286,6 +286,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.prop === "pointer") prop = { kind: "pointer", hand: "near", rot: armsNow === "pointer" ? -0.35 : -1.3 };
   if (tr.prop === "pan_spatula") prop = { kind: "pan_spatula", hand: "near", rot: armsNow === "cook" ? -0.1 + 0.08 * Math.sin(t * 9) * (talking ? 0 : 1) : 0.9 };
   if (tr.prop === "clipboard" || tr.prop === "book_notebook" || tr.prop === "tray" || tr.prop === "coffee_cup" || tr.prop === "duct_tape") prop = { kind: tr.prop, hand: "near" };
+  if (tr.prop === "phone" || tr.prop === "pennant" || tr.prop === "cheer_sign" || tr.prop === "notebook_open") prop = { kind: tr.prop, hand: "near" };
   if (tr.prop === "groceries") prop = { kind: "groceries", hand: "near" };
   if (tr.prop === "brick_bag") prop = { kind: "brick_bag", hand: "near", rot: 0.09 * Math.sin(2 * Math.PI * 0.8 * t) }; // heavy pendulum
   if (tr.propOff !== undefined && t >= tr.propOff) prop = undefined;

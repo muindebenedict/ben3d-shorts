@@ -84,7 +84,7 @@ const pigtails: HairPart = {
 // ---------- short cuts ----------
 const tightPath = (h: HeadCtx, up: number) => {
   const { c, a, b, k } = h, sh = -0.04 * a * k; c.beginPath(); c.moveTo(-1.03 * a + sh, 0.04 * b);
-  if (up > 0) { c.lineTo(-1.04 * a + sh, -0.52 * b); c.quadraticCurveTo(-1.1 * a + sh, (-1.02 - up) * b, -0.72 * a + sh, (-1.1 - up) * b); c.quadraticCurveTo(0, (-1.2 - up) * b, 0.7 * a, (-1.12 - up) * b); c.quadraticCurveTo(1.12 * a, (-1.02 - up) * b, 1.03 * a, -0.55 * b); } // flat-top block
+  if (up > 0) { c.lineTo(-1.04 * a + sh, -0.52 * b); c.quadraticCurveTo(-1.12 * a + sh, (-0.88 - up) * b, -0.76 * a + sh, (-1.0 - up) * b); for (let i = 0; i < 7; i++) { const x0 = -0.76 + i * 0.21, y = (x: number) => -1.0 - up - 0.1 * (1 - (x * x) / 0.58); c.quadraticCurveTo((x0 + 0.105) * a, (y(x0 + 0.105) - 0.1) * b, (x0 + 0.21) * a, y(x0 + 0.21) * b); } c.quadraticCurveTo(1.12 * a, (-0.88 - up) * b, 1.03 * a, -0.55 * b); } // short coily top: small bumps, soft corners
   else { c.bezierCurveTo(-1.1 * a + sh, -0.5 * b, -0.98 * a + sh, -0.98 * b, -0.4 * a, -1.08 * b); c.lineTo(0.42 * a, -1.08 * b); c.bezierCurveTo(0.98 * a, -0.98 * b, 1.08 * a, -0.55 * b, 1.02 * a, -0.08 * b); }
   c.lineTo(1.0 * a, -0.08 * b); c.lineTo(0.92 * a, -0.1 * b); c.quadraticCurveTo(0.93 * a, -0.42 * b, (0.76 + 0.04 * k) * a, -0.55 * b); c.quadraticCurveTo(0.1 * a, -0.68 * b, -0.6 * a, -0.56 * b); c.quadraticCurveTo(-0.88 * a, -0.42 * b, -0.9 * a, 0.04 * b); c.closePath();
 };
@@ -149,11 +149,12 @@ const locs: HairPart = {
   },
 };
 
-export const HAIR2: Record<HairStyle2, HairPart> = { straight_long: longHair(1.28, 0), wavy_long: longHair(1.34, 1), top_bun: topBun, pigtails, buzz: tight(0), fade_top: tight(0.24), slick_back: slick, spiky, puffs, high_puff: highPuff, afro, locs };
+export const HAIR2: Record<HairStyle2, HairPart> = { straight_long: longHair(1.28, 0), wavy_long: longHair(1.34, 1), top_bun: topBun, pigtails, buzz: tight(0), fade_top: tight(0.08), slick_back: slick, spiky, puffs, high_puff: highPuff, afro, locs };
 
 // ---------- the back of the head (pose.back): hair covers the whole head down to the nape, no face ----------
 const BACK_LEN: Record<string, number> = { bob: 0.98, straight_long: 1.5, wavy_long: 1.55, bun_ribbon: 0.62, top_bun: 0.6, ponytail: 0.6, pigtails: 0.62, puffs: 0.62, high_puff: 0.62, buzz: 0.6, fade_top: 0.6 };
-const TOP_Y: Record<string, number> = { slick_back: 1.24, fade_top: 1.32, buzz: 1.07, spiky: 1.24 };
+const TOP_Y: Record<string, number> = { slick_back: 1.24, fade_top: 1.14, buzz: 1.07, spiky: 1.24 };
+const SHORT = new Set(["messy_swept", "short_part", "side_sweep", "slick_back", "spiky", "buzz", "fade_top"]);
 export function drawHairBackView(h0: HeadCtx, style: string, col: HairCols) {
   if (style === "none") return;
   const h: HeadCtx = { ...h0, k: 0 }, { c, a, b, lw, pose } = h, sw = pose.follow.hair * 0.06 * a, len = BACK_LEN[style] ?? 0.74, wide = len > 0.9 ? 1.14 : 1.05, topY = TOP_Y[style] ?? 1.16, tied = ["top_bun", "high_puff", "bun_ribbon", "ponytail"].includes(style), parted = style === "pigtails" || style === "puffs";
@@ -164,6 +165,22 @@ export function drawHairBackView(h0: HeadCtx, style: string, col: HairCols) {
   if (style === "afro" || style === "curly_round" || style === "curly_full") {
     const K = style === "afro" ? 1.2 : 1.02, cs: Circ[] = [[0, -0.2 * b, K * a]]; for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2; cs.push([Math.cos(t) * K * a, Math.sin(t) * K * 0.84 * b - 0.16 * b, 0.27 * a]); }
     for (let i = 0; i < 9; i++) cs.push([(-0.6 + 0.6 * (i % 3)) * a, (-0.72 + 0.46 * Math.floor(i / 3)) * b, 0.3 * a]); cloud(h, cs, col); return;
+  }
+  if (SHORT.has(style)) { // cropped cuts: ears free, hair tapers to an uneven nape, neck visible
+    const tuft = style === "messy_swept" || style === "spiky", spike = style === "spiky";
+    const path = () => {
+      c.beginPath(); c.moveTo(-0.88 * a, 0.12 * b); c.bezierCurveTo(-1.12 * a, -0.08 * b, -1.16 * a, -0.62 * b, -0.8 * a, -0.92 * b);
+      if (tuft) for (let i = 0; i < 6; i++) { const x0 = -0.8 + (i * 1.6) / 6, x1 = x0 + 1.6 / 6, y = (x: number) => -topY + 0.16 + 0.12 * (x * x) / 0.64, h2 = spike ? 0.3 : 0.17, m = (x0 + x1) / 2 + 0.05; if (spike) { c.lineTo(m * a * 1.08, (y(m) - h2) * b); c.lineTo(x1 * a, i === 5 ? -0.92 * b : y(x1) * b); } else c.quadraticCurveTo(m * a * 1.05, (y(m) - h2) * b, x1 * a, i === 5 ? -0.92 * b : y(x1) * b); }
+      else c.bezierCurveTo(-0.42 * a, -topY * 1.05 * b, 0.42 * a, -topY * 1.05 * b, 0.8 * a, -0.92 * b);
+      c.bezierCurveTo(1.16 * a, -0.62 * b, 1.12 * a, -0.08 * b, 0.88 * a, 0.12 * b); c.quadraticCurveTo(0.84 * a, 0.42 * b, 0.6 * a, 0.62 * b);
+      for (let i = 0; i < 5; i++) { const x0 = 0.6 - i * 0.24, d = tuft ? 0.16 : 0.07; c.quadraticCurveTo((x0 - 0.05) * a, (0.66 + d + 0.03 * (i % 2)) * b, (x0 - 0.24) * a, (i === 4 ? 0.62 : 0.66) * b); }
+      c.quadraticCurveTo(-0.84 * a, 0.42 * b, -0.88 * a, 0.12 * b); c.closePath();
+    };
+    shell(h, path, col, () => {
+      if (style === "buzz" || style === "fade_top") { const g = c.createLinearGradient(0, -0.3 * b, 0, 0.6 * b); g.addColorStop(0, FADE0); g.addColorStop(1, FADE1); c.fillStyle = g; c.fillRect(-1.3 * a, -0.3 * b, 2.6 * a, 1.3 * b); return; }
+      c.beginPath(); c.moveTo(-0.6 * a, -0.68 * b); c.quadraticCurveTo(-0.05 * a, -0.92 * b, 0.46 * a, -0.7 * b); ink(c, 0.09 * a, col.accent ?? col.fold);
+      for (let i = -2; i <= 2; i++) strand(c, [(i * 0.16 + 0.06) * a, -0.6 * b, (i * 0.3 + 0.05) * a, -0.1 * b, i * 0.24 * a, 0.5 * b], col.fold, lw * 0.6);
+    }); return;
   }
   if (style === "locs") for (let i = 0; i < 9; i++) { const x = -1.0 + i * 0.25; lock(h, col, x * 0.8, -0.7, x * 1.06, 1.12 + 0.12 * (i % 2)); }
   if (style === "pigtails") for (const s of [-1, 1]) braid(h, col, s * 1.06 * a, 0.3 * b, 1.05, col.accent ?? TIE, pose.follow.tail);

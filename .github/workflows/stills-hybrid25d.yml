@@ -127,6 +127,9 @@ jobs:
           if ls -d parts/part-sweep-* >/dev/null 2>&1; then mkdir -p act1/sweep && cp parts/part-sweep-*/*.png act1/sweep/ && python3 tools/stills_report.py sheet act1/sweep act1/sweep_sheet.png 4; fi
           if [ -d parts/part-regression ]; then cp -r parts/part-regression act1/regression; fi
           if [ -d parts/part-speed ]; then cp parts/part-speed/speed.md act1/; fi
+          mkdir -p summary && cp act1/*.png summary/ && (cp act1/speed.md summary/ || true) && (cp act1/regression/*.md summary/ || true)   # small, quick download
           ls -lR act1
       - uses: actions/upload-artifact@v7
         with: { name: "act1-stills-${{ github.run_number }}", path: act1, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: act1-summary, path: summary, retention-days: 30, if-no-files-found: error }
