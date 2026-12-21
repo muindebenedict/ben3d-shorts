@@ -147,10 +147,10 @@ def limit(x, ceil):                                                   # look-ahe
     n = int(0.005 * SR) | 1; g = np.minimum(1, ceil / np.maximum(1e-9, np.abs(x))); g = minimum_filter1d(g, 2 * n + 1)
     w = np.hanning(n + 2)[1:-1]; g = np.convolve(np.pad(g, n, mode="edge"), w / w.sum(), "same")[n:-n]
     rel = sosfiltfilt(butter(1, 12, fs=SR, output="sos"), g); return x * np.minimum(g, rel)
-def master(path, x, lufs=TARGET_LUFS):
+def master(path, x, lufs=TARGET_LUFS, ceil=CEILING_DB):
     save(path, x / max(1.0, np.abs(x).max())); i, _ = meter(path); y = x / max(1.0, np.abs(x).max()); g = lufs - i
     for _ in range(4):
-        save(path, limit(y * db(g), db(CEILING_DB - 0.4))); i, pk = meter(path)
+        save(path, limit(y * db(g), db(ceil - 0.4))); i, pk = meter(path)
         if abs(i - lufs) < 0.15: break
         g += lufs - i
     return i, pk
@@ -178,7 +178,7 @@ def mix(a):
         if c["time_sec"] * SR + len(x) > len(bed): x = fades(x[:max(0, len(bed) - int(c["time_sec"] * SR))], 0.001, 0.03) if c["time_sec"] * SR < len(bed) - 4 else x[:0]
         if g > -12 and not a.replace: over += 1
         if len(x): add(bed, x, c["time_sec"])
-    i, pk = master(a.out, v + bed, a.lufs)
+    i, pk = master(a.out, v + bed, a.lufs, a.ceil)
     print(f"{a.out}: {len(v) / SR:.2f}s, {len(cues)} cues, {i:.1f} LUFS, true peak {pk:.1f} dBTP" + (f", WARNING {over} cues louder than -12 dB" if over else ""))
 
 def mux(a):
@@ -188,6 +188,6 @@ def mux(a):
 if __name__ == "__main__":
     P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest="cmd", required=True)
     p = S.add_parser("preview"); p.add_argument("--out", default="out/sfx_preview.wav"); p.set_defaults(fn=preview)
-    p = S.add_parser("mix"); p.add_argument("--voice", required=True); p.add_argument("--cues", required=True); p.add_argument("--out", required=True); p.add_argument("--lufs", type=float, default=TARGET_LUFS); p.add_argument("--replace", action="append"); p.set_defaults(fn=mix)
+    p = S.add_parser("mix"); p.add_argument("--voice", required=True); p.add_argument("--cues", required=True); p.add_argument("--out", required=True); p.add_argument("--lufs", type=float, default=TARGET_LUFS); p.add_argument("--ceil", type=float, default=CEILING_DB, help="limiter ceiling, dBTP"); p.add_argument("--replace", action="append"); p.set_defaults(fn=mix)
     p = S.add_parser("mux"); p.add_argument("--video", required=True); p.add_argument("--audio", required=True); p.add_argument("--out", required=True); p.set_defaults(fn=mux)
     a = P.parse_args(); a.fn(a)

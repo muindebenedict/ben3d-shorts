@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { Beat, BallFlight, SHOWCASE } from "./showcase";
 import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir, setSun } from "./runtime";
 import { Puppet3D, CutoutMode } from "./Puppet3D";
-import { handPoint } from "./rig2d";
+import { handPoint, partPoint } from "./rig2d";
 import { resolveActor } from "./performance";
 import { SetMeshes } from "./sets/SetMeshes";
 import { makeCourt, COURT } from "./sets/Court";
@@ -183,7 +183,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         </svg> : null}
         {(beat.frame ?? []).map((fr, i) => <FrameOverlay key={"fr" + i} f={fr} t={t} w={w} h={h} gl={cctvGL && fr.kind === "cctv"} />)}
         {(beat.hud ?? []).map((o, i) => { const C = HUD[o.kind]; return C ? <C key={"hud" + i} o={o} t={t} t0={t0} w={w} h={h} proj={proj} metre={metre} at={(id) => actors.find((x) => x.a.id === id)?.s.pos}
-          hand={(id, which) => { const ac = actors.find((x) => x.a.id === id); if (!ac) return undefined; const d = defs[id], [hx, hy] = handPoint(d, ac.s.pose, which), H = WORLD_FIG_H * d.scale, p = ac.s.pos; return [p[0] + hx * H, p[1] + hy * H, p[2]]; }} /> : null; })}
+          hand={(id, which) => { const ac = actors.find((x) => x.a.id === id); if (!ac) return undefined; const d = defs[id], [hx, hy] = handPoint(d, ac.s.pose, which), H = WORLD_FIG_H * d.scale, p = ac.s.pos; return [p[0] + hx * H, p[1] + hy * H, p[2]]; }}
+          part={(id, which) => { const ac = actors.find((x) => x.a.id === id); if (!ac) return undefined; const d = defs[id], [hx, hy] = partPoint(d, ac.s.pose, which), H = WORLD_FIG_H * d.scale, p = ac.s.pos; return [p[0] + hx * H, p[1] + (S?.ground ?? 0) + hy * H, p[2]]; }} /> : null; })}
         {(beat.speech ?? []).map((sp, i) => { const ac = actors.find((x) => x.a.id === sp.actor); if (!ac || t < sp.t0 || t > sp.t1) return null;
           const d = defs[ac.a.id], q = proj([ac.s.pos[0], ac.s.pos[1] + (d.top ?? 1.05) * WORLD_FIG_H * d.scale + 0.1, ac.s.pos[2]]);
           return <SpeechCard key={"sp" + i} x={q.x} y={q.y} t={t - sp.t0} w={w} h={h} label={sp.label} tagColor={sp.tagColor} small={sp.small} text={sp.text} />; })}

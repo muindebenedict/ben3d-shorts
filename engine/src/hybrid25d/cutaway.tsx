@@ -127,7 +127,7 @@ registerHud("cutaway", Cutaway as React.FC<HudProps>);
 // ---------- ready-made sides (same design in every act) ----------
 export const CUT_SIDE = {
   youShoe: (o: Partial<CutSide> = {}): CutSide => ({ body: "sneaker", pct: 10, name: "YOUR SNEAKER", speed: 1, arrows: [{ lane: "top", dir: 1, len: 1, label: "GLIDE" }, { lane: "floor", dir: -1, len: 0.34, label: "GRIP" }], ...o }),
-  pack: (o: Partial<CutSide> = {}): CutSide => ({ body: "pack", pct: 100, name: "DROPPED BACKPACK", speed: 1, stopAt: 0.45, arrows: [{ lane: "top", dir: 1, len: 1, label: "SLIDE" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
+  pack: (o: Partial<CutSide> = {}): CutSide => ({ body: "pack", pct: 100, name: "DROPPED BACKPACK", speed: 1, stopAt: 0.45, arrows: [{ lane: "top", dir: 1, len: 1, label: "PUSH" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
   tape: (o: Partial<CutSide> = {}): CutSide => ({ body: "tape", pct: 100, name: "DUCT TAPE", speed: 1, stopAt: 0.45, arrows: [{ lane: "top", dir: 1, len: 1, label: "PULL" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
   marcusShoe: (o: Partial<CutSide> = {}): CutSide => ({ body: "sneaker", pct: 100, name: "MARCUS'S SNEAKER", col: "#FF1F3D", accent: "#FFD9DF", sole: "#FFFFFF", speed: 0, arrows: [{ lane: "top", dir: 1, len: 1, label: "PUSH" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
 };

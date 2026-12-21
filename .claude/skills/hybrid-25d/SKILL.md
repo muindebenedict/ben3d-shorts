@@ -48,6 +48,16 @@ never stage them, their frames or their sheets.
 7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
 
+## Pre-approval checklist (before showing any still; full wording in the root `RULES.md` section 8)
+- [ ] `node scripts/h25-layout-check.mjs` is clean (add `--pointers` to print where each pinned pointer lands).
+- [ ] Prop-anchored pointers: leaders use `on:` and land on the prop; no callout box over a bystander's shoes.
+- [ ] UI safe margins: dials, badges and gauges at least 60 px inside the frame, nothing clipped.
+- [ ] Cutaway force labels: `PUSH` / `PULL` applied, `GRIP` friction, `GLIDE` only for unresisted motion.
+- [ ] Contact shadows: every floor and tabletop prop is grounded, no hover gap.
+- [ ] Posters keep their top edge; stacked arrows are clearly apart.
+- [ ] Micro-motion: drift on every hold, passerby wipes on motivated transitions, no frozen frames.
+- [ ] The regression stills (v1.5 + every approved act) are pixel-identical.
+
 ## Hard rules
 - Ink `#16223B` only on characters + hero props; the 3D world is never outlined.
 - No raster crops of references, no white backing cards/sticker borders, no noses, no per-shot costume changes

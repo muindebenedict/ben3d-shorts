@@ -158,6 +158,14 @@ export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "
   const x = e[0] + Math.cos(a) * P.hand * 0.5 - hip[0], y = e[1] + Math.sin(a) * P.hand * 0.5 - hip[1], L = pose.lean + (cast.stoop ?? 0);
   return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
 }
+/** where the rig draws a worn part (visible middle of it): same units as handPoint. Callout pointers attach here, so they follow the prop */
+export type BodyPart = "pack" | "shoe_near" | "shoe_far";
+export function partPoint(cast: CastDef, pose: Pose2D, part: BodyPart): P2 {
+  const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k);
+  if (part !== "pack") { const near = part === "shoe_near", lp = near ? pose.legNear : pose.legFar, hx = near ? lerp(-P.hipW, -0.012, k) : lerp(P.hipW, 0.02, k); return [pose.facing * (hx + lp.foot[0] + (k < 0.2 ? 0 : P.shoeL * 0.22) + (pose.ox ?? 0)), lp.foot[1] + P.shoeH * 0.62]; }
+  const hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop], x = (k < 0.2 ? -shW : -shW * 0.95 - 0.055 * k - 0.07) - hip[0], y = -P.shoulderY + pose.hipDrop - (pose.packDy ?? 0) + 0.1 - hip[1], L = pose.lean + (cast.stoop ?? 0);
+  return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
+}
 // ---------- full character ----------
 export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: Pose2D) {
   const H = FIG_PX * cast.scale, P = cast.P, k = viewK(pose.view), lw = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * cast.scale)) * (STYLE.polish ? 1.15 : 1);

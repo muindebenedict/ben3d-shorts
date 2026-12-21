@@ -56,7 +56,7 @@
   "fire_door": ["You shove the fire door open", ""],
   "strap_slip": ["One strap drops off the shoulder", "slip..."],
   "slap": ["Bag hits the tile and stops; you keep sliding", "SLAP, short skid mark"],
-  "anchor": ["2D cutaway: gliding sneaker against the locked backpack", "GLIDE against GRIP"],
+  "anchor": ["2D cutaway: gliding sneaker against the locked backpack", "GLIDE; PUSH against GRIP"],
   "resling": ["You scoop the bag back onto both shoulders", ""],
   "gossip": ["Students whisper and show phones", "psst / no way"],
   "golden": ["You brace on the door frame", "GOLDEN ANGLE gauge"],

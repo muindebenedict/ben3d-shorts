@@ -135,3 +135,4 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - Poses: arms `phone_up | rub_eyes | shove | write | tap`; hand props `pen | phone_film | thermos`; mark `tired` (dark circles); crowd `film | sit_desk | gossip`; `pack.on` puts the backpack back on.
 - `scripts/h25-layout-check.mjs`: projects every shot of the act and fails on cut poster tops, clipped heads, stacked arrows, overlays off frame, and shots with no camera drift. Run it before asking the cloud for stills. `scripts/h25-beatsheet.mjs` writes the readable beat sheet from the manifest.
 - Cloud stills: a tag containing `a2` renders Act 2 (`stills-h25-qs-a2-1` = quick, `stills-h25-a2-1` = full, with proof that the approved Act 1 stills did not move).
+- Hybrid25D pinned callouts: `{ kind: "callout", on: ["marcus", "shoe_far"], ... }` follows the drawn prop (`partPoint` in `rig2d.ts`: pack, shoe_near, shoe_far).

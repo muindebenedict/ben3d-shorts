@@ -12,7 +12,7 @@ export type ItemSpec = { kind: string; path?: ItemPath; [k: string]: any }; // e
 export type HudSpec = { kind: string; [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type ItemProps = { it: ItemSpec; t: number; tint: string; shadow: number; slope?: number };
 export type HudProps = { o: HudSpec; t: number; t0: number; w: number; h: number; proj: (p: V3) => { x: number; y: number; visible: boolean }; metre: (p: V3) => number; at: (id: string) => V3 | undefined;
-  hand?: (id: string, which?: "near" | "far") => V3 | undefined }; // world position of a drawn palm (straps attach to it)
+  hand?: (id: string, which?: "near" | "far") => V3 | undefined; part?: (id: string, part: "pack" | "shoe_near" | "shoe_far") => V3 | undefined }; // world position of a drawn palm (straps attach to it)
 export const EXTRA_SETS: Record<string, SetDef> = {};
 export const ITEMS: Record<string, React.FC<ItemProps>> = {};
 export const HUD: Record<string, React.FC<HudProps>> = {};

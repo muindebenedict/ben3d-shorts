@@ -5,7 +5,7 @@
 import path from "node:path"; import fs from "node:fs";
 export const HERO = [["01_loom", 817], ["02_lock_line", 1406], ["03_cut_0", 1557], ["04_cut_300", 1786], ["05_cut_1000", 2013], ["06_street_blur", 2763], ["07_sir", 3055], ["08_yank", 3297], ["09_book_slam", 3410], ["10_sam_line", 3924], ["11_exit_corridor", 2540], ["06b_scooter", 2822]];
 // Act 2 heroes are named by beat + a fraction of the beat, so they follow the manifest when a cut moves
-export const HERO2 = [["pen_pinch", 0.5], ["forehead", 0.5], ["blueprint", 0.7], ["slide_off", 0.78], ["puck", 0.5], ["marcus_hero", 0.8], ["red_sole", 0.85], ["drift", 0.75], ["newton", 0.8], ["opposite", 0.86], ["slap", 0.7], ["anchor", 0.85], ["golden", 0.85], ["filming", 0.6], ["past_hen", 0.55], ["thermos", 0.8], ["four_percent", 0.8], ["two_inches", 0.9], ["dark_circles", 0.7], ["stamp_214", 0.8], ["finger_gun", 0.7]];
+export const HERO2 = [["pen_pinch", 0.5], ["forehead", 0.5], ["blueprint", 0.7], ["slide_off", 0.78], ["puck", 0.5], ["marcus_hero", 0.8], ["red_sole", 0.85], ["drift", 0.75], ["newton", 0.8], ["opposite", 0.86], ["slap", 0.7], ["anchor", 0.85], ["golden", 0.85], ["filming", 0.6], ["past_hen", 0.55], ["thermos", 0.8], ["four_percent", 0.8], ["two_inches", 0.9], ["dark_circles", 0.7], ["stamp_214", 0.8], ["finger_gun", 0.7], ["haul", 0.8]];
 // check sheets that are not shots of the act (kept out of the contact sheet): name, composition, frame
 export const SHEETS = [["cast_lineup", "H25CastLineup", 0], ["kit_check", "H25KitCheck", 48]];
 export const SHEETS2 = [["cutaway_backpack", "H25CutawayCheck", 66], ["cutaway_tape", "H25CutawayCheck", 156], ["cutaway_marcus", "H25CutawayCheck", 246], ["cast_lineup", "H25CastLineup", 0]];

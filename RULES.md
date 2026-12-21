@@ -47,3 +47,19 @@ Permanent rules for every act of this episode. Engine: Hybrid25D, `style="v2"`, 
 ## 7. Workflow gates
 - Media (`audio/`, `out/`, `*.mp3`, `*.wav`, `*.mp4`, stills) is never committed.
 - No commit, push or GitHub Actions render without the owner's approval of the stills and the sound preview.
+
+## 8. Standing visual rules (Acts 3-6 and every later video)
+Checked before any still is shown. Items marked (lint) fail `node scripts/h25-layout-check.mjs`; the rest are checked by eye at full size.
+- **Prop-anchored pointers (lint):** a callout leader always ends on the target prop's real position, projected from the live 3D scene
+  (`on: [actor, "pack" | "shoe_near" | "shoe_far"]`), never on a guessed screen or world point beside something that moves.
+  Callout boxes stay clear of bystanders' shoes, so the label can only belong to the hero prop.
+- **UI safe margins (lint):** floating dials, badges and gauges keep at least 60 px of air to the frame edge at 1080p. No edge-touching
+  circles, no clipped corners.
+- **Cutaway force labels (lint):** the same words in every 2D cutaway. `PUSH` / `PULL` = applied force, `GRIP` = resisting friction,
+  `GLIDE` = unresisted motion only (20 % grip or less).
+- **Ground and tabletop contact shadows:** every prop on a floor, desk or table has a direct contact shadow and no hover gap
+  (the Act 1 alarm clock is the reminder).
+- **Poster and arrow clearance (lint):** wall posters keep their whole top edge in frame; stacked dotted arrows and their labels keep
+  clear vertical space.
+- **Continuous micro-motion (drift: lint):** gentle camera drift on holds and close-ups, passerby wipes on motivated transitions, no
+  dead-frozen frames. After the render, measure frame-to-frame change over the whole film and look at every quiet stretch.
