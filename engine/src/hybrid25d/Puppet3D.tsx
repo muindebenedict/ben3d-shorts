@@ -31,8 +31,8 @@ void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vU
 // plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
 export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
 
-export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number }> =
-  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0 }) => {
+export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean }> =
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false }) => {
   const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
@@ -57,17 +57,20 @@ export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: numbe
   const grp = useRef<THREE.Group>(null), blobRef = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
     const g = grp.current; if (!g) return;
-    const yaw = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); g.rotation.set(0, yaw, 0);
+    const yaw = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); g.rotation.set(0, yaw, roll);
     // silhouette shadow corners: feet line along the billboard's right vector, top edge thrown along the sun
     const [sx, sz] = sunShadowDir(), rx = Math.cos(yaw), rz = -Math.sin(yaw), hw = PLANE_W / 2, Lk = 0.78, jy = Math.max(0, p[1] - floor);
+    if (Math.abs(roll) > 0.35) st.smat.uniforms.opacity.value = 0; // a toppled body keeps only the contact blob
     const pos = st.sgeo.attributes.position as THREE.BufferAttribute, y = floor + 0.006;
     const bx = p[0] + sx * jy, bz = p[2] + sz * jy, lo = -FOOT_V * PLANE_H * Lk, hi = (1 - FOOT_V) * PLANE_H * Lk;
     pos.setXYZ(0, bx - rx * hw + sx * lo, y, bz - rz * hw + sz * lo); pos.setXYZ(1, bx + rx * hw + sx * lo, y, bz + rz * hw + sz * lo);
     pos.setXYZ(2, bx - rx * hw + sx * hi, y, bz - rz * hw + sz * hi); pos.setXYZ(3, bx + rx * hw + sx * hi, y, bz + rz * hw + sz * hi);
     pos.needsUpdate = true; st.sgeo.computeBoundingSphere();
-    st.smat.uniforms.opacity.value = shadowOpacity * Math.max(0.25, 1 - jy * 0.9);
-    if (blobRef.current) { const s = Math.max(0.35, 1 - jy * 0.55); blobRef.current.scale.set(s, s, 1); (blobRef.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * Math.max(0.3, 1 - jy * 0.7); }
+    if (Math.abs(roll) <= 0.35) st.smat.uniforms.opacity.value = shadowOpacity * Math.max(0.25, 1 - jy * 0.9);
+    if (blobRef.current) { const s = Math.max(0.35, 1 - jy * 0.55); blobRef.current.scale.set(s, s, 1); (blobRef.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * Math.max(0.3, 1 - jy * 0.7);
+      if (roll) { const q = -Math.sin(roll), L = q * 0.42 * (1 - FOOT_V) * PLANE_H; blobRef.current.scale.set(s * (1 + 2 * Math.abs(q)), s, 1); blobRef.current.position.set(p[0] + rx * L, floor + 0.008, p[2] + rz * L); } } // a toppling body drags its contact blob along under it
   });
+  if (hide) return null;
   return (<>
     <group ref={grp} position={p}><mesh geometry={st.geo} material={mat} renderOrder={renderOrder + (mode === "blend" ? 10 : 0)} /></group>
     {shadow ? <>

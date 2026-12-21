@@ -24,6 +24,7 @@ import { FrameOverlay, SpeechCard, TransitionFX } from "./frames";
 import { stepTime } from "./motion";
 import { STYLE, setH25Style, H25Style } from "./style";
 import { GroundShade, COURT_OCCLUDERS } from "./shade";
+import { EXTRA_SETS, ITEMS, HUD } from "./registry";
 
 const SETS: Record<string, { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number }> = {
   court: { make: makeCourt, center: COURT.center, bounds: 15, haze: [22, 95], light: 1, ground: 0.064 }, // court surface sits on a 6 cm slab
@@ -101,12 +102,12 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
   // v2 time: a stepped footage frame (CCTV / camcorder fps) steps EVERYTHING; `step` steps only the characters
-  const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30;
+  const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t0 = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30, t = beat.play ? beat.play.t0 + beat.play.rate * t0 : t0;
   const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null;
   // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
   const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
-  const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] : null;
-  const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = (beat.dur - 1) / 30;
+  const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] ?? EXTRA_SETS[beat.set] : null;
+  const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
   const ck = cam ? camAt(cam, t, D) : null;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     return { a, s: resolveActor(a, tc, { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] : undefined }) }; }), [beat, tc, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,7 +145,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}
           {band?.rim && STYLE.rimGlow ? actors.map(({ a, s }) => <RimHalo key={"h" + a.id} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} H={WORLD_FIG_H * defs[a.id].scale} color={band.rim!} a={0.5 * STYLE.rimGlow} />) : null}
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
-          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} />)}
+          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} />)}
+          {(beat.items ?? []).map((it, i) => { const C = ITEMS[it.kind]; return C ? <C key={it.kind + i} it={it} t={t} tint={band ? band.puppetTint : "#ffffff"} shadow={band ? band.shadow : 0.54} /> : null; })}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera k={ck} />
@@ -166,6 +168,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           })}
         </svg> : null}
         {(beat.frame ?? []).map((fr, i) => <FrameOverlay key={"fr" + i} f={fr} t={t} w={w} h={h} />)}
+        {(beat.hud ?? []).map((o, i) => { const C = HUD[o.kind]; return C ? <C key={"hud" + i} o={o} t={t} t0={t0} w={w} h={h} proj={proj} metre={metre} at={(id) => actors.find((x) => x.a.id === id)?.s.pos} /> : null; })}
         {(beat.speech ?? []).map((sp, i) => { const ac = actors.find((x) => x.a.id === sp.actor); if (!ac || t < sp.t0 || t > sp.t1) return null;
           const d = defs[ac.a.id], q = proj([ac.s.pos[0], ac.s.pos[1] + (d.top ?? 1.05) * WORLD_FIG_H * d.scale + 0.1, ac.s.pos[2]]);
           return <SpeechCard key={"sp" + i} x={q.x} y={q.y} t={t - sp.t0} w={w} h={h} label={sp.label} tagColor={sp.tagColor} small={sp.small} text={sp.text} />; })}

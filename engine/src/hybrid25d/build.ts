@@ -12,6 +12,7 @@ import { HATS, HAT_COL } from "./parts/hats";
 import { BASES, OVERLAYS, shoeFor, Pal, Fit } from "./parts/outfits";
 import { faceOverlay, drawEarrings } from "./parts/face";
 import { drawBackpack } from "./parts/props";
+import { drawBrickWorn } from "./parts/school";
 
 type Arch = { scale: number; P: Proportions; face: Pick<FaceSpec, "eyeY" | "mouthY" | "eyeSep" | "eyeR" | "browW" | "lowerLid">; shape: { n: number; chin: number }; fit: Fit; stoop?: number };
 const P = (o: Partial<Proportions>): Proportions => ({ ...BASE_PROP, ...o });
@@ -64,9 +65,9 @@ export function buildCast(spec: CharacterSpec): CastDef {
     id: spec.id, name: spec.name ?? spec.id, scale, P: Pp, face, hemY: Pp.hipY + hem, shape: A.shape, skin, ws, stoop: A.stoop, glove: tn.glove,
     sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff },
     canvasH: CANVAS_H + extra, footY: FOOT_Y + extra, top,
-    drawBack: (b: BodyCtx) => { base.back?.(b, pal); if (wearPack) drawBackpack(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, tn.backpack); },
+    drawBack: (b: BodyCtx) => { base.back?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, tn.backpack); } },
     drawTorso: (b: BodyCtx) => { base.torso(b, pal, fit); for (const o of ovs) o.torso?.(b, pal, fit); },
-    drawTorsoFront: (b: BodyCtx) => { if (!ovs.some((o) => o.coversFront)) base.front?.(b, pal); for (const o of ovs) o.front?.(b, pal); if (wearPack) drawBackpack(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw); },
+    drawTorsoFront: (b: BodyCtx) => { if (!ovs.some((o) => o.coversFront)) base.front?.(b, pal); for (const o of ovs) o.front?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw); } },
     drawShoe: shoeFor(spec.shoes ?? "sneaker", pal),
     hairBack: (h: HeadCtx) => { hair.back?.(h, hairCols); hat?.back?.(h, hatCol, hatTrim); },
     hairFront: (h: HeadCtx) => { hair.front?.(h, hairCols); if (acc.length) drawHairAccessories(h, hair, acc, { ribbon: tn.ribbon ?? C.accent, clip: tn.clip ?? C.accent, band: tn.headband ?? C.accent }); hat?.front(h, hatCol, hatTrim); },

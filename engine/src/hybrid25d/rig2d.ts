@@ -29,6 +29,7 @@ export type Pose2D = {
   armNear: ArmPose; armFar: ArmPose; legNear: LegPose; legFar: LegPose;
   face: FaceState; prop?: PropState; follow: { hair: number; tail: number };
   sneakerGlow?: number; gloves?: boolean;
+  packOff?: boolean; packDy?: number; // worn backpack: detached / bounce offset (figure heights, + up)
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
