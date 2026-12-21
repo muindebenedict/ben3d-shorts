@@ -4,6 +4,7 @@
 // OVERLAYS, then list it in the parts table of rules/HYBRID-25D-V1.md. No raster images, no per-shot costume changes.
 import { ink, fillInk, dot, band, C2 } from "../draw";
 import type { BodyCtx, Pose2D } from "../rig2d";
+import { STYLE } from "../style";
 
 export type OutfitBase = "hoodie" | "chore_jacket" | "quilted_coat" | "shirt_collared" | "tee" | "sweater" | "simple_dress";
 export type OutfitOverlay = "chef_coat" | "apron" | "cardigan_vest" | "lab_coat" | "tie_lanyard" | "scarf" | "tool_pouch";
@@ -32,10 +33,14 @@ export function torsoPath(c: C2, b: BodyCtx, topW: number, botW: number, flare =
   c.closePath();
 }
 const foldBand = (c: C2, b: BodyCtx, col: string, w = 0.3) => { c.fillStyle = col; c.fillRect(-b.shW * 1.6, b.sh[1] - 0.05 * b.H, b.shW * (1.6 - 1 + w * 2), b.hemY - b.sh[1] + 0.08 * b.H); };
+// close-up polish: tapered cloth folds pulled from the armpits and the waist
+const creases = (b: BodyCtx, fold: string, tw: number, bw: number) => { const { c, H, sh, hemY } = b, h = hemY - sh[1], y = sh[1]; c.fillStyle = fold;
+  for (const [x0, y0, x1, y1, w] of [[tw * 1.05, 0.2 * h, tw * 0.3, 0.4 * h, 0.011], [tw * 1.05, 0.34 * h, tw * 0.46, 0.52 * h, 0.008], [-tw * 1.05, 0.24 * h, -tw * 0.26, 0.44 * h, 0.011], [bw * 1.1, 0.8 * h, bw * 0.2, 0.68 * h, 0.01], [bw * 1.1, 0.92 * h, bw * 0.42, 0.84 * h, 0.007], [-bw * 1.1, 0.86 * h, -bw * 0.3, 0.74 * h, 0.01]]) {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.beginPath(); c.moveTo(x0, y + y0 - w * H); c.quadraticCurveTo(mx, y + my - w * H * 0.6, x1, y + y1); c.quadraticCurveTo(mx, y + my + w * H * 1.5, x0, y + y0 + w * H); c.closePath(); c.fill(); } };
 // fill + fold band + ink in one call; `inside` draws details clipped to the garment
 const garment = (b: BodyCtx, topW: number, botW: number, flare: number, bulge: number, fill: string, fold: string, foldW: number, inside?: () => void, hemY = b.hemY) => {
   const { c, lw } = b; torsoPath(c, b, topW, botW, flare, bulge, hemY); fillInk(c, fill, lw);
-  c.save(); torsoPath(c, b, topW, botW, flare, bulge, hemY); c.clip(); foldBand(c, b, fold, foldW); inside?.(); c.restore();
+  c.save(); torsoPath(c, b, topW, botW, flare, bulge, hemY); c.clip(); foldBand(c, b, fold, foldW); if (STYLE.polish) creases(b, fold, topW, botW); inside?.(); c.restore();
   torsoPath(c, b, topW, botW, flare, bulge, hemY); ink(c, lw);
 };
 const T = (p: Pal, key: string, d: string) => p.tones[key] ?? d;

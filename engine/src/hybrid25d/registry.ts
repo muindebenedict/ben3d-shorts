@@ -4,12 +4,15 @@ import type React from "react";
 import type { SetBatch } from "./sets/kit3d";
 import type { V3 } from "./runtime";
 
-export type SetDef = { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number };
+export type SetDef = { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number;
+  slope?: number;                 // metres down per metre of +x: puppet / item shadows follow the hill
+  Extra?: React.FC<{ t: number }> };  // live or instanced set dressing (scatter, clouds), rendered inside the canvas
 export type ItemPath = { t: number; p: V3; ease?: "out" | "in" | "inout" }[];
 export type ItemSpec = { kind: string; path?: ItemPath; [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type HudSpec = { kind: string; [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-export type ItemProps = { it: ItemSpec; t: number; tint: string; shadow: number };
-export type HudProps = { o: HudSpec; t: number; t0: number; w: number; h: number; proj: (p: V3) => { x: number; y: number; visible: boolean }; metre: (p: V3) => number; at: (id: string) => V3 | undefined };
+export type ItemProps = { it: ItemSpec; t: number; tint: string; shadow: number; slope?: number };
+export type HudProps = { o: HudSpec; t: number; t0: number; w: number; h: number; proj: (p: V3) => { x: number; y: number; visible: boolean }; metre: (p: V3) => number; at: (id: string) => V3 | undefined;
+  hand?: (id: string, which?: "near" | "far") => V3 | undefined }; // world position of a drawn palm (straps attach to it)
 export const EXTRA_SETS: Record<string, SetDef> = {};
 export const ITEMS: Record<string, React.FC<ItemProps>> = {};
 export const HUD: Record<string, React.FC<HudProps>> = {};

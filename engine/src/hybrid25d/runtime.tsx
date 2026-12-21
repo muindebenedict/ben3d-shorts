@@ -81,23 +81,36 @@ export const SkyDome: React.FC<{ r?: number; colors?: readonly string[] }> = ({ 
 );
 // sun direction (towards the light). Shadows fall along -SUN on the ground.
 export const SUN = new THREE.Vector3(-0.55, 0.78, 0.3).normalize();
+/** a band may bring its own sun direction (towards the light); without one the v1 direction is restored */
+export const setSun = (d?: V3) => { if (d) SUN.set(...d).normalize(); else SUN.set(-0.55, 0.78, 0.3).normalize(); };
 export const sunShadowDir = (): [number, number] => [-SUN.x / SUN.y, -SUN.z / SUN.y]; // ground offset per metre of height
-export type ShadowMode = "decal" | "baked";
+// "crisp" (opt-in, toy look): one static 2048 map around the camera, re-baked on a cut or when the camera leaves the cell,
+// read with a cheap 4-tap bilinear compare (three's PCF costs 17 taps on a software rasteriser). Decals stay on as contact AO.
+export type ShadowMode = "decal" | "baked" | "crisp";
+const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // no percentage-closer filtering:"; let s = THREE.ShaderChunk[k]; if (s.includes("h25 crisp")) return;
+  const i = s.indexOf(a), j = s.indexOf("#endif", i); if (i < 0) return;
+  s = s.slice(0, i) + `#else // h25 crisp: 4-tap bilinear (only BasicShadowMap reaches this branch)
+			vec2 hp = shadowCoord.xy * shadowMapSize - 0.5, hf = fract( hp ), hb = ( floor( hp ) + 0.5 ) / shadowMapSize, hx = 1.0 / shadowMapSize;
+			shadow = mix( mix( texture2DCompare( shadowMap, hb, shadowCoord.z ), texture2DCompare( shadowMap, hb + vec2( hx.x, 0.0 ), shadowCoord.z ), hf.x ),
+				mix( texture2DCompare( shadowMap, hb + vec2( 0.0, hx.y ), shadowCoord.z ), texture2DCompare( shadowMap, hb + hx, shadowCoord.z ), hf.x ), hf.y );
+		` + s.slice(j); THREE.ShaderChunk[k] = s; };
 // v2: optional band colours (lighting.ts); every default is the v1 value
 export type LightCols = { sun?: string; sunI?: number; hemiSky?: string; hemiGround?: string; hemiI?: number; amb?: string; ambI?: number };
-export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols }> = ({ mode, shotId, bounds = 16, center = [0, 0, 0], intensity = 1, interior, cols = {} }) => {
+export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3 }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look }) => {
+  const crisp = mode === "crisp", cell = (v: number) => Math.round(v / 5) * 5, bounds = crisp ? Math.min(bounds0, 13) : bounds0, center: V3 = crisp && look ? [cell(look[0]), cell(look[1]), center0[2] - 2] : center0;
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   const light = useMemo(() => { const l = new THREE.DirectionalLight(cols.sun ?? WORLD.sun, (cols.sunI ?? 2.3) * intensity); return l; }, [intensity, cols.sun, cols.sunI]);
   useLayoutEffect(() => {
-    gl.shadowMap.enabled = mode === "baked"; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false;
-    light.castShadow = mode === "baked";
-    const s = light.shadow; s.mapSize.set(1024, 1024); s.bias = -0.0006; s.normalBias = 0.02;
-    const oc = s.camera as THREE.OrthographicCamera; oc.left = -bounds; oc.right = bounds; oc.top = bounds; oc.bottom = -bounds; oc.near = 1; oc.far = 120; oc.updateProjectionMatrix();
+    if (crisp) patchShadow();
+    gl.shadowMap.enabled = mode !== "decal"; gl.shadowMap.type = crisp ? THREE.BasicShadowMap : THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false;
+    light.castShadow = mode !== "decal";
+    const s = light.shadow; s.mapSize.set(crisp ? 2048 : 1024, crisp ? 2048 : 1024); s.bias = crisp ? -0.0004 : -0.0006; s.normalBias = crisp ? 0.018 : 0.02;
+    const oc = s.camera as THREE.OrthographicCamera; oc.left = -bounds; oc.right = bounds; oc.top = bounds; oc.bottom = -bounds; oc.near = crisp ? 20 : 1; oc.far = crisp ? 85 : 120; oc.updateProjectionMatrix();
     light.position.set(center[0] + SUN.x * 50, center[1] + SUN.y * 50, center[2] + SUN.z * 50); light.target.position.set(...center);
     scene.add(light.target); light.target.updateMatrixWorld();
     return () => { scene.remove(light.target); };
-  }, [gl, light, mode, bounds, center[0], center[1], center[2], scene]);
-  useLayoutEffect(() => { if (mode === "baked") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl]); // re-bake once per shot cut
+  }, [gl, light, mode, bounds, center[0], center[1], center[2], scene, SUN.x, SUN.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (mode !== "decal") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl, center[0], center[1]]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />
     <hemisphereLight args={[cols.hemiSky ?? (interior ? "#FFE9CC" : "#DCEBF2"), cols.hemiGround ?? (interior ? "#8A6A4E" : "#C9A57A"), cols.hemiI ?? (interior ? 1.0 : 1.2)]} />

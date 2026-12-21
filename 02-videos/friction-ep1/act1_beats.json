@@ -46,16 +46,7 @@
    "hud": [],
    "voice": "You're skating sideways across the school gym,",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 2.4,
-     "sfx_type": "whoosh_soft"
-    },
-    {
-     "time_sec": 3,
-     "sfx_type": "slide_sweep"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "volcano_front",
@@ -78,10 +69,6 @@
     {
      "time_sec": 6.1,
      "sfx_type": "impact_thud"
-    },
-    {
-     "time_sec": 7.6,
-     "sfx_type": "sneaker_chirp"
     }
    ]
   },
@@ -125,16 +112,8 @@
    "mouth": [],
    "sfx": [
     {
-     "time_sec": 11.35,
+     "time_sec": 11.4,
      "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 11.75,
-     "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 11.5,
-     "sfx_type": "whoosh_fast"
     }
    ]
   },
@@ -189,10 +168,6 @@
     {
      "time_sec": 14.7,
      "sfx_type": "foam_bubble"
-    },
-    {
-     "time_sec": 16.3,
-     "sfx_type": "slide_sweep"
     }
    ]
   },
@@ -243,10 +218,6 @@
     {
      "time_sec": 20.65,
      "sfx_type": "whoosh_fast"
-    },
-    {
-     "time_sec": 21.2,
-     "sfx_type": "slide_sweep"
     }
    ]
   },
@@ -275,12 +246,7 @@
      "end_sec": 24.9
     }
    ],
-   "sfx": [
-    {
-     "time_sec": 23.85,
-     "sfx_type": "whoosh_fast"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "glance",
@@ -298,12 +264,7 @@
    "hud": [],
    "voice": "You glance back.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 26.1,
-     "sfx_type": "foam_bubble"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "loom",
@@ -372,12 +333,7 @@
    ],
    "voice": "you made one very stupid decision.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 29.4,
-     "sfx_type": "whoosh_soft"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "alarm",
@@ -396,10 +352,6 @@
    "sfx": [
     {
      "time_sec": 32.72,
-     "sfx_type": "dial_beep"
-    },
-    {
-     "time_sec": 33,
      "sfx_type": "dial_beep"
     },
     {
@@ -430,11 +382,7 @@
      "sfx_type": "whoosh_soft"
     },
     {
-     "time_sec": 36.1,
-     "sfx_type": "dial_beep"
-    },
-    {
-     "time_sec": 37.3,
+     "time_sec": 36.8,
      "sfx_type": "dial_beep"
     }
    ]
@@ -457,14 +405,6 @@
     {
      "time_sec": 40.7,
      "sfx_type": "dial_beep"
-    },
-    {
-     "time_sec": 42.05,
-     "sfx_type": "dial_beep"
-    },
-    {
-     "time_sec": 43.9,
-     "sfx_type": "dial_beep"
     }
    ]
   },
@@ -482,12 +422,7 @@
    "hud": [],
    "voice": "",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 44.7,
-     "sfx_type": "foam_bubble"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "lock_line",
@@ -526,12 +461,7 @@
    ],
    "voice": "You blink hard. Still there.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 48.6,
-     "sfx_type": "dial_beep"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "cut_0",
@@ -581,12 +511,7 @@
    ],
    "voice": "At 100, everything's painfully normal.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 53.3,
-     "sfx_type": "whoosh_fast"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "cut_300",
@@ -606,23 +531,11 @@
    "mouth": [],
    "sfx": [
     {
-     "time_sec": 55.7,
-     "sfx_type": "whoosh_fast"
-    },
-    {
      "time_sec": 57.7,
      "sfx_type": "impact_thud"
     },
     {
      "time_sec": 58.78,
-     "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 59.38,
-     "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 59.98,
      "sfx_type": "sneaker_chirp"
     }
    ]
@@ -647,20 +560,8 @@
    "mouth": [],
    "sfx": [
     {
-     "time_sec": 60.5,
-     "sfx_type": "whoosh_fast"
-    },
-    {
      "time_sec": 64.1,
      "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 64.14,
-     "sfx_type": "dial_lock"
-    },
-    {
-     "time_sec": 65.9,
-     "sfx_type": "whoosh_soft"
     },
     {
      "time_sec": 66.62,
@@ -685,14 +586,6 @@
    "voice": "Zero is chaos. 1 ,000 sounds painful. 10 % though?",
    "mouth": [],
    "sfx": [
-    {
-     "time_sec": 67.4,
-     "sfx_type": "dial_beep"
-    },
-    {
-     "time_sec": 69.1,
-     "sfx_type": "dial_beep"
-    },
     {
      "time_sec": 71.1,
      "sfx_type": "dial_beep"
@@ -777,10 +670,6 @@
    "mouth": [],
    "sfx": [
     {
-     "time_sec": 79.5,
-     "sfx_type": "impact_thud"
-    },
-    {
      "time_sec": 81.2,
      "sfx_type": "whoosh_soft"
     }
@@ -827,16 +716,7 @@
    "hud": [],
    "voice": "Outside, your street tilts downhill.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 85.55,
-     "sfx_type": "whoosh_soft"
-    },
-    {
-     "time_sec": 86.9,
-     "sfx_type": "slide_sweep"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "luge",
@@ -858,10 +738,6 @@
     {
      "time_sec": 88.1,
      "sfx_type": "slide_sweep"
-    },
-    {
-     "time_sec": 89.6,
-     "sfx_type": "whoosh_fast"
     }
    ]
   },
@@ -880,7 +756,7 @@
    "items": [
     "groceries",
     "dog",
-    "scooter"
+    "moped"
    ],
    "hud": [
     "streaks"
@@ -893,16 +769,8 @@
      "sfx_type": "whoosh_fast"
     },
     {
-     "time_sec": 93.15,
-     "sfx_type": "whoosh_fast"
-    },
-    {
      "time_sec": 94.6,
      "sfx_type": "whoosh_fast"
-    },
-    {
-     "time_sec": 90.8,
-     "sfx_type": "slide_sweep"
     }
    ]
   },
@@ -922,16 +790,7 @@
    "hud": [],
    "voice": "At school, Mr. Henderson guards his heavy rubber walk mat.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 95.42,
-     "sfx_type": "whoosh_soft"
-    },
-    {
-     "time_sec": 98,
-     "sfx_type": "impact_thud"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "hen_line",
@@ -955,12 +814,7 @@
      "end_sec": 100.75
     }
    ],
-   "sfx": [
-    {
-     "time_sec": 99.15,
-     "sfx_type": "whoosh_fast"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "sir",
@@ -985,12 +839,7 @@
      "end_sec": 102.4
     }
    ],
-   "sfx": [
-    {
-     "time_sec": 100.967,
-     "sfx_type": "slide_sweep"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "corner",
@@ -1010,10 +859,6 @@
     {
      "time_sec": 103.372,
      "sfx_type": "sneaker_chirp"
-    },
-    {
-     "time_sec": 102.75,
-     "sfx_type": "slide_sweep"
     }
    ]
   },
@@ -1033,12 +878,7 @@
    ],
    "voice": "A strap slips.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 104.6,
-     "sfx_type": "sneaker_chirp"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "pack_drop",
@@ -1051,10 +891,12 @@
     "you"
    ],
    "items": [
-    "pack"
+    "pack",
+    "skid"
    ],
    "hud": [
-    "tether"
+    "tether",
+    "sparks"
    ],
    "voice": "Your brick heavy backpack drops to the tile and screeches dead,",
    "mouth": [],
@@ -1080,10 +922,12 @@
     "you"
    ],
    "items": [
-    "pack"
+    "pack",
+    "skid"
    ],
    "hud": [
     "tether",
+    "sparks",
     "burst"
    ],
    "voice": "yanking taught on your sleeve before popping loose.",
@@ -1092,10 +936,6 @@
     {
      "time_sec": 109.06,
      "sfx_type": "impact_thud"
-    },
-    {
-     "time_sec": 109.3,
-     "sfx_type": "backpack_screech"
     },
     {
      "time_sec": 110.6,
@@ -1122,10 +962,6 @@
    "voice": "You slam straight into a tower of exercise books.",
    "mouth": [],
    "sfx": [
-    {
-     "time_sec": 112.2,
-     "sfx_type": "slide_sweep"
-    },
     {
      "time_sec": 113.5,
      "sfx_type": "impact_thud"
@@ -1174,20 +1010,7 @@
    "hud": [],
    "voice": "Mr. Henderson strolls over, dangling your bag.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 118.9,
-     "sfx_type": "impact_thud"
-    },
-    {
-     "time_sec": 119.7,
-     "sfx_type": "impact_thud"
-    },
-    {
-     "time_sec": 120.5,
-     "sfx_type": "impact_thud"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "hen_period",
@@ -1232,10 +1055,6 @@
    "mouth": [],
    "sfx": [
     {
-     "time_sec": 124.25,
-     "sfx_type": "whoosh_soft"
-    },
-    {
      "time_sec": 126.4,
      "sfx_type": "dial_beep"
     }
@@ -1258,12 +1077,7 @@
    "hud": [],
    "voice": "Sam leans in with silver duct tape.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 127.8,
-     "sfx_type": "whoosh_soft"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "sam_line",

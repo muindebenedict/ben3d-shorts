@@ -2,6 +2,7 @@
 // a, b = head half width / half height. k = turn (0 front, 0.5 three-quarter, 1 side profile).
 import { INK, SKIN, MOUTH_DARK, TONGUE, BLUSH_PEACH, BLUSH_RED, SWEAT, SPARK } from "./palette";
 import { clamp01, lerp, smooth } from "./motion";
+import { STYLE } from "./style";
 
 export type EyeMode = "half_lid" | "wide_glossy" | "happy_arc" | "closed_soft" | "skeptical_skew";
 export type MouthMode = "smirk" | "smile_closed" | "deadpan_dash" | "frown" | "talk_open_d" | "laugh_wide" | "shock_o";
@@ -121,7 +122,8 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   const ir = Math.min(rx * 0.82, ry * 0.7), ix = (lx - 0.5) * (rx - ir * 0.6) * 1.6, iy = ry * 0.28 + ly * ry * (ly < 0 ? 0.5 : 0.2); // v1.5: an upward look really lifts the low-set iris (eyes on a ball in the air)
   c.beginPath(); c.arc(ix, iy, ir, 0, 7); c.fillStyle = spec.iris; c.fill();
   if (spec.irisGlow) { const gr = c.createRadialGradient(ix, iy + ir * 0.75, 0, ix, iy + ir * 0.75, ir * 0.95); gr.addColorStop(0, spec.irisGlow); gr.addColorStop(1, "rgba(56,178,172,0)"); c.fillStyle = gr; c.beginPath(); c.arc(ix, iy, ir, 0, 7); c.fill(); }
-  c.fillStyle = "#fff"; c.beginPath(); c.arc(ix - ir * 0.35, iy - ir * 0.32, ir * 0.22, 0, 7); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(ix - ir * 0.35, iy - ir * 0.32, ir * (STYLE.polish ? 0.28 : 0.22), 0, 7); c.fill();
+  if (STYLE.polish) { c.beginPath(); c.arc(ix + ir * 0.4, iy + ir * 0.42, ir * 0.12, 0, 7); c.fill(); const yl = -ry + 2 * ry * clamp01(lid); c.fillStyle = "rgba(120,108,170,0.34)"; c.fillRect(-rx * 1.2, yl, rx * 2.4, ry * 0.26); } // second glint + lid shadow on the eyeball
   // upper lid: skin bar sliding down from the top (0 open .. 1 closed)
   const ly0 = -ry + 2 * ry * clamp01(lid);
   c.fillStyle = skinFor(f.blush, spec.skin); c.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ly0 + ry * 1.2);
@@ -132,7 +134,7 @@ function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceStat
   const out = e.side < 0 ? -1 : 1, ly1 = Math.max(-ry * 0.98, ly0);
   const half = Math.sqrt(Math.max(0, 1 - (ly1 / ry) ** 2)) * rx;
   c.beginPath(); c.moveTo(-half - rx * 0.12 * (out < 0 ? 1.6 : 1), ly1 + ry * 0.04); c.quadraticCurveTo(0, ly1 - ry * 0.1, half + rx * 0.12 * (out > 0 ? 1.6 : 1), ly1 + ry * 0.04);
-  strokeInk(c, lw * 1.35);
+  strokeInk(c, lw * (STYLE.polish ? 1.75 : 1.35));
   if (spec.lashes) { const xo = out * (half + rx * 0.1); for (const d of [0, 1]) { c.beginPath(); c.moveTo(xo, ly1 + ry * 0.04); c.lineTo(xo + out * rx * (0.32 + 0.1 * d), ly1 - ry * (0.12 + 0.22 * d)); strokeInk(c, lw * 0.7); } }
   if (spec.lowerLid) { c.globalAlpha = 0.7; c.beginPath(); c.moveTo(-rx * 0.7, ry * 1.18); c.quadraticCurveTo(0, ry * 1.42, rx * 0.7, ry * 1.18); strokeInk(c, lw * 0.5); c.globalAlpha = 1; }
   c.restore();
@@ -143,7 +145,7 @@ function drawBrow(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], br: Brow, 
   const yi = y - br.tilt * w * 0.9, yo = y + br.tilt * w * 0.35;
   const xi = e.x + inner * w * 0.95, xo = e.x - inner * w * 1.05;
   c.beginPath(); c.moveTo(xo, yo); c.quadraticCurveTo(e.x, (yi + yo) / 2 - br.arch * w * 0.9, xi, yi);
-  strokeInk(c, spec.browW * g.a, spec.browColor);
+  strokeInk(c, spec.browW * g.a * (STYLE.polish ? 1.2 : 1), spec.browColor);
 }
 
 function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: number) {

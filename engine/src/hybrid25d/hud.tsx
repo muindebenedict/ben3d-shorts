@@ -1,10 +1,11 @@
 // Reusable episode overlays (registry.ts): "dial" (floating 0-1000 % friction dial), "card" (frame-in-frame cutaway window),
-// "rewind" (tape rewind), "streaks" (speed), "tether" (taut strap between an actor and a prop), "burst" (shout / impact
+// "rewind" (tape rewind), "streaks" (speed), "tether" (nylon strap from a fist to a prop), "sparks", "burst" (shout / impact
 // strokes). HTML/SVG only, deterministic, no filters.
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { registerHud, HudProps } from "./registry";
-import { INK } from "./palette";
+import { INK, SKIN } from "./palette";
+import { pathAt } from "./performance";
 import { clamp01, easeInOutCubic, easeOutBack, easeOutCubic, hash, lerp } from "./motion";
 import { PACK } from "./parts/school";
 
@@ -71,27 +72,42 @@ const Rewind: React.FC<HudProps> = ({ o, t0, w, h }) => {
       <text x={w * 0.945} y={h * 0.93} textAnchor="end" fill="#FFFFFF" stroke={INK} strokeWidth={fs * 0.14} paintOrder="stroke" style={{ font }}>{`${p(sec / 3600)}:${p((sec / 60) % 60)}:${p(sec % 60)}`}</text></Svg></>;
 };
 
-/** o: deg (slope), dir (travel, +1 = right), n */
-const Streaks: React.FC<HudProps> = ({ o, t, w, h }) => <Svg w={w} h={h}><g transform={`rotate(${o.deg ?? 0} ${w / 2} ${h / 2})`}>{Array.from({ length: (o.n as number) ?? 16 }, (_, i) => {
-  const y = h * (-0.05 + 1.1 * hash(i * 3.1)), mid = Math.abs(y / h - 0.5) < 0.2, L = w * (0.12 + 0.3 * hash(i * 1.7)), x = w * 1.3 - ((t * (2.4 + 1.8 * hash(i * 5.3)) + hash(i * 9.7) * 2) % 2) * w * 0.9; if (mid && i % 3) return null;
-  return <line key={i} x1={o.dir === -1 ? w - x : x} x2={o.dir === -1 ? w - x - L : x + L} y1={y} y2={y} stroke="#FFFFFF" strokeWidth={h * (0.002 + 0.005 * hash(i))} strokeLinecap="round" opacity={0.34 + 0.4 * hash(i * 2.2)} />; })}</g></Svg>;
+// tapered stroke: thick head at (x0, y0), needle tail at (x1, y1)
+const needle = (x0: number, y0: number, x1: number, y1: number, hw: number) => { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = (-dy / d) * hw, ny = (dx / d) * hw, k = Math.min(0.16, (3 * hw) / d); return `M ${x0} ${y0} Q ${x0 + nx * 1.4} ${y0 + ny * 1.4} ${x0 + dx * k + nx} ${y0 + dy * k + ny} L ${x1} ${y1} L ${x0 + dx * k - nx} ${y0 + dy * k - ny} Q ${x0 - nx * 1.4} ${y0 - ny * 1.4} ${x0} ${y0} Z`; };
+/** o: deg (slope), dir (travel, +1 = right), n, road (n of long blur smears on the ground, lower screen), trail (actor id: strokes behind the body) */
+const Streaks: React.FC<HudProps> = ({ o, t, w, h, at, proj, metre }) => { const D = o.dir === -1 ? -1 : 1, a = o.trail ? at(o.trail) : undefined, A = a ? proj([a[0], a[1], a[2]]) : null, m = a ? metre(a) : 0, k = Math.floor(t * 15);
+  const run = (i: number, v: number, span: number) => { const x = w * 1.3 - ((t * v + hash(i * 9.7) * 2) % 2) * w * 0.5 * span; return D < 0 ? w - x : x; };
+  return <Svg w={w} h={h}><g transform={`rotate(${o.deg ?? 0} ${w / 2} ${h / 2})`}>
+    {Array.from({ length: (o.road as number) ?? 0 }, (_, i) => { const u = hash(i * 4.3 + 2), y = h * (0.77 + 0.3 * u), L = w * (0.2 + 0.34 * hash(i * 2.7)), x = run(i + 40, 3 + 2.4 * u, 2.1); return <path key={"r" + i} d={needle(x, y, x + D * L, y, h * (0.003 + 0.008 * u))} fill={i % 3 ? "#FFF3DC" : "#4B4668"} opacity={i % 3 ? 0.34 : 0.26} />; })}
+    {Array.from({ length: (o.n as number) ?? 16 }, (_, i) => { const y = h * (-0.05 + 1.1 * hash(i * 3.1)); if (Math.abs(y / h - 0.5) < 0.2 && i % 3) return null; const L = w * (0.14 + 0.3 * hash(i * 1.7)), x = run(i, 2.4 + 1.8 * hash(i * 5.3), 1.8); return <path key={i} d={needle(x, y, x + D * L, y, h * (0.0014 + 0.0032 * hash(i)))} fill="#FFFFFF" opacity={0.5 + 0.4 * hash(i * 2.2)} />; })}</g>
+    {A && A.visible ? <g transform={`translate(${A.x},${A.y}) rotate(${o.deg ?? 0})`}>{[0.12, 0.36, 0.62, 0.86, 1.1, 1.34].map((y, i) => { const j = hash(i * 3.3 + k), x = -D * m * (0.34 + 0.12 * hash(i * 7.1) + 0.05 * j); return <path key={i} d={needle(x, -m * y, x - D * m * (0.5 + 0.75 * hash(i * 1.9 + k * 0.7)), -m * y, m * (0.012 + 0.012 * hash(i * 5.7)))} fill="#FFFFFF" stroke={INK} strokeOpacity={0.35} strokeWidth={m * 0.004} opacity={0.9} />; })}</g> : null}</Svg>; };
 
-/** o: actor, off (hand offset from the feet, metres), to (world point), t0, t1, sag */
-const Tether: React.FC<HudProps> = ({ o, t, w, h, proj, metre, at }) => {
-  const a = at(o.actor); if (!a || t < o.t0 || t > o.t1) return null;
-  const p0: [number, number, number] = [a[0] + o.off[0], a[1] + o.off[1], a[2]], A = proj(p0), B = proj(o.to), s = metre(p0), sag = (o.sag ?? 0.02) * s + 0.006 * s * Math.sin(t * 60), d = `M ${A.x} ${A.y} Q ${(A.x + B.x) / 2} ${(A.y + B.y) / 2 + sag} ${B.x} ${B.y}`;
-  return <Svg w={w} h={h}><g fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth={s * 0.052} /><path d={d} stroke={PACK.strap} strokeWidth={s * 0.034} /><circle cx={A.x} cy={A.y} r={s * 0.045} stroke={INK} strokeWidth={s * 0.036} /><circle cx={A.x} cy={A.y} r={s * 0.045} stroke={PACK.strap} strokeWidth={s * 0.02} /></g></Svg>;
+/** taut nylon strap from an actor's fist to a prop.  o: actor, which ("near" hand), to (world point), t0, t1, sag (m) */
+const Tether: React.FC<HudProps> = ({ o, t, w, h, proj, metre, at, hand }) => {
+  const a = hand?.(o.actor, o.which) ?? at(o.actor); if (!a || t < o.t0 || t > o.t1) return null;
+  const A = proj(a), B = proj(o.to), s = metre(a), dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux, up = ny < 0 ? 1 : -1, sag = -up * ((o.sag ?? 0.03) * s + 0.005 * s * Math.sin(t * 60));
+  const C1 = [A.x + dx * 0.3 + nx * sag * 1.25, A.y + dy * 0.3 + ny * sag * 1.25], C2 = [A.x + dx * 0.72 + nx * sag * 1.1, A.y + dy * 0.72 + ny * sag * 1.1], hx = A.x - ux * s * 0.02, hy = A.y - uy * s * 0.02;
+  const path = `M ${hx} ${hy} C ${C1[0]} ${C1[1]} ${C2[0]} ${C2[1]} ${B.x} ${B.y}`, tail = `M ${hx} ${hy} q ${-ux * s * 0.05 - s * 0.012} ${s * 0.05} ${-ux * s * 0.03} ${s * 0.13}`, W = s * 0.052, deg = (Math.atan2(uy, ux) * 180) / Math.PI;
+  return <Svg w={w} h={h}><g fill="none" strokeLinecap="butt" strokeLinejoin="round"><path d={tail} stroke={INK} strokeWidth={W * 0.8 + s * 0.016} strokeLinecap="round" /><path d={tail} stroke={PACK.shade} strokeWidth={W * 0.8} />
+      <path d={path} stroke={INK} strokeWidth={W + s * 0.018} strokeLinecap="round" /><path d={path} stroke={PACK.strap} strokeWidth={W} /><path d={path} stroke="#54698A" strokeWidth={W * 0.62} /><path d={path} stroke={PACK.strap} strokeWidth={W * 0.4} /><path d={path} stroke="#C9D8EA" strokeWidth={W * 0.07} strokeDasharray={`${s * 0.016} ${s * 0.012}`} /></g>
+    <g transform={`translate(${B.x},${B.y}) rotate(${deg})`} stroke={INK} strokeWidth={s * 0.008}><rect x={-s * 0.075} y={-W * 0.72} width={s * 0.1} height={W * 1.44} rx={s * 0.01} fill={PACK.strap} /><path d={`M ${-s * 0.06} ${-W * 0.45} L ${s * 0.01} ${W * 0.45} M ${-s * 0.06} ${W * 0.45} L ${s * 0.01} ${-W * 0.45}`} stroke={PACK.trim} strokeWidth={s * 0.006} /></g>
+    <g transform={`translate(${A.x},${A.y}) rotate(${deg})`} strokeLinecap="round">{[-1.5, -0.5, 0.5, 1.5].map((i) => { const x = i * s * 0.021, l = s * (Math.abs(i) > 1 ? 0.024 : 0.03); return <g key={i}><line x1={x} x2={x + s * 0.004} y1={-l} y2={l} stroke={INK} strokeWidth={s * 0.034} /><line x1={x} x2={x + s * 0.004} y1={-l} y2={l} stroke={SKIN} strokeWidth={s * 0.021} /></g>; })}</g></Svg>;
 };
 
-/** o: at (world), t0, t1 (sustained shout) , n, a0..a1 (deg, counter-clockwise), s, col */
+/** o: at (world), t0, t1 (sustained shout) , n, a0..a1 (deg, counter-clockwise), s, r (inner radius, x s), col */
 const Burst: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => {
   if (t < o.t0 || t > (o.t1 ?? o.t0 + 0.5)) return null;
-  const c = proj(o.at), s = metre(o.at) * (o.s ?? 1), u = clamp01((t - o.t0) / 0.18), pulse = o.t1 ? 1 + 0.12 * Math.sin(t * 30) : 1, n: number = o.n ?? 6, a0: number = o.a0 ?? 0, a1: number = o.a1 ?? 360;
+  const c = proj(o.at), s = metre(o.at) * (o.s ?? 1), u = clamp01((t - o.t0) / 0.18), pulse = o.t1 ? 1 + 0.12 * Math.sin(t * 30) : 1, n: number = o.n ?? 6, a0: number = o.a0 ?? 0, a1: number = o.a1 ?? 360, ri: number = o.r ?? 0.28;
   return <Svg w={w} h={h} o={o.t1 ? 1 : 1 - clamp01((t - o.t0 - 0.25) / 0.25)}>{Array.from({ length: n }, (_, i) => {
-    const a = rad(lerp(a0, a1, n > 1 ? i / (a1 - a0 >= 360 ? n : n - 1) : 0)), r0 = s * 0.28 * pulse * lerp(0.6, 1, u), r1 = r0 + s * (i % 2 ? 0.16 : 0.24) * u * pulse;
-    const q = { x1: c.x + Math.cos(a) * r0, y1: c.y - Math.sin(a) * r0, x2: c.x + Math.cos(a) * r1, y2: c.y - Math.sin(a) * r1, strokeLinecap: "round" as const };
-    return <g key={i}><line {...q} stroke={INK} strokeWidth={s * 0.06} /><line {...q} stroke={o.col ?? "#FFE066"} strokeWidth={s * 0.032} /></g>; })}</Svg>;
+    const a = rad(lerp(a0, a1, n > 1 ? i / (a1 - a0 >= 360 ? n : n - 1) : 0)), r0 = s * ri * pulse * lerp(0.6, 1, u), r1 = r0 + s * (i % 2 ? 0.18 : 0.28) * u * pulse, co = Math.cos(a), si = -Math.sin(a);
+    return <path key={i} d={needle(c.x + co * r1, c.y + si * r1, c.x + co * r0, c.y + si * r0, s * 0.03)} fill={o.col ?? "#FFE066"} stroke={INK} strokeWidth={s * 0.016} strokeLinejoin="round" />; })}</Svg>;
 };
+
+/** friction sparks sprayed backwards from a dragged base.  o: at | path (world), t0, t1, dir (spray side), n */
+const Sparks: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => { if (t < o.t0 || t > o.t1) return null; const p = o.path ? pathAt(o.path, t) : o.at, c = proj(p), s = metre(p), D = o.dir ?? -1, n: number = o.n ?? 9;
+  return <Svg w={w} h={h}>{Array.from({ length: n }, (_, i) => { const P = 0.16 + 0.14 * hash(i * 3.1), q = t / P + hash(i * 7.7), T = q % 1, k = Math.floor(q), a = rad(12 + 58 * hash(i * 2.3 + k * 1.7)), v = 0.24 + 0.4 * hash(i * 5.1 + k), r = s * v * T, g = s * 0.22 * T * T, x = c.x + D * Math.cos(a) * r, y = c.y - Math.sin(a) * r + g, L = s * 0.075 * (1 - 0.6 * T);
+    return <path key={i} d={needle(x, y, x - D * Math.cos(a) * L, y + Math.sin(a) * L, s * 0.0085 * (1.2 - T))} fill={i % 3 ? "#FFD23F" : "#FFF7D0"} stroke="#D2571F" strokeWidth={s * 0.0035} />; })}
+    {[0, 1, 2].map((i) => { const T = (t * 2.2 + i / 3) % 1, r = s * (0.025 + 0.06 * T); return <circle key={"p" + i} cx={c.x + D * s * (0.05 + 0.3 * T)} cy={c.y - s * (0.015 + 0.09 * T)} r={r} fill="#F6EFE2" opacity={0.6 * (1 - T)} />; })}</Svg>; };
 
 /** sleeping Zs drifting up from a world point */
 const Zzz: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => { const c = proj(o.at), s = metre(o.at); return <Svg w={w} h={h}>{[0, 1, 2].map((i) => { const u = (t * 0.45 + i / 3) % 1, fs = s * (0.1 + 0.13 * u);
@@ -103,4 +119,4 @@ const Bubble: React.FC<HudProps> = ({ o, t, w, h }) => { if (t < o.t0 || t > o.t
   return <Svg w={w} h={h}><g transform={`translate(${cx},${cy}) scale(${e})`}><g stroke={INK} strokeWidth={sw * 2} strokeLinejoin="round" fill="#FFFDF6"><path d={tail} /><rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx={r} /></g><path d={tail} fill="#FFFDF6" /><rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx={r} fill="#FFFDF6" />
     {L.map((l, i) => <text key={i} y={-bh / 2 + fs * (1.3 + 1.22 * i)} textAnchor="middle" fill={INK} style={{ font: `800 ${fs}px ${FONT}` }}>{l}</text>)}</g></Svg>; };
 
-registerHud("bubble", Bubble); registerHud("zzz", Zzz); registerHud("dial", Dial); registerHud("card", Card); registerHud("rewind", Rewind); registerHud("streaks", Streaks); registerHud("tether", Tether); registerHud("burst", Burst);
+registerHud("bubble", Bubble); registerHud("zzz", Zzz); registerHud("dial", Dial); registerHud("card", Card); registerHud("rewind", Rewind); registerHud("streaks", Streaks); registerHud("tether", Tether); registerHud("burst", Burst); registerHud("sparks", Sparks);

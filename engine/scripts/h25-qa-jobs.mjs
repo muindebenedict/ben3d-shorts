@@ -1,0 +1,10 @@
+// Job lists for the cloud stills workflow (.github/workflows/stills-hybrid25d.yml). No rendering here.
+// usage: node scripts/h25-qa-jobs.mjs hero <outDir> [n shard, of shards]      -> jobs json on stdout: the Act 1 hero stills, full size
+//        node scripts/h25-qa-jobs.mjs regression <outDir>                      -> the 15 v1.5 / v2 baseline stills
+import path from "node:path";
+export const HERO = [["01_loom", 817], ["02_lock_line", 1406], ["03_cut_0", 1557], ["04_cut_300", 1786], ["05_cut_1000", 2013], ["06_street_blur", 2763], ["07_sir", 3055], ["08_yank", 3297], ["09_book_slam", 3410], ["10_sam_line", 3924], ["11_exit_corridor", 2540]];
+export const REGRESSION = [...[60, 110, 300, 560, 640, 735, 850].map((f) => ["Hybrid25D16x9", f, 0.5]), ...[735, 640].map((f) => ["Hybrid25D9x16", f, 0.5]), ...[100, 200, 330, 600].map((f) => ["Hybrid25DV2-16x9", f, 0.5]), ["H25RoleLineup", 0, 1], ["H25ExpressionSheet", 0, 1]];
+const [kind, out, shard = "0", of = "1"] = process.argv.slice(2), dir = path.resolve(out);
+const jobs = kind === "hero" ? HERO.filter((_, i) => i % +of === +shard).map(([n, f]) => ({ comp: "FrictionAct1", frame: f, out: path.join(dir, `${n}_f${f}.png`), scale: 1 }))
+  : REGRESSION.map(([comp, frame, scale]) => ({ comp, frame, scale, out: path.join(dir, `${comp}_f${frame}.png`) }));
+console.log(JSON.stringify(jobs, null, 1));

@@ -15,5 +15,5 @@ export const FrictionAct1: React.FC<StageProps> = (p) => {
   const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter for the canvas signs"));
   // canvas textures (signs, WALK mat, watch) are painted once, so the font has to be there before the first frame
   useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]);
-  return ready ? <Hybrid25DStage beats={ACT1} cast={FRICTION_CAST} style="v2" {...p} /> : null;
+  return ready ? <Hybrid25DStage beats={ACT1} cast={FRICTION_CAST} style="v2" shadowMode="crisp" polish {...p} /> : null;
 };

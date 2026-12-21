@@ -37,6 +37,8 @@ def fades(x, a=0.004, r=0.02):                                        # raised-c
 def lp(x, f, o=2): return sosfilt(butter(o, f, "low", fs=SR, output="sos"), x)
 def hp(x, f, o=2): return sosfilt(butter(o, f, "high", fs=SR, output="sos"), x)
 def bp(x, a, b, o=2): return sosfilt(butter(o, [a, b], "band", fs=SR, output="sos"), x)
+def warm(x, f=2600, k=0.6):                                            # mild treble roll-off: bright tones sit back on phone speakers and headphones
+    return (1 - k) * lp(x, f * 1.6, 1) + k * lp(x, f)
 def swept(x, f0, f1, q=1.6, curve=1.0, bands=14):
     """band-pass whose centre glides f0 -> f1: a log-spaced bank of fixed filters, cross-faded along the glide (vectorised)"""
     pos = np.log(glide(f0, f1, len(x), curve) / f0) / np.log(f1 / f0) * (bands - 1); out = np.zeros_like(x)
@@ -63,12 +65,12 @@ def dial_lock(d=0.62):
 
 def vhs_rewind(d=1.5):
     n = len(tt(d)); t = tt(d); x = np.linspace(0, 1, n)
-    hiss = swept(noise(d, 11), 700, 4200, 1.3, 0.8) * (0.75 + 0.25 * np.sin(TAU * 17 * t))      # reel flutter
-    f = glide(520, 2100, n, 0.7) * (1 + 0.018 * np.sin(TAU * 9 * t)); whine = tone(f) + 0.3 * tone(f * 1.5)
-    chat = tone(glide(900, 2600, n) * (1 + 0.35 * np.sign(np.sin(TAU * 13 * t)) * 0.4))          # squeaky fast-back "chatter"
+    hiss = swept(noise(d, 11), 480, 2600, 1.3, 0.8) * (0.75 + 0.25 * np.sin(TAU * 17 * t))      # reel flutter
+    f = glide(420, 1500, n, 0.7) * (1 + 0.018 * np.sin(TAU * 9 * t)); whine = tone(f) + 0.3 * tone(f * 1.5)
+    chat = tone(glide(700, 1800, n) * (1 + 0.35 * np.sign(np.sin(TAU * 13 * t)) * 0.4))          # squeaky fast-back "chatter"
     y = 0.95 * hiss + 0.16 * whine + 0.07 * lp(chat, 3500); y *= np.minimum(1, x / 0.12) * np.minimum(1, (1 - x) / 0.1)
     k = tt(0.05); add(y, fades(np.sin(TAU * 210 * k) * np.exp(-k * 70), 0.001, 0.01), d - 0.06, 0.8)  # soft transport stop
-    return fades(lp(y, 7000), 0.03, 0.03)
+    return fades(warm(y, 2600), 0.03, 0.03)
 
 def whoosh_fast(d=0.32):
     return fades(swept(noise(d, 21), 500, 3000, 1.2, 0.8) * bump(int(round(d * SR)), 0.42) ** 1.3, 0.01, 0.04)
@@ -77,23 +79,23 @@ def whoosh_soft(d=0.7):
     return fades(lp(swept(noise(d, 22), 260, 900, 1.0), 2200) * bump(int(round(d * SR)), 0.5), 0.05, 0.12)
 
 def slide_sweep(d=1.1):
-    n = len(tt(d)); t = tt(d); f = glide(1150, 720, n, 0.9) * (1 + 0.006 * np.sin(TAU * 5.5 * t))
-    air = bp(noise(d, 31), 1800, 5200) * 0.16
-    return fades((0.55 * tone(f) + 0.12 * tone(2 * f) + air) * bump(n, 0.3), 0.05, 0.2)
+    n = len(tt(d)); t = tt(d); f = glide(940, 600, n, 0.9) * (1 + 0.006 * np.sin(TAU * 5.5 * t))
+    air = bp(noise(d, 31), 900, 2800) * 0.15
+    return fades(warm(0.55 * tone(f) + 0.09 * tone(2 * f) + air, 2400) * bump(n, 0.3), 0.05, 0.2)
 
 def _chirp(d, f0, f1, wob, seed, bend=1.0):
     n = len(tt(d)); t = tt(d); f = glide(f0, f1, n, bend) * (1 + 0.012 * np.sin(TAU * wob * t))
-    body = tone(f) + 0.42 * tone(2 * f) + 0.18 * tone(3 * f)
-    return lp(body * (0.8 + 0.2 * np.sin(TAU * wob * 2 * t)) + 0.12 * bp(noise(d, seed), 1500, 5000), 6500)
+    body = tone(f) + 0.24 * tone(2 * f) + 0.06 * tone(3 * f)                       # rubber, not a whistle: soft upper harmonics
+    return warm(body * (0.8 + 0.2 * np.sin(TAU * wob * 2 * t)) + 0.14 * bp(noise(d, seed), 700, 2600), 2400)
 
 def backpack_screech(d=0.75):
     n = int(round(d * SR)); x = np.linspace(0, 1, n)
-    y = _chirp(d, 1500, 880, 28, 41, 0.7) * np.minimum(1, x / 0.05) * (1 - x) ** 0.8
+    y = _chirp(d, 1180, 700, 28, 41, 0.7) * np.minimum(1, x / 0.05) * (1 - x) ** 0.8
     k = tt(0.12); add(y, fades(np.sin(TAU * 130 * k) * np.exp(-k * 30), 0.002, 0.03), 0, 1.5)       # bricks land first
     return fades(y, 0.004, 0.06)
 
 def sneaker_chirp(d=0.17):
-    n = int(round(d * SR)); return fades(_chirp(d, 1350, 2250, 40, 42, 0.6) * bump(n, 0.35), 0.006, 0.03)
+    n = int(round(d * SR)); return fades(_chirp(d, 1050, 1650, 40, 42, 0.6) * bump(n, 0.35), 0.006, 0.03)
 
 def impact_thud(d=0.38):
     n = len(tt(d)); t = tt(d); punch = tone(glide(165, 48, n, 0.45)) * np.exp(-t * 11)

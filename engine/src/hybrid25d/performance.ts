@@ -9,10 +9,10 @@ import { WORLD_FIG_H } from "./metrics";
 import { breathe } from "./motion";
 import { STYLE } from "./style";
 
-export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in";
+export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant";
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -20,6 +20,7 @@ export type PathKey = { t: number; p: [number, number, number]; ease?: "out" | "
 export type ActorTrack = {
   id: string; mode?: "stand" | "walk" | "run" | "seated"; path: PathKey[]; keys: ActorKey[]; talk?: [number, number][];
   jump?: { t: number; crouch: number; air: number; height: number }; prop?: PropState["kind"] | "none"; ballRelease?: number; seed?: number; gloves?: boolean;
+  propOff?: number; // the held prop is gone from this time (knocked away, handed over)
   calm?: boolean; // background extra: slow sparse blinks, no eye-darts (fewer canvas redraws)
   dribble?: [number, number]; // run/walk with a basketball: bounce it once per stride between t0 and t1 (ball back in hand at t1)
   blinks?: number[];          // extra crisp 4-5 frame blinks (e.g. on a head turn), on top of the automatic ones
@@ -67,17 +68,24 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   belly: [{ hand: [0.08, -0.17], shape: "relaxed", rot: 0.9 }, { hand: [0.1, -0.15], shape: "relaxed", rot: 1.0 }],
   sip: [{ hand: [0.25, 0.02], shape: "grip_prop", rot: -0.3 }, { hand: [0.2, -0.11], shape: "fist" }],
   tow: [{ hand: [-0.235, -0.03], shape: "fist", rot: 0.2 }, { hand: [0.2, 0.06], shape: "open_talk" }],                 // near arm dragged straight back by a strap
+  hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.2, -0.16], shape: "relaxed" }],               // both arms wrapped around a paper bag
+  splat: [{ hand: [0.21, -0.06], shape: "open_talk" }, { hand: [0.2, 0.05], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
 };
 // stances: planted feet + hip drop + lean for a body that is NOT walking (skating at 10 %, bracing, toppling). Feet stay on the
 // ground line (y 0) unless the pose is a brace / wedge against a vertical surface.
-const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean: number; seatY?: number; wob?: number }> = {
+const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean: number; seatY?: number; wob?: number; ox?: number }> = {
   stand: { near: { foot: [-0.012, 0] }, far: { foot: [0.025, 0] }, drop: 0, lean: 0 },
   skate: { near: { foot: [-0.12, 0] }, far: { foot: [0.17, 0], pitch: 0 }, drop: 0.055, lean: -0.17, wob: 1 },           // leaning back, feet leading
   surf: { near: { foot: [-0.15, 0] }, far: { foot: [0.17, 0] }, drop: 0.085, lean: 0.12, wob: 0.35 },
   topple: { near: { foot: [-0.03, 0] }, far: { foot: [0.04, 0] }, drop: 0.012, lean: 1.12 },                             // soles locked, body keeps going
-  wedge: { near: { foot: [-0.26, 0.16], pitch: -0.5 }, far: { foot: [0.2, 0.19], pitch: 0.5 }, drop: 0, lean: 0 },
-  wedge2: { near: { foot: [-0.26, 0.22], pitch: -0.5 }, far: { foot: [0.2, 0.13], pitch: 0.5 }, drop: 0.015, lean: 0.04 },
+  // chimney wedge (front view): both soles flat on walls 0.86 m apart (0.291 H for the teen), knees out
+  wedge: { near: { foot: [0.291, 0.15], wall: 1 }, far: { foot: [0.291, 0.21], wall: 1 }, drop: 0, lean: 0 },
+  wedge2: { near: { foot: [0.291, 0.22], wall: 1 }, far: { foot: [0.291, 0.14], wall: 1 }, drop: 0.012, lean: 0 },
+  // soles glued to the floor: lock -> strain -> the whole body hinges over them onto its face
+  lock: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.012, lean: 0.06 },
+  strain: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.014, lean: 0.3 },
+  faceplant: { near: { foot: [-0.09, 0] }, far: { foot: [0.12, 0] }, drop: 0.05, lean: 2.06, ox: -0.2 },
   brace: { near: { foot: [-0.21, 0.13], pitch: -0.7 }, far: { foot: [0.05, 0] }, drop: 0.045, lean: 0.24 },              // one heel back on the bedpost
   sit_edge: { near: { foot: [0.15, 0] }, far: { foot: [0.19, 0] }, drop: 0, lean: 0.03, seatY: 0.3 },
   sit_floor: { near: { foot: [0.24, 0], pitch: 0.7 }, far: { foot: [0.28, 0], pitch: 0.7 }, drop: 0, lean: -0.12, seatY: 0.075 },
@@ -86,7 +94,7 @@ const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean:
   lean_in: { near: { foot: [-0.03, 0] }, far: { foot: [0.03, 0] }, drop: 0.01, lean: 0.24 },
   step: { near: { foot: [-0.09, 0], pitch: -0.25 }, far: { foot: [0.12, 0.012], pitch: 0.2 }, drop: 0.012, lean: 0.05 },
 };
-const mixLeg = (a: LegPose, b: LegPose, u: number): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], u), lerp(a.foot[1], b.foot[1], u)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, u) });
+const mixLeg = (a: LegPose, b: LegPose, u: number): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], u), lerp(a.foot[1], b.foot[1], u)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, u), ...(a.wall || b.wall ? { wall: lerp(a.wall ?? 0, b.wall ?? 0, u) } : {}) });
 const keyed = (ks: { t: number; v: number }[] | undefined, t: number) => { if (!ks?.length) return 0; if (t <= ks[0].t) return ks[0].v; const i = keyedIndex(ks, t); if (i >= ks.length - 1) return ks[ks.length - 1].v; return lerp(ks[i].v, ks[i + 1].v, easeInOutCubic((t - ks[i].t) / (ks[i + 1].t - ks[i].t))); };
 // front view: a forward reach is depth, not sideways -> hands come IN toward the body centre (negative = inward) and
 // down to the work, so seated/working arms stay relaxed near the bench instead of flaring out
@@ -97,7 +105,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   hold_front: [{ hand: [-0.01, -0.12], shape: "grip_prop", rot: -0.4 }, { hand: [0.04, -0.235], shape: "relaxed" }],
   clipboard: [{ hand: [-0.01, -0.12], shape: "grip_prop", rot: -0.6 }, { hand: [-0.02, -0.13], shape: "point", rot: -0.3 }],
   cook: [{ hand: [0.0, -0.13], shape: "grip_prop" }, { hand: [0.02, -0.19], shape: "relaxed" }],
-  brace_walls: [{ hand: [0.21, 0.06], shape: "open_talk" }, { hand: [0.21, 0.08], shape: "open_talk" }],
+  brace_walls: [{ hand: [0.134, -0.005], shape: "open_talk", flat: true }, { hand: [0.134, 0.02], shape: "open_talk", flat: true }],
   balance: [{ hand: [0.22, 0.0], shape: "open_talk" }, { hand: [0.22, 0.02], shape: "open_talk" }],
   flail: [{ hand: [0.2, 0.1], shape: "wave" }, { hand: [0.2, 0.12], shape: "wave" }],
   belly: [{ hand: [-0.045, -0.165], shape: "relaxed", rot: 0.9, elbowDown: true }, { hand: [-0.03, -0.15], shape: "relaxed", rot: -0.9, elbowDown: true }],
@@ -105,7 +113,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
 };
 const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
-const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined });
+const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined });
 
 const keyedIndex = (keys: { t: number }[], t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
 // world path (eased between keys; linear in the middle of long locomotion segments so gait speed stays constant)
@@ -174,7 +182,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   // exactly as fast as the ground under the plane), phase locked to travel distance, hip height = designed bob
   // (contact -> down -> passing -> up) but never higher than the stance legs reach (straight leg at heel contact).
   const mode = tr.mode ?? "stand", loco = mode === "walk" || mode === "run", mov = loco && moving(tr.path, t);
-  let legNear: LegPose = { foot: [-0.012, 0] }, legFar: LegPose = { foot: [0.025, 0] }, lean = 0, hipDrop = 0, sy = 1, y = 0, seatY: number | undefined;
+  let legNear: LegPose = { foot: [-0.012, 0] }, legFar: LegPose = { foot: [0.025, 0] }, lean = 0, hipDrop = 0, sy = 1, y = 0, ox = 0, seatY: number | undefined;
   const Hm = WORLD_FIG_H * (o.scale ?? 1), hipY = o.hipY ?? 0.365, legL = (o.leg ?? 0.33), ank = o.ank ?? 0.034; // per-build ankle height: a chunky sneaker (teen/kid) still lands on a straight leg
   let dribbleS = -1, stopS = -1, catchU = 0;
   const gait = (tg: number) => {
@@ -240,6 +248,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     const A = STANCES[(sticky("stance", Math.max(0, i - 1)) as Stance | undefined) ?? stNow], B = STANCES[stNow], e = k.stance !== undefined ? easeBy(k.ease, u) : 1;
     const w = (B.wob ?? 0) * e, s1 = Math.sin(2 * Math.PI * 1.7 * t + seed), s2 = Math.sin(2 * Math.PI * 2.3 * t + seed * 1.7);
     legNear = mixLeg(A.near, B.near, e); legFar = mixLeg(A.far, B.far, e); lean = lerp(A.lean, B.lean, e) + 0.07 * w * s1; hipDrop = lerp(A.drop, B.drop, e) + 0.008 * w * s2;
+    ox = lerp(A.ox ?? 0, B.ox ?? 0, e);
     if (w) { legNear = { ...legNear, foot: [legNear.foot[0] + 0.02 * w * s2, 0] }; legFar = { ...legFar, foot: [legFar.foot[0] + 0.025 * w * s1, 0] }; }
     if (A.seatY !== undefined || B.seatY !== undefined) hipDrop += hipY - lerp(A.seatY ?? hipY, B.seatY ?? hipY, e); // whole body goes down onto the seat
   }
@@ -256,7 +265,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
       if (js.phase === "crouch") { const e = js.crouch, mx = (a: LegPose, b: LegPose): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], e), lerp(a.foot[1], b.foot[1], e)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, e) });
         legNear = mx(pre.legNear, legNear); legFar = mx(pre.legFar, legFar); hipDrop = Math.max(hipDrop, pre.hipDrop * (1 - e)); lean = lerp(pre.lean, lean, e); } }
   }
-  const base = pathAt(tr.path, t), pos: [number, number, number] = [base[0], base[1] + y, base[2]];
+  const base = pathAt(tr.path, t), pos: [number, number, number] = [base[0] - ox * facing * Hm, base[1] + y, base[2]];
   // props
   let prop: PropState | undefined;
   if (tr.prop === "basketball" && (!tr.ballRelease || t < tr.ballRelease)) prop = { kind: "basketball", hand: "near", spin: t * 2, dribble: dribbleS >= 0 ? dribbleS : undefined, catchU: catchU > 0 ? catchU : undefined,
@@ -267,7 +276,9 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.prop === "pointer") prop = { kind: "pointer", hand: "near", rot: armsNow === "pointer" ? -0.35 : -1.3 };
   if (tr.prop === "pan_spatula") prop = { kind: "pan_spatula", hand: "near", rot: armsNow === "cook" ? -0.1 + 0.08 * Math.sin(t * 9) * (talking ? 0 : 1) : 0.9 };
   if (tr.prop === "clipboard" || tr.prop === "book_notebook" || tr.prop === "tray" || tr.prop === "coffee_cup" || tr.prop === "duct_tape") prop = { kind: tr.prop, hand: "near" };
+  if (tr.prop === "groceries") prop = { kind: "groceries", hand: "near" };
   if (tr.prop === "brick_bag") prop = { kind: "brick_bag", hand: "near", rot: 0.09 * Math.sin(2 * Math.PI * 0.8 * t) }; // heavy pendulum
+  if (tr.propOff !== undefined && t >= tr.propOff) prop = undefined;
   // follow-through: hair tuft / scarf / ribbon / drawstrings respond to body travel + hip motion
   const drive = (s: number) => { const p = pathAt(tr.path, s); return (p[0] * 0.6 + p[2] * 0.4) * facing; };
   const fv = follow(drive, t); let fh = clamp01(Math.abs(fv * 0.6)) * Math.sign(fv || 1);
@@ -286,7 +297,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   const br = STYLE.name === "v2" && (tr.breathe ?? (mode === "stand" || mode === "seated")) && !tr.jump ? breathe(t, seed) : 0;
   if (br) sy *= 1 + br;
   const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: br * 0.35 }, headK,
-    armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves };
+    armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves, ox: ox || undefined };
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off; pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs

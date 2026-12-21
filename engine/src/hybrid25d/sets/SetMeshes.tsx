@@ -8,7 +8,7 @@ const CACHE = new Map<string, Built>(); // built once per browser tab: cutting b
 export const SetMeshes: React.FC<{ make: () => SetBatch; mode: ShadowMode; id: string }> = ({ make, mode, id }) => {
   const built = useMemo(() => { let c = CACHE.get(id); if (!c) { const b = make(); c = { parts: b.build(), decals: b.decalGeo() }; CACHE.set(id, c); } return c; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (<>
-    {built.parts.map((p, i) => <mesh key={i} geometry={p.geo} material={p.mat} castShadow={mode === "baked" && p.cast} receiveShadow={mode === "baked"} />)}
-    {mode === "decal" && built.decals ? <mesh geometry={built.decals} material={decalMaterial()} renderOrder={1} /> : null}
+    {built.parts.map((p, i) => <mesh key={i} geometry={p.geo} material={p.mat} castShadow={mode !== "decal" && p.cast} receiveShadow={mode !== "decal" && !p.mat.userData.noRecv} />)}
+    {mode !== "baked" && built.decals ? <mesh geometry={built.decals} material={decalMaterial()} renderOrder={1} /> : null}
   </>);
 };
