@@ -2,7 +2,8 @@
 // Three depth layers each (far = small, slow, faint; near = big, fast, strong) so the FX reads as volume, not a sticker.
 // rain (streaks + ground splashes), bubbles (rise + wobble), silt (slow drifting specks), biolum (glowing trails),
 // fish (a flocking school along a path), motes (warm dust in a light shaft).
-import React from "react";
+import React, { useLayoutEffect, useMemo } from "react";
+import * as THREE from "three";
 import { hash, clamp01 } from "./motion";
 
 export type AmbientKind = "rain" | "bubbles" | "silt" | "biolum" | "fish" | "motes";
@@ -27,6 +28,36 @@ const Rain: React.FC<{ t: number; w: number; h: number; s: AmbientSpec }> = ({ t
     buckets[Math.min(2, Math.floor(ph * 3))] += `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(ry)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(ry)} 0 1 0 ${f1(-2 * r)} 0`; }
   return <g>{layers}{buckets.map((d, j) => d ? <path key={"s" + j} d={d} fill="none" stroke={col} strokeWidth={Math.max(1, w * 0.0014)} opacity={0.6 * (1 - (j + 0.5) / 3)} /> : null)}</g>;
 };
+
+// perf prototype (fxMode "gl"): the same streaks + splash rings as clip-space triangles inside the existing WebGL pass
+// (like GradeQuad; DoubleSide: the pixel->clip Y flip reverses winding). No extra full-frame DOM/SVG layer to rasterize and composite. Drawn after the grade, so it matches the
+// ungraded SVG rain. Same counts, lengths, speeds, wind, widths and alphas as <Rain>.
+const rainVert = `attribute float alpha; varying float va; void main(){ va = alpha; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const rainFrag = `uniform vec3 col; varying float va; void main(){ gl_FragColor = vec4(col, va); }`;
+export const RainGL: React.FC<{ t: number; w: number; h: number; s: AmbientSpec; fade?: number }> = ({ t, w, h, s, fade = 1 }) => {
+  const col = s.color ?? "#DDE8EE";
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: rainVert, fragmentShader: rainFrag, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+    uniforms: { col: { value: new THREE.Color(col).convertLinearToSRGB() } } }), [col]);
+  const geo = useMemo(() => {
+    const P: number[] = [], A: number[] = [], X = (x: number) => (x / w) * 2 - 1, Y = (y: number) => 1 - (y / h) * 2;
+    const seg = (x0: number, y0: number, x1: number, y1: number, wd: number, a: number) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * wd / 2, ny = (dx / L) * wd / 2;
+      const q = [[x0 + nx, y0 + ny], [x0 - nx, y0 - ny], [x1 - nx, y1 - ny], [x1 + nx, y1 + ny]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(X(q[i][0]), Y(q[i][1]), 0); A.push(a * fade); } };
+    const n = Math.round(46 * (s.density ?? 1)), wind = s.wind ?? 0.12, sd = s.seed ?? 1;
+    LAYERS.forEach((L, li) => { const wd = Math.max(1, w * 0.0016 * L.z);
+      for (let i = 0; i < n * (li + 1) / 2; i++) { const k = sd * 31 + li * 977 + i, len = h * 0.045 * L.z * (0.7 + 0.6 * hash(k + 0.3)), sp = h * 2.6 * L.z, y = fr(hash(k) + (t * sp) / (h + len)) * (h + len) - len;
+        const x = fr(hash(k + 7.7) + (wind * t * sp) / w) * (w + 40) - 20; seg(x, y, x - wind * len, y + len, wd, L.a * 0.55); } });
+    const ws = Math.max(1, w * 0.0014);
+    for (let i = 0; i < Math.round(14 * (s.density ?? 1)); i++) { const per = 0.32, ph = fr(t / per + hash(sd + i * 3.1)), cyc = Math.floor(t / per + hash(sd + i * 3.1));
+      const x = hash(sd * 5 + i * 13.7 + cyc * 1.3) * w, y = h * (0.78 + 0.2 * hash(sd + i * 2.2 + cyc * 0.7)), r = w * 0.012 * (0.4 + ph), ry = r * 0.28, a = 0.6 * (1 - (Math.min(2, Math.floor(ph * 3)) + 0.5) / 3);
+      for (let j = 0; j < 16; j++) { const u0 = (j / 16) * 6.2832, u1 = ((j + 1) / 16) * 6.2832; seg(x + r * Math.cos(u0), y + ry * Math.sin(u0), x + r * Math.cos(u1), y + ry * Math.sin(u1), ws, a); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("alpha", new THREE.Float32BufferAttribute(A, 1)); return g;
+  }, [t, w, h, s, fade]);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
+  return <mesh frustumCulled={false} renderOrder={10001} geometry={geo} material={mat} />;
+};
+/** fade-in/out of an ambient spec at time t (shared by the SVG and GL paths) */
+export const fxFade = (s: AmbientSpec, t: number) => (s.t0 !== undefined && t < s.t0) || (s.t1 !== undefined && t > s.t1) ? 0
+  : Math.min(1, s.t0 !== undefined ? (t - s.t0) / 0.3 : 1, s.t1 !== undefined ? (s.t1 - t) / 0.3 : 1);
 const Bubbles: React.FC<{ t: number; w: number; h: number; s: AmbientSpec }> = ({ t, w, h, s }) => {
   const n = Math.round(10 * (s.density ?? 1)), col = s.color ?? "#D8F4FF", sd = s.seed ?? 2, out: React.ReactNode[] = [];
   LAYERS.forEach((L, li) => { for (let i = 0; i < n; i++) {
@@ -67,7 +98,7 @@ const Motes: React.FC<{ t: number; w: number; h: number; s: AmbientSpec }> = ({ 
   return <g>{Array.from({ length: n }, (_, i) => { const L = LAYERS[i % 3], k = sd * 19 + i, x = fr(hash(k) + 0.02 * Math.sin(t * 0.4 + k) + t * 0.004) * w, y = fr(hash(k + 1) - t * 0.01 * L.z + 0.015 * Math.sin(t * 0.6 + k)) * h;
     return <circle key={i} cx={x} cy={y} r={Math.max(1, w * 0.0026 * L.z)} fill={col} opacity={L.a * 0.6 * (0.55 + 0.45 * Math.sin(t * 2 + k))} />; })}</g>;
 };
-export const AmbientFX: React.FC<{ specs: AmbientSpec[]; t: number; w: number; h: number }> = ({ specs, t, w, h }) => (
+export const AmbientFX: React.FC<{ specs: AmbientSpec[]; t: number; w: number; h: number}> = ({ specs, t, w, h }) => (
   <svg width={w} height={h} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
     {specs.map((s, i) => { if ((s.t0 !== undefined && t < s.t0) || (s.t1 !== undefined && t > s.t1)) return null;
       const fade = Math.min(1, s.t0 !== undefined ? (t - s.t0) / 0.3 : 1, s.t1 !== undefined ? (s.t1 - t) / 0.3 : 1);
