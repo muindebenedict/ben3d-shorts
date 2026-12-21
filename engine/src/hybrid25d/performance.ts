@@ -12,7 +12,7 @@ import { STYLE } from "./style";
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant";
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -28,10 +28,10 @@ export type ActorTrack = {
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
   floorY?: number; // contact-shadow height when the path itself lifts the body (e.g. lying on its side)
   roll?: { t: number; v: number }[]; // whole-body roll about the feet (rad, + = counter-clockwise on screen), eased between keys
-  pack?: { off?: number; slip?: number }; // worn brick backpack: strap bounce always on, strap slips down at `slip`, detached from time `off`
+  pack?: { off?: number; slip?: number; on?: number }; // worn brick backpack: strap bounce always on, strap slips down at `slip`, detached from time `off`
   hide?: [number, number];    // hidden between these times
   back?: boolean;             // seen from behind for the whole track (no face; hair, hood and backpack on the camera side)
-  mark?: { kind: "scuff" | "swell" | "bandage"; keys: { t: number; v: number }[] }; // gag mark that stays and fades: carry the end value into the next beat
+  mark?: { kind: "scuff" | "swell" | "bandage" | "tired"; keys: { t: number; v: number }[] }; // gag mark that stays and fades: carry the end value into the next beat
   headTint?: { col: string; keys: { t: number; v: number }[] };                    // whole-head emotion wash (EMO in characters.ts)
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
@@ -76,6 +76,11 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   arms_crossed: [{ hand: [0.115, -0.115], shape: "relaxed", rot: 0.5 }, { hand: [0.03, -0.12], shape: "relaxed", rot: 0.5 }],
   cover_mouth: [{ hand: [0.13, 0.06], shape: "relaxed", rot: -0.5 }, { hand: [0.07, -0.13], shape: "relaxed" }],
   phone: [{ hand: [0.15, -0.055], shape: "grip_prop", rot: -0.7 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  phone_up: [{ hand: [0.185, 0.085], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],       // filming: phone held up at eye height
+  rub_eyes: [{ hand: [0.045, 0.125], shape: "fist", rot: -0.4 }, { hand: [0.15, 0.13], shape: "fist", rot: 0.4 }],
+  shove: [{ hand: [0.265, -0.01], shape: "open_talk", rot: -0.9 }, { hand: [0.25, 0.03], shape: "open_talk", rot: -0.9 }],  // both palms flat on somebody's shoulder
+  write: [{ hand: [0.215, -0.13], shape: "grip_prop", rot: 0.3 }, { hand: [0.14, -0.155], shape: "relaxed", rot: 0.7 }],
+  tap: [{ hand: [0.245, -0.12], shape: "point", rot: 0.35 }, { hand: [0.05, -0.235], shape: "relaxed" }],
   hug_bag: [{ hand: [0.17, -0.13], shape: "open_talk", rot: -0.35 }, { hand: [0.1, -0.175], shape: "open_talk" }],               // both arms wrapped around a paper bag
   splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
@@ -119,6 +124,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = {
   belly: [{ hand: [-0.045, -0.165], shape: "relaxed", rot: 0.9, elbowDown: true }, { hand: [-0.03, -0.15], shape: "relaxed", rot: -0.9, elbowDown: true }],
   cheer: [{ hand: [0.17, 0.2], shape: "wave" }, { hand: [0.17, 0.2], shape: "wave" }], cheer_one: [{ hand: [0.17, 0.2], shape: "fist" }, { hand: [0.03, -0.21], shape: "fist" }],
   arms_crossed: [{ hand: [-0.12, -0.115], shape: "relaxed", rot: 0.2 }, { hand: [-0.12, -0.13], shape: "relaxed", rot: -0.2 }], cover_mouth: [{ hand: [-0.06, 0.05], shape: "relaxed", rot: -0.4 }, { hand: [-0.03, -0.14], shape: "relaxed" }], phone: [{ hand: [-0.02, -0.075], shape: "grip_prop", rot: -0.5 }, { hand: [0.05, -0.235], shape: "relaxed" }],
+  rub_eyes: [{ hand: [-0.05, 0.13], shape: "fist", rot: 0.3 }, { hand: [-0.05, 0.13], shape: "fist", rot: 0.3 }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
 const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
@@ -286,7 +292,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.prop === "pointer") prop = { kind: "pointer", hand: "near", rot: armsNow === "pointer" ? -0.35 : -1.3 };
   if (tr.prop === "pan_spatula") prop = { kind: "pan_spatula", hand: "near", rot: armsNow === "cook" ? -0.1 + 0.08 * Math.sin(t * 9) * (talking ? 0 : 1) : 0.9 };
   if (tr.prop === "clipboard" || tr.prop === "book_notebook" || tr.prop === "tray" || tr.prop === "coffee_cup" || tr.prop === "duct_tape") prop = { kind: tr.prop, hand: "near" };
-  if (tr.prop === "phone" || tr.prop === "pennant" || tr.prop === "cheer_sign" || tr.prop === "notebook_open") prop = { kind: tr.prop, hand: "near" };
+  if (tr.prop === "phone" || tr.prop === "pennant" || tr.prop === "cheer_sign" || tr.prop === "notebook_open" || tr.prop === "pen" || tr.prop === "phone_film" || tr.prop === "thermos") prop = { kind: tr.prop, hand: "near" };
   if (tr.prop === "groceries") prop = { kind: "groceries", hand: "near" };
   if (tr.prop === "brick_bag") prop = { kind: "brick_bag", hand: "near", rot: 0.09 * Math.sin(2 * Math.PI * 0.8 * t) }; // heavy pendulum
   if (tr.propOff !== undefined && t >= tr.propOff) prop = undefined;
@@ -309,7 +315,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (br) sy *= 1 + br;
   const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: br * 0.35 }, headK,
     armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves, ox: ox || undefined };
-  if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off; pose.packOff = off; // strap bounce: lags the body, bigger while moving
+  if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
   if (tr.back) { pose.back = true; pose.view = "front"; pose.headK = undefined; }

@@ -1,0 +1,401 @@
+[
+ {
+  "time_sec": 4.2,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 10.95,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 12.45,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 12.633,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 14.95,
+  "sfx_type": "impact_thud",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 21.3,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 26,
+  "sfx_type": "dial_lock",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 38.28,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -16,
+  "dur": 0.5
+ },
+ {
+  "time_sec": 40.35,
+  "sfx_type": "slide_sweep",
+  "gain_db": -14,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 41.35,
+  "sfx_type": "impact_thud",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 46.25,
+  "sfx_type": "dial_lock",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 47.467,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 50.35,
+  "sfx_type": "slide_sweep",
+  "gain_db": -14,
+  "dur": 1.4
+ },
+ {
+  "time_sec": 51.7,
+  "sfx_type": "slide_sweep",
+  "gain_db": -14,
+  "dur": 2.6
+ },
+ {
+  "time_sec": 54.9,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 59.2,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 60.5,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -16,
+  "dur": 0.35
+ },
+ {
+  "time_sec": 61.4,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 66.32,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -13,
+  "dur": 0.42
+ },
+ {
+  "time_sec": 67.02,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -12,
+  "dur": 0.42
+ },
+ {
+  "time_sec": 67.7,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -12,
+  "dur": 0.42
+ },
+ {
+  "time_sec": 69.2,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -16,
+  "dur": 0.3
+ },
+ {
+  "time_sec": 71.2,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -16,
+  "dur": 0.3
+ },
+ {
+  "time_sec": 72.9,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14,
+  "dur": 0.4
+ },
+ {
+  "time_sec": 74.3,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14,
+  "dur": 0.4
+ },
+ {
+  "time_sec": 78.93,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -12,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 81.2,
+  "sfx_type": "dial_lock",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 88.2,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 89.7,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -16,
+  "dur": 0.4
+ },
+ {
+  "time_sec": 91.45,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 2.4
+ },
+ {
+  "time_sec": 95.5,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 97,
+  "sfx_type": "dial_lock",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 101,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 102.7,
+  "sfx_type": "impact_thud",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 104.567,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14,
+  "dur": 0.5
+ },
+ {
+  "time_sec": 105.5,
+  "sfx_type": "slide_sweep",
+  "gain_db": -14,
+  "dur": 2
+ },
+ {
+  "time_sec": 107.75,
+  "sfx_type": "impact_thud",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 109.017,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 114.1,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 118.35,
+  "sfx_type": "impact_thud",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 119.7,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 122.98,
+  "sfx_type": "impact_thud",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 123.08,
+  "sfx_type": "backpack_screech",
+  "gain_db": -14,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 124,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 124.58,
+  "sfx_type": "dial_lock",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 127.35,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 129.6,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 132.4,
+  "sfx_type": "dial_lock",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 133.95,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 135.767,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 2.2
+ },
+ {
+  "time_sec": 138.167,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 2.2
+ },
+ {
+  "time_sec": 140.867,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 141.467,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 146.633,
+  "sfx_type": "slide_sweep",
+  "gain_db": -14,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 148.25,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 148.55,
+  "sfx_type": "book_crash",
+  "gain_db": -14,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 150.2,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 2.4
+ },
+ {
+  "time_sec": 153.367,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 2.6
+ },
+ {
+  "time_sec": 164.2,
+  "sfx_type": "backpack_screech",
+  "gain_db": -18,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 172.35,
+  "sfx_type": "impact_thud",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 180.5,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 186.6,
+  "sfx_type": "dial_beep",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 188.5,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 189.9,
+  "sfx_type": "impact_thud",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 195.95,
+  "sfx_type": "dial_beep",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 199.05,
+  "sfx_type": "dial_lock",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 205.267,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 206.817,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 209.2,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 217.65,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 225.1,
+  "sfx_type": "backpack_screech",
+  "gain_db": -18,
+  "dur": 0.4
+ },
+ {
+  "time_sec": 227.3,
+  "sfx_type": "backpack_screech",
+  "gain_db": -18,
+  "dur": 0.35
+ },
+ {
+  "time_sec": 239.8,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14,
+  "dur": 0.4
+ },
+ {
+  "time_sec": 241.45,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ }
+]

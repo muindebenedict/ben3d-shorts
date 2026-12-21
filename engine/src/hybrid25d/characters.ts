@@ -114,7 +114,7 @@ export function antiTwin(n: number, seed = 1, pool: string[] = CROWD, avoid: str
 }
 
 // ---------------------------------------------------------------- crowd poses ----------------------------------------------------------------
-export type CrowdPose = "stand_idle" | "stand_watch" | "sit_bleacher" | "scatter_react" | "scared" | "walk_pass" | "cheer_hands_up" | "back_view" | "back_cheer" | "judge_react";
+export type CrowdPose = "stand_idle" | "stand_watch" | "sit_bleacher" | "scatter_react" | "scared" | "walk_pass" | "cheer_hands_up" | "back_view" | "back_cheer" | "judge_react" | "film" | "sit_desk" | "gossip";
 type PoseDef = { mode?: "stand" | "walk" | "run"; stance?: Stance; back?: boolean; frames: number; hop?: number; vars: { arms: ArmPreset; expr: string; prop?: PropKind; look?: [number, number]; view?: "front" | "three_quarter"; tilt?: number }[] };
 export const CROWD_POSES: Record<CrowdPose, PoseDef> = {
   stand_idle: { frames: 1, vars: [{ arms: "relaxed", expr: "calm" }, { arms: "phone", expr: "calm", prop: "phone", look: [0.3, 0.7] }, { arms: "hips", expr: "smirk" }, { arms: "hold_front", expr: "calm", prop: "book_notebook" }, { arms: "arms_crossed", expr: "deadpan" }] },
@@ -125,6 +125,9 @@ export const CROWD_POSES: Record<CrowdPose, PoseDef> = {
   scared: { frames: 1, hop: 0.03, vars: [{ arms: "head_grab", expr: "shock" }, { arms: "shield", expr: "worried" }, { arms: "cover_mouth", expr: "shock" }, { arms: "flail", expr: "shock" }, { arms: "point", expr: "shock", look: [0.6, 0] }] },
   walk_pass: { mode: "walk", frames: 8, vars: [{ arms: "relaxed", expr: "calm" }, { arms: "phone", expr: "calm", prop: "phone", look: [0.3, 0.7] }, { arms: "hold_front", expr: "smirk", prop: "book_notebook" }] },
   cheer_hands_up: { frames: 1, hop: 0.07, vars: [{ arms: "cheer", expr: "excited" }, { arms: "cheer_one", expr: "happy" }, { arms: "cheer_one", expr: "excited", prop: "pennant" }, { arms: "cheer", expr: "happy", prop: "cheer_sign", view: "front" }] },
+  film: { frames: 1, hop: 0.008, vars: [{ arms: "phone_up", expr: "excited", prop: "phone_film", look: [0.4, 0.1] }, { arms: "phone_up", expr: "amused", prop: "phone_film", look: [0.4, 0.2] }, { arms: "phone_up", expr: "happy", prop: "phone_film", look: [0.4, 0] }, { arms: "point", expr: "excited", look: [0.6, 0] }] },
+  sit_desk: { stance: "sit_edge", frames: 1, vars: [{ arms: "reach_table", expr: "calm", look: [0.5, 0.5] }, { arms: "write", expr: "calm", prop: "pen", look: [0.4, 0.8] }, { arms: "cover_mouth", expr: "deadpan", look: [0.6, 0] }, { arms: "reach_table", expr: "worried", look: [0.7, -0.1] }, { arms: "write", expr: "deadpan", prop: "pen", look: [0.7, 0] }] },
+  gossip: { frames: 1, hop: 0.01, vars: [{ arms: "phone", expr: "excited", prop: "phone", look: [0.4, 0.6] }, { arms: "cover_mouth", expr: "surprised_shy", look: [0.8, 0] }, { arms: "point", expr: "amused", look: [0.5, 0.4] }, { arms: "phone", expr: "amused", prop: "phone", look: [0.3, 0.7] }] },
   back_view: { back: true, frames: 1, vars: [{ arms: "relaxed", expr: "calm" }, { arms: "hips", expr: "calm" }, { arms: "relaxed", expr: "calm", tilt: 0.06 }] },
   back_cheer: { back: true, frames: 1, hop: 0.06, vars: [{ arms: "cheer", expr: "calm" }, { arms: "cheer_one", expr: "calm" }] },
 };

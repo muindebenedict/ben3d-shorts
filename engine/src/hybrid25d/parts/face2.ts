@@ -9,7 +9,7 @@ export type GlassesKind2 = "thin_round" | "square_thick" | "oversized" | "half_m
 export type FacialHair2 = "goatee" | "beard_full";
 export type Mark2 = "laugh_lines" | "eye_bags" | "cheek_lines" | "beauty_spot";
 /** a mark that stays after a gag: k 1 = fresh, fades to 0 over later beats */
-export type StateMark = { kind: "scuff" | "swell" | "bandage"; k: number };
+export type StateMark = { kind: "scuff" | "swell" | "bandage" | "tired"; k: number };
 
 const LENS: Record<string, { w: number; h: number; lw: number; r: number; dy: number; fill: string }> = {
   thin_round: { w: 1.22, h: 1.16, lw: 0.6, r: 1, dy: -0.04, fill: "rgba(220,235,245,0.12)" }, square_thick: { w: 1.42, h: 1.24, lw: 1.7, r: 0.34, dy: -0.02, fill: "rgba(220,235,245,0.16)" },
@@ -50,6 +50,7 @@ export function drawMarks2(c: C2, g: FaceGeo, marks: string[], col = "rgba(70,50
 /** persistent gag mark on the near cheek */
 export function drawStateMark(c: C2, g: FaceGeo, s: StateMark) {
   if (s.k <= 0.01) return; const { a, b, lw } = g, e = g.eyes[0], x = e.x - 0.05 * a, y = e.y + 0.46 * b; c.save(); c.globalAlpha = Math.min(1, s.k);
+  if (s.kind === "tired") for (const q of g.eyes) if (q.vis) { c.beginPath(); c.ellipse(q.x, q.y + q.r * 0.62, q.r * 0.96 * q.sx, q.r * 0.62, 0, 0.12, 3.02); c.quadraticCurveTo(q.x, q.y + q.r * 0.98, q.x + q.r * 0.9 * q.sx, q.y + q.r * 0.7); c.fillStyle = "rgba(118,98,168,0.5)"; c.fill(); c.beginPath(); c.arc(q.x, q.y + q.r * 0.46, q.r * 0.9 * q.sx, 0.55, 2.55); ink(c, lw * 0.6, "rgba(78,60,120,0.8)"); } // dark circles under both eyes
   if (s.kind === "swell") { const r = 0.2 * a * (0.7 + 0.3 * s.k); c.beginPath(); c.ellipse(x, y, r, r * 0.86, 0, 0, 7); c.fillStyle = "#F48C8C"; c.fill(); ink(c, lw * 0.6, "#C9485A"); c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.26, 0, 7); c.fillStyle = "rgba(255,255,255,0.7)"; c.fill(); }
   if (s.kind === "scuff") { c.beginPath(); c.ellipse(x, y, 0.2 * a, 0.14 * b, 0, 0, 7); c.fillStyle = "rgba(240,120,120,0.35)"; c.fill(); for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x + i * 0.065 * a - 0.035 * a, y + 0.07 * b); c.lineTo(x + i * 0.065 * a + 0.035 * a, y - 0.07 * b); ink(c, lw * 0.75, "#C9485A"); } }
   if (s.kind === "bandage") { c.translate(x, y); c.rotate(-0.4); c.beginPath(); c.roundRect(-0.2 * a, -0.07 * a, 0.4 * a, 0.14 * a, 0.07 * a); fillInk(c, "#EFC089", lw * 0.8); c.beginPath(); c.roundRect(-0.07 * a, -0.07 * a, 0.14 * a, 0.14 * a, 0.01 * a); fillInk(c, "#FBE3C4", lw * 0.4); }
@@ -57,12 +58,17 @@ export function drawStateMark(c: C2, g: FaceGeo, s: StateMark) {
 }
 
 // ---------- small hand props ----------
-export type PropKind2 = "pennant" | "phone" | "cheer_sign" | "notebook_open";
-export const isProp2 = (k: string): k is PropKind2 => k === "pennant" || k === "phone" || k === "cheer_sign" || k === "notebook_open";
+export type PropKind2 = "pennant" | "phone" | "cheer_sign" | "notebook_open" | "pen" | "phone_film" | "thermos";
+export const isProp2 = (k: string): k is PropKind2 => k === "pennant" || k === "phone" || k === "cheer_sign" || k === "notebook_open" || k === "pen" || k === "phone_film" || k === "thermos";
 export function drawProp2(c: C2, kind: PropKind2, x: number, y: number, H: number, lw: number, t: number, side: "pre" | "post") {
   if (kind === "pennant" && side === "pre") { const w = Math.sin(t * 7) * 0.012 * H; c.save(); c.translate(x, y); if (x < 0) c.scale(-1, 1); c.rotate(0.12); band(c, () => { c.beginPath(); c.moveTo(0, 0.05 * H); c.lineTo(0, -0.24 * H); }, 0.012 * H, "#8A5E3A", lw * 0.8);
     const f = () => { c.beginPath(); c.moveTo(0.006 * H, -0.24 * H); c.quadraticCurveTo(0.08 * H, -0.225 * H + w, 0.15 * H, -0.18 * H + w); c.quadraticCurveTo(0.08 * H, -0.155 * H + w * 0.6, 0.006 * H, -0.12 * H); c.closePath(); }; f(); fillInk(c, "#E2503E", lw); c.save(); f(); c.clip(); c.fillStyle = "#FFE9BF"; c.fillRect(0, -0.26 * H, 0.03 * H, 0.2 * H); c.restore(); c.beginPath(); c.arc(0.062 * H, -0.182 * H + w * 0.3, 0.016 * H, 0, 7); c.fillStyle = "#FFE9BF"; c.fill(); c.restore(); }
   if (kind === "phone" && side === "post") { c.save(); c.translate(x + 0.004 * H, y - 0.03 * H); c.rotate(-0.16); c.beginPath(); c.roundRect(-0.021 * H, -0.045 * H, 0.042 * H, 0.085 * H, 0.008 * H); fillInk(c, "#3B4568", lw * 0.9); c.beginPath(); c.arc(-0.008 * H, -0.032 * H, 0.006 * H, 0, 7); c.fillStyle = "#BFE2F6"; c.fill(); c.restore(); }
+  if (kind === "pen" && side === "post") { c.save(); c.translate(x, y); c.rotate(0.62); c.beginPath(); c.roundRect(-0.009 * H, -0.075 * H, 0.018 * H, 0.125 * H, 0.008 * H); fillInk(c, "#2F79C2", lw * 0.7); c.beginPath(); c.moveTo(-0.008 * H, 0.05 * H); c.lineTo(0, 0.068 * H); c.lineTo(0.008 * H, 0.05 * H); c.closePath(); fillInk(c, "#F4EFE2", lw * 0.6); c.restore(); }
+  if (kind === "phone_film" && side === "post") { c.save(); c.translate(x + 0.012 * H, y - 0.035 * H); c.rotate(-0.08); c.beginPath(); c.roundRect(-0.03 * H, -0.062 * H, 0.06 * H, 0.112 * H, 0.011 * H); fillInk(c, "#2B3350", lw * 0.9); c.beginPath(); c.arc(-0.013 * H, -0.044 * H, 0.0085 * H, 0, 7); fillInk(c, "#BFE2F6", lw * 0.35); c.beginPath(); c.arc(0.013 * H, -0.044 * H, 0.005 * H, 0, 7); c.fillStyle = "#FF4B3E"; c.fill(); c.restore(); }
+  if (kind === "thermos" && side === "post") { c.save(); c.translate(x + 0.01 * H, y - 0.02 * H); c.rotate(0.1); const w = 0.044 * H, h = 0.19 * H; c.beginPath(); c.roundRect(-w, -h * 0.5, 2 * w, h, 0.016 * H); fillInk(c, "#3F8FB8", lw * 0.95); c.fillStyle = "rgba(255,255,255,0.45)"; c.fillRect(-w * 0.62, -h * 0.4, w * 0.28, h * 0.76); c.beginPath(); c.roundRect(-w * 0.82, -h * 0.68, 1.64 * w, h * 0.22, 0.008 * H); fillInk(c, "#E9EDF2", lw * 0.9);
+    c.save(); c.translate(0, h * 0.13); c.rotate(-0.16); c.beginPath(); c.roundRect(-w * 1.16, -h * 0.13, 2.32 * w, h * 0.25, 0.003 * H); fillInk(c, "#C9CED6", lw * 0.8); c.beginPath(); c.moveTo(-w, -h * 0.05); c.lineTo(w * 0.9, -h * 0.05); ink(c, lw * 0.5, "#FFFFFF"); c.restore();
+    for (let i = 0; i < 2; i++) { const u = (t * 0.9 + i * 0.5) % 1; c.beginPath(); c.ellipse(w * (0.5 - i * 0.7), h * 0.5 + u * u * 0.16 * H, 0.0065 * H, 0.011 * H * (1 + u * 0.4), 0, 0, 7); c.globalAlpha = 1 - u * 0.6; fillInk(c, "#7FD0F0", lw * 0.4); c.globalAlpha = 1; } c.restore(); }
   if (kind === "cheer_sign" && side === "pre") { c.save(); c.translate(x, y); c.rotate(-0.05 + 0.04 * Math.sin(t * 5)); band(c, () => { c.beginPath(); c.moveTo(0, 0.05 * H); c.lineTo(0, -0.12 * H); }, 0.014 * H, "#C08A54", lw * 0.8); c.beginPath(); c.roundRect(-0.12 * H, -0.27 * H, 0.24 * H, 0.16 * H, 0.012 * H); fillInk(c, "#FFF6DE", lw); c.font = `900 ${0.086 * H}px Inter, Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#D9483A"; const m = c.getTransform(); c.translate(0, -0.187 * H); if (m.a * m.d - m.b * m.c < 0) c.scale(-1, 1); c.fillText("GO!", 0, 0); c.restore(); }
   if (kind === "notebook_open" && side === "post") { c.save(); c.translate(x + 0.02 * H, y - 0.03 * H); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, -0.04 * H); c.lineTo(s * 0.07 * H, -0.055 * H); c.lineTo(s * 0.07 * H, 0.03 * H); c.lineTo(0, 0.045 * H); c.closePath(); fillInk(c, "#FFFDF4", lw * 0.8); for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(s * 0.014 * H, (-0.02 + i * 0.018) * H); c.lineTo(s * 0.056 * H, (-0.031 + i * 0.018) * H); ink(c, lw * 0.4, "#8FA0C0"); } } c.restore(); }
 }
