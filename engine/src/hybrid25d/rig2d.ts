@@ -19,7 +19,7 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket" | HandShape3;
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean }; // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean; elbow?: number; short?: number }; // elbow / short: only the fluid layer sets them (front view): 0 = elbow out and up, 1 = down and in; how far the forearm reaches to the camera // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 // wall 0..1 (front view): sole planted on a vertical wall; foot = [wall distance from the body axis, height]
 export type LegPose = { foot: P2; pitch?: number; wall?: number };
@@ -159,6 +159,10 @@ function limbBands(c: CanvasRenderingContext2D, path: P2[], w: number, col: stri
 }
 function limbStripe(c: CanvasRenderingContext2D, path: P2[], off: number, w: number, col: string) { c.beginPath(); path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, x = p[0] - (dy / d) * off, y = p[1] + (dx / d) * off; i ? c.lineTo(x, y) : c.moveTo(x, y); }); ink(c, w, col); }
 
+/** elbow and wrist of one arm. With `elbow` set the elbow slides between its two possible places instead of jumping */
+export const armIK = (s: P2, tgt: P2, U: number, V: number, ap: ArmPose, k: number, out: number, bias: P2) => {
+  if (ap.elbow === undefined || k >= 0.2) return ik2(s, tgt, U, V, bias);
+  const n: P2 = [out * (tgt[1] - s[1]), -out * (tgt[0] - s[0])], a = ik2(s, tgt, U, V, n), b = ik2(s, tgt, U, V, [-n[0], -n[1]]), w = ap.elbow; return { ...a, j: [lerp(a.j[0], b.j[0], w), lerp(a.j[1], b.j[1], w)] as P2 }; };
 /** a point of the shoulder frame -> figure units (lean, spine curve, weight shift, facing) */
 const toFigure = (pose: Pose2D, cast: CastDef, hip: P2, px: number, py: number): P2 => { let x = px - hip[0], y = py - hip[1]; const b = pose.bend ?? 0, L = pose.lean + (cast.stoop ?? 0);
   if (b) { const SL = cast.P.shoulderY - (pose.seatY ?? cast.P.hipY), [sx, sy] = spinePt(b, SL, 1), qx = x, qy = y + SL; x = sx + qx * Math.cos(b) - qy * Math.sin(b); y = sy + qx * Math.sin(b) + qy * Math.cos(b); }
@@ -167,14 +171,14 @@ const toFigure = (pose: Pose2D, cast: CastDef, hip: P2, px: number, py: number):
 export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const shY = -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0), s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
-  const { j, e } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
+  const { j, e } = armIK(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, ap, k, out, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
   return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** where the rig puts an elbow (same units as handPoint): contact checks for knocks and jabs */
 export function elbowPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0)], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
-  const { j } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]);
+  const { j } = armIK(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, ap, k, out, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]);
   return toFigure(pose, cast, hip, j[0], j[1]);
 }
 /** where the rig draws a worn part (visible middle of it): same units as handPoint. Callout pointers attach here, so they follow the prop */
@@ -268,9 +272,9 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       const dx = tgt[0] - s[0], dy = tgt[1] - s[1], d = Math.hypot(dx, dy) || 1, want = Math.max(d, (0.965 - 0.075 * (ap.soft ?? 0)) * (P.upperArm + P.foreArm) * H); tgt = [s[0] + (dx / d) * want, s[1] + (dy / d) * want]; }
     // front view: elbows always bend OUTWARD ("<  >"), never pinch in against the ribs. elbowDown = forearm reaching forward onto a
     // bench/table: the arm is foreshortened toward the camera (shorter bones), elbow out and a little down, forearm angling back in
-    const fs = k < 0.2 && ap.elbowDown ? 0.8 : 1;
+    const fs = k < 0.2 ? (ap.short !== undefined ? 1 - 0.2 * ap.short : ap.elbowDown ? 0.8 : 1) : 1;
     const bias: P2 = k < 0.2 ? (ap.elbowDown ? [outward, 0.3] : [outward, 0.35]) : ap.elbowFwd ? [1, 0.12] : [-1, 0.35];
-    const { j, e } = ik2(s, tgt, P.upperArm * H * fs, P.foreArm * H * fs, bias);
+    const { j, e } = armIK(s, tgt, P.upperArm * H * fs, P.foreArm * H * fs, ap, k, outward, bias);
     return { s, j, e, ang: Math.atan2(e[1] - j[1], e[0] - j[0]) };
   };
   const drawArm = (ap0: ArmPose, s: P2, outward: number, isNear: boolean) => {

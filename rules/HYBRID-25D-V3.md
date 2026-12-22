@@ -24,6 +24,24 @@ unless a beat asks for it. Look, ink, light and costume rules of `HYBRID-25D-V1.
 11. **No bare metre.** A street, a room and the inside of a car must show that somebody lives there: worn walls, goods in the window, sockets, crumbs, a cup in the
     holder. Detail sits **behind and beside** the acting line, in calmer colours than the hero, and is never a word. Look at the frame and ask "what is empty?"
 12. **Nobody is a plank and nobody freezes.** `fluid` on, and never let one straight line run from the feet to the head for longer than a moment.
+13. **Just in time, then keep it:** only the vehicles and places a script really uses get the full detail bar (section 1b), before rendering, and they go back into the kit.
+14. **Never a bare voice with sharp effects over dead silence.** One low background sound runs under the whole video (section 6b).
+
+## 1b. Just-In-Time Rich Detail Bar
+**Build or upgrade on demand, save for reuse.** Never upgrade the whole library in advance. When a script uses a simple asset (trucks, buses, any place outside the upgraded
+street and the 8 rooms: `docs/FOLLOW-UPS.md`) or a new one (tractor, boat, beach, zoo, ranch), bring **only that vehicle or set** up to this bar before rendering, put it into
+`vehicles3.tsx` / `cabin3.tsx` / `sets3.ts`, check its still, commit it. The library grows with every video.
+**The finish is not negotiable:** rich, lived-in, sharp and clear at once, at 1080p and on a phone.
+- Clean sharp surfaces with small detail that has a reason: seams, bevels, wood grain, stitching, cracks, peeling paint, reflections in glass. No flat one-colour slabs, no blocky shadows.
+- Deep light, strong balanced colours, crisp contact shadows, clear air. No washed-out haze.
+- **Clarity over clutter:** richness comes from layered materials, light and well-placed things, never from text, overlapping shapes or busy detail right behind somebody who talks.
+  The silhouette reads in half a second.
+
+**Vehicle or cab (inside or close):** real seats with belt or harness; the controls of *that* machine (wheel, levers, pedals, gauges: a tractor is not a sedan dash); lit, readable
+instruments; clear glass with the world passing outside; worn and new materials side by side; only things that belong there (**no fare meter outside a taxi**).
+**Place or set:** three layers (something close in front, things in the middle, a soft 3D background); worn surfaces and ground (cracks, paving, ruts, tracks, foam, drains, fences);
+things people left there that fit (bikes and pigeons in a street, driftwood and towels on a beach, hay, mud and tools on a ranch); crisp contact shadows; light from one side.
+**Effort where it counts:** small clutter for hero shots, close-ups and places that come back. A one-second wide shot needs less clutter, but still full light, colour depth and clean shapes, never a bare or unfinished corner.
 
 ## 2. People
 - **48 roles** (`ROLES3`, use the id as the actor id or in `cast`): nurse surgeon paramedic firefighter police lifeguard builder mechanic
@@ -82,7 +100,24 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   a living hold (breath, weight, small looks) instead of a frozen one. Coats, robes and skirts hang from the hips and trail. A stoop is a round back.
   So: write **clear poses with time between them** (0.35 s or more), do not add in-between keys by hand, do not switch `breathe` off.
   Feet, hip height and paths stay untouched, so planted feet stay planted. Off by default in the code: Episode 1 keeps every pixel.
-  Check: `node scripts/h25-fluid-check.mjs` (no jump, no freeze, no endless wobble).
+  Check: `node scripts/h25-fluid-check.mjs` (no jump, no freeze, no endless wobble, no crossed arms in a turn, no wing elbows). Numbers miss things: always look at every 3rd frame of a turn and of a big gesture too.
+- **Acting layer** (`acting3.ts`, part of `fluid`): what still made people look like machines after the fluid layer, and what was changed. Do not go back.
+
+  | what was mechanical (measured) | now |
+  |---|---|
+  | the standing body was one or two sine waves (repeat 0.70 of 1), blinks came every 3.7 s like a clock (spread 0.15) | `balance` (weight on one leg, a real shift every 2-5 s, shoulders answer), `breath` and `drift` without a period (repeat 0.33), uneven and double `blinks` (spread 0.67) |
+  | eyes glided for 4 frames | they jump in 1 frame, lead the head by 4 frames, look where the head is going, then rest and wander (`glance`) |
+  | 3.3 body parts moved on every stressed word | 1-2 parts, a few frames apart, sometimes none; brow comes before the word |
+  | a gesture on every phrase (100 %) | about 2 of 3; the named word first ("I", "you", "big"); 0.35-0.9 s hold on the stroke, slow way back |
+  | only 1 of 3 sentences ended in a rest | 7 of 10: everything stays quiet about half a second after a line has landed, then the body takes a new position |
+  | both hands moved as twins (0.83 of 1, 0.8 frames apart) | one hand leads, the other comes 3 frames later and smaller (0.06). Hands that hold or touch something stay exact |
+  | hand and elbow arrived together | the elbow goes first, the forearm swings after it |
+  | every step of a walk was the same drawing (1.6 %), after a stop the chest stood still (0.2 deg) | arm swing differs from step to step (3.6 %), the chest carries on over the feet and swings back (4 deg) |
+  | in a turn the hands crossed over the chest in an X; on the way in and out of a shrug the elbows shot up like wings (steps of 25 % of the body height) | every hand stays with its own shoulder (the front arm becomes the back arm); the elbow keeps the side of the pose it comes from or goes to and stays under the shoulder (9 %) |
+  | held shots were frozen | `livingCam`: slow uneven drift of half a percent of the picture, a third of that on moving shots. `live: false` on a beat locks it (charts), `live: 0.5` halves it |
+  | walks pushed over long paths took 6 steps a second | `K.paceOf("stroll")` = natural speed in m/s (about 0.5); `K.MAX_STEPS`; the sound planner warns |
+
+  Fast reactions (`take`, `flinch`) stay snappy: 3 frames from 10 to 90 %. Check: `node scripts/h25-acting-check.mjs` (all 15 numbers with their limits; `--src <old engine>` compares).
 
 ## 6. Speech from ElevenLabs timestamps (`speech3.ts`)
 ```ts
@@ -94,8 +129,32 @@ K.cutPoints(words)                                  // good cut times: 0.07 s be
 ```
 Moods: neutral happy excited sad angry scared sly tired whisper shout. A mood also brings its own face (a stronger one on a phrase that ends in "!")
 as long as the keys say no expression or `calm`; a keyed expression always wins, `face: false` turns it off. `gestures: false` when the hands are busy. `speech` replaces `talk`.
+The words choose the acting (`speechPlan`): the same script always acts the same. Want more or less? `energy: 0.7 .. 1.3`, not more keys.
 Narrator only (our episodes): `mouth: false` keeps the lips still while brows, nods and hands follow the voice, and `accents(words)` gives the
 stressed words for acts, cuts and effects.
+
+## 6b. Sound: one low background, soft effects (`tools/score.py`, `sound3.ts`)
+**One uniform sound for the whole video** (owner's decision, 23 Dec 2026): the same quiet low background from the first to the last second. **No music per scene, no sound per room.**
+Measured on one minute of TOI: never silent, always about the same level, about 25 dB under the voice between words. Ours is our own: slow low cellos, soft plucked bass, a few marimba
+notes, a breath of air, written bar by bar so it never loops (real CC0 recordings, `assets/audio/low-bed`).
+```bash
+node scripts/h25-sound-plan.mjs src/episodes/<name>/beats.ts ../02-videos/<name>/sound.json        # in engine/: soft effects on the frames that make them
+py tools/score.py mix   --voice <voice> --plan 02-videos/<name>/sound.json --out out/<name>/mix.wav --stems out/<name>/stems
+py tools/score.py check --stems out/<name>/stems --plan 02-videos/<name>/sound.json                 # must print 0 findings
+```
+| | level against the voice |
+|---|---|
+| background under words | -25 dB, and it gives up its treble there, so consonants stay clear |
+| background in pauses over 0.45 s | -20 dB: down 0.13 s before a word, up again in 0.6 s |
+| effects | -16 dB (a fall) to -28 dB (cloth), 3 dB less while somebody speaks |
+| finished film | -14 LUFS, true peak under -1 dBTP |
+
+- **Bed IDs:** there is one, `bed: true` (house sound). A licensed track for the whole video goes into the same slot: `music: { file, credit, licence }`; without credit and licence the mix stops.
+  The file stays out of Git (`audio/music/`). Never take sound from other channels.
+- **Silence on purpose** (`drops: [{ t, d }]`): 0.25-0.6 s right before the biggest punchline, once or twice in a video, never by default.
+- **Effects are soft and never twice the same:** own pitch, length and level per take, slow attack, no sharp highs (`score.py audit` lists every old effect before and after), all in one small room.
+  Steps sit on real footfalls with the sound of the floor. Talking gestures make no sound. New foley goes into `FOLEY`. No voices, laughs or cheers.
+- Episode 1 keeps `tools/audio_mix.py`; new videos use `score.py`.
 
 ## 7. Camera (`cam3`, `both((port) => ...)` returns `{ cam, cam9 }`)
 push breathe crash vertigo face eyes dutchFace react two group heads over crowdPeek ring worm heroLow highSmall god plan feet gap macro
@@ -105,10 +164,10 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
 64 to 76 %, nothing important in the right 14 % (player buttons). In 9:16 show two people stacked in depth, not side by side.
 
 ## 8. Places and light
-- **36 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
+- **39 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
   street3 street3_rain street3_night living3 living3_night kitchen3 office3 hospital3 cafe3 shop3 corridor3 elevator3 elevator3_open bus3
   metro3 park3 play3 beach3 sea3 forest3 roof3 roof3_night market3_night stage3 ring3 moon3 doll3 (four-room cutaway house) and plain colour
-  stages void3_{cream coral teal navy plum mint sky mustard}. `taxi_cabin3` = inside a driving car (section 9).
+  stages void3_{cream coral teal navy plum mint sky mustard}. `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3` = inside a driving car (section 9).
 - Acting line z = 0. Cars on street3 at z 2.6 or 5.2, y -0.12. New places: build from `sets/v3/blocks.ts` (rooms, windows, doors, furniture,
   shelves, street parts, puddles, light pools). Signs are icons, never words. The middle third behind the faces stays quiet.
 - **Streets** (`sets/v3/house3.ts`): `shopHouse(b, x, z, w, { wall: "render" | "brick" | "stone" | "timber", icon, awning, floors, night, seed })` = a front with worn walls, deep windows, a stocked
@@ -130,6 +189,9 @@ actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, fac
 ```
 - **A car is a room.** Every passenger car shows its cabin through clear glass: seats, belts, dash, wheel, mirror (`cabinTop`). `lhd: true` = driver on the far side (seat 1), so
   the wheel and dash are in view; give that driver `arms: "wheel_side"`, `stance: "drive"`, `pull: 0.2` (hands over the wheel, not behind it).
+- **What lies in the car fits the car** (`KITS3` in `cabin3.tsx`): taxi (fare meter, map, coins), family (media screen, child seat), beater (worn, no screen), rideshare (phone on a holder), police
+  (terminal, radio), work (clipboard), plain. Default by type: only `taxi` has a fare meter. Change it with `inside: "beater"` or `inside: K.kitOf("family", { cup: false })` on the item. Seats, belt, wheel, lit
+  dials and the passing street stay in all of them. Inside sets: `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3`; another one = `K.cabinSet(id, kit, look)`.
 - **Inside a driving car:** `set: "taxi_cabin3"`, camera `K.SPOT3.taxi_cabin3.wide`, `setOpts: { speed: 5.4, bump: [0.6], brake: 1.2 }`; the street rolls past, the hanging star swings.
   Driver at `[0, 0, 0]` with the overlay `seat_belt`; on a bump lift the driver 6 cm for 4 frames. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
 - Keep shots readable: focus haze (`dof`) 0.2-0.3, never more on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
@@ -161,7 +223,7 @@ Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, se
 One device per shot, at most one new device per 20 s, and the same device returns as a running gag. 40 icons: `ICONS3`.
 
 ## 12. Checks (nothing renders on the owner's laptop)
-1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`
+1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`
    (run together, under a minute). After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
@@ -175,5 +237,5 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands3.ts`
-`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` `fluid3.ts` · speech `speech3.ts` · camera `camera3.ts` · light `lighting3.ts` · places
+`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
 `sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.
