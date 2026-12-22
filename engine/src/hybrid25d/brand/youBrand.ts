@@ -108,19 +108,23 @@ function bust(c: C2, lw: number) {
     c.save(); c.translate(x2, y2); c.rotate(bend * -0.004); c.beginPath(); c.roundRect(-34, -10, 68, 92, 14); fillInk(c, "#2E8C86", lw * 0.8); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(-20, 8, 12, 56); c.restore(); }
 }
 type Look = { k: number; lid: number; open: number; closed?: boolean };
-const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.16, open: 0.8 }, b: { k: 0.26, lid: 0.16, open: 0.8 }, c: { k: 0, lid: 0.3, open: 0, closed: true }, d: { k: 0.26, lid: 0.3, open: 0, closed: true } };
+const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.05, open: 0.74 }, b: { k: 0, lid: 0.24, open: 0.74 }, c: { k: 0, lid: 0.3, open: 0, closed: true } };
 export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg: [string, string] = ["#6FE0D2", "#17A398"]) {
   setH25Style("v2", true);
   const L = LOOKS[look], q = S / 2048; c.save(); c.scale(q, q);
   const gr = c.createRadialGradient(985, 820, 240, 1000, 960, 1300); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); c.fillStyle = gr; c.fillRect(0, 0, 2048, 2048);
   const K = 4.6, base = you(), H = FIG_PX * base.scale, P = base.P, headY = 992 - ((P.headTop + P.chin) / 2) * H, lwF = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * base.scale)) * 1.15, lw = lwF * K;
   // the film's head on its own: shoulders and torso moved out of the picture, close-up face tweaks (bigger eyes, brows over the fringe, teeth)
-  const f0 = base.face, spec = { ...f0, eyeR: f0.eyeR * 1.22, eyeY: f0.eyeY + 0.1, mouthY: f0.mouthY + 0.02, cheeks: "#F6A892" };
+  const f0 = base.face, spec = { ...f0, eyeR: f0.eyeR * 1.14, eyeY: f0.eyeY + 0.03, mouthY: f0.mouthY + 0.05, cheeks: undefined };
   const cast = { ...base, P: { ...P, shoulderY: -1.2 }, face: { ...spec, browColor: "rgba(0,0,0,0)" }, drawTorso: () => {}, drawTorsoFront: undefined, drawBack: undefined,
+    hairFront: (h: Parameters<typeof base.hairFront>[0]) => { h.c.save(); h.c.translate(0, -0.1 * h.b); h.c.scale(1.02, 1); base.hairFront(h); h.c.restore(); }, // fringe lifted: room for the brows
     headExtra: (h: { c: C2; a: number; b: number; k: number; lw: number }) => { const { c: cc, a, b, k } = h;
       const r = spec.eyeR * a, ey = spec.eyeY * b, xs = [(-spec.eyeSep + (spec.eyeSep + 0.5) * k) * a, (spec.eyeSep + 0.34 * k) * a], sx = [1 - 0.12 * k, 1 - 0.56 * k];
-      // brows: left relaxed, right lifted (the show's "obviously" look, but friendly)
-      ([[-1, 1.62, 0.3], [1, 1.98, 0.62]] as const).forEach(([sd, up, arch], i) => { const w = r * 1.08 * sx[i], y = ey - r * up; cc.beginPath(); cc.moveTo(xs[i] - w, y + (sd < 0 ? 0.1 : -0.02) * r); cc.quadraticCurveTo(xs[i], y - arch * w * 1.1, xs[i] + w, y + (sd < 0 ? 0.02 : 0.24) * r); ink(cc, 0.105 * a + 1.1 * h.lw, INK); cc.beginPath(); cc.moveTo(xs[i] - w, y + (sd < 0 ? 0.1 : -0.02) * r); cc.quadraticCurveTo(xs[i], y - arch * w * 1.1, xs[i] + w, y + (sd < 0 ? 0.02 : 0.24) * r); ink(cc, 0.105 * a, "#4A2E22"); });
+      // brows: left relaxed, right lifted (the show's "obviously" look, but friendly). Solid dark strokes, like the film
+      ([[-1, 1.42, 0.34, 0.1, 0.02], [1, 1.62, 0.7, 0.0, 0.2]] as const).forEach(([, up, arch, y0, y1], i) => { const w = r * 1.0 * sx[i], y = ey - r * up; cc.beginPath(); cc.moveTo(xs[i] - w, y + y0 * r); cc.quadraticCurveTo(xs[i], y - arch * w, xs[i] + w, y + y1 * r); ink(cc, 0.1 * a, "#2B1A3A"); });
+      // soft cheeks, low and outside the smile
+      for (const sd of [-1, 1]) { cc.save(); cc.globalAlpha = 0.34; cc.fillStyle = "#F58E7C"; cc.beginPath(); cc.ellipse((sd * 0.66 + 0.4 * k) * a, 0.44 * b, 0.135 * a, 0.085 * b, 0, 0, 7); cc.fill(); cc.restore(); }
+      if (L.closed) { const w = 0.3 * a, y = spec.mouthY * b; cc.beginPath(); cc.moveTo(-w * 0.95, y - 0.01 * a); cc.bezierCurveTo(-w * 0.4, y + 0.17 * a, w * 0.55, y + 0.17 * a, w * 1.12, y - 0.09 * a); ink(cc, h.lw * 1.35); cc.beginPath(); cc.moveTo(w * 1.0, y - 0.13 * a); cc.quadraticCurveTo(w * 1.2, y - 0.1 * a, w * 1.22, y - 0.02 * a); ink(cc, h.lw * 0.85); }
       if (!L.closed) { // upper teeth inside the open smile, then the lip line again
         const mx = 0.58 * k * a, my = spec.mouthY * b, W = 0.3 * a * (1 - 0.42 * k) * 1.25, Hh = 0.34 * a * L.open, lip = () => { cc.beginPath(); cc.moveTo(mx - W, my); cc.quadraticCurveTo(mx, my - Hh * 0.12, mx + W, my); cc.bezierCurveTo(mx + W * 0.9, my + Hh * 1.1, mx - W * 0.9, my + Hh * 1.1, mx - W, my); cc.closePath(); };
         lip(); cc.fillStyle = "#5A1F33"; cc.fill(); cc.save(); lip(); cc.clip(); cc.fillStyle = "#F07F86"; cc.beginPath(); cc.ellipse(mx + W * 0.06, my + Hh * 0.92, W * 0.62, Hh * 0.42, 0, 0, 7); cc.fill(); cc.fillStyle = "#FFFFFF"; cc.beginPath(); cc.moveTo(mx - W, my - Hh * 0.2); cc.lineTo(mx + W, my - Hh * 0.2); cc.lineTo(mx + W, my + Hh * 0.12); cc.quadraticCurveTo(mx, my + Hh * 0.34, mx - W, my + Hh * 0.12); cc.closePath(); cc.fill(); cc.restore(); lip(); ink(cc, h.lw * 1.05);
@@ -129,7 +133,7 @@ export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg
   bust(c, lw * 0.98);
   c.save(); c.translate(985, 1385); c.rotate(0.055); c.translate(0, -((P.headTop - P.chin) / 2) * H * K); c.scale(K, K); c.translate(-384, -headY);
   c.beginPath(); c.rect(-400, -400, 1600, 992 - P.chin * H + lwF * 0.55 + 400); c.clip(); // everything above the chin line
-  drawCharacter(c, cast, pose({ view: "front", headK: L.k, packOff: true, follow: { hair: 0.1, tail: 0 } }, L.closed ? { ...EXPR.warm, lid: L.lid, smileDeep: 2.3, look: [0, -0.2] } : { ...EXPR.beam, lid: L.lid, open: L.open, look: [0, -0.2] }));
+  drawCharacter(c, cast, pose({ view: "front", headK: L.k, packOff: true, follow: { hair: 0.1, tail: 0 } }, L.closed ? { ...EXPR.warm, lid: L.lid, mouth: "none" as never, look: [0, -0.2] } : { ...EXPR.beam, lid: L.lid, open: L.open, look: [0, -0.2] }));
   c.restore();
   // the arm that comes at the camera: bigger than the body = foreshortening. Hand first, then the cuff over the wrist
   const u = 262, hx = 1580, hy = 1478, rot = 0.08;
