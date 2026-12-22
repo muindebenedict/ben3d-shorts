@@ -108,7 +108,7 @@ function bust(c: C2, lw: number) {
     c.save(); c.translate(x2, y2); c.rotate(bend * -0.004); c.beginPath(); c.roundRect(-34, -10, 68, 92, 14); fillInk(c, "#2E8C86", lw * 0.8); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(-20, 8, 12, 56); c.restore(); }
 }
 type Look = { k: number; lid: number; open: number; closed?: boolean };
-const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.15, open: 0.76 }, b: { k: 0, lid: 0.24, open: 0.74 }, c: { k: 0, lid: 0.3, open: 0, closed: true } };
+const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0, open: 0.76 }, b: { k: 0, lid: 0.24, open: 0.74 }, c: { k: 0, lid: 0.3, open: 0, closed: true } };
 export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg: [string, string] = ["#6FE0D2", "#17A398"]) {
   setH25Style("v2", true);
   const L = LOOKS[look], q = S / 2048; c.save(); c.scale(q, q);
@@ -122,6 +122,8 @@ export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg
       const r = spec.eyeR * a, ey = spec.eyeY * b, xs = [(-spec.eyeSep + (spec.eyeSep + 0.5) * k) * a, (spec.eyeSep + 0.34 * k) * a], sx = [1 - 0.12 * k, 1 - 0.56 * k];
       // brows: left relaxed, right lifted (the show's "obviously" look, but friendly). Solid dark strokes, like the film
       ([[-1, 1.42, 0.34, 0.1, 0.02], [1, 1.62, 0.7, 0.0, 0.2]] as const).forEach(([, up, arch, y0, y1], i) => { const w = r * 1.0 * sx[i], y = ey - r * up; cc.beginPath(); cc.moveTo(xs[i] - w, y + y0 * r); cc.quadraticCurveTo(xs[i], y - arch * w, xs[i] + w, y + y1 * r); ink(cc, 0.1 * a, "#2B1A3A"); });
+      // clean upper lash line that follows the eye (close-up: no lid bar)
+      if (L.lid === 0) xs.forEach((x, i) => { const rx = r * 0.78 * sx[i]; cc.beginPath(); cc.ellipse(x, ey, rx * 1.03, r * 1.0, 0, Math.PI * 1.09, Math.PI * 1.91); ink(cc, h.lw * 2.0); });
       // soft cheeks, low and outside the smile
       for (const sd of [-1, 1]) { cc.save(); cc.globalAlpha = 0.34; cc.fillStyle = "#F58E7C"; cc.beginPath(); cc.ellipse((sd * 0.66 + 0.4 * k) * a, 0.44 * b, 0.135 * a, 0.085 * b, 0, 0, 7); cc.fill(); cc.restore(); }
       if (L.closed) { const w = 0.3 * a, y = spec.mouthY * b; cc.beginPath(); cc.moveTo(-w * 0.95, y - 0.01 * a); cc.bezierCurveTo(-w * 0.4, y + 0.17 * a, w * 0.55, y + 0.17 * a, w * 1.12, y - 0.09 * a); ink(cc, h.lw * 1.35); cc.beginPath(); cc.moveTo(w * 1.0, y - 0.13 * a); cc.quadraticCurveTo(w * 1.2, y - 0.1 * a, w * 1.22, y - 0.02 * a); ink(cc, h.lw * 0.85); }
@@ -211,8 +213,8 @@ export function drawBanner(c: C2) {
   marker(c, ux + 6, uy - 8, 0.62, 470, 6);
   // the cast at the sides: visible on desktop and TV, outside the phone strip
   figure(c, you(), pose({ view: "three_quarter", facing: 1, packOff: true, lean: -0.26, head: { tilt: -0.05, dy: 0 }, follow: { hair: -0.8, tail: -0.8 },
-    armNear: { hand: [-0.17, 0.05], shape: "open_talk" }, armFar: { hand: [0.2, 0.07], shape: "open_talk" }, legNear: { foot: [0.17, 0.0], pitch: 0.32 }, legFar: { foot: [0.24, 0.05], pitch: 0.42 } }, EXPR.excited), 300, cy + 200, 368);
-  for (const [a, b] of [[-60, 96], [-20, 70], [40, 110]]) doodle(c, 8, "#2E8C86", 0.9, () => ln(c, [40 + b, cy + a, 40 + b - 92, cy + a]));
-  figure(c, sam(), pose({ view: "three_quarter", facing: -1, armNear: { hand: [0.1, -0.1], shape: "fist" }, armFar: { hand: [0.12, -0.08], shape: "relaxed" } }, EXPR.skeptical), 2270, cy + 200, 368);
+    armNear: { hand: [-0.17, 0.05], shape: "open_talk" }, armFar: { hand: [0.2, 0.07], shape: "open_talk" }, legNear: { foot: [0.17, 0.0], pitch: 0.32 }, legFar: { foot: [0.24, 0.05], pitch: 0.42 } }, EXPR.excited), 168, cy + 200, 368);
+  for (const [a, b] of [[-70, 60], [-24, 34], [34, 66]]) doodle(c, 8, "#2E8C86", 0.9, () => ln(c, [b, cy + a, b - 92, cy + a]));
+  figure(c, sam(), pose({ view: "three_quarter", facing: -1, armNear: { hand: [0.1, -0.1], shape: "fist" }, armFar: { hand: [0.12, -0.08], shape: "relaxed" } }, EXPR.skeptical), 2316, cy + 200, 368);
 }
 (globalThis as unknown as { YOU_BRAND: unknown }).YOU_BRAND = { drawProfile, drawBanner };
