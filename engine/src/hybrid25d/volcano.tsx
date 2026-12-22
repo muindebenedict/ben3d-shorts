@@ -5,13 +5,14 @@ import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ItemProps } from "./registry";
 import { pathAt } from "./performance";
+import { VOLCANO } from "./itemMath";
 import { SUN, V3 } from "./runtime";
 import { SetBatch } from "./sets/kit3d";
 import { SetMeshes } from "./sets/SetMeshes";
 import { mat, steel, rbox, strut, tex, quad, chrome, woodM } from "./sets/school/look";
 import { clamp01, hash, keyedNum, lerp, smooth } from "./motion";
 
-export const VOLCANO = { h: 1.83, base: 0.52, r: 0.8 };              // cone height 6 ft, cart top height, base radius
+export { VOLCANO };
 // ---------- the field ----------
 const ih = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const n3 = (x: number, y: number, z: number) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = (v: number) => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z), L = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -55,6 +56,7 @@ const BEADS: Bead[] = (() => { const L: Bead[] = []; const add = (a: number, y: 
     for (let i = 0; i < 6; i++) add(rivA(k, k.end) + ((i - 2.5) * 0.026) / radius(k.end), k.end + 0.012 * Math.sin(i * 2.4), 0.03 + 0.016 * hash(i * 6.1 + m), 0.004); }); // soft bulging toe
   return L; })();
 const DROPS = 16, PUFFS = 11, N = BEADS.length + DROPS + PUFFS, PAL = ["#F0452F", "#F8674C", "#FF8D70", "#FFB79F", "#E23327", "#FFD6C6"];
+export const FOAM_PAL = PAL;
 const beadGeo = new THREE.IcosahedronGeometry(1, 2);
 
 // ---------- AV cart ----------

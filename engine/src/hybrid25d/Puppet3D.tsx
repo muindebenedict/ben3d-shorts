@@ -31,8 +31,8 @@ void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vU
 // plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
 export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
 
-export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean; slope?: number }> =
-  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false, slope = 0 }) => {
+export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean; slope?: number; tilt?: number }> =
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false, slope = 0, tilt = 0 }) => { // tilt: a seated body lying along a slope (its contact blob stays under it, unlike a roll)
   const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
@@ -57,7 +57,7 @@ export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: numbe
   const grp = useRef<THREE.Group>(null), blobRef = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
     const g = grp.current; if (!g) return;
-    const yaw = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); g.rotation.set(0, yaw, roll);
+    const yaw = Math.atan2(camera.position.x - p[0], camera.position.z - p[2]); g.rotation.set(0, yaw, roll + tilt);
     // silhouette shadow corners: feet line along the billboard's right vector, top edge thrown along the sun
     const [sx, sz] = sunShadowDir(), rx = Math.cos(yaw), rz = -Math.sin(yaw), hw = PLANE_W / 2, Lk = 0.78, jy = Math.max(0, p[1] - floor);
     if (Math.abs(roll) > 0.35) st.smat.uniforms.opacity.value = 0; // a toppled body keeps only the contact blob

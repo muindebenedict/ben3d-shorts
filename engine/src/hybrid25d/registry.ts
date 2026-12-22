@@ -16,6 +16,9 @@ export type HudProps = { o: HudSpec; t: number; t0: number; w: number; h: number
 export const EXTRA_SETS: Record<string, SetDef> = {};
 export const ITEMS: Record<string, React.FC<ItemProps>> = {};
 export const HUD: Record<string, React.FC<HudProps>> = {};
+/** named walkable surfaces: height (m) of the ground at (x, z). An actor track with `ground: "<name>"` stands, sits and slides ON it */
+export const GROUNDS: Record<string, (x: number, z: number) => number> = {};
+export const registerGround = (id: string, f: (x: number, z: number) => number) => { GROUNDS[id] = f; };
 export const registerSet = (id: string, d: SetDef) => { EXTRA_SETS[id] = d; };
 export const registerItem = (id: string, c: React.FC<ItemProps>) => { ITEMS[id] = c; };
 export const registerHud = (id: string, c: React.FC<HudProps>) => { HUD[id] = c; };

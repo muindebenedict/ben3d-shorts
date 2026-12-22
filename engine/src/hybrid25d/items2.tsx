@@ -14,6 +14,7 @@ import { chairParts, LOCKER_G } from "./sets/school/kitA2";
 import { ART } from "./parts/school";
 import { ink, fillInk, band, C2 } from "./draw";
 import { lerp, smooth } from "./motion";
+import { RAMP3, rampTop } from "./itemMath";
 
 const keyed = (ks: { t: number; v: number }[] | undefined, t: number, d = 0) => { if (!ks?.length) return d; let v = ks[0].v; for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t) v = lerp(ks[i].v, ks[i + 1].v, smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t))); return v; };
 const MAKE = new Map<string, () => SetBatch>();
@@ -52,12 +53,13 @@ const LockerOpen: React.FC<ItemProps> = ({ it, t }) => { const [x, , z] = it.at 
     <group position={[x - 0.213, 0, z + 0.034]} rotation={[0, a, 0]}><Mesh id={`locker_door${it.n ?? 237}`} build={(b) => { b.geo(mat("#ffffff", { t: TT.locker("#439F60", it.n ?? 237), bump: 2.2, gloss: 26 }), quad(0.426, 1.96), [0.213, 1.1, 0.012]); b.geo(mat(dark(LOCKER_G, 0.7)), quad(0.426, 1.96), [0.213, 1.1, -0.012], [0, Math.PI, 0]); b.box(mat(dark(LOCKER_G, 0.5)), [0.425, 1.1, 0], [0.006, 1.96, 0.024], [0, 0, 0], 1, false); b.geo(chrome(), rbox(0.022, 0.1, 0.02, 0.006), [0.326, 1.07, 0.026]); }} /></group></>; }; // 3D pull bar on the painted recess: hands close on it
 
 /** Sam's demo.  it: at (tabletop point, middle of the ramp), run [{t,v}] (metres the glider has crept), put [{t,v}] (metres above the table while it is being set down) */
-export const RAMP3 = { len: 0.66, hi: 0.12, lo: 0.03 };
-const rampTop = (u: number) => lerp(RAMP3.hi, RAMP3.lo, u);
+export { RAMP3 };
 const GliderRamp: React.FC<ItemProps> = ({ it, t }) => { const at = it.at as V3, up = keyed(it.put, t), s = 0.1 + keyed(it.run, t), u = s / RAMP3.len, a = -Math.atan((RAMP3.hi - RAMP3.lo) / RAMP3.len);
+  // wob [t0, t1]: the hover gives out: it rolls side to side, then drops the last millimetres onto the magnets and stays dead
+  const wb = it.wob as [number, number] | undefined, wq = wb ? smooth((t - wb[0]) / 0.12) * (1 - smooth((t - wb[1] + 0.22) / 0.22)) : 0, wT = wb ? t - wb[0] : 0, dead = wb ? smooth((t - wb[1] + 0.1) / 0.1) : 0;
   return <><Contact p={at} w={0.86} d={0.34} o={0.75 * Math.max(0.25, 1 - up * 4)} /><group position={[at[0], at[1] + up, at[2]]}><Mesh id="glider_ramp" build={(b) => { const q = new THREE.Shape(), L = RAMP3.len / 2; q.moveTo(-L, 0); q.lineTo(L, 0); q.lineTo(L, RAMP3.lo); q.lineTo(-L, RAMP3.hi); q.closePath(); b.geo(mat("#C79A62"), extrude(q, 0.2, 0.002, 1, 0.5), [0, 0.001, 0]); const top = mat("#DDB57C"); b.box(top, [0, (RAMP3.hi + RAMP3.lo) / 2 + 0.004, 0], [RAMP3.len + 0.02, 0.006, 0.215], [0, 0, a], 1, false); for (const z of [-0.075, 0.075]) for (let i = 0; i < 11; i++) { const v = (i + 0.5) / 11; b.geo(mat(i % 2 ? "#D9483A" : "#2F79C2", { gloss: 40 }), rbox(0.046, 0.014, 0.026, 0.004), [-L + v * RAMP3.len, rampTop(v) + 0.013, z], [0, 0, a]); }
         b.box(mat("#C9CED6", { gloss: 50 }), [L - 0.03, 0.03, 0.108], [0.07, 0.04, 0.003], [0, 0, 0], 1, false); b.box(mat("#C9CED6", { gloss: 50 }), [-L + 0.07, 0.06, 0.108], [0.09, 0.035, 0.003], [0, 0, 0.1], 1, false); }} />
-      <group position={[-RAMP3.len / 2 + s, rampTop(u) + 0.034 + 0.0016 * Math.sin(t * 9), 0]} rotation={[0, 0, a]}><Mesh id="glider" build={(b) => { const w = mat("#F3D9A4"), r = paintM("#4F8F5B"); b.geo(w, rbox(0.13, 0.016, 0.05, 0.006), [0, 0, 0]); b.box(r, [0.0, 0.012, 0], [0.05, 0.006, 0.19]); b.box(r, [-0.055, 0.028, 0], [0.026, 0.044, 0.005]); b.box(r, [-0.055, 0.018, 0], [0.024, 0.005, 0.08]); b.geo(mat("#D9483A"), new THREE.SphereGeometry(0.011, 10, 8), [0.066, 0.002, 0]); for (const z of [-0.075, 0.075]) b.geo(mat("#2F79C2", { gloss: 40 }), rbox(0.03, 0.009, 0.02, 0.003), [0, 0.004, z]); strut(b, mat("#5A3B2C"), [0.02, 0.006, -0.02], [0.02, 0.034, -0.02], 0.006, true); }} /></group></group></>; };
+      <group position={[-RAMP3.len / 2 + s, rampTop(u) + 0.034 + 0.0016 * Math.sin(t * 9) * (1 - dead) - 0.0065 * dead, 0]} rotation={wb ? [0.3 * wq * Math.sin(wT * 19), 0.1 * wq * Math.sin(wT * 13 + 1), a + 0.05 * wq * Math.sin(wT * 15) - 0.02 * dead] : [0, 0, a]}><Mesh id="glider" build={(b) => { const w = mat("#F3D9A4"), r = paintM("#4F8F5B"); b.geo(w, rbox(0.13, 0.016, 0.05, 0.006), [0, 0, 0]); b.box(r, [0.0, 0.012, 0], [0.05, 0.006, 0.19]); b.box(r, [-0.055, 0.028, 0], [0.026, 0.044, 0.005]); b.box(r, [-0.055, 0.018, 0], [0.024, 0.005, 0.08]); b.geo(mat("#D9483A"), new THREE.SphereGeometry(0.011, 10, 8), [0.066, 0.002, 0]); for (const z of [-0.075, 0.075]) b.geo(mat("#2F79C2", { gloss: 40 }), rbox(0.03, 0.009, 0.02, 0.003), [0, 0.004, z]); strut(b, mat("#5A3B2C"), [0.02, 0.006, -0.02], [0.02, 0.034, -0.02], 0.006, true); }} /></group></group></>; };
 
 registerItem("school_chair", Chair); registerItem("laptop", Laptop); registerItem("fire_leaf", FireLeaf); registerItem("locker_open", LockerOpen); registerItem("glider_ramp", GliderRamp);
 

@@ -409,7 +409,7 @@
     "thermos3d"
    ],
    "hud": [
-    "callout"
+    "measure"
    ],
    "voice": "It creeps forward two tiny inches,",
    "mouth": [],
@@ -433,6 +433,7 @@
     "thermos3d"
    ],
    "hud": [
+    "measure",
     "pop"
    ],
    "voice": "wobbles and dies.",
@@ -1425,7 +1426,8 @@
    ],
    "items": [
     "thermos3d",
-    "glider_ramp"
+    "glider_ramp",
+    "scrap_tuck"
    ],
    "hud": [
     "callout"
@@ -1698,9 +1700,12 @@
     "nervous_freshman"
    ],
    "items": [
-    "bucket"
+    "bucket_knock",
+    "bubbles"
    ],
-   "hud": [],
+   "hud": [
+    "burst"
+   ],
    "voice": "His elbow clips the giant open bucket of thick pink bubble mix.",
    "mouth": [],
    "sfx": [
@@ -1719,7 +1724,7 @@
    "set": "gym_fair",
    "actors": [],
    "items": [
-    "bucket",
+    "bucket_knock",
     "flood"
    ],
    "hud": [],
@@ -1796,6 +1801,7 @@
    ],
    "hud": [
     "vectors",
+    "vectors",
     "pop"
    ],
    "voice": "Your heels shoot straight out from under you like someone yanked a rug.",
@@ -1850,7 +1856,8 @@
     "crowd"
    ],
    "hud": [
-    "vectors"
+    "vectors",
+    "burst"
    ],
    "voice": "up the edge of the wooden stage ramp and kick directly into the one tiny wooden wedge holding Devon's AV cart.",
    "mouth": [],
@@ -1868,7 +1875,9 @@
    "from_frame": 6470,
    "frames": 11,
    "set": "gym_fair_ramp",
-   "actors": [],
+   "actors": [
+    "you"
+   ],
    "items": [
     "volcano",
     "wedge"
@@ -1893,7 +1902,9 @@
    "from_frame": 6481,
    "frames": 82,
    "set": "gym_fair_ramp",
-   "actors": [],
+   "actors": [
+    "you"
+   ],
    "items": [
     "volcano",
     "wedge"
@@ -1938,7 +1949,9 @@
    "from_frame": 6671,
    "frames": 110,
    "set": "gym_fair_ramp",
-   "actors": [],
+   "actors": [
+    "you"
+   ],
    "items": [
     "volcano",
     "crowd",
@@ -1965,9 +1978,12 @@
    "from_frame": 6781,
    "frames": 108,
    "set": "gym_fair_ramp",
-   "actors": [],
+   "actors": [
+    "you"
+   ],
    "items": [
     "volcano",
+    "plume",
     "crowd",
     "flood"
    ],
@@ -1991,10 +2007,12 @@
    "frames": 76,
    "set": "gym_fair",
    "actors": [
+    "you",
     "sam"
    ],
    "items": [
     "volcano",
+    "plume",
     "crowd",
     "pack",
     "thermos3d",

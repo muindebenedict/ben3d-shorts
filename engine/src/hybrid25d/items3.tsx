@@ -11,14 +11,14 @@ import { SetMeshes } from "./sets/SetMeshes";
 import { mat, woodM, paintM, rbox, tex } from "./sets/school/look";
 import { clamp01, easeOutCubic, hash, lerp, smooth } from "./motion";
 
-const PINK = "#F27DB2";
+export const PINK = "#F27DB2";
 const keyed = (ks: { t: number; v: number }[] | undefined, t: number, d = 0) => { if (!ks?.length) return d; let v = ks[0].v; for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t) v = lerp(ks[i].v, ks[i + 1].v, smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t))); return v; };
 const MAKE = new Map<string, () => SetBatch>();
 const Mesh: React.FC<{ id: string; build: (b: SetBatch) => void }> = ({ id, build }) => { let m = MAKE.get(id); if (!m) { m = () => { const b = new SetBatch(); build(b); return b; }; MAKE.set(id, m); } return <SetMeshes make={m} mode="decal" id={`item:${id}`} />; };
 const GEO = new Map<string, THREE.BufferGeometry>(), geo = (k: string, f: () => THREE.BufferGeometry) => { let g = GEO.get(k); if (!g) { g = f(); GEO.set(k, g); } return g; };
 const MATS = new Map<string, THREE.Material>(), once = (k: string, f: () => THREE.Material) => { let m = MATS.get(k); if (!m) { m = f(); MATS.set(k, m); } return m; };
 const softDot = () => tex("softdot3", 64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(30,22,60,0.85)"); g.addColorStop(1, "rgba(30,22,60,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }, { repeat: false, bump: false }).map as THREE.Texture;
-const Contact: React.FC<{ p: V3; w: number; d: number; o: number }> = ({ p, w, d, o }) => <mesh position={[p[0], p[1] + 0.006, p[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><planeGeometry args={[w, d]} /><meshBasicMaterial map={softDot()} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-3} toneMapped={false} /></mesh>;
+export const Contact: React.FC<{ p: V3; w: number; d: number; o: number }> = ({ p, w, d, o }) => <mesh position={[p[0], p[1] + 0.006, p[2]]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><planeGeometry args={[w, d]} /><meshBasicMaterial map={softDot()} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-3} toneMapped={false} /></mesh>;
 
 // ---------- wedge ----------
 /** a wooden wedge prism: thick end at +x (downhill), thin edge at -x; `half` = one of the two pieces after the split */
@@ -38,12 +38,13 @@ const Wedge: React.FC<ItemProps> = ({ it, t }) => {
 };
 
 // ---------- bucket ----------
-const pinkTop = () => tex("pinkmix", 256, 256, (c, _b, W, H) => { const g = c.createRadialGradient(W * 0.4, H * 0.38, 10, W / 2, H / 2, W / 2); g.addColorStop(0, "#FFC2DD"); g.addColorStop(0.55, PINK); g.addColorStop(1, "#C24C86"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+export const pinkTopTex = () => tex("pinkmix", 256, 256, (c, _b, W, H) => { const g = c.createRadialGradient(W * 0.4, H * 0.38, 10, W / 2, H / 2, W / 2); g.addColorStop(0, "#FFC2DD"); g.addColorStop(0.55, PINK); g.addColorStop(1, "#C24C86"); c.fillStyle = g; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 26; i++) { const x = W * hash(i * 2.3), y = H * hash(i * 5.9), r = 5 + 12 * hash(i * 1.7); c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }, { repeat: false, bump: false }).map as THREE.Texture;
 const buildBucket = (b: SetBatch) => { const body = paintM("#F4F1EA"), band = paintM("#2F79C2");
   b.geo(body, new THREE.CylinderGeometry(0.21, 0.17, 0.36, 28, 1, true), [0, 0.18, 0]); b.geo(mat("#E3DED3", { side: THREE.DoubleSide }), new THREE.CylinderGeometry(0.205, 0.165, 0.35, 28, 1, true), [0, 0.18, 0]);
   b.geo(body, new THREE.CylinderGeometry(0.17, 0.17, 0.012, 28), [0, 0.006, 0]); b.geo(band, new THREE.TorusGeometry(0.212, 0.012, 6, 32), [0, 0.355, 0], [Math.PI / 2, 0, 0]); b.geo(band, new THREE.CylinderGeometry(0.2, 0.195, 0.07, 28, 1, true), [0, 0.27, 0]);
   b.geo(mat("#8A929C", { gloss: 60 }), new THREE.TorusGeometry(0.2, 0.008, 6, 24, Math.PI), [0, 0.36, 0], [0, Math.PI / 2, 0]); };
+export const makeBucketMesh = () => { const b = new SetBatch(); buildBucket(b); return b; };
 /** it: at (base centre), tip (t when the elbow clips it), dir (yaw of the fall, rad: 0 = +x), slow (time stretch, 1 = real), drop (crate height: falls off onto the floor) */
 const Bucket: React.FC<ItemProps> = ({ it, t }) => {
   const [x, y, z] = it.at as V3, t0: number = it.tip ?? 1e9, sl: number = it.slow ?? 1, d: number = it.dir ?? 0, drop: number = it.drop ?? 0, u = Math.max(0, (t - t0) / sl);
@@ -52,7 +53,7 @@ const Bucket: React.FC<ItemProps> = ({ it, t }) => {
   const c = Math.cos(d), s = Math.sin(d), piv: V3 = [x + c * 0.2 + c * off * fall, yy, z - s * 0.2 - s * off * fall];
   return <><Contact p={[x, y, z]} w={0.55} d={0.5} o={0.75 * (1 - fall)} /><group position={piv} rotation={[0, d, 0]}><group rotation={[0, 0, -ang]}><group position={[-0.2, 0, 0]}>
     <Mesh id="bucket" build={buildBucket} />
-    {lvl > 0.02 ? <mesh position={[0, 0.02 + lvl, 0]} rotation={[-Math.PI / 2, 0, ang]} material={once("pinktop", () => new THREE.MeshLambertMaterial({ map: pinkTop(), emissive: "#5A1A3A" }))}><circleGeometry args={[0.165 + 0.13 * lvl, 28]} /></mesh> : null}
+    {lvl > 0.02 ? <mesh position={[0, 0.02 + lvl, 0]} rotation={[-Math.PI / 2, 0, ang]} material={once("pinktop", () => new THREE.MeshLambertMaterial({ map: pinkTopTex(), emissive: "#5A1A3A" }))}><circleGeometry args={[0.165 + 0.13 * lvl, 28]} /></mesh> : null}
   </group></group></group>
     {u > 0.3 && u < 2.6 ? Array.from({ length: 9 }, (_, i) => { const k = (u * 2.2 + i / 9) % 1, sx = 0.35 + 0.5 * k, Y = Math.max(0.03, yy + 0.32 - 2.4 * k * k * (0.5 + drop)); return <mesh key={i} position={[x + c * (0.42 + 0.55 * k), Y, z - s * (0.42 + 0.55 * k) + 0.05 * Math.sin(i * 2)]} scale={[0.07 * sx + 0.04, 0.05, 0.08]} material={once("pinkgoo", () => new THREE.MeshLambertMaterial({ color: PINK, emissive: "#5A1A3A" }))} geometry={geo("ball", () => new THREE.SphereGeometry(1, 12, 9))} />; }) : null}</>;
 };

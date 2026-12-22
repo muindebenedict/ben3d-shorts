@@ -3,6 +3,7 @@
 // bubble booth beside the ramp foot -> Sam's booth -> the display rows (the glide aisle) -> judges' table -> trophy podium.
 import * as THREE from "three";
 import { SetBatch, V3 } from "../kit3d";
+import { registerGround } from "../../registry";
 import { sign } from "./common";
 import { makeGymA, project, fairTable, GYM } from "./GymA";
 import { TT, mat, woodM, paintM, steel, chrome, rbox, strut, quad, contact, glow, ao } from "./look";
@@ -22,6 +23,11 @@ export const FAIR = {
 /** height of the ramp deck at x (0 on the gym floor, STAGE_H on the stage) */
 export const fairY = (x: number) => (x >= FOOT ? 0 : x <= TOP ? STAGE_H : (FOOT - x) * FAIR.ramp.slope);
 export const RAMP_A = Math.atan(FAIR.ramp.slope);
+/** height of the walkable surface at (x, z): stage top, ramp deck (and its raised side edges), gym floor. Named "fair_ramp" for actor tracks */
+export const fairG = (x: number, z: number) => { const { ramp: r, stage: s } = FAIR; if (x <= r.top) return z >= s.z0 && z <= s.z1 ? s.h : 0; if (x >= r.foot || z < r.z0 - 0.06 || z > r.z1 + 0.06) return 0; return fairY(x) + (z > r.z1 || z < r.z0 ? 0.07 : 0); };
+registerGround("fair_ramp", fairG);
+/** readable signs of the fair (lettering area only): no overlay may sit on them (h25-layout-check "sign") */
+export const FAIR_SIGNS = [{ name: "GIANT BUBBLES! board", x: -12.85, y: 1.24, z: -0.628, w: 0.9, h: 0.6 }, { name: "DEVON'S MEGA VOLCANO sign", x: -16.35, y: 1.93, z: 0.095, w: 0.8, h: 0.54 }, { name: "Sam's MAGNET GLIDER board", x: -9.0, y: FAIR.sam.top + 0.62, z: -0.508, w: 0.9, h: 0.24 }];
 
 const tri = (x0: number, x1: number, h: number) => { const s = new THREE.Shape(); s.moveTo(x0, 0); s.lineTo(x1, 0); s.lineTo(x1, h); s.closePath(); return new THREE.ShapeGeometry(s); };
 function stageAndRamp(b: SetBatch) {
