@@ -79,7 +79,7 @@ jobs:
           (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
           (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
       - name: Compare
-        # a mismatch gets a second look: 5 more renders with both versions; no pixel tolerance (tools/stills_recheck.py)
+        # a mismatch passes only if the new image is exactly one the film code also makes; no pixel tolerance (tools/stills_recheck.py)
         run: |
           R=reg/regression_ep1_${{ matrix.shard }}.md
           python3 tools/stills_report.py diff reg/base reg/new $R reg/diff | tee -a "$GITHUB_STEP_SUMMARY" && exit 0

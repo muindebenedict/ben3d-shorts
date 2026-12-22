@@ -140,8 +140,10 @@ One device per shot, at most one new device per 20 s, and the same device return
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs` (run together, under a minute).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
-   A mismatch is rendered 5 more times with both versions (`tools/stills_recheck.py`): it passes only when old and new code give one exactly
-   equal image. Known unstable still: `a4_lock_dead` (3 px, one brightness step, also with the untouched film code). Quick form: `kit-h25-only-full-pages`.
+   A mismatch passes only if the new image is **exactly** one the film code also makes (`tools/stills_recheck.py`: recorded in
+   `engine/scripts/h25-ep1-known.json`, or seen in 5 more renders of both). `UNEXPLAINED` = look at the still, then repeat old and new code on
+   several machines; 5 renders of one run tend to agree, so they prove little. Known unstable still: `a4_lock_dead` (3 px on the mat lettering).
+   Quick form: `kit-h25-only-full-pages`.
 3. New part: add it to the matching module, to `Kit3Check.tsx` (grids fill themselves from the name lists), rerun the smoke test (it rewrites
    `scripts/h25-kit3-counts.json`), then look at the still. Never judge a part you have not seen.
 

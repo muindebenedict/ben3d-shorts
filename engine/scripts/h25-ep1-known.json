@@ -1,0 +1,9 @@
+{
+  "about": "Exact pixel fingerprints of images the untouched Episode 1 film code (390ecb4) produces on the cloud machines. Used by tools/stills_recheck.py. Add one only after the film code itself made that image.",
+  "stills": {
+    "a4_lock_dead": {
+      "images": ["3b22617c44ae01dedf9d83306c29dd59a30dd05487dc4963054f2ac34d0f0540", "5850f4038607025cbc6023bf64b553f5ce011237470e33fbcdf49cd4614c36e5"],
+      "evidence": "3 px on the lettering of the floor mat, one brightness step. Film code made the second image in 11 of 72 renders (22 Dec 2026, runs on 4 processor types), kit 3 code in 31 of 72; no third image."
+    }
+  }
+}
