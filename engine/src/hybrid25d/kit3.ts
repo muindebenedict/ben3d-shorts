@@ -14,6 +14,7 @@ export * from "./devices3";
 export * from "./camera3";
 export * from "./lighting3";
 export * from "./speech3";
+export * from "./sound3";
 export * from "./roles3";
 export { ACT_NAMES3, GAITS3, crowdAct, footfalls } from "./moves3";
 export { EXPR3 } from "./expr3";
