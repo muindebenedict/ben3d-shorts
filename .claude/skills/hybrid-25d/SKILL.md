@@ -10,13 +10,13 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
 
 ## Read first
 0. `rules/HYBRID-25D-V3.md`: **kit 3, the default toolbox for every new video**: pacing, 48 roles + unlimited extras, 53 new expressions (73 in all), props,
-   motions, word-timed speech, `cam3` cameras, 35 sets, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
+   motions, the fluid motion layer (stage prop `fluid`, on for every new video), word-timed speech, `cam3` cameras, 36 sets with detailed streets, rooms and car interiors, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
 1. `rules/HYBRID-25D-V1.md`: look, cast, 2D-on-3D architecture, expression system, motion rules, speed guardrails, checks.
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
 4. `templates/beat-template.json` + `templates/Video.tsx.template`: copy these for a new video.
 5. `docs/ref_style_guide.md`: the owner's style and camera bible (clarity, world, crowds, acting, camera, pacing, transitions,
-   explainers, FX). Every new video follows it by default (`style="v2"`, `shadowMode="crisp"`, `polish`).
+   explainers, FX). Every new video follows it by default (`style="v2"`, `shadowMode="crisp"`, `fluid`; `polish` comes with it).
 
 ## Standing rule: "check ref"
 The owner drops screenshots and videos in the local `refs/` (or `ref/`) folder. When they say "check ref" or similar, do all of this
