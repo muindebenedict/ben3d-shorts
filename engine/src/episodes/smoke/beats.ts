@@ -27,10 +27,10 @@ const talk = (id: "talk" | "gesture", from: number, to: number) => K.castSpeech(
 
 const wideStop = frame(HERO, { size: "mls", yaw: -20, side: 0.04 }), nearStop = frame(HERO, { size: "ms", yaw: -20, side: 0.04 });
 const CROWD: [string, V3, Partial<ActorKey>, string][] = [
-  ["nurse", V(-0.35, 0, -0.5), { arms: "hips" }, "terrified"], ["gamer", V(0.65, 0, -0.75), { expr: "bored" }, "dumbfounded"],
-  ["granny", V(2.95, 0, -0.7), { expr: "stern", facing: -1 }, "startled"], ["punk", V(3.7, 0, -0.5), { arms: "hips", facing: -1 }, "delighted"], ["courier", V(4.4, 0, -0.75), { facing: -1 }, "panicked"] ];
+  ["nurse", V(-0.5, 0, -0.5), { arms: "hips" }, "terrified"], ["gamer", V(0.62, 0, -0.75), { expr: "bored" }, "dumbfounded"],
+  ["granny", V(2.88, 0, -0.55), { expr: "stern", facing: -1 }, "startled"], ["punk", V(3.62, 0, -0.62), { arms: "hips", facing: -1 }, "delighted"], ["courier", V(4.72, 0, -0.5), { facing: -1 }, "panicked"] ];
 export const CROWD_ACTS = K.crowdAct(CROWD.map((c) => c[0]), { do: "take", t: 0.5, d: 1.5 });
-const crowdCam = frame(V(2.15, 0, -0.2), { size: "ls", yaw: 6 });
+const crowdNear = frame(V(2.15, 0, -0.2), { size: "ls", yaw: 6 }), crowdCam = { ...crowdNear, pos: crowdNear.pos.map((x, i) => crowdNear.look[i] + (x - crowdNear.look[i]) * 1.2) as V3 };
 
 const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
   // 1 locomotion: sprint in profile, camera tracks
@@ -40,9 +40,9 @@ const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
     actors: [act("you", HERO, { expr: "panicked" }, { mode: "walk", gait: "sprint", path: BRAKE, acts: [{ do: "sudden_stop", t: 0.26, d: 0.6, k: 0.9 }, { do: "take", t: 0.82, d: 1.1, k: 0.8, expr: "startled" }] })],
     items: [{ kind: "fx3", fx: "skid_dust", at: V(1.75, 0, -0.1), t0: 0.28, t1: 0.66, order: 4 }] },
   // 3 lip-sync close-up: plosives, then a pause with the mouth shut
-  talk: { ...S, cam: K.cam3.breathe(K.cam3.face(HERO, { yaw: 10 }).a, D("talk")), dof: { amount: 0.75 }, actors: [act("you", HERO, {}, { speech: talk("talk", 3.7, 5.8) })] },
+  talk: { ...S, cam: K.cam3.breathe(K.cam3.face(HERO, { yaw: 10 }).a, D("talk")), dof: { amount: 0.3 }, actors: [act("you", HERO, {}, { speech: talk("talk", 3.7, 5.8) })] },
   // 4 other side, wider: gesture on "big", then a hand in front of the face
-  gesture: { ...S, cam: K.cam3.breathe(frame(HERO, { size: "ms", yaw: -24, side: 0.08 }), D("gesture")), dof: { amount: 0.6 }, actors: [act("you", HERO, {}, { speech: talk("gesture", 5.86, 7.6), acts: [{ do: "facepalm", t: 1.68, d: 1.2 }] })] },
+  gesture: { ...S, cam: K.cam3.breathe(frame(HERO, { size: "ms", yaw: -24, side: 0.08 }), D("gesture")), dof: { amount: 0.2 }, actors: [act("you", HERO, {}, { speech: talk("gesture", 5.86, 7.6), acts: [{ do: "facepalm", t: 1.68, d: 1.2 }] })] },
   // 5 the cab drives past, camera tracks
   cab: { ...S, cam: trackFollow(K.lookAt3(V(-7.4, 0.78, 2.6), { yaw: 8, pitch: 4, dist: 5.6, fov: 38 }), cabA.path), items: [{ kind: "vehicle3", ...cabA }], actors: [driver(cabA), act("you", HERO, { expr: "dumbfounded", facing: -1 })] },
   // 6 inside the moving taxi: a full cabin, the street rolls past, one bump in the road
@@ -50,7 +50,7 @@ const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
     actors: [{ id: "salesman", mode: "stand", pull: 0.2, path: [{ t: 0, p: V(0) }, { t: BUMP, p: V(0), ease: "out" }, { t: BUMP + 0.12, p: V(0, 0.06), ease: "in" }, { t: BUMP + 0.27, p: V(0) }],
       keys: [{ t: 0, facing: 1, expr: "smug", arms: "wheel_side", stance: "drive", look: [0.5, 0] }, { t: BUMP, expr: "startled", tilt: -0.1, look: [0.3, -0.3], tr: 0.1 }, { t: 1.12, expr: "smug", tilt: 0.1, look: [-0.5, 0.1], tr: 0.25 }] }] },
   // 7 animal reaction with one story device
-  dog: { ...S, cam: K.cam3.breathe(K.lookAt3(V(3.0, 0.42, 0.3), { yaw: -8, pitch: 5, dist: 2.1, fov: 34 }), D("dog")), dof: { amount: 0.7 }, actors: [],
+  dog: { ...S, cam: K.cam3.breathe(K.lookAt3(V(3.0, 0.56, 0.3), { yaw: -8, pitch: 5, dist: 2.6, fov: 34 }), D("dog")), dof: { amount: 0.2 }, actors: [],
     items: [{ kind: "animal3", type: "dog", at: V(3.0, 0, 0.3), keys: [{ t: 0, face: "suspicious", act: "idle", facing: 1 }, { t: 0.95, face: "shock", act: "jump" }] }], hud: [{ kind: "timer3", t0: 0, from: 3, rate: 2, label: "CAB LEAVES" }] },
   // 8 the street reacts, each person at another moment, slow push-in
   crowd: { ...S, cam: K.cam3.push(crowdCam, { dur: D("crowd") }), actors: [...CROWD.map(([id, p, key, expr]) => act(id, p, key, { acts: CROWD_ACTS[id].map((a) => ({ ...a, expr })) })), act("you", V(1.92, 0, 0.35), { expr: "sheepish" }, { acts: [{ do: "gulp", t: 1.0 }] })] },
