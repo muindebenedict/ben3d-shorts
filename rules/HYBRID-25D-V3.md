@@ -79,7 +79,8 @@ actor.speech = lines.you;                           // mouth shapes, blinks, bro
 listener.keys.push(...K.listenKeys(words, { react: "startled", reactAt: 14.2 }));
 K.cutPoints(words)                                  // good cut times: 0.07 s before a phrase starts
 ```
-Moods: neutral happy excited sad angry scared sly tired whisper shout. `gestures: false` when the hands are busy. `speech` replaces `talk`.
+Moods: neutral happy excited sad angry scared sly tired whisper shout. A mood also brings its own face (a stronger one on a phrase that ends in "!")
+as long as the keys say no expression or `calm`; a keyed expression always wins, `face: false` turns it off. `gestures: false` when the hands are busy. `speech` replaces `talk`.
 Narrator only (our episodes): `mouth: false` keeps the lips still while brows, nods and hands follow the voice, and `accents(words)` gives the
 stressed words for acts, cuts and effects.
 

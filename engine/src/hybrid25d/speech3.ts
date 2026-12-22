@@ -7,13 +7,15 @@ import { armPoseOf } from "./performance";
 import { MouthP, MOUTH_REST, mixMouth } from "./face3";
 import { clamp01, easeOutBack, hash, lerp, smooth } from "./motion";
 import type { ArmPose } from "./rig2d";
+import { EXPR, face } from "./face2d";
 
 export type SpeechWord = { w: string; t0: number; t1: number };
 export type SpeechMood = "neutral" | "happy" | "excited" | "sad" | "angry" | "scared" | "sly" | "tired" | "whisper" | "shout";
-export type Speech3 = { words: SpeechWord[]; mood?: SpeechMood; energy?: number; mouth?: boolean; gestures?: boolean; stress?: string[]; lead?: number };
+export type Speech3 = { words: SpeechWord[]; mood?: SpeechMood; energy?: number; mouth?: boolean; gestures?: boolean; face?: boolean; stress?: string[]; lead?: number };
 // words: only the ones THIS actor says (cutSpeech) · energy 0.5 small .. 1.4 big (default from mood) · mouth false = a narrator
 // speaks over the actor: brows, nods and gestures still follow the words · gestures false = the keyed arms only · stress: words
-// that must land · lead: seconds the mouth runs ahead of the sound (0.045: the eye accepts early, never late)
+// that must land · face: the mood brings its own expression while the keys say nothing or "calm" (a keyed expression always
+// wins; false = off) · lead: seconds the mouth runs ahead of the sound (0.045: the eye accepts early, never late)
 
 type RawEleven = { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] };
 type RawWord = { w?: string; word?: string; text?: string; t0?: number; start?: number; t1?: number; end?: number; type?: string };
@@ -70,6 +72,9 @@ const MOOD: Record<SpeechMood, { e: number; lift: number; w: number; brow: numbe
   sad: { e: 0.7, lift: -0.1, w: 0.92, brow: 0, tilt: 0.12, lean: 0.05, g: ["heart_chest", "relaxed", "talk_open"] }, angry: { e: 1.2, lift: -0.08, w: 1.05, brow: -0.012, tilt: -0.12, lean: 0.06, g: ["point", "fists_down", "talk_both"] }, scared: { e: 0.95, lift: -0.06, w: 0.95, brow: 0.03, tilt: 0.12, lean: -0.05, g: ["cheeks", "hands_clasp", "stop_palm"] },
   sly: { e: 0.85, lift: 0.06, w: 1, brow: 0.004, tilt: -0.04, lean: 0.04, g: ["rub_hands", "finger_up", "talk_open"] }, tired: { e: 0.65, lift: -0.04, w: 0.95, brow: -0.006, tilt: 0.06, lean: 0.08, g: ["relaxed", "talk_open"] }, whisper: { e: 0.5, lift: 0, w: 0.85, brow: 0.01, tilt: 0, lean: 0.08, g: ["whisper", "finger_up"] }, shout: { e: 1.5, lift: -0.02, w: 1.15, brow: 0.01, tilt: -0.08, lean: 0.08, g: ["shout", "wide_open", "point"] },
 };
+// the face that comes with a mood: [normal phrase, phrase that ends in !]. Eyes and brows only, the mouth stays with the words
+const MOOD_FACE: Partial<Record<SpeechMood, [string, string]>> = { happy: ["curious", "delighted"], excited: ["excited", "delighted"], sad: ["sad", "crushed"], angry: ["angry", "furious"], scared: ["nervous", "panicked"], sly: ["smug", "mischief"], tired: ["exhausted", "exhausted"], whisper: ["suspicious", "side_eye"], shout: ["angry", "shouting"] };
+const keyedExpr = (tr: ActorTrack, t: number) => { let e: string | undefined; for (const k of tr.keys) if (k.t <= t && k.expr !== undefined) e = k.expr as string; return e; };
 // a word that names its own gesture beats the mood list
 const SAY: [RegExp, ArmPreset][] = [[/^(no|never|stop|don't|wait|nobody|enough)$/, "stop_palm"], [/^(i|me|my|myself|mine|i'm|i've)$/, "point_self"], [/^(you|your|you're|yours)$/, "point"], [/^(one|first|once|single|1)$/, "finger_up"], [/^(two|second|twice|both|2)$/, "count_two"], [/^(three|third|3)$/, "count_three"], [/^(huge|big|biggest|massive|everything|everyone|whole|giant|world|all)$/, "wide_open"], [/^(tiny|small|smallest|little|bit|thin)$/, "pinch_small"], [/^(think|idea|maybe|wonder|guess|probably|hmm)$/, "chin_think"], [/^(up|sky|above|high|higher|top)$/, "point_up"], [/^(down|under|below|floor|ground)$/, "point_down"], [/^(love|heart|feel|friend|friends|sorry)$/, "heart_chest"], [/^(perfect|exactly)$/, "ok_sign"], [/^(great|good|awesome|yes|yeah)$/, "thumbs_up"], [/^(behind|back|ago)$/, "point_back"], [/^(please|beg)$/, "beg"], [/^(look|there|that|here)$/, "present_side"]];
 /** arm preset per phrase and the moment it must arrive: the hand lands ON the stressed word */
@@ -87,6 +92,10 @@ export function mouthAt(sp: Speech3, t: number): MouthP {
 }
 export function applySpeech(tr: ActorTrack, t: number, s: ActorState, armsFree: boolean) {
   const sp = tr.speech!, { ph } = readSpeech(sp.words, sp.stress), M = MOOD[sp.mood ?? "neutral"], en = sp.energy ?? M.e, p = s.pose; if (!ph.length) return; let f = { ...p.face };
+  const MF = sp.face === false ? undefined : MOOD_FACE[sp.mood ?? "neutral"], ke = MF && keyedExpr(tr, t), a0 = ph[0].a - 0.14, b0 = ph[ph.length - 1].b + 0.7, own = !!MF && (ke === undefined || ke === "calm") && t >= a0 && t < b0;
+  if (own) { // swaps on a blink: calm -> mood face just before the first word, stronger face on a loud phrase, back 0.7 s after the last word
+    let j = 0; for (let i = 0; i < ph.length; i++) if (t >= ph[i].a - 0.14) j = i; const swap = [a0, b0, ...ph.map((x, i) => (i && x.loud !== ph[i - 1].loud ? x.a - 0.14 : -9))], bl = Math.max(0, ...swap.map((x) => 1 - Math.abs(t - x) / 0.07));
+    const e = EXPR[MF![ph[j].loud ? 1 : 0]]; f = { ...face(e), look: e.look ?? f.look, blink: Math.max(f.blink, bl), mouth: "para", mouthP: { ...MOUTH_REST, lift: MOUTH_REST.lift + M.lift }, open: 0 }; }
   const cur = ph.find((x) => t >= x.a - 0.1 && t <= x.b + 0.12), on = cur ? smooth((t - cur.a + 0.1) / 0.12) * smooth((cur.b + 0.12 - t) / 0.12) : 0, near = ph.some((x) => t > x.a - 0.35 && t < x.b + 0.3);
   if (sp.mouth !== false && near) { f.mouth = "para"; f.mouthP = mouthAt(sp, t); f.open = 0; }
   let pop = 0, dip = 0, bodyK = 0; for (const x of ph) for (const h of x.hits) { const q = t - h.t; if (q > -0.15 && q < 0.8) { pop = Math.max(pop, h.k * (q < 0 ? smooth((q + 0.1) / 0.1) : 1 - smooth((q - 0.17) / 0.3))); dip += h.k * (q < -0.13 ? 0 : q < 0 ? -0.35 * Math.sin((Math.PI * (q + 0.13)) / 0.13) : Math.exp(-q * 7) * Math.sin(Math.min(Math.PI, q * 11))); bodyK += h.k * (q < 0 ? 0 : Math.exp(-q * 5) * smooth(q / 0.08)); } } // up a little before the word, down ON it
