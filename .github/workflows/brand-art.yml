@@ -1,0 +1,27 @@
+name: Channel art (avatar + banner)
+
+# Draws the YOU Animated avatar and banner with the film's own puppet code. No video, no audio, no Release.
+# Trigger without touching main: push a tag `brand-<anything>`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["brand-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  art:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: |
+          mkdir -p /tmp/b && cd /tmp/b && npm init -y > /dev/null
+          npm i --no-audit --no-fund esbuild @fontsource/caveat-brush @fontsource/pacifico
+      - run: node scripts/brand-art.mjs out/brand /tmp/b/node_modules && rm -f out/brand/*.html
+        working-directory: engine
+      - uses: actions/upload-artifact@v7
+        with: { name: brand-art, path: engine/out/brand, retention-days: 3, if-no-files-found: error }
