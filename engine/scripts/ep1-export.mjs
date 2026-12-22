@@ -1,5 +1,5 @@
 // Friction episode: manifest -> 02-videos/friction-ep1/act<N>_beats.json (timing map) + act<N>_sfx.json (cue list for
-// tools/audio_mix.py). usage: node scripts/ep1-export.mjs [1|2]   (the manifest act<N>.ts stays the only source of truth)
+// tools/audio_mix.py). usage: node scripts/ep1-export.mjs [1|2|3]   (the manifest act<N>.ts stays the only source of truth)
 import { build } from "esbuild";
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 const N = process.argv[2] ?? "1", eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), out = path.join(eng, "../02-videos/friction-ep1"), tmp = path.join(eng, `node_modules/.cache/ep1-act${N}.mjs`);
@@ -13,5 +13,5 @@ let prev = 0; const beats = ACT.map((b) => { if (b.from !== prev) throw new Erro
     mouth: (b.actors ?? []).flatMap((a) => (a.talk ?? []).map(([x, y]) => ({ actor: a.id, start_sec: r(t0 + x), end_sec: r(t0 + y) }))), sfx: (b.sfx ?? []).map((c) => ({ time_sec: r(t0 + c.t), sfx_type: c.type })) }; });
 if (prev !== FRAMES) throw new Error(`manifest ends at ${prev}, expected ${FRAMES}`);
 const cues = ACT.flatMap((b) => (b.sfx ?? []).map((c) => ({ time_sec: r(b.from / 30 + c.t), sfx_type: c.type, gain_db: c.gain_db ?? -14, ...(c.dur ? { dur: c.dur } : {}) }))).sort((a, b) => a.time_sec - b.time_sec);
-fs.writeFileSync(path.join(out, `act${N}_beats.json`), JSON.stringify({ audio: `audio/0${N}_act${N}.mp3`, fps: 30, frames: FRAMES, beats }, null, 1)); fs.writeFileSync(path.join(out, `act${N}_sfx.json`), JSON.stringify(cues, null, 1));
+fs.writeFileSync(path.join(out, `act${N}_beats.json`), JSON.stringify({ audio: M[`ACT${N}_AUDIO`] ?? `audio/0${N}_act${N}.mp3`, fps: 30, frames: FRAMES, beats }, null, 1)); fs.writeFileSync(path.join(out, `act${N}_sfx.json`), JSON.stringify(cues, null, 1));
 console.log(`${beats.length} beats, ${cues.length} sfx cues, ${prev} frames -> ${out}`);

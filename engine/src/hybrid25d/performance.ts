@@ -9,10 +9,10 @@ import { WORLD_FIG_H } from "./metrics";
 import { breathe } from "./motion";
 import { STYLE } from "./style";
 
-export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick";
+export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick" | "bow" | "crouch" | "heels_out";
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "adjust_glasses" | "clap";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -86,6 +86,8 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   splat: [{ hand: [0.235, -0.085], shape: "open_talk" }, { hand: [0.1, 0.1], shape: "open_talk" }],                      // face down: palms slapped on the floor
   shout: [{ hand: [0.1, 0.1], shape: "open_talk", rot: 0.5 }, { hand: [0.25, 0.06], shape: "point" }],
   grip_pull: [{ hand: [0.24, 0.07], shape: "fist" }, { hand: [0.2, 0.09], shape: "fist" }],                           // both fists up on a handle at chin height (short teen at a locker)
+  adjust_glasses: [{ hand: [0.115, 0.15], shape: "point", rot: -1.1 }, { hand: [0.06, -0.2], shape: "relaxed" }],          // fingertip on the bridge of the glasses
+  clap: [{ hand: [0.16, -0.01], shape: "open_talk", rot: -1.3 }, { hand: [0.15, 0.0], shape: "open_talk", rot: -1.2 }],      // palms together in front of the chest (key it against talk_both for the beat)
   grip_heave: [{ hand: [0.28, 0.07], shape: "fist" }, { hand: [0.12, 0.07], shape: "fist" }],                            // same grip with the body hung back in "heave": reach pushed forward and down so the fists stay on the handle
 };
 // stances: planted feet + hip drop + lean for a body that is NOT walking (skating at 10 %, bracing, toppling). Feet stay on the
@@ -110,7 +112,10 @@ const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean:
   lean_in: { near: { foot: [-0.03, 0] }, far: { foot: [0.03, 0] }, drop: 0.01, lean: 0.24 },
   step: { near: { foot: [-0.09, 0], pitch: -0.25 }, far: { foot: [0.12, 0.012], pitch: 0.2 }, drop: 0.012, lean: 0.05 },
   heave: { near: { foot: [0.17, 0], pitch: -0.35 }, far: { foot: [-0.07, 0] }, drop: 0.05, lean: -0.3 },              // pulling on a handle: lead heel dug in, body hung back
-  kick: { near: { foot: [0.21, 0.06], pitch: -0.65 }, far: { foot: [0.02, 0] }, drop: 0.07, lean: -0.42 },            // lead sole planted on a wall base at shin height, pushing off
+  kick: { near: { foot: [0.21, 0.06], pitch: -0.65 }, far: { foot: [0.02, 0] }, drop: 0.07, lean: -0.42 },
+  bow: { near: { foot: [-0.02, 0] }, far: { foot: [0.03, 0] }, drop: 0.012, lean: 0.62 },                                  // a big theatrical bow from the hips
+  crouch: { near: { foot: [-0.17, 0], pitch: -0.2 }, far: { foot: [0.19, 0] }, drop: 0.15, lean: 0.16 },                 // low and wide, ready to push off
+  heels_out: { near: { foot: [0.27, 0.07], pitch: -0.5 }, far: { foot: [0.33, 0.11], pitch: -0.6 }, drop: 0.2, lean: -0.62, wob: 1 }, // both soles shot forward on soap, body falling back            // lead sole planted on a wall base at shin height, pushing off
 };
 const mixLeg = (a: LegPose, b: LegPose, u: number): LegPose => ({ foot: [lerp(a.foot[0], b.foot[0], u), lerp(a.foot[1], b.foot[1], u)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, u), ...(a.wall || b.wall ? { wall: lerp(a.wall ?? 0, b.wall ?? 0, u) } : {}) });
 const keyed = (ks: { t: number; v: number }[] | undefined, t: number) => { if (!ks?.length) return 0; if (t <= ks[0].t) return ks[0].v; const i = keyedIndex(ks, t); if (i >= ks.length - 1) return ks[ks.length - 1].v; return lerp(ks[i].v, ks[i + 1].v, easeInOutCubic((t - ks[i].t) / (ks[i + 1].t - ks[i].t))); };

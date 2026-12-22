@@ -10,12 +10,12 @@
 //  still   : no beat may hold a frame without camera drift or movement
 //  contact : a PUSH / PULL arrow in the 3D scene starts or ends on a hand or sole of an actor in the shot (yawed billboard rig, as the probe)
 //  bubble  : a speech bubble placed away from its speaker (tail reaching 200+ px past the box) may not sit above a silent character's head
-// usage: node scripts/h25-layout-check.mjs            exit 1 when something is wrong
+// usage: node scripts/h25-layout-check.mjs            exit 1 when something is wrong (H25_ACT=3: the Act 3 manifest)
 import { build } from "esbuild";
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), tmp = path.join(eng, "node_modules/.cache/h25-layout.mjs"); fs.mkdirSync(path.dirname(tmp), { recursive: true });
 await build({ entryPoints: [path.join(eng, "src/hybrid25d/layoutProbe.ts")], bundle: true, format: "esm", platform: "node", outfile: tmp, logLevel: "error", external: ["remotion", "react", "react-dom", "@remotion/three", "@react-three/fiber"], jsx: "automatic" });
-const { camAt, projectPoint, pathAt, resolveActor, partPoint, handPoint, castOf, WORLD_FIG_H, FRICTION_CAST, POSTERS, ACT2 } = await import(pathToFileURL(tmp).href + `?v=${Date.now()}`), W = 1920, H = 1080, bad = [], note = [];
+const { camAt, projectPoint, pathAt, resolveActor, partPoint, handPoint, castOf, WORLD_FIG_H, FRICTION_CAST, POSTERS, ACT2: A2, ACT3 } = await import(pathToFileURL(tmp).href + `?v=${Date.now()}`), ACT2 = process.env.H25_ACT === "3" ? ACT3 : A2, W = 1920, H = 1080, bad = [], note = [];
 const HEAD = { sam: 1.42, henderson: 1.62, devon: 1.55, marcus: 1.63, you: 1.48 }, inF = (p, m = 0) => p.visible !== false && p.x > m && p.x < W - m && p.y > m && p.y < H - m;
 // approved shots that predate a rule: kept pixel-identical, listed here by name so the lint stays clean (never add a new shot here)
 const waived = [], WAIVE = { "shove|contact": "Act 2 v1 chunk 6, not in this patch pass: PUSH arrow drawn above the heads" };

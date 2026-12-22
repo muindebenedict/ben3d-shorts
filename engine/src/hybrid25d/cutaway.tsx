@@ -21,6 +21,7 @@ export type CutSide = {
   speed?: number;                                                              // how fast the object glides over the floor (1 = brisk, 0 = stuck)
   stopAt?: number;                                                             // seconds: slides until then, then bites
   arrows?: CutArrow[]; field?: string; verdict?: string;
+  film?: "soap";                                                               // a liquid layer under the sole: it floats, no contact points (Act 3)
 };
 export type CutSpec = { kind: "cutaway"; title?: string; sides: CutSide[]; t0?: number; from?: [number, number] };
 
@@ -69,18 +70,19 @@ const BODY_W = { sneaker: 170, pack: 150, tape: 200 };
 /** tile surface in the lens (world x in lens px): rounded bumps, always the same floor */
 const bump = (x: number) => 26 * Math.abs(Math.sin(x * 0.041)) + 9 * Math.sin(x * 0.093 + 1.3) + 5 * Math.sin(x * 0.171);
 const curve = (f: (x: number) => number, x0: number, x1: number, n = 74) => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n); return `${x.toFixed(1)} ${f(x).toFixed(1)}`; }).join(" L ");
-const Lens: React.FC<{ s: CutSide; uid: string; dx: number; t: number }> = ({ s, uid, dx, t }) => { const { r } = LENS, grip = s.pct > 10, top = (x: number) => 46 - bump(x); // y down; floor top near +46
+const Lens: React.FC<{ s: CutSide; uid: string; dx: number; t: number }> = ({ s, uid, dx, t }) => { const { r } = LENS, soap = s.film === "soap", grip = !soap && s.pct > 10, top = (x: number) => 46 - bump(x); // y down; floor top near +46
   // grippy rubber drapes into the bumps; a 10 % sole stays stiff and skims over the peaks on a thin film
-  const under = grip ? (x: number) => top(x) - 3 : (x: number) => 4 + 4 * Math.sin((x - dx) * 0.034), mat = s.body === "pack" ? PACK.shade : s.body === "tape" ? "#F2D9A0" : s.col === "#FF1F3D" ? "#FF1F3D" : "#9FB0BE";
-  const hits: number[] = []; for (let x = -r + 26; x < r - 26; x += 3) { if (grip ? Math.abs(Math.sin(x * 0.041)) > 0.985 || Math.abs(Math.sin(x * 0.041)) < 0.05 : top(x) < 14 && top(x) <= top(x - 3) && top(x) <= top(x + 3)) if (!hits.length || x - hits[hits.length - 1] > 24) hits.push(x); }
+  const under = grip ? (x: number) => top(x) - 3 : soap ? (x: number) => -22 + 3 * Math.sin((x - dx) * 0.03) : (x: number) => 4 + 4 * Math.sin((x - dx) * 0.034), mat = s.body === "pack" ? PACK.shade : s.body === "tape" ? "#F2D9A0" : s.col === "#FF1F3D" ? "#FF1F3D" : "#9FB0BE";
+  const hits: number[] = []; for (let x = -r + 26; x < r - 26 && !soap; x += 3) { if (grip ? Math.abs(Math.sin(x * 0.041)) > 0.985 || Math.abs(Math.sin(x * 0.041)) < 0.05 : top(x) < 14 && top(x) <= top(x - 3) && top(x) <= top(x + 3)) if (!hits.length || x - hits[hits.length - 1] > 24) hits.push(x); }
   return <g><defs><clipPath id={`lc${uid}`}><circle r={r - 6} /></clipPath>{hatch(`fl${uid}`, "rgba(120,96,70,0.32)", 20, 5)}{hatch(`so${uid}`, "rgba(20,30,50,0.34)", 17, 5, -45)}</defs>
-    <circle r={r} fill={CREAM} /><g clipPath={`url(#lc${uid})`}><rect x={-r} y={-r} width={2 * r} height={2 * r} fill={grip ? "#EAF7EF" : "#E3F4FB"} />
+    <circle r={r} fill={CREAM} /><g clipPath={`url(#lc${uid})`}><rect x={-r} y={-r} width={2 * r} height={2 * r} fill={grip ? "#EAF7EF" : soap ? "#FDEAF2" : "#E3F4FB"} />
       <g><path d={`M ${-r} ${-r} L ${curve(under, -r, r)} L ${r} ${-r} Z`} fill={mat} stroke={INK} strokeWidth={6} /><g transform={`translate(${dx % 24},0)`}><path d={`M ${-r - 30} ${-r} L ${curve((x) => under(x + (dx % 24)) - 4, -r - 30, r + 30)} L ${r + 30} ${-r} Z`} fill={`url(#so${uid})`} /></g></g>
-      {grip ? null : <path d={`M ${-r} ${under(-r)} L ${curve(under, -r, r)} L ${curve(top, r, -r)} Z`} fill="#7FD0F0" opacity={0.5} />}
+      {grip ? null : <path d={`M ${-r} ${under(-r)} L ${curve(under, -r, r)} L ${curve(top, r, -r)} Z`} fill={soap ? "#F48FB8" : "#7FD0F0"} opacity={soap ? 0.82 : 0.5} />}
+      {soap ? [0, 1, 2, 3, 4].map((i) => { const x = ((i * 83 - dx * 0.6) % (2 * r)) - r * 0.2 * (i % 2); return <circle key={i} cx={((x % (2 * r)) + 2 * r) % (2 * r) - r} cy={-2 + 6 * (i % 3)} r={6 + 3 * (i % 2)} fill="none" stroke="#FFFFFF" strokeWidth={4} opacity={0.9} />; }) : null}
       <path d={`M ${-r} ${r} L ${curve(top, -r, r)} L ${r} ${r} Z`} fill="#E9DCC2" stroke={INK} strokeWidth={6} /><path d={`M ${-r} ${r} L ${curve((x) => top(x) + 5, -r, r)} L ${r} ${r} Z`} fill={`url(#fl${uid})`} />
       {hits.map((x, i) => <circle key={i} cx={x} cy={top(x) - 2} r={(grip ? 15 : 9) + 2 * Math.sin(t * 6 + i)} fill="none" stroke={pctCol(s.pct)} strokeWidth={grip ? 7 : 5} />)}
       {grip ? null : [0, 1, 2].map((i) => { const x = ((i * 130 + t * 210) % (2 * r + 80)) - r - 40; return <path key={i} d={`M ${x} ${-40 - i * 34} h 74`} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" opacity={0.85} />; })}
-      <Label x={0} y={112} s={grip ? "BUMPS LOCK IN" : "SKIMS PEAKS"} px={28} /></g>
+      <Label x={0} y={112} s={grip ? "BUMPS LOCK IN" : soap ? "FLOATS ON SOAP" : "SKIMS PEAKS"} px={28} /></g>
     <circle r={r} fill="none" stroke={INK} strokeWidth={22} /><circle r={r} fill="none" stroke={pctCol(s.pct)} strokeWidth={10} /></g>; };
 
 const Panel: React.FC<{ s: CutSide; t: number; uid: string; pill?: number }> = ({ s, t, uid, pill }) => { const pn = Math.max(pill ?? 0, s.name.length); // paired panels share one name-pill width
@@ -95,9 +97,10 @@ const Panel: React.FC<{ s: CutSide; t: number; uid: string; pill?: number }> = (
       <rect x={0} y={FLOOR} width={W} height={H - FLOOR} fill="#E9DCC2" /><rect x={0} y={FLOOR} width={W} height={H - FLOOR} fill={`url(#gr${uid})`} />
       {Array.from({ length: 7 }, (_, i) => <rect key={i} x={floorX + i * 220 + 4} y={FLOOR} width={212} height={46} rx={6} fill={i % 2 ? "#F7F1E2" : "#BBD8D0"} stroke={INK} strokeWidth={5} />)}
       <line x1={0} x2={W} y1={FLOOR} y2={FLOOR} stroke={INK} strokeWidth={8} />
+      {s.film === "soap" ? <g><rect x={-20} y={FLOOR - 16} width={W + 40} height={20} rx={9} fill="#F48FB8" stroke={INK} strokeWidth={5} /><path d={`M ${floorX % 160} ${FLOOR - 10} h 60 M ${(floorX % 160) + 260} ${FLOOR - 10} h 90 M ${(floorX % 160) + 560} ${FLOOR - 10} h 70`} stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round" opacity={0.9} /></g> : null}
       <ellipse cx={cx} cy={FLOOR + 5} rx={bw * 1.06} ry={9} fill="rgba(30,22,60,0.5)" />
       {moving ? [0, 1, 2, 3].map((i) => { const y = FLOOR - 140 - i * 42, L = 90 + 50 * hash(i * 3 + Math.floor(t * 12)); return <path key={i} d={`M ${cx - d * (bw + 26)} ${y} h ${-d * L}`} stroke="#FFFFFF" strokeWidth={9 - i} strokeLinecap="round" opacity={0.9} />; }) : null}
-      <g transform={`translate(${cx + jolt},${FLOOR - 2 + bob}) rotate(${lean}) scale(${s.flip ? -1 : 1},1)`}>{s.body === "sneaker" ? <Sneaker s={s} uid={uid} /> : s.body === "pack" ? <Pack uid={uid} /> : <Tape uid={uid} />}</g>
+      <g transform={`translate(${cx + jolt},${FLOOR - 2 - (s.film === "soap" ? 14 : 0) + bob}) rotate(${lean}) scale(${s.flip ? -1 : 1},1)`}>{s.body === "sneaker" ? <Sneaker s={s} uid={uid} /> : s.body === "pack" ? <Pack uid={uid} /> : <Tape uid={uid} />}</g>
       {(s.arrows ?? []).map((a, i) => <Dots key={i} x0={cx + a.dir * (bw + 34)} y={LANES[a.lane]} dir={a.dir} len={Math.max(70, 176 * a.len)} col={a.col ?? (a.lane === "floor" ? "#E8604C" : "#3E9CD8")} t={t - (a.t ?? 0.35 + i * 0.18)} label={a.label} />)}
       {/* leader cone from the contact patch into the lens */}
       <g opacity={clamp01((t - 0.2) / 0.2)}><path d={`M ${cx - 26} ${FLOOR + 4} L ${LENS.x - LENS.r * 0.86} ${LENS.y - 78} L ${LENS.x + LENS.r * 0.86} ${LENS.y - 78} L ${cx + 26} ${FLOOR + 4} Z`} fill={CREAM} opacity={0.8} />
@@ -129,5 +132,6 @@ export const CUT_SIDE = {
   youShoe: (o: Partial<CutSide> = {}): CutSide => ({ body: "sneaker", pct: 10, name: "YOUR SNEAKER", speed: 1, arrows: [{ lane: "top", dir: 1, len: 1, label: "GLIDE" }, { lane: "floor", dir: -1, len: 0.34, label: "GRIP" }], ...o }),
   pack: (o: Partial<CutSide> = {}): CutSide => ({ body: "pack", pct: 100, name: "DROPPED BACKPACK", speed: 1, stopAt: 0.45, arrows: [{ lane: "top", dir: 1, len: 1, label: "PUSH" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
   tape: (o: Partial<CutSide> = {}): CutSide => ({ body: "tape", pct: 100, name: "DUCT TAPE", speed: 1, stopAt: 0.45, arrows: [{ lane: "top", dir: 1, len: 1, label: "PULL" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
+  soapShoe: (o: Partial<CutSide> = {}): CutSide => ({ body: "sneaker", pct: 0, name: "WAX + BUBBLE MIX", film: "soap", speed: 1.5, arrows: [{ lane: "top", dir: 1, len: 1, label: "GLIDE" }], ...o }),
   marcusShoe: (o: Partial<CutSide> = {}): CutSide => ({ body: "sneaker", pct: 100, name: "MARCUS'S SNEAKER", col: "#FF1F3D", accent: "#FFD9DF", sole: "#FFFFFF", speed: 0, arrows: [{ lane: "top", dir: 1, len: 1, label: "PUSH" }, { lane: "floor", dir: -1, len: 1, label: "GRIP" }], ...o }),
 };

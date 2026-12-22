@@ -9,7 +9,7 @@ import { SUN, V3 } from "./runtime";
 import { SetBatch } from "./sets/kit3d";
 import { SetMeshes } from "./sets/SetMeshes";
 import { mat, steel, rbox, strut, tex, quad, chrome, woodM } from "./sets/school/look";
-import { clamp01, hash, lerp, smooth } from "./motion";
+import { clamp01, hash, keyedNum, lerp, smooth } from "./motion";
 
 export const VOLCANO = { h: 1.83, base: 0.52, r: 0.8 };              // cone height 6 ft, cart top height, base radius
 // ---------- the field ----------
@@ -84,7 +84,7 @@ const castGeo = (tip: number) => { const kx = -SUN.x / SUN.y, kz = -SUN.z / SUN.
 
 /** it: path, wob 0..1 (cart rattle), foam 0..1.6 (level), splash 0..1.8, yaw, dir (travel), tip (rad: tips over its right casters toward +x) */
 export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
-  const p = pathAt(it.path!, t), wob: number = it.wob ?? 0.4, foam: number = it.foam ?? 1, sp: number = it.splash ?? 0.5, dir: number = it.dir ?? 1, tip: number = it.tip ?? 0;
+  const p = pathAt(it.path!, t), wob: number = it.wob ?? 0.4, foam: number = it.foam ?? 1, sp: number = it.splash ?? 0.5, dir: number = it.dir ?? 1, tip: number = it.tipK ? keyedNum(it.tipK, t) : it.tip ?? 0, gnd: number = it.ground ? keyedNum(it.ground, t) : 0;
   const rattle = 0.022 * wob * Math.sin(t * 9.1) + 0.014 * wob * Math.sin(t * 14.7 + 1), lean = -tip + (tip > 0.02 ? 0.35 : 1) * rattle, hop = 0.012 * wob * Math.abs(Math.sin(t * 18)), px = lean < 0 ? 0.74 : -0.74, slosh = -0.05 * wob * Math.sin(t * 9.1 - 1.1) + 0.12 * tip;
   const inst = useRef<THREE.InstancedMesh>(null), foamM = useMemo(() => mat("#ffffff", { gloss: 46, emissive: "#3A0B06" }), []);
   useLayoutEffect(() => { const m = inst.current; if (!m) return; const c = new THREE.Color(); for (let i = 0; i < N; i++) m.setColorAt(i, c.set(PAL[Math.floor((BEADS[i]?.c ?? hash(i * 3.7)) * PAL.length)])); if (m.instanceColor) m.instanceColor.needsUpdate = true; }, []);
@@ -95,9 +95,11 @@ export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
     for (let i = 0; i < PUFFS; i++) { const c = t * (0.55 + 0.3 * hash(i * 2.3)) + hash(i * 6.7) + 3, u = c % 1, a = 6.283 * hash(i * 4.9 + Math.floor(c)), s = (0.028 + 0.05 * hash(i * 7.1)) * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.12)) * Math.min(1.2, 0.4 + 0.5 * sp); set(BEADS.length + DROPS + i, Math.cos(a) * (0.08 + 0.16 * u) - dir * 0.35 * wob * u * u, 1.93 + (0.28 + 0.36 * hash(i * 3.1)) * u * (0.6 + 0.4 * foam), Math.sin(a) * (0.08 + 0.14 * u), Math.max(0.0001, s)); } // rising puffs
     m.instanceMatrix.needsUpdate = true; });
   const spin = -p[0] / 0.085, lift = (x: number) => Math.max(0, (px - x) * Math.sin(-lean)); // height of a caster above the floor while the cart tips
-  return <>
+  const shadows = <>
     <mesh geometry={castGeo(Math.round(tip * 50) / 50)} position={[p[0], p[1] + 0.009, p[2]]} renderOrder={1}><meshBasicMaterial color="#3A3560" transparent opacity={Math.min(0.62, shadow * 0.85)} depthWrite={false} polygonOffset polygonOffsetFactor={-3} toneMapped={false} /></mesh>
-    {[[0, 0, 2.1, 1.5, 0.55] as const, ...caster.map(([x, z]) => [x - 0.02, z, 0.34, 0.26, 0.95 * (1 - clamp01(lift(x) / 0.2) * 0.7)] as const)].map(([x, z, w, d, o], i) => <mesh key={i} position={[p[0] + x, p[1] + 0.012 + i * 0.0004, p[2] + z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><planeGeometry args={[w, d]} /><meshBasicMaterial map={soft()} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh>)}
+    {[[0, 0, 2.1, 1.5, 0.55] as const, ...caster.map(([x, z]) => [x - 0.02, z, 0.34, 0.26, 0.95 * (1 - clamp01(lift(x) / 0.2) * 0.7)] as const)].map(([x, z, w, d, o], i) => <mesh key={i} position={[p[0] + x, p[1] + 0.012 + i * 0.0004, p[2] + z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><planeGeometry args={[w, d]} /><meshBasicMaterial map={soft()} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh>)}</>;
+  return <>
+    {gnd ? <group position={[p[0] + 0.74, p[1], p[2]]} rotation={[0, 0, -gnd]}><group position={[-p[0] - 0.74, -p[1], -p[2]]}>{shadows}</group></group> : shadows}
     <group position={[p[0] + px, p[1] + hop, p[2]]} rotation={[0, it.yaw ?? 0, lean]}><group position={[-px, 0, 0]}>
       <SetMeshes make={makeCart} mode="decal" id="item:avcart" />
       {caster.map(([x, z], i) => <group key={i} position={[x - 0.03, 0.085, z]} rotation={[0, 0.3 * wob * Math.sin(t * 23 + i * 2), 0]}><group rotation={[0, 0, spin]}><mesh geometry={tyre} material={mat("#2B2A33", { gloss: 14 })} /><mesh geometry={hub} material={mat("#AEB6C0", { gloss: 60 })} /></group></group>)}

@@ -145,3 +145,16 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
   share one pill width (`matchPills: false` keeps an approved shot). `pen_macro` keeps the name ink through the slip. Cloud stills: a
   tag containing `fix` adds the patch-pass moments (`FIX2` in `h25-qa-jobs.mjs`). `.github/workflows/render-act2-patch.yml` (tag
   `patch-act2-*`) re-renders only the listed chunks, reuses the rest from a verified run and proves every reused frame identical.
+
+## Added in friction Act 3 (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- Sets `gym_fair` / `gym_fair_ramp` (shadows follow the ramp slope) / `gym_aisle` (`sets/school/Act3Sets.ts`, `registerAct3.ts`): Gym A
+  fair floor with a plank stage + glossy ramp (`fairY(x)`, `RAMP_A`), bubble booth, Sam's booth (`samBooth()` shared with the
+  cafeteria), podium, waxed-floor cone. `makeGymA({ drop })` leaves out front project tables; `project()` is exported.
+- Items (`items3.tsx`): `wedge` (prism under a caster, `strain`, `crack` splits into two halves + splinters), `bucket` (wobble, tip,
+  pour), `flood` (pink film spreading with a foam lip), `bubbles` (iridescent sprites), `hoop` (dip + film), `thermos3d` (Sam's
+  silver-taped thermos on a table). `volcano` takes `tipK` / `ground` keys, so the cart can sit on a ramp and roll off it.
+- `cutaway` side `film: "soap"` + preset `CUT_SIDE.soapShoe` (sole floating on a pink film, zero grip). `notebook` HUD `cover`
+  (closed MAGNET GLIDER cover with the 2:14 a.m. stamp) and `shut` (right page flips shut). Held prop `scrap` (cardboard piece).
+- Stances `bow`, `crouch`, `heels_out` (both soles shot forward on soap); arms `adjust_glasses`, `clap`.
+- Tooling: `H25_ACT=3` for `h25-layout-check.mjs`, `h25-probe.mjs`, `h25-qa-jobs.mjs` (`HERO3`); a stills tag containing `a3`
+  renders the Act 3 sheets. `ep1-export.mjs 3` writes act3_beats.json / act3_sfx.json (voice = two parts, part 2 at 102.5 s).

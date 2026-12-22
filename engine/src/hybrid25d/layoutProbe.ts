@@ -7,3 +7,4 @@ export { WORLD_FIG_H } from "./metrics";
 export { FRICTION_CAST } from "../episodes/friction/cast";
 export { POSTERS, rampY } from "./sets/school/anchors";
 export { ACT2, ACT2_FRAMES } from "../episodes/friction/act2";
+export { ACT3, ACT3_FRAMES } from "../episodes/friction/act3";
