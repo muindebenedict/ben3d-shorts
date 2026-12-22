@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Procedural cartoon SFX + voice mix for the Hybrid25D episodes (numpy / scipy + ffmpeg, no samples, deterministic).
 
-  py tools/audio_mix.py preview --out out/sfx_preview.wav
-  py tools/audio_mix.py mix --voice audio/01_act1.mp3 --cues 02-videos/friction-ep1/act1_sfx.json --out out/act1_mix.wav
-  py tools/audio_mix.py mux --video out/act1_silent.mp4 --audio out/act1_mix.wav --out out/act1_final.mp4
+  py tools/audio_mix.py preview --out out/act1/audio/sfx_preview.wav        (--all: every kit sound, to a new file)
+  py tools/audio_mix.py mix --voice audio/01_act1.mp3 --cues 02-videos/friction-ep1/act1_sfx.json --out out/act1/audio/act1_mix.wav
+  py tools/audio_mix.py mux --video out/act1/final/act1_silent.mp4 --audio out/act1/audio/act1_mix.wav --out out/act1/final/act1_final.mp4
+  out/ layout (act1/ act2/ act3/ shared/, each act: final/ audio/ stills/ checks/): see out/README_INDEX.txt
 
 Cue JSON: [{"time_sec": 0.0, "sfx_type": "slide_sweep", "gain_db": -14, "dur": 1.2?}, ...]  (or {"cues": [...]})
 gain_db is relative to the VOICE: 0 dB = the loudest 100 ms of the effect is as loud as the average spoken level, so
@@ -15,7 +16,7 @@ import argparse, json, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt, sosfiltfilt
+from scipy.signal import fftconvolve, butter, sosfilt, sosfiltfilt
 
 SR = 48000
 TAU = 2 * np.pi
@@ -117,8 +118,127 @@ def foam_bubble(d=1.0):
         add(out, fades(tone(glide(f, f * (1.6 + 0.5 * r.random()), n, 1.4)) * np.exp(-tt(q)[:n] * 22), 0.004, 0.02), t0, 0.5 + 0.5 * r.random()); t0 += 0.045 + 0.075 * r.random()
     return fades(lp(out, 1100), 0.02, 0.1)
 
-KIT = {f.__name__: f for f in (dial_beep, dial_lock, vhs_rewind, whoosh_fast, whoosh_soft, slide_sweep, backpack_screech,
-                               sneaker_chirp, impact_thud, book_crash, foam_bubble)}
+# ---------- Act 3 kit (science fair): claps, wood + metal, paper, liquid, small cartoon accents ----------
+def _decay_sines(d, parts):                                           # [(freq, amp, decay /s)]: bells, pings, knocks
+    t = tt(d); return sum(a * np.sin(TAU * f * t) * np.exp(-t * k) for f, a, k in parts)
+
+def _clap(seed, g=1.0):
+    q = 0.035; t = tt(q); return g * fades(bp(noise(q, seed), 900, 4200) * np.exp(-t * 170), 0.0005, 0.01)
+
+def clap_single(d=0.3):
+    out = silence(d); add(out, _clap(121, 1.0), 0); t = tt(d); add(out, lp(noise(d, 122), 1800) * np.exp(-t * 14) * 0.06, 0)
+    return fades(out, 0.0005, 0.06)
+
+def _room(x, rt=1.0, wet=0.35, seed=9):                              # small gym reverb: exponentially decaying noise tail
+    n = int(rt * SR); ir = lp(noise(rt, seed) * np.exp(-np.linspace(0, 6.9, n)), 3500); ir /= np.sqrt(np.sum(ir ** 2))
+    y = fftconvolve(x, ir)[:len(x)]; return (1 - wet) * x + wet * y * np.sqrt(np.mean(x ** 2) / max(1e-12, np.mean(y ** 2)))
+def _clap2(seed, g, lo=700, hi=2600):
+    q = 0.03; t = tt(q); f = lo * (hi / lo) ** np.random.default_rng(seed).random()
+    return g * fades(bp(noise(q, seed), f * 0.6, min(9000, f * 1.8)) * np.exp(-t * 160), 0.0005, 0.008)
+
+def applause_small(d=0.8):                                            # ~120 claps a second, swelling then thinning, in the gym
+    out = silence(d); r = np.random.default_rng(5); n = len(out)
+    for i, t0 in enumerate(np.sort(r.random(int(120 * d))) * (d - 0.04)): add(out, _clap2(1000 + i, 0.3 + 0.7 * r.random()), t0)
+    return _room(fades(out * (0.3 + 0.7 * bump(n, 0.25)), 0.02, 0.3), 1.0, 0.4)
+
+def clap_chant(d=1.9):                                                # half the gym clapping on the beat, twice a second
+    out = silence(d); r = np.random.default_rng(181); t0, k = 0.05, 0
+    while t0 < d - 0.1:
+        for j in range(14): add(out, _clap(181 + k * 20 + j, 0.5 + 0.5 * r.random()), t0 + 0.025 * r.standard_normal() ** 2)
+        t0 += 0.5; k += 1
+    return _room(fades(out + 0.25 * applause_small(d), 0.005, 0.15), 1.0, 0.3)
+
+def wood_creak(d=1.2):                                                # stick-slip: a slowing train of tiny knocks through a wood body
+    out = silence(d); r = np.random.default_rng(151); t0 = 0.0
+    while t0 < d - 0.02:
+        f = 28 + 34 * t0 / d; k = tt(0.02); add(out, np.sin(TAU * 520 * k) * np.exp(-k * 110) + 0.4 * np.sin(TAU * 1180 * k) * np.exp(-k * 160), t0, 0.6 + 0.4 * r.random()); t0 += (1 + 0.25 * (r.random() - 0.5)) / f
+    return fades(bp(out, 250, 2200) * bump(len(out), 0.45), 0.03, 0.12)
+
+def metal_groan(d=2.4):
+    n = len(tt(d)); t = tt(d); f = glide(74, 56, n, 0.8)
+    body = tone(f) + 0.7 * tone(f * 1.035) + 0.35 * tone(f * 2.01) + 0.15 * tone(f * 3.02)        # two close partials beat: a strained frame
+    grit = bp(noise(d, 161), 180, 640) * (0.5 + 0.5 * np.sin(TAU * 11 * t) ** 2) * 0.5
+    return fades(lp(np.tanh(1.2 * (body + grit)), 1400) * bump(n, 0.4), 0.15, 0.4)
+
+def wood_crack(d=0.55):
+    out = silence(d)
+    for t0, g in ((0.0, 1.0), (0.011, 0.7), (0.034, 0.45)):
+        q = 0.05; k = tt(q); add(out, fades(hp(noise(q, 171 + int(t0 * 1000)), 1300) * np.exp(-k * 75), 0.0003, 0.01), t0, g)
+    add(out, impact_thud(0.3) * 0.55, 0.004)
+    return fades(lp(out, 7000), 0.0003, 0.1)
+
+def tap_metal(d=0.32):
+    return fades(warm(_decay_sines(d, ((1820, 1, 26), (2960, .55, 36), (4130, .25, 52))) + 0.3 * hp(noise(d, 181), 2500) * np.exp(-tt(d) * 220), 3200), 0.0005, 0.05)
+
+def click_soft(d=0.08):
+    t = tt(d); return fades(bp(noise(d, 191), 1500, 4200) * np.exp(-t * 320) + 0.5 * np.sin(TAU * 920 * t) * np.exp(-t * 180), 0.0003, 0.02)
+
+def ding(d=0.95):
+    return fades(warm(_decay_sines(d, ((1046.5, 1, 4.5), (2093, .4, 6.5), (2888, .22, 9), (5651, .06, 15))), 3000), 0.002, 0.15)
+
+def hum_low(d=1.6):                                                   # the glider's magnets: a soft mains-like hum
+    t = tt(d); n = len(t); x = (np.sin(TAU * 110 * t) + 0.45 * np.sin(TAU * 220 * t) + 0.18 * np.sin(TAU * 330 * t)) * (1 + 0.12 * np.sin(TAU * 6 * t))
+    return fades(x * bump(n, 0.5) ** 0.5, 0.2, 0.3)
+
+def foam_burst(d=1.2):
+    n = len(tt(d)); surge = lp(swept(noise(d, 201), 220, 1400, 1.1, 0.7), 2400) * bump(n, 0.14) ** 0.8
+    return fades(surge + 0.7 * foam_bubble(d), 0.005, 0.3)
+
+def cloth_rustle(d=0.4):
+    t = tt(d); n = len(t); flick = 0.5 + 0.5 * np.abs(np.sin(TAU * 13 * t + 2 * np.sin(TAU * 3 * t)))
+    return fades(bp(noise(d, 211), 1100, 5200) * flick * bump(n, 0.4), 0.02, 0.08)
+
+def paper_flip(d=0.36):
+    n = len(tt(d)); out = swept(noise(d, 221), 700, 3200, 1.3, 0.8) * bump(n, 0.55) * 0.8
+    q = 0.05; k = tt(q); add(out, fades(bp(noise(q, 222), 280, 950) * np.exp(-k * 60), 0.001, 0.02), d - 0.07, 0.9)   # the page lands
+    return fades(out, 0.01, 0.04)
+
+def paper_rustle(d=0.6):
+    out = cloth_rustle(d) * 0.7; r = np.random.default_rng(231)
+    for i, t0 in enumerate(np.sort(r.random(14)) * (d - 0.03)):
+        q = 0.012; k = tt(q); add(out, hp(noise(q, 232 + i), 2500) * np.exp(-k * 400), t0, 0.5 + 0.5 * r.random())   # crinkles
+    return fades(out, 0.01, 0.06)
+
+def book_thump(d=0.3):
+    return fades(lp(impact_thud(d), 900) + 0.35 * bp(noise(d, 241), 400, 1600) * np.exp(-tt(d) * 70), 0.001, 0.06)
+
+def footsteps(d=3.5):                                                 # soft heel-toe steps, two a second
+    out = silence(d); r = np.random.default_rng(251); t0 = 0.05; i = 0
+    while t0 < d - 0.15:
+        add(out, lp(impact_thud(0.12), 500) * 0.6 + 0.0, t0, 0.8 + 0.2 * r.random()); q = 0.03; k = tt(q)
+        add(out, bp(noise(q, 252 + i), 1200, 3600) * np.exp(-k * 140) * 0.35, t0 + 0.07); t0 += 0.47 + 0.04 * r.random(); i += 1
+    return fades(out, 0.003, 0.08)
+
+def plastic_knock(d=0.25):
+    return fades(_decay_sines(d, ((430, 1, 38), (990, .55, 55), (1710, .2, 80))) + 0.25 * bp(noise(d, 271), 800, 3000) * np.exp(-tt(d) * 260), 0.0005, 0.04)
+
+def slosh(d=1.4):
+    t = tt(d); n = len(t); swells = np.clip(np.sin(np.pi * t * 2.1), 0, 1) ** 1.5
+    return fades(lp(bp(noise(d, 281), 160, 1000), 900) * swells * bump(n, 0.3) ** 0.4 + 0.3 * foam_bubble(d), 0.03, 0.25)
+
+def wave_swash(d=5.5):                                                # the slow pink wave: one long surge with a fizzing foam edge
+    t = tt(d); n = len(t); surge = lp(swept(noise(d, 291), 260, 900, 1.0, 1.0), 1300) * (0.75 + 0.25 * np.sin(TAU * 0.8 * t))
+    fizz = hp(noise(d, 292), 3800) * (0.5 + 0.5 * np.random.default_rng(293).random(n) ** 8) * 0.12
+    return fades((surge + fizz) * bump(n, 0.35) ** 0.6, 0.4, 0.8)
+
+def sneaker_squeal(d=0.6):
+    n = int(round(d * SR)); return fades(_chirp(d, 1550, 2250, 36, 301, 0.8) * bump(n, 0.2) ** 0.7, 0.004, 0.08)
+
+def caster_roll(d=1.4):                                               # cart wheels: rumble + wheel ticks speeding up
+    t = tt(d); n = len(t); out = lp(bp(noise(d, 311), 55, 320), 400) * (0.4 + 0.6 * t / d); t0, i = 0.02, 0
+    while t0 < d - 0.03:
+        q = 0.015; k = tt(q); add(out, np.sin(TAU * 1300 * k) * np.exp(-k * 300) * 0.25, t0); t0 += 1 / (7 + 11 * t0 / d); i += 1
+    return fades(out, 0.05, 0.2)
+
+def boing_small(d=0.5):
+    t = tt(d); n = len(t); f = glide(230, 430, n, 0.5) * (1 + 0.09 * np.sin(TAU * 17 * t) * np.exp(-t * 4))
+    return fades(warm(tone(f) + 0.2 * tone(2 * f), 2600) * np.exp(-t * 6), 0.002, 0.08)
+
+ACT3_KIT = (clap_single, applause_small, clap_chant, wood_creak, metal_groan, wood_crack, tap_metal, click_soft, ding, hum_low, foam_burst,
+            cloth_rustle, paper_flip, paper_rustle, book_thump, footsteps, plastic_knock, slosh, wave_swash, sneaker_squeal, caster_roll, boing_small)
+
+KIT_V1 = (dial_beep, dial_lock, vhs_rewind, whoosh_fast, whoosh_soft, slide_sweep, backpack_screech, sneaker_chirp, impact_thud, book_crash, foam_bubble)  # Acts 1-2 (approved preview)
+KIT = {f.__name__: f for f in KIT_V1 + ACT3_KIT}
 
 
 # ---------- levels ----------
@@ -159,7 +279,7 @@ def master(path, x, lufs=TARGET_LUFS, ceil=CEILING_DB):
 # ---------- commands ----------
 def preview(a):
     gap, out, rows, t = 0.45, [silence(0.25)], [], 0.25
-    for k in KIT:
+    for k in (KIT if a.all else [f.__name__ for f in KIT_V1]):   # the approved preview stays the 11 Act 1-2 sounds
         x = render(k); rows.append((t, k, len(x) / SR)); out += [x, silence(gap)]; t += len(x) / SR + gap
     i, pk = master(a.out, np.concatenate(out) * 0.1, -16.0)
     for t0, k, d in rows: print(f"  {t0:6.2f}s  {k:17s} {d:.2f}s")
@@ -187,7 +307,7 @@ def mux(a):
 
 if __name__ == "__main__":
     P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest="cmd", required=True)
-    p = S.add_parser("preview"); p.add_argument("--out", default="out/sfx_preview.wav"); p.set_defaults(fn=preview)
+    p = S.add_parser("preview"); p.add_argument("--out", default="out/act1/audio/sfx_preview.wav"); p.add_argument("--all", action="store_true", help="every kit sound, Act 3 ones too"); p.set_defaults(fn=preview)
     p = S.add_parser("mix"); p.add_argument("--voice", required=True); p.add_argument("--cues", required=True); p.add_argument("--out", required=True); p.add_argument("--lufs", type=float, default=TARGET_LUFS); p.add_argument("--ceil", type=float, default=CEILING_DB, help="limiter ceiling, dBTP"); p.add_argument("--replace", action="append"); p.set_defaults(fn=mix)
     p = S.add_parser("mux"); p.add_argument("--video", required=True); p.add_argument("--audio", required=True); p.add_argument("--out", required=True); p.set_defaults(fn=mux)
     a = P.parse_args(); a.fn(a)

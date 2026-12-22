@@ -217,7 +217,7 @@ beat("bucket_tips", 186.36, (s) => { const B = FAIR.bubble.bucket; return { ...G
 beat("tidal_wave", 187.92, (s, d) => { const k = cam([-8.2, 0.85, 4.6], [-10.9, 0.4, 0.9], 40);
   return { ...G, step: 1, cam: dollyIn(k, 0.12), actors: [you(stay(YOU_BACK), [{ t: 0, facing: 1, expr: "calm", arms: "relaxed", look: [0.4, 0] }, { t: s(192.6), look: [-0.2, -0.9], expr: "worried" }])], items: [BUCKET({ tip: s(TIP), slow: 2.2 }), FLOOD({ t0: 0 }), BUBBLES()],
     hud: [{ kind: "callout", on: ["you", "shoe_near"], x: 0.78, y: 0.78, t0: s(192.8), t1: d, text: "BUBBLE MIX", sub: "under both soles", col: "#C2408A" }], sfx: [{ t: 0.1, type: "wave_swash", gain_db: M, dur: 5.5 }] }; });
-beat("cut_10", 194.34, (s) => ({ set: "insert", hud: [{ kind: "cutaway", title: "YOUR SNEAKER, TWO FLOORS", sides: [CUT_SIDE.youShoe({ name: "WAX ONLY" }), CUT_SIDE.soapShoe()], t0: -0.05, from: [0.5, 0.8] }], sfx: [{ t: 0.05, type: "whoosh_fast", gain_db: L }] }));
+beat("cut_10", 194.34, (s) => ({ set: "insert", hud: [{ kind: "cutaway", title: "YOUR SNEAKER, TWO FLOORS", sides: [CUT_SIDE.youShoe({ name: "WAX ONLY", chipPad: 22 }), CUT_SIDE.soapShoe({ chipPad: 22 })], t0: -0.05, from: [0.5, 0.8] }], sfx: [{ t: 0.05, type: "whoosh_fast", gain_db: L }] }));
 
 // ============================================ the wedge ============================================
 const SLIDE: PathKey[] = [{ t: 0, p: YOU_BACK, ease: "in" }, { t: 1.1, p: [-12.2, 0, 1.75] }, { t: 2.6, p: onRamp(CR + 0.5, 1.75), ease: "out" }];

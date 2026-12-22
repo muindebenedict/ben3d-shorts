@@ -158,3 +158,10 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - Stances `bow`, `crouch`, `heels_out` (both soles shot forward on soap); arms `adjust_glasses`, `clap`.
 - Tooling: `H25_ACT=3` for `h25-layout-check.mjs`, `h25-probe.mjs`, `h25-qa-jobs.mjs` (`HERO3`); a stills tag containing `a3`
   renders the Act 3 sheets. `ep1-export.mjs 3` writes act3_beats.json / act3_sfx.json (voice = two parts, part 2 at 102.5 s).
+- `cutaway` side `chipPad` (px): insets the % chip from the panel corner so its ink never touches the frame (Act 3 `cut_10` uses 22).
+- Mixer kit (`tools/audio_mix.py`, Act 3): `clap_single`, `applause_small` (dense, small gym reverb), `clap_chant` (claps on the beat),
+  wood (`wood_creak`, `wood_crack`), metal (`metal_groan`, `tap_metal`, `caster_roll`), paper (`paper_flip`, `paper_rustle`,
+  `book_thump`), liquid (`slosh`, `wave_swash`, `foam_burst`), `click_soft`, `ding`, `hum_low`, `cloth_rustle`, `footsteps`,
+  `plastic_knock`, `sneaker_squeal`, `boing_small`. `preview` still writes only the 11 approved Act 1-2 sounds (`--all` for every one).
+  Lesson: code-synthesised voices (laughs, cheers, sneezes, crowd babble) read as snare rolls / white noise to a listener model;
+  leave those beats to the narrator or use recorded/generated sound, never a synth stand-in.

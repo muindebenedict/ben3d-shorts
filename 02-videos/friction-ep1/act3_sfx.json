@@ -1,11 +1,5 @@
 [
  {
-  "time_sec": 0,
-  "sfx_type": "crowd_murmur",
-  "gain_db": -18,
-  "dur": 2.3
- },
- {
   "time_sec": 2.7,
   "sfx_type": "sneaker_chirp",
   "gain_db": -16,
@@ -113,8 +107,8 @@
  },
  {
   "time_sec": 98.5,
-  "sfx_type": "crowd_cheer",
-  "gain_db": -14,
+  "sfx_type": "applause_small",
+  "gain_db": -16,
   "dur": 1.9
  },
  {
@@ -124,8 +118,8 @@
  },
  {
   "time_sec": 104.3,
-  "sfx_type": "crowd_cheer",
-  "gain_db": -16,
+  "sfx_type": "applause_small",
+  "gain_db": -18,
   "dur": 1.8
  },
  {
@@ -141,7 +135,7 @@
  },
  {
   "time_sec": 109.8,
-  "sfx_type": "crowd_chant",
+  "sfx_type": "clap_chant",
   "gain_db": -16,
   "dur": 1.9
  },
@@ -157,12 +151,6 @@
   "dur": 1.6
  },
  {
-  "time_sec": 133,
-  "sfx_type": "kids_laugh",
-  "gain_db": -16,
-  "dur": 1.2
- },
- {
   "time_sec": 141.3,
   "sfx_type": "paper_flip",
   "gain_db": -14
@@ -176,11 +164,6 @@
   "time_sec": 149.3,
   "sfx_type": "paper_rustle",
   "gain_db": -16
- },
- {
-  "time_sec": 181.06,
-  "sfx_type": "sneeze",
-  "gain_db": -12
  },
  {
   "time_sec": 182.8,

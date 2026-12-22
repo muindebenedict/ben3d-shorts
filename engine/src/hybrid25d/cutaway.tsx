@@ -22,6 +22,7 @@ export type CutSide = {
   stopAt?: number;                                                             // seconds: slides until then, then bites
   arrows?: CutArrow[]; field?: string; verdict?: string;
   film?: "soap";                                                               // a liquid layer under the sole: it floats, no contact points (Act 3)
+  chipPad?: number;                                                            // px: insets the % chip from the panel corner (Act 3; default 0 = as before)
 };
 export type CutSpec = { kind: "cutaway"; title?: string; sides: CutSide[]; t0?: number; from?: [number, number] };
 
@@ -108,7 +109,7 @@ const Panel: React.FC<{ s: CutSide; t: number; uid: string; pill?: number }> = (
       <g transform={`translate(${LENS.x},${LENS.y}) scale(${Math.max(0.001, lens)})`}><Lens s={s} uid={uid} dx={d * travel * 1.6} t={t} /></g>
     </g>
     <path d={wobble(8, 8, W - 16, H - 16, k)} fill="none" stroke={INK} strokeWidth={13} strokeLinejoin="round" />
-    <g transform={`translate(${s.arrows?.some((a) => a.lane === "top" && a.dir < 0) ? W - 26 - cw / 2 : 26 + cw / 2},${54}) rotate(-3) scale(${pop})`}><rect x={-cw / 2} y={-46} width={cw} height={92} rx={30} fill={col} stroke={INK} strokeWidth={8} /><text y={25} textAnchor="middle" fill="#FFFFFF" stroke={INK} strokeWidth={9} paintOrder="stroke" style={{ font: `900 68px ${FONT}` }}>{chip}</text></g>
+    <g transform={`translate(${s.arrows?.some((a) => a.lane === "top" && a.dir < 0) ? W - 26 - (s.chipPad ?? 0) - cw / 2 : 26 + (s.chipPad ?? 0) + cw / 2},${54 + 0.7 * (s.chipPad ?? 0)}) rotate(-3) scale(${pop})`}><rect x={-cw / 2} y={-46} width={cw} height={92} rx={30} fill={col} stroke={INK} strokeWidth={8} /><text y={25} textAnchor="middle" fill="#FFFFFF" stroke={INK} strokeWidth={9} paintOrder="stroke" style={{ font: `900 68px ${FONT}` }}>{chip}</text></g>
     <g transform={`translate(${W / 2},${H - 8}) scale(${pop})`}><rect x={-(pn * 13.4 + 34)} y={-33} width={pn * 26.8 + 68} height={66} rx={18} fill={CREAM} stroke={INK} strokeWidth={8} /><text y={14} textAnchor="middle" fill={INK} style={{ font: `900 40px ${FONT}` }}>{s.name}</text></g>
   </g>;
 };
