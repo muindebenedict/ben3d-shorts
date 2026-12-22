@@ -42,6 +42,7 @@ export type Pose2D = {
   coat?: { k: number; drip: number }; tapeLoop?: number; socks?: string; // Act 4+: red foam all over, Sam's tape loop on the near elbow (value = swing, rad), socks instead of shoes
   headSq?: [number, number]; // head squash / stretch about the chin (x, y scale): takes, hits, gulps
   bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
+  hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -188,13 +189,14 @@ export function partPoint(cast: CastDef, pose: Pose2D, part: BodyPart): P2 {
 const spinePt = (bend: number, L: number, u: number): P2 => { if (Math.abs(bend) < 1e-4) return [0, -L * u]; const q = Math.min(1, u), a = bend * q, R = L / bend, x = R * (1 - Math.cos(a)), y = -R * Math.sin(a), r = (u - q) * L; return [x + r * Math.sin(bend), y - r * Math.cos(bend)]; };
 let LAYER: HTMLCanvasElement | null = null;
 /** draws a torso straight on a side canvas, then lays it along the bent spine in thin rows: every garment bends without knowing it */
-function bentLayer(c: CanvasRenderingContext2D, body: BodyCtx, f: (b: BodyCtx) => void, bend: number, L: number, shW: number) {
+function bentLayer(c: CanvasRenderingContext2D, body: BodyCtx, f: (b: BodyCtx) => void, bend: number, L: number, shW: number, hem = 0) {
   const m = c.getTransform(), q = Math.max(0.2, Math.hypot(m.c, m.d)), H = body.H, hw = Math.max(0.3 * H, shW * 2.4), up = L * 1.32, dn = Math.max(0.05 * H, body.hemY - body.hip[1] + 0.09 * H), W = Math.ceil(2 * hw * q), HH = Math.ceil((up + dn) * q);
   if (!LAYER) LAYER = document.createElement("canvas"); if (LAYER.width < W) LAYER.width = W; if (LAYER.height < HH) LAYER.height = HH;
   const l = LAYER.getContext("2d")!; l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, LAYER.width, LAYER.height); l.save(); l.setTransform(q, 0, 0, q, hw * q, up * q); l.translate(0, -body.hip[1]); f({ ...body, c: l }); l.restore();
   const N = Math.max(12, Math.ceil(HH / 5)), rh = HH / N, lap = 1.5; // rows from the hem up; each overlaps the one below
   for (let i = N - 1; i >= 0; i--) { const y0 = i * rh, y1 = Math.min(HH, y0 + rh + lap), mid = (y0 + rh / 2) / q - up, u = -mid / L, [x, y] = spinePt(bend, L, u), a = bend * Math.max(0, Math.min(1, u));
-    c.save(); c.translate(x, body.hip[1] + (u < 0 ? mid : y)); if (a) c.rotate(a); c.drawImage(LAYER, 0, y0, W, y1 - y0, -hw, -rh / 2 / q, 2 * hw, (y1 - y0) / q); c.restore(); }
+    const s = u < 0 && hem ? Math.min(1, mid / (0.07 * H)) : 0, q2 = hem * s * s * (3 - 2 * s); // below the hips the cloth hangs down (hem = angle back to the vertical)
+    c.save(); c.translate(u < 0 ? mid * Math.sin(q2) : x, body.hip[1] + (u < 0 ? mid * Math.cos(q2) : y)); if (a || q2) c.rotate(a - q2); c.drawImage(LAYER, 0, y0, W, y1 - y0, -hw, -rh / 2 / q, 2 * hw, (y1 - y0) / q); c.restore(); }
 }
 /** elbow and knee as one soft curve instead of a corner: `cap` = share of each bone that belongs to the bend */
 const softLimb = (a: P2, j: P2, b: P2, cap: number) => fillet(a, j, b, 1e6, 14, cap);
@@ -257,7 +259,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H + shIn, shY + shDy], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H - shIn, shY + shDy];
   // spine curve: where the shoulders end up when the back bends (origin = hip, angle grows from the hips up)
   const bend = pose.bend ?? 0, SL = hipY - shY, chestAt = spinePt(bend, SL, 1), toChest = () => { if (!bend) return; c.translate(chestAt[0], hipY + chestAt[1]); c.rotate(bend); c.translate(0, -shY); };
-  const torsoLayer = (f: (b: BodyCtx) => void) => { if (!bend) f(body); else bentLayer(c, body, f, bend, SL, shW); };
+  const torsoLayer = (f: (b: BodyCtx) => void) => { if (!bend) f(body); else bentLayer(c, body, f, bend, SL, shW, pose.hem); };
   const armPts = (ap: ArmPose, s: P2, outward: number) => {
     const fx = k < 0.2 ? outward : 1; // front view: +x means outward for each arm
     let tgt: P2 = [s[0] + fx * ap.hand[0] * H, s[1] - ap.hand[1] * H];

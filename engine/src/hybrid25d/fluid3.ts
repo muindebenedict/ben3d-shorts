@@ -71,7 +71,8 @@ export function fluidActor(tr: ActorTrack, t: number, o: ResolveOpts, def: CastD
   // spine: hips first, chest a moment later; the difference is the curve of the back. A push of the ground (car, bump) tips the body
   const acc = tr.mode === "walk" || tr.mode === "run" ? 0 : lim((run(bump(0.2, 0.04, fr), "px") - 2 * run(bump(0.2, 0.04, fr), "px", 3) + run(bump(0.2, 0.04, fr), "px", 6)) / 0.01, 9);
   const sway = 0.013 * wander(t, sd, 0.27) * loose - 0.012 * acc * facing, hipL = HIP_SHARE * f("lean", "hip"), chestL = f("lean", "chest") + sway;
-  p.lean = hipL; p.bend = lim(chestL - hipL, 0.75); if (still && raw.hipDrop < 0.12) p.hipX = 0.0075 * wander(t + 3, sd, 0.21);
+  // a stoop is a round back, not a tilted plank; coats and skirts hang from the hips and trail behind a run
+  const st = def.stoop ?? 0, vx = facing * (now("px") - run(bump(0.2, 0.1, fr), "px")) / 0.1; p.lean = hipL - 0.7 * st; p.bend = lim(chestL - hipL + 0.7 * st, 0.75); p.hem = raw.hipDrop < 0.12 ? lim(0.9 * (hipL + 0.3 * st) + 0.7 * (f("lean", "hip", 0.1) - f("lean", "hip")) - 0.035 * vx, 0.5) : 0; if (still && raw.hipDrop < 0.12) p.hipX = 0.0075 * wander(t + 3, sd, 0.21);
   p.sy = lim(f("sy", "squash") - 1, 0.2) + 1;
   // head: own tilt early, its weight drags behind the chest and behind every rise and fall of the body
   const headOf = (e: number) => f("tilt", "head", e) + 0.62 * (f("lean", "drag", e) - f("lean", "chest", e)), headT = headOf(0) + 0.02 * wander(t, sd + 5, 0.31) * loose;
