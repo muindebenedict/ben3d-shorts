@@ -21,3 +21,9 @@ tolerance. Any other difference on this still fails the check.
 2. Save the mat's painted canvas next to the still. Canvas differs = text drawing; canvas equal = texture filtering on the GPU side.
 3. Fix it in new sets only. Episode 1 must stay as published.
 4. If a second still ever shows the same behaviour, do this first: it is then a general fault, not one odd still.
+
+## 2. Still simple after the detail upgrade (PR 10, 22 Dec 2026)
+Not faults. Upgrade each one when a script needs it (Just-In-Time Rich Detail Bar, `rules/HYBRID-25D-V3.md` section 1b), then delete its line.
+- Trucks and buses still have simple interiors.
+- Sets outside the upgraded street and the 8 rooms have not had the extra surface and clutter pass yet.
+- The leaf shadows on the street pavement looked slightly blocky in the first second of the HD test clip.

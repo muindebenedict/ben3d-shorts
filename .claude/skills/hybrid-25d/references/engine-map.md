@@ -38,9 +38,11 @@
 | `face3.ts` `expr3.ts` | parametric mouths and eyes, overlays, presets | `EXPR3` (merged into `EXPR`, old names win) |
 | `poses3.ts` `hands3.ts` `parts/props3.ts` | arms, stances, hand shapes, 46 props | `ARMS3`, `STANCES3`, `PROPS3`, `HOLD3` |
 | `moves3.ts` | gaits and body acts | `GAITS3`, `ACTS3`, `footfalls`, `crowdAct`; actor fields `gait`, `acts` |
+| `acting3.ts` | uneven breath, blinks, weight, glances (inside `fluid`) | nothing to call; `Beat.live` for the camera |
+| `sound3.ts` + `tools/score.py` | soft effects from the beats, one low background, ducking, check | `h25-sound-plan.mjs`, `score.py mix / check / preview / audit` |
 | `speech3.ts` | word timings -> mouth, brows, nods, hands | `wordsOf`, `castSpeech`, `listenKeys`, `cutPoints`, `accents`; actor field `speech` |
 | `camera3.ts` `lighting3.ts` | shots, pacing, safe boxes, light bands | `cam3`, `both`, `PACING3`, `SAFE3`, `cutPlan3`, `pacingCheck`, `LIGHT3`, `mixLight` |
-| `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 36 sets | `SPOT3`, `SET_IDS3` |
+| `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 39 sets | `SPOT3`, `SET_IDS3` |
 | `vehicles3.tsx` | item `vehicle3` | `VEHICLES3`, `rideTrack(v, seat)`, `rideAt`, `yawOf` |
 | `cel3.tsx` `fx3.tsx` `animals3.tsx` | live canvas card, item `fx3`, item `animal3` | `CelCard`, `FX3`, `fxLanding`, `fxSuperSpeed`, `fxSteps`, `ANIMAL_IDS3` |
 | `devices3.tsx` | 29 HUD devices + 40 icons | `DEVICE_IDS3`, `ICONS3`, `Icon3`, `DRAWINGS3` |

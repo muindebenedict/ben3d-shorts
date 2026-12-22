@@ -11,6 +11,10 @@ Format is LOCKED: 9:16, 720x1280, 30 fps. Reply in English only (every reply, st
 
 Hybrid25D quick rules: import `engine/src/hybrid25d/kit3.ts`, use its named parts before drawing anything new, keep Episode 1 (`engine/src/episodes/friction`)
 pixel-identical, never render on the laptop (stills: push a tag `kit-h25-*` or `stills-h25-*`).
+- **Just-In-Time Rich Detail Bar:** upgrade only the vehicles and places this script uses, before rendering, to the full bar (sharp, worn, lit, layered, readable), then save them into the kit. V3 section 1b.
+- **Sound:** `tools/score.py`: ONE quiet low background under the whole video (-25 dB under words, -20 dB in pauses), soft effects from `h25-sound-plan.mjs`. No music per scene, no sound per room,
+  never a bare voice with sharp effects over dead silence. V3 section 6b.
+- **Movement:** `fluid` on; `h25-acting-check.mjs`, `h25-feet-check.mjs` and `h25-fluid-check.mjs` must pass. V3 section 5.
 **"Study / learn from this channel"** = follow `docs/studies/README.md` step by step (last study: `docs/studies/toi-2026-12.md`), then grow kit 3 with only what is new.
 
 ## 1. Every new chat: bootstrap first, no questions

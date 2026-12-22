@@ -10,7 +10,7 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
 
 ## Read first
 0. `rules/HYBRID-25D-V3.md`: **kit 3, the default toolbox for every new video**: pacing, 48 roles + unlimited extras, 53 new expressions (73 in all), props,
-   motions, the fluid motion layer (stage prop `fluid`, on for every new video), word-timed speech, `cam3` cameras, 36 sets with detailed streets, rooms and car interiors, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
+   motions, the fluid motion layer (stage prop `fluid`, on for every new video), word-timed speech, `cam3` cameras, 39 sets with detailed streets, rooms and car interiors, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
 1. `rules/HYBRID-25D-V1.md`: look, cast, 2D-on-3D architecture, expression system, motion rules, speed guardrails, checks.
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
@@ -39,7 +39,8 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
 ## Workflow (script + voiceover -> video)
 0. `import * as K from "../../hybrid25d/kit3"` in the episode. Use kit 3 names first; the older parts below still work and mix with them.
 1. Script -> beat sheet: one `Beat` per shot, **1.2-2.2 s on average, 4 s at most** (`K.PACING3`, `K.cutPlan3`, `K.pacingCheck`), a new place or state every 20 s. Frame-0 hook: something is already moving on frame 0.
-2. Pick sets (kit 3: `...K.place3("cafe3")`, spots in `K.SPOT3`; older: `court`, `balcony`, `garage`, the school sets; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
+2. **Just-In-Time Rich Detail Bar** (V3 section 1b): list the vehicles and places of this script, upgrade only those that are still simple (`docs/FOLLOW-UPS.md` section 2) or new, save them into the kit, then block shots.
+   Pick sets (kit 3: `...K.place3("cafe3")`, spots in `K.SPOT3`; older: `court`, `balcony`, `garage`, the school sets; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
    reusing `kit3d.ts` builders). Author `cam` (16:9) AND `cam9` (9:16) for every 3D beat.
 3. Cast: the family (`son`, `mother`, `father`), role presets (chef, teacher, student, friend_a, friend_b, doctor, driver,
    shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
@@ -54,6 +55,7 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
 5. Inserts for explanations (`insert` beats): the `cutaway` HUD (`cutaway.tsx`, data-driven grip / force cross-section) first, then `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
 6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
    Before any still: `node scripts/h25-kit3-smoke.mjs` when the kit changed, and `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
+   Sound (V3 section 6b): `node scripts/h25-sound-plan.mjs <beats> <sound.json>`, then `tools/score.py mix` and `check`: one low background for the whole video, soft effects, 0 findings.
 7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
 
@@ -70,6 +72,8 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
 - [ ] Ink and units: earlier strokes persist through every writing keyframe; every equation line carries its units.
 - [ ] Dialogue and pointers: bubbles next to their speaker, not over a silent neighbour (lint `bubble`); interior callouts aim at the empty space or prop centre.
 - [ ] Small props and pills: taped or patched props high-contrast before their card; paired cutaway pills one width and one font size.
+- [ ] `node scripts/h25-acting-check.mjs` clean; no walk warning from `h25-sound-plan.mjs`; `score.py check` 0 findings.
+- [ ] Every vehicle and place of the script meets the detail bar; role things only in their role (fare meter only in a taxi).
 - [ ] The regression stills (v1.5 + every approved act) are pixel-identical.
 
 ## Hard rules

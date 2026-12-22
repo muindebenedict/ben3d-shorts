@@ -43,6 +43,10 @@ more people, word-timed acting. Episode 1 itself is published and stays frozen: 
 - Default Hybrid25D v1.5 output must stay pixel-identical. Stick3D files and `CLAUDE.md` are off limits without approval.
 
 ## 6. Sound
+- **New videos: `tools/score.py`, one low background sound under the whole video plus soft effects** (`rules/HYBRID-25D-V3.md` section 6b). The same sound from start to end: no music per scene,
+  no sound per room. Background -25 dB under words, -20 dB in pauses; effects -16 to -28 dB, 3 dB less under words; film -14 LUFS, under -1 dBTP. Never a bare voice with sharp effects
+  over dead silence. Silence only on purpose, 0.25-0.6 s before the biggest punchline. `score.py check` must print 0 findings.
+- Episode 1 only (the three lines below):
 - Stylised, clean, animated effects from `tools/audio_mix.py`; no hyper-real foley. 12-18 dB under the voice, soft fades,
   no clicks. Final muxed video about -14 LUFS.
 - Act 6: duck or replace the spoken "Beep" in `audio/06_act5_6_ending.mp3` with `dial_beep`.
@@ -100,6 +104,12 @@ Checked before any still is shown. Items marked (lint) fail `node scripts/h25-la
 - **Waivers:** an approved shot that predates a lint rule stays pixel-identical and is listed by name in `WAIVE` in
   `engine/scripts/h25-layout-check.mjs`, with the reason. New shots are never waived.
 
+- **Just-In-Time Rich Detail Bar:** only the vehicles and places a script really uses are upgraded, before rendering, and saved back into the kit. Every one of them: sharp worn materials with
+  purposeful detail, deep light, crisp contact shadows, three layers, things that belong there, quiet behind talking people. Role things stay with their role (fare meter only in a taxi).
+  Full wording: `rules/HYBRID-25D-V3.md` section 1b.
+- **No machine acting:** `fluid` on; one or two body parts per stressed word, eyes before the head, one hand before the other, a rest after a line, natural walking speed
+  (`K.paceOf`). `node scripts/h25-acting-check.mjs` must print 0 outside the wanted range.
+
 ## 9. Pre-approval checklist (Acts 4-6 and later)
 Tick every line on full-size stills before a film render, and again on frames taken from the finished MP4.
 1. Layout lint: 0 findings, 0 new waivers. 29/29 baseline stills identical on the exact commit that gets filmed.
@@ -111,4 +121,4 @@ Tick every line on full-size stills before a film render, and again on frames ta
 7. Loose props near feet and hands do not read as worn or held by the wrong person.
 8. Cameras that look back past the action see a finished set (no bare walls, no blank void).
 9. Holds drift, passerby wipes only at eye level (never in high-camera shots), no frozen frames.
-10. Sound: 12-18 dB under the voice, no synthetic voices (laughs, cheers, sneezes), final mix -14.0 LUFS / -1.3 dBTP.
+10. Sound: `score.py check` 0 findings, one even background, no synthetic voices (laughs, cheers, sneezes), final mix -14 LUFS, true peak under -1 dBTP.
