@@ -65,6 +65,8 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
 ## 5. Motion
 - **Gaits** (`gait:` while the path moves, `mode: "walk"`): stroll jog sprint super_run heavy sneak march tiptoe stagger tired waddle.
   `footfalls(track, gait, H, a, b)` gives the step times for dust, sound and camera bumps.
+- **Feet rule:** a sole on the ground never glides. In `moves3.ts` use `stance()` (step out, hold, step back one foot at a time) for any act that moves planted feet;
+  `legs()` is only for feet in the air. Check with `node scripts/h25-feet-check.mjs` (1 s, every gait, stop and act; `--all` lists the numbers).
 - **Acts** (`acts: [{ do, t, d?, k?, dir?, keep?, expr?, arms? }]`, layered on the keys): take flinch dodge push pull sudden_stop slip
   fall_back fall_fwd faint trip get_up joy_jump land double_take nod shake_head head_bob laugh sob shiver sneeze yawn gulp bow facepalm
   think celebrate dance sleep_sway idle_shift stomp tap_foot peek recoil punch kick throw catch look_around pant lean_in float
@@ -137,7 +139,7 @@ Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, se
 One device per shot, at most one new device per 20 s, and the same device returns as a running gag. 40 icons: `ICONS3`.
 
 ## 12. Checks (nothing renders on the owner's laptop)
-1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs` (run together, under a minute).
+1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs` (run together, under a minute).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
    A mismatch passes only if the new image is **exactly** one the film code also makes (`tools/stills_recheck.py`: recorded in
