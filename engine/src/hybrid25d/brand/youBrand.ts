@@ -108,7 +108,7 @@ function bust(c: C2, lw: number) {
     c.save(); c.translate(x2, y2); c.rotate(bend * -0.004); c.beginPath(); c.roundRect(-34, -10, 68, 92, 14); fillInk(c, "#2E8C86", lw * 0.8); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(-20, 8, 12, 56); c.restore(); }
 }
 type Look = { k: number; lid: number; open: number; closed?: boolean };
-const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.05, open: 0.74 }, b: { k: 0, lid: 0.24, open: 0.74 }, c: { k: 0, lid: 0.3, open: 0, closed: true } };
+const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.15, open: 0.76 }, b: { k: 0, lid: 0.24, open: 0.74 }, c: { k: 0, lid: 0.3, open: 0, closed: true } };
 export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg: [string, string] = ["#6FE0D2", "#17A398"]) {
   setH25Style("v2", true);
   const L = LOOKS[look], q = S / 2048; c.save(); c.scale(q, q);
@@ -130,6 +130,7 @@ export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg
         lip(); cc.fillStyle = "#5A1F33"; cc.fill(); cc.save(); lip(); cc.clip(); cc.fillStyle = "#F07F86"; cc.beginPath(); cc.ellipse(mx + W * 0.06, my + Hh * 0.92, W * 0.62, Hh * 0.42, 0, 0, 7); cc.fill(); cc.fillStyle = "#FFFFFF"; cc.beginPath(); cc.moveTo(mx - W, my - Hh * 0.2); cc.lineTo(mx + W, my - Hh * 0.2); cc.lineTo(mx + W, my + Hh * 0.12); cc.quadraticCurveTo(mx, my + Hh * 0.34, mx - W, my + Hh * 0.12); cc.closePath(); cc.fill(); cc.restore(); lip(); ink(cc, h.lw * 1.05);
         for (const s of [-1, 1]) { cc.beginPath(); cc.moveTo(mx + s * W * 1.02, my - 0.045 * a); cc.quadraticCurveTo(mx + s * W * 1.16, my, mx + s * W * 1.02, my + 0.035 * a); ink(cc, h.lw * 0.7); } }
     } } as unknown as ReturnType<typeof buildCast>;
+  c.translate(1024, 2048); c.scale(0.955, 0.955); c.translate(-1024, -2048); // headroom for the circle crop
   bust(c, lw * 0.98);
   c.save(); c.translate(985, 1385); c.rotate(0.055); c.translate(0, -((P.headTop - P.chin) / 2) * H * K); c.scale(K, K); c.translate(-384, -headY);
   c.beginPath(); c.rect(-400, -400, 1600, 992 - P.chin * H + lwF * 0.55 + 400); c.clip(); // everything above the chin line
