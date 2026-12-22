@@ -14,7 +14,7 @@ export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" 
   | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge" | "kneel" | "dig" | "towed" | "stoop"; // slope work and knocks (Act 3 patch)
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "link" | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "grip_bar" | "heave_bar" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "slap_down" | "loop_pull" | "duck_cover" | "brace_back" | "tuck" | "hook" | "haul_side" | "strap_out" | "fling" | "jam" | "catch_low" | "hug_front" | "palms_down" | "wrists_up" | "wrists_pull";
+  | "link" | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "grip_bar" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "slap_down" | "loop_pull" | "duck_cover" | "brace_back" | "tuck" | "hook" | "haul_side" | "strap_out" | "fling" | "jam" | "catch_low" | "hug_front" | "palms_down" | "wrists_up" | "wrists_pull";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -117,9 +117,8 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   tuck: [{ hand: [0.235, -0.055], shape: "fist" }, { hand: [0.03, -0.225], shape: "relaxed" }],                                    // reaching low and forward to slip something behind a thing on a table
   brace_back: [{ hand: [-0.15, -0.195], shape: "relaxed", rot: -1.2 }, { hand: [-0.09, -0.225], shape: "relaxed", rot: -1.2 }],            // seated, leaning back on both hands
   duck_cover: [{ hand: [0.1, 0.21], shape: "open_talk", rot: 0.9 }, { hand: [0.15, 0.19], shape: "open_talk", rot: 0.5 }],     // both forearms thrown up over the head
-  // a school locker has a short pull bar: one fist on it (three-quarter), and both hung back on it in "heave" (profile)
+  // a school locker has a short pull bar: one fist on it, the other arm at rest
   grip_bar: [{ hand: [0.05, -0.235], shape: "relaxed" }, { hand: [0.172, 0.118], shape: "fist" }],
-  heave_bar: [{ hand: [0.208, 0.047], shape: "fist" }, { hand: [0.092, 0.07], shape: "fist" }],
   grip_heave: [{ hand: [0.28, 0.07], shape: "fist" }, { hand: [0.12, 0.07], shape: "fist" }],                            // same grip with the body hung back in "heave": reach pushed forward and down so the fists stay on the handle
 };
 // stances: planted feet + hip drop + lean for a body that is NOT walking (skating at 10 %, bracing, toppling). Feet stay on the
