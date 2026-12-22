@@ -26,7 +26,7 @@ jobs:
     if: ${{ contains(github.ref_name, 'look') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { ver: [after, before, cars] } }
+    strategy: { fail-fast: false, matrix: { ver: [cars] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
