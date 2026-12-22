@@ -12,21 +12,21 @@ export type HatKind2 = "cap_back" | "beanie_slouch" | "sun_hat" | "peaked_cap" |
 
 type Circ = [number, number, number];
 /** union of circles with one shared ink outline (curls, puffs) */
-const cloud = (h: HeadCtx, cs: Circ[], col: HairCols, curl = true) => {
+export const cloud = (h: HeadCtx, cs: Circ[], col: HairCols, curl = true) => {
   const { c, lw } = h;
   for (const [x, y, r] of cs) { c.beginPath(); c.arc(x, y, r + lw, 0, 7); c.fillStyle = INK; c.fill(); }
   for (const [x, y, r] of cs) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col.hair; c.fill(); }
   if (curl) for (const [x, y, r] of cs) { c.beginPath(); c.arc(x + r * 0.1, y + r * 0.12, r * 0.5, 3.7, 5.5); ink(c, lw * 0.5, col.fold); }
 };
 /** fill, clipped inner details, ink on top */
-const shell = (h: HeadCtx, path: () => void, col: HairCols, inside?: () => void) => {
+export const shell = (h: HeadCtx, path: () => void, col: HairCols, inside?: () => void) => {
   const { c, lw } = h; path(); c.fillStyle = col.hair; c.fill();
   if (inside) { c.save(); path(); c.clip(); inside(); c.restore(); } path(); ink(c, lw * 1.05);
 };
-const shine = (h: HeadCtx, col: HairCols, y = -0.86) => { const { c, a, b } = h; c.beginPath(); c.moveTo(-0.62 * a, y * b); c.quadraticCurveTo(-0.05 * a, (y - 0.2) * b, 0.5 * a, y * b); ink(c, 0.085 * a, col.accent ?? col.fold); };
+export const shine = (h: HeadCtx, col: HairCols, y = -0.86) => { const { c, a, b } = h; c.beginPath(); c.moveTo(-0.62 * a, y * b); c.quadraticCurveTo(-0.05 * a, (y - 0.2) * b, 0.5 * a, y * b); ink(c, 0.085 * a, col.accent ?? col.fold); };
 
 // ---------- long hair: side part curtain + panel behind the head; wave > 0 = wavy edge ----------
-const longHair = (len: number, wave: number): HairPart => ({
+export const longHair = (len: number, wave: number): HairPart => ({
   top: 1.24,
   back: (h, col) => {
     const { c, a, b, k, pose, lw } = h, sw = pose.follow.hair * 0.1 * a, n = 5, L = -1.13 * a - 0.12 * a * k, R = 1.13 * a - 0.3 * a * k, yy = (i: number) => (-0.5 + ((len + 0.5) * i) / n) * b;
@@ -50,7 +50,7 @@ const longHair = (len: number, wave: number): HairPart => ({
   tie: (h) => [-0.62 * h.a, -0.95 * h.b], clips: (h) => [[-0.74 * h.a, -0.55 * h.b, -0.95]],
 });
 
-const smoothCap = (h: HeadCtx, col: HairCols, fringe: boolean) => shell(h, () => capPath(h, fringe), col, () => {
+export const smoothCap = (h: HeadCtx, col: HairCols, fringe: boolean) => shell(h, () => capPath(h, fringe), col, () => {
   const { c, a, b, lw } = h; shine(h, col, -0.84);
   strand(c, [0.72 * a, -0.6 * b, 0.1 * a, -1.0 * b, -0.6 * a, -0.86 * b], col.fold, lw * 0.55); strand(c, [0.3 * a, -0.62 * b, -0.2 * a, -0.92 * b, -0.8 * a, -0.6 * b], col.fold, lw * 0.5);
 });
@@ -65,7 +65,7 @@ const topBun: HairPart = {
   },
   front: (h, col) => { smoothCap(h, col, false); const { c, a, b, k, lw } = h; for (const s of k < 0.2 ? [-1, 1] : [-1]) band(c, () => { c.beginPath(); c.moveTo(s * 0.98 * a, -0.05 * b); c.quadraticCurveTo(s * 1.08 * a, 0.2 * b, s * 0.98 * a, 0.42 * b); }, 0.05 * a, col.hair, lw * 0.6); },
 };
-const braid = (h: HeadCtx, col: HairCols, x: number, y: number, len: number, tie: string, sw: number) => {
+export const braid = (h: HeadCtx, col: HairCols, x: number, y: number, len: number, tie: string, sw: number) => {
   const { c, a, b, lw } = h, n = 5;
   for (let i = n; i >= 0; i--) {
     const u = i / n, X = x + sw * u * u * 0.3 * a, Y = y + u * len * b, r = (0.2 - 0.05 * u) * a; c.beginPath();
@@ -112,7 +112,7 @@ const spiky: HairPart = { top: 1.52, front: (h, col) => {
 } };
 
 // ---------- textured / natural hair ----------
-const ring = (cx: number, cy: number, R: number, n: number, r: number, ph = 0): Circ[] => [[cx, cy, R], ...Array.from({ length: n }, (_, i): Circ => { const t = ph + (i / n) * Math.PI * 2; return [cx + Math.cos(t) * R * 0.9, cy + Math.sin(t) * R * 0.9, r * (0.92 + 0.08 * ((i * 7) % 3))]; })];
+export const ring = (cx: number, cy: number, R: number, n: number, r: number, ph = 0): Circ[] => [[cx, cy, R], ...Array.from({ length: n }, (_, i): Circ => { const t = ph + (i / n) * Math.PI * 2; return [cx + Math.cos(t) * R * 0.9, cy + Math.sin(t) * R * 0.9, r * (0.92 + 0.08 * ((i * 7) % 3))]; })];
 const puffs: HairPart = {
   top: 1.66,
   back: (h, col) => { const { a, b, k } = h; cloud(h, ring((-0.86 - 0.02 * k) * a, -1.06 * b, 0.34 * a, 9, 0.16 * a), col, false); cloud(h, ring((0.86 - 0.3 * k) * a, -1.06 * b, 0.34 * a, 9, 0.16 * a, 0.3), col, false); },
@@ -205,14 +205,14 @@ export function drawHairBackView(h0: HeadCtx, style: string, col: HairCols) {
 }
 
 // ---------- headwear ----------
-const domeP = (c: C2, a: number, b: number, k: number, y0: number, top: number, wid = 1.08) => { const sh = -0.05 * a * k; c.beginPath(); c.moveTo(-wid * a + sh, y0); c.bezierCurveTo(-wid * a + sh, top * b * 0.66, -0.64 * a + sh, top * b, 0.02 * a, top * b); c.bezierCurveTo(0.68 * a, top * b, wid * a, top * b * 0.66, wid * a - 0.06 * a * k, y0); c.quadraticCurveTo(0, y0 + 0.1 * b, -wid * a + sh, y0); c.closePath(); };
-const inkDome = (h: HeadCtx, y0: number, top: number, wid: number, col: string, inside?: () => void) => { const { c, a, b, k, lw } = h, p = () => domeP(c, a, b, k, y0 * b, top, wid); p(); c.fillStyle = col; c.fill(); if (inside) { c.save(); p(); c.clip(); inside(); c.restore(); } p(); ink(c, lw * 1.05); };
+export const domeP = (c: C2, a: number, b: number, k: number, y0: number, top: number, wid = 1.08) => { const sh = -0.05 * a * k; c.beginPath(); c.moveTo(-wid * a + sh, y0); c.bezierCurveTo(-wid * a + sh, top * b * 0.66, -0.64 * a + sh, top * b, 0.02 * a, top * b); c.bezierCurveTo(0.68 * a, top * b, wid * a, top * b * 0.66, wid * a - 0.06 * a * k, y0); c.quadraticCurveTo(0, y0 + 0.1 * b, -wid * a + sh, y0); c.closePath(); };
+export const inkDome = (h: HeadCtx, y0: number, top: number, wid: number, col: string, inside?: () => void) => { const { c, a, b, k, lw } = h, p = () => domeP(c, a, b, k, y0 * b, top, wid); p(); c.fillStyle = col; c.fill(); if (inside) { c.save(); p(); c.clip(); inside(); c.restore(); } p(); ink(c, lw * 1.05); };
 const seams = (h: HeadCtx, col: string, top: number) => { const { c, a, b, lw } = h; for (const x of [-0.55, 0, 0.55]) { c.beginPath(); c.moveTo(0.02 * a, top * b); c.quadraticCurveTo(x * 1.2 * a, top * 0.8 * b, x * 1.3 * a, -0.4 * b); ink(c, lw * 0.5, col); } };
-const bill = (h: HeadCtx, col: string, dir: number) => { const { c, a, b, k, lw } = h; c.beginPath(); if (k < 0.2) c.ellipse(0, -0.34 * b, 0.86 * a, 0.2 * b, 0, 0, Math.PI); else c.ellipse(dir * 1.12 * a, -0.36 * b, 0.46 * a, 0.1 * b, dir * 0.22, 0, 7); c.closePath(); fillInk(c, col, lw); };
+export const bill = (h: HeadCtx, col: string, dir: number) => { const { c, a, b, k, lw } = h; c.beginPath(); if (k < 0.2) c.ellipse(0, -0.34 * b, 0.86 * a, 0.2 * b, 0, 0, Math.PI); else c.ellipse(dir * 1.12 * a, -0.36 * b, 0.46 * a, 0.1 * b, dir * 0.22, 0, 7); c.closePath(); fillInk(c, col, lw); };
 const hoodOuter = (h: HeadCtx) => { const { c, a, b, k } = h, sh = -0.1 * a * k; c.moveTo(-0.72 * a + sh, 1.14 * b); c.bezierCurveTo(-1.42 * a + sh, 0.72 * b, -1.44 * a + sh, -0.82 * b, -0.72 * a + sh, -1.18 * b); c.bezierCurveTo(-0.3 * a + sh, -1.42 * b, 0.5 * a + sh, -1.38 * b, 0.86 * a, -1.06 * b); c.bezierCurveTo(1.36 * a, -0.6 * b, (1.32 - 0.2 * k) * a, 0.7 * b, 0.68 * a, 1.14 * b); c.quadraticCurveTo(0, 1.32 * b, -0.72 * a + sh, 1.14 * b); c.closePath(); };
 const scarfOuter = (h: HeadCtx) => { const { c, a, b, k } = h, sh = -0.05 * a * k; c.moveTo(-0.5 * a, 1.24 * b); c.bezierCurveTo(-1.3 * a + sh, 0.9 * b, -1.24 * a + sh, -0.96 * b, -0.2 * a, -1.16 * b); c.bezierCurveTo(0.9 * a, -1.28 * b, 1.32 * a, -0.4 * b, 1.06 * a, 0.42 * b); c.quadraticCurveTo(0.9 * a, 1.1 * b, 0.46 * a, 1.3 * b); c.quadraticCurveTo(0, 1.42 * b, -0.5 * a, 1.24 * b); c.closePath(); };
 const faceHole = (h: HeadCtx, ry = 0.88, y = 0.1) => { const { c, a, b, k } = h; c.moveTo((0.9 + 0.16 * k) * a, y * b); c.ellipse(0.16 * a * k, y * b, 0.9 * a, ry * b, 0, 0, Math.PI * 2); };
-const bandAround = (h: HeadCtx, col: string, trim: string) => { const { c, a, b, k, lw } = h, path = () => { c.beginPath(); c.moveTo((-1.06 - 0.04 * k) * a, -0.42 * b); c.quadraticCurveTo(0, -0.66 * b, 1.05 * a, -0.46 * b); }; path(); ink(c, 0.26 * b + 2 * lw); path(); ink(c, 0.26 * b, col); path(); ink(c, 0.07 * b, trim); };
+export const bandAround = (h: HeadCtx, col: string, trim: string) => { const { c, a, b, k, lw } = h, path = () => { c.beginPath(); c.moveTo((-1.06 - 0.04 * k) * a, -0.42 * b); c.quadraticCurveTo(0, -0.66 * b, 1.05 * a, -0.46 * b); }; path(); ink(c, 0.26 * b + 2 * lw); path(); ink(c, 0.26 * b, col); path(); ink(c, 0.07 * b, trim); };
 /** cut: hair above this height (b units, negative = up) is tucked away under the hat */
 export type Hat2 = HatPart & { cut?: number; backView?: (h: HeadCtx, col: string, trim: string) => void };
 const flat = (h: HeadCtx): HeadCtx => ({ ...h, k: 0 });

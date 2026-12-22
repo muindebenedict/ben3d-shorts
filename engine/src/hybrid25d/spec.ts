@@ -9,8 +9,10 @@ import type { GlassesKind, FacialHair } from "./parts/face";
 import type { HairStyle2, HatKind2 } from "./parts/hair2";
 import type { OutfitBase2, OutfitOverlay2 } from "./parts/outfits2";
 import type { GlassesKind2, FacialHair2, Mark2 } from "./parts/face2";
+import type { Archetype3, HairStyle3, HatKind3, GlassesKind3, FacialHair3, Mark3 } from "./parts/cast3";
+import type { OutfitBase3, OutfitOverlay3, ShoeKind3 } from "./parts/outfits3";
 
-export type Archetype = "kid" | "teen" | "adult" | "broad" | "elder";
+export type Archetype = "kid" | "teen" | "adult" | "broad" | "elder" | Archetype3;
 export type Mark = "freckles" | "cheek_blush" | "forehead_lines" | "crow_feet";
 export type CharacterSpec = {
   id: string; name?: string; archetype: Archetype;
@@ -21,10 +23,10 @@ export type CharacterSpec = {
     primary: string; secondary: string; pants: string; shoes: string; accent: string; hat?: string;
     tones?: Record<string, string>;                        // exact named overrides (primaryFold, ribbon, brow, glasses, ...)
   };
-  hair: HairStyle | HairStyle2; hairAccessory?: HairAccessory | HairAccessory[]; hat?: HatKind | HatKind2;
-  outfit: { base: OutfitBase | OutfitBase2; overlays?: (OutfitOverlay | OutfitOverlay2)[] }; shoes?: ShoeKind;
+  hair: HairStyle | HairStyle2 | HairStyle3; hairAccessory?: HairAccessory | HairAccessory[]; hat?: HatKind | HatKind2 | HatKind3;
+  outfit: { base: OutfitBase | OutfitBase2 | OutfitBase3; overlays?: (OutfitOverlay | OutfitOverlay2 | OutfitOverlay3)[] }; shoes?: ShoeKind | ShoeKind3;
   legs?: { shorts?: boolean; side?: string };            // shorts = bare shins + socks; side = track stripe down the leg
-  faceDetails?: { lashes?: boolean; glasses?: GlassesKind | GlassesKind2; facialHair?: FacialHair | FacialHair2; marks?: (Mark | Mark2)[]; earrings?: boolean; browW?: number; eyeR?: number }; // browW / eyeR: x the archetype value
+  faceDetails?: { lashes?: boolean; glasses?: GlassesKind | GlassesKind2 | GlassesKind3; facialHair?: FacialHair | FacialHair2 | FacialHair3; marks?: (Mark | Mark2 | Mark3)[]; earrings?: boolean; browW?: number; eyeR?: number }; // browW / eyeR: x the archetype value
   defaultProp?: PropKind | "none";
 };
 

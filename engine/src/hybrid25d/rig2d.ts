@@ -6,6 +6,8 @@ import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } 
 import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT, mix as mixSkin } from "./face2d";
 import { clamp01, lerp } from "./motion";
 import { P2, ink, fillInk, tube, fillet, headOf, ik2 } from "./draw";
+import { drawFaceFx, drawHeadFx3 } from "./face3";
+import { drawHand3, isHand3, HandShape3 } from "./hands3";
 import { drawProp, PropKind } from "./parts/props";
 import { STYLE } from "./style";
 import { drawStateMark, StateMark } from "./parts/face2";
@@ -15,7 +17,7 @@ export type { P2 } from "./draw";
 export { drawProp } from "./parts/props";
 export type { PropKind } from "./parts/props";
 
-export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket";
+export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket" | HandShape3;
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
 export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean }; // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
@@ -38,6 +40,7 @@ export type Pose2D = {
   back?: boolean; // seen from behind (crowds, over-shoulder foregrounds): view "front", no face, hair / hood / backpack on the camera side
   mark?: StateMark; headTint?: { col: string; k: number }; // persistent gag mark on the cheek; whole-head emotion wash (embarrassed pink, rage red, sick green)
   coat?: { k: number; drip: number }; tapeLoop?: number; socks?: string; // Act 4+: red foam all over, Sam's tape loop on the near elbow (value = swing, rad), socks instead of shoes
+  headSq?: [number, number]; // head squash / stretch about the chin (x, y scale): takes, hits, gulps
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -70,6 +73,7 @@ export const canvasOf = (d: CastDef) => ({ h: d.canvasH ?? CANVAS_H, foot: d.foo
 // ---------- hands (outlined union silhouette: all ink first, then all fill) ----------
 // relaxed = gentle tapered palm with the fingers loosely together; fist = rounded mass with curled finger grooves + thumb wrap.
 export function drawHand(c: CanvasRenderingContext2D, x: number, y: number, ang: number, L: number, shape: HandShape, lw: number, fill = SKIN) {
+  if (isHand3(shape)) return drawHand3(c, x, y, ang, L, shape, lw, fill);
   c.save(); c.translate(x, y); c.rotate(ang);
   type Part = { k: "e"; x: number; y: number; rx: number; ry: number; r?: number } | { k: "l"; a: P2; b: P2; w: number } | { k: "p"; path: () => void };
   const parts: Part[] = [];
@@ -339,7 +343,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
   if (back || pose.armsOver) { /* arms already behind the torso, or drawn after the head */ } else if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
-  c.translate(hc[0], hc[1]);
+  c.translate(hc[0], hc[1]); if (pose.headSq) { c.translate(0, b * (1 - pose.headSq[1])); c.scale(pose.headSq[0], pose.headSq[1]); }
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
   const outline = (cc: CanvasRenderingContext2D) => headPath(cc, a, b, kh, shape.n, shape.chin);
   // ear anchor: front = both sides at the jaw hinge; turned = ON the back contour (half outside the silhouette),
@@ -370,11 +374,11 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (kh < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
   const g = faceGeo(a, b, kh, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
   if (pose.headTint && pose.headTint.k > 0) { c.save(); outline(c); c.clip(); const gr = c.createLinearGradient(0, b, 0, -b); gr.addColorStop(0, pose.headTint.col); gr.addColorStop(1, pose.headTint.col + "88"); c.globalAlpha = clamp01(pose.headTint.k) * 0.72; c.fillStyle = gr; c.fillRect(-1.3 * a, -1.3 * b, 2.6 * a, 2.6 * b); c.restore(); outline(c); ink(c, lw * 1.05); }
-  drawFace(c, g, pose.face, cast.face); if (pose.mark) drawStateMark(c, g, pose.mark);
+  drawFace(c, g, pose.face, cast.face); if (pose.face.fx) drawFaceFx(c, g, pose.face, lw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
-  drawHeadFx(c, a, b, pose.face, lw, pose.t);
+  drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
   c.restore();
   if (pose.coat) drawFoamBody(c, neck as P2, shNear, shFar, H, lw, pose.coat.k);
   if (pose.armsOver) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); }

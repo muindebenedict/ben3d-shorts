@@ -11,6 +11,7 @@ import { mute, shade } from "./draw";
 import type { HairStyle } from "./parts/hair";
 import type { OutfitBase, OutfitOverlay } from "./parts/outfits";
 import type { GlassesKind, FacialHair } from "./parts/face";
+import { ROLES3, extra3 } from "./roles3";
 
 const role = (id: string, name: string, s: Omit<CharacterSpec, "id" | "name">): CharacterSpec => ({ id, name, ...s });
 export const ROLES: Record<string, CharacterSpec> = {
@@ -80,12 +81,12 @@ export function applyOverride(spec: CharacterSpec, o?: SpecOverride): CharacterS
   return { ...spec, ...(top as Partial<CharacterSpec>), colors: { ...spec.colors, ...colors, tones: { ...spec.colors.tones, ...colors?.tones } }, outfit: { ...spec.outfit, ...outfit }, faceDetails: fd };
 }
 export function specOf(ref: CastRef, id?: string): CharacterSpec {
-  if (typeof ref === "string") { const s = FAMILY[ref] ?? ROLES[ref] ?? castPresets[ref] ?? crowdPresets[ref]; if (s) return id && id !== s.id ? { ...s, id } : s;
-    const m = /^extra_(\d+)$/.exec(ref); if (m) return makeExtra(+m[1], { id }); throw new Error(`Hybrid25D: unknown cast "${ref}"`); }
+  if (typeof ref === "string") { const s = FAMILY[ref] ?? ROLES[ref] ?? castPresets[ref] ?? crowdPresets[ref] ?? ROLES3[ref]; if (s) return id && id !== s.id ? { ...s, id } : s;
+    const m = /^extra_(\d+)$/.exec(ref); if (m) return makeExtra(+m[1], { id }); const m3 = /^extra3(m?)_(\d+)$/.exec(ref); if (m3) return extra3(+m3[2], { id, tone: m3[1] ? "muted" : "bright" }); throw new Error(`Hybrid25D: unknown cast "${ref}"`); }
   if ("extra" in ref) return applyOverride(makeExtra(ref.seed, { ...ref.opts, id: ref.opts?.id ?? id }), ref.override);
   if ("role" in ref && !("archetype" in ref)) return applyOverride({ ...specOf(ref.role), id: ref.id ?? id ?? ref.role }, ref.override);
   return ref as CharacterSpec;
 }
 // actor id -> compiled CastDef (dictionary first, then presets, then extra_<seed>)
 export function castOf(id: string, dict?: CastDict): CastDef { return buildCast(specOf(dict?.[id] ?? id, id)); }
-export const isExtraId = (id: string, dict?: CastDict) => { const r = dict?.[id]; return /^extra_/.test(id) || (typeof r === "object" && "extra" in r); };
+export const isExtraId = (id: string, dict?: CastDict) => { const r = dict?.[id]; return /^extra(3m?)?_/.test(id) || (typeof r === "object" && "extra" in r); };
