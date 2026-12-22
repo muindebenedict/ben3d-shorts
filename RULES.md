@@ -81,5 +81,31 @@ Checked before any still is shown. Items marked (lint) fail `node scripts/h25-la
 - **Readable small props and matched pills:** a taped, patched or labelled small prop is high contrast before its callout card appears
   (duct tape = silver gradient, dark ink edge, sheen, crinkles). Paired cutaway name pills share one width and one font size
   (`cutaway` matches them by default; `matchPills: false` only for an already approved shot).
+- **Sloped-surface grounding (lint):** on any ramp, stairs or tilted deck the feet, knees, hands and seat follow the surface under them
+  (`ground: "<name>"` on the actor, a registered height function for the set). No sole or hip may sink into the slope or hover over it.
+  Check the first, middle and last frame of every slope shot with `h25-probe.mjs --world` (it prints the clearance).
+- **Never let a hero vanish mid-shot (lint):** a character who is in a shot stays in it, or leaves on a visible beat (hop off, dodge, run
+  out of frame). No fade, no jump of position inside a shot, and the next shot picks them up where they went.
+- **Prop colour consistency:** a prop has one colour in every shot size, from macro insert to wide (Sam's notebook is green everywhere).
+  The hand-held sprite, the 3D prop and the 2D insert share one colour constant.
+- **Callout and sign clearance:** labels, arrows, noise arcs and pops never cover a face, a chest, a readable sign or another label.
+  Noise arcs radiate into empty space, away from the people beside the source. When the wall is full of signs, put the label on open
+  floor or on a tablecloth.
+- **Contact and travel proof:** if the narration says something moved, touched, knocked or slid by a distance, the picture shows it: the
+  bracket sits on the real travel, both ends move with the prop, and the hit frame has the body part on the object.
+- **A loose prop is not a worn prop:** a shoe, bag or hat lying near a character keeps clear space around it, so nobody seems to wear it.
 - **Waivers:** an approved shot that predates a lint rule stays pixel-identical and is listed by name in `WAIVE` in
   `engine/scripts/h25-layout-check.mjs`, with the reason. New shots are never waived.
+
+## 9. Pre-approval checklist (Acts 4-6 and later)
+Tick every line on full-size stills before a film render, and again on frames taken from the finished MP4.
+1. Layout lint: 0 findings, 0 new waivers. 29/29 baseline stills identical on the exact commit that gets filmed.
+2. Slopes: soles, seat and hands touch the surface in every slope shot.
+3. Nobody vanishes or teleports inside a shot; every exit has a beat.
+4. Every recurring prop has its locked colour and state (green notebook, silver tape, neon-red shoes, scuffed bag, WALK mat).
+5. No label, arrow, arc or pop over a face, a chest, a sign or another label. All HUD at least 60 px from the edge.
+6. Every named touch, knock, distance and stop is visible, with the measure on the real gap.
+7. Loose props near feet and hands do not read as worn or held by the wrong person.
+8. Cameras that look back past the action see a finished set (no bare walls, no blank void).
+9. Holds drift, passerby wipes only at eye level (never in high-camera shots), no frozen frames.
+10. Sound: 12-18 dB under the voice, no synthetic voices (laughs, cheers, sneezes), final mix -14.0 LUFS / -1.3 dBTP.
