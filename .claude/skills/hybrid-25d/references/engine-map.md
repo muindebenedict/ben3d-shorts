@@ -30,6 +30,22 @@
 | `CastSheet.tsx` | 2D check sheets | comps `H25CastTurnaround`, `H25ExpressionSheet`, `H25HandSheet`, `H25RoleLineup` |
 | `bench.tsx` | crowd benchmark | comp `H25CrowdBench` (`extras` prop) |
 
+## Kit 3 (rules/HYBRID-25D-V3.md)
+| File | Role | Main API |
+|---|---|---|
+| `kit3.ts` | one import registers and exports everything below | `place3(set, light?)`, `montage3(...)` |
+| `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` | people | `ROLES3`, `extra3(seed, opts)`, `uniformRow`, `family3`, `ARCHETYPES3`, `HAIR3`, `HATS3`, `BASES3`, `OVERLAYS3` |
+| `face3.ts` `expr3.ts` | parametric mouths and eyes, overlays, presets | `EXPR3` (merged into `EXPR`, old names win) |
+| `poses3.ts` `hands3.ts` `parts/props3.ts` | arms, stances, hand shapes, 46 props | `ARMS3`, `STANCES3`, `PROPS3`, `HOLD3` |
+| `moves3.ts` | gaits and body acts | `GAITS3`, `ACTS3`, `footfalls`, `crowdAct`; actor fields `gait`, `acts` |
+| `speech3.ts` | word timings -> mouth, brows, nods, hands | `wordsOf`, `castSpeech`, `listenKeys`, `cutPoints`, `accents`; actor field `speech` |
+| `camera3.ts` `lighting3.ts` | shots, pacing, safe boxes, light bands | `cam3`, `both`, `PACING3`, `SAFE3`, `cutPlan3`, `pacingCheck`, `LIGHT3`, `mixLight` |
+| `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 35 sets | `SPOT3`, `SET_IDS3` |
+| `vehicles3.tsx` | item `vehicle3` | `VEHICLES3`, `rideTrack(v, seat)`, `rideAt`, `yawOf` |
+| `cel3.tsx` `fx3.tsx` `animals3.tsx` | live canvas card, item `fx3`, item `animal3` | `CelCard`, `FX3`, `fxLanding`, `fxSuperSpeed`, `fxSteps`, `ANIMAL_IDS3` |
+| `devices3.tsx` | 29 HUD devices + 40 icons | `DEVICE_IDS3`, `ICONS3`, `Icon3`, `DRAWINGS3` |
+| `Kit3Check.tsx`, `scripts/h25-kit3-*.mjs`, `stills-h25-kit.yml` | check sheets, smoke test, job list, cloud stills (tag `kit-h25-*`) | comps `H25Sheet3-<page>`, `H25Scene3-<group>`, `H25Scene3-<group>-9x16` |
+
 Arm presets (`performance.ts`): relaxed, talk_open, talk_both, point, wave, hold_ball, shoot_ball, water, wrench, wrench_up, basket, hips,
 hold_front (cup / book), tray, clipboard, pointer, cook (pan). Front view swaps in `ARMS_FRONT` (hands in toward the body).
 Coordinates: world metres, y up, camera usually on +z looking toward -z. Arm hand targets are figure-height units relative to the shoulder.

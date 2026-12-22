@@ -1,0 +1,23 @@
+# Follow-ups
+Open technical questions that are parked, not solved. Delete an entry when it is closed and say how in the commit message.
+
+## 1. `a4_lock_dead`: 3 pixels are not deterministic (open since 22 Dec 2026)
+**What.** This Episode 1 comparison still (Act 4, beat `lock_dead`) comes out as one of two images on the cloud machines. They differ by 3 pixels
+and one brightness step, on the floor mat lettering: (909,323), (859,328), (600,344) at 960x540. Not visible to a viewer, no character involved.
+The published video is a finished file, so it is not affected.
+
+**What we know.**
+- The untouched film code (390ecb4) makes both images by itself. Kit 3 code makes the same two and never a third.
+- Second image, controlled test of old and new code: film code 11 of 72 renders, kit 3 code 31 of 72. An earlier, smaller test: 6 of 20 each.
+- Renders of one run tend to agree with each other, so these counts are weaker evidence than they look.
+
+**What we do not know.** The cause, and whether kit 3 really raises the odds or the samples were just uneven.
+
+**Guard in place.** `tools/stills_recheck.py` accepts only the two exact images recorded in `engine/scripts/h25-ep1-known.json`, with no pixel
+tolerance. Any other difference on this still fails the check.
+
+**Next steps, when somebody picks this up.**
+1. Settle the odds: old and new code, one still per fresh run, at least 30 runs each, and compare runs instead of single renders.
+2. Save the mat's painted canvas next to the still. Canvas differs = text drawing; canvas equal = texture filtering on the GPU side.
+3. Fix it in new sets only. Episode 1 must stay as published.
+4. If a second still ever shows the same behaviour, do this first: it is then a general fault, not one odd still.

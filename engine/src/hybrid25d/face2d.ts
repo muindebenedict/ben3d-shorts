@@ -3,15 +3,18 @@
 import { INK, SKIN, MOUTH_DARK, TONGUE, BLUSH_PEACH, BLUSH_RED, SWEAT, SPARK } from "./palette";
 import { clamp01, lerp, smooth } from "./motion";
 import { STYLE } from "./style";
+import { drawEye3, drawMouth3, isEye3, EyeMode3, MouthMode3, MouthP, FaceFxState } from "./face3";
+import { EXPR3 } from "./expr3";
 
-export type EyeMode = "half_lid" | "wide_glossy" | "happy_arc" | "closed_soft" | "skeptical_skew";
-export type MouthMode = "smirk" | "smile_closed" | "deadpan_dash" | "frown" | "talk_open_d" | "laugh_wide" | "shock_o";
+export type EyeMode = "half_lid" | "wide_glossy" | "happy_arc" | "closed_soft" | "skeptical_skew" | EyeMode3;
+export type MouthMode = "smirk" | "smile_closed" | "deadpan_dash" | "frown" | "talk_open_d" | "laugh_wide" | "shock_o" | MouthMode3;
 export type Brow = { h: number; tilt: number; arch: number }; // h: raise (head-height units, + up); tilt rad (+ inner end up = worried, - = angry); arch: curve
 export type FaceState = {
   eyes: EyeMode; lid: number; blink: number; look: [number, number];
   browA: Brow; browB: Brow; mouth: MouthMode; open: number;
-  blush: number; sweat: number; sparkle: number; shock: number;
+  blush: number; sweat: number; sweatLow?: boolean; sparkle: number; shock: number;
   smileDy?: number; smileDeep?: number; // closed smile / smirk: drop (x head half-width) + curve depth, so it reads below a mustache
+  lidTilt?: number; under?: number; pupil?: number; mouthP?: MouthP; fx?: FaceFxState; // face pack 3 (face3.ts): lid slant, raised lower lid, iris size, blendable mouth, overlays
 };
 export const BROW_FLAT: Brow = { h: 0, tilt: 0, arch: 0.25 };
 export const FACE_DEFAULT: FaceState = { eyes: "half_lid", lid: 0.42, blink: 0, look: [0, 0], browA: BROW_FLAT, browB: BROW_FLAT, mouth: "smile_closed", open: 0, blush: 0, sweat: 0, sparkle: 0, shock: 0 };
@@ -43,6 +46,7 @@ export const EXPR: Record<string, Partial<FaceState>> = {
   beam: { eyes: "half_lid", lid: 0.22, mouth: "laugh_wide", open: 0.55, browA: { h: 0.035, tilt: 0.06, arch: 0.45 }, browB: { h: 0.035, tilt: 0.06, arch: 0.45 } }, // open-eyed big smile (blinks)
   look_up: { eyes: "half_lid", lid: 0.08, mouth: "smile_closed", look: [0.55, -1.0], browA: { h: 0.04, tilt: 0.05, arch: 0.45 }, browB: { h: 0.05, tilt: 0.05, arch: 0.5 } },
 };
+for (const k of Object.keys(EXPR3)) if (!EXPR[k]) EXPR[k] = EXPR3[k];
 export const face = (...parts: (Partial<FaceState> | undefined)[]): FaceState => Object.assign({}, FACE_DEFAULT, ...parts.filter(Boolean));
 
 export type FaceSpec = {
@@ -93,11 +97,12 @@ export function drawFace(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, 
   for (const e of g.eyes) if (e.vis) drawEye(c, e, f, spec, lw, g);
   for (const e of g.eyes) if (e.vis) drawBrow(c, e, e.side < 0 ? f.browA : f.browB, spec, g);
   spec.overlay?.(c, g, f);
-  drawMouth(c, g, f, lw);
-  if (f.sweat > 0) drawSweat(c, g, f.sweat);
+  drawMouth(c, g, f, lw, skinFor(f.blush, spec.skin));
+  if (f.sweat > 0) drawSweat(c, g, f.sweat, f.sweatLow);
 }
 
 function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceState, spec: FaceSpec, lw: number, g: FaceGeo) {
+  if (isEye3(f.eyes)) return drawEye3(c, e, f, spec, lw, skinFor(f.blush, spec.skin), g.flushPaint && (() => g.flushPaint!(c)));
   const r = e.r, rx = r * 0.78 * e.sx, ry = r, x = e.x, y = e.y;
   c.save(); c.translate(x, y);
   if (f.eyes === "happy_arc" || f.eyes === "closed_soft" || f.blink >= 0.98) {
@@ -148,7 +153,7 @@ function drawBrow(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], br: Brow, 
   strokeInk(c, spec.browW * g.a * (STYLE.polish ? 1.2 : 1), spec.browColor);
 }
 
-function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: number) {
+function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: number, skin: string) {
   const { a } = g, m = g.mouth, w = 0.3 * a * m.sx, o = clamp01(f.open);
   const dy = (f.mouth === "smile_closed" || f.mouth === "smirk") ? (f.smileDy ?? 0) * a : 0, dp = f.smileDeep ?? 1, ww = 1 + 0.12 * (dp - 1);
   c.save(); c.translate(m.x, m.y + dy);
@@ -174,12 +179,13 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
       break;
     case "laugh_wide": open(w * 1.25, 0.34 * a * Math.max(0.5, o), true); break;
     case "shock_o": c.beginPath(); c.ellipse(0, 0.05 * a, w * 0.42, 0.13 * a, 0, 0, 7); c.fillStyle = MOUTH_DARK; c.fill(); strokeInk(c, lw); break;
+    default: drawMouth3(c, g, f, lw, skin);
   }
   c.restore();
 }
 
-function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number) {
-  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = -b * 0.38 + (1 - s) * -0.05 * b, r = 0.1 * a;
+function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number, low?: boolean) { // low: on the cheek, clear of any fringe (kit 3 faces)
+  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = (low ? b * 0.1 : -b * 0.38) + (1 - s) * -0.05 * b, r = (low ? 0.115 : 0.1) * a;
   c.save(); c.translate(x, y); c.globalAlpha = clamp01(s * 1.5);
   c.beginPath(); c.moveTo(0, -r * 1.9); c.bezierCurveTo(r * 0.6, -r * 0.8, r, -r * 0.1, r, r * 0.35); c.arc(0, r * 0.35, r, 0, Math.PI); c.bezierCurveTo(-r, -r * 0.1, -r * 0.6, -r * 0.8, 0, -r * 1.9); c.closePath();
   c.fillStyle = SWEAT; c.fill(); strokeInk(c, g.lw * 0.8);

@@ -1,0 +1,116 @@
+name: Stills Hybrid25D kit 3 (check sheets + Episode 1 regression)
+
+# Stills only: no video render, no audio, no Release. Tags:
+#   kit-h25-<name>            all check sheets and scene stills of kit 3 (rules/HYBRID-25D-V3.md)
+#   kit-h25-full-<name>       the same + 25 stills over Episode 1 acts 1-5, pixel-compared with the published film code (EP1)
+#   kit-h25-only-<a>-<b>...   a quick look at some groups: pages sets vehicles fx animals devices cams story port
+# Download the artifact "view" (JPEG contact sheets and stills) for review.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["kit-h25-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit-h25-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EP1: 390ecb4
+  APT: libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 python3-pil python3-numpy
+
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - if: matrix.shard == 0
+        run: |
+          npx tsc --noEmit
+          node scripts/h25-kit3-smoke.mjs
+          git diff --exit-code scripts/h25-kit3-counts.json
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - run: |
+          ONLY=""; case "$GITHUB_REF_NAME" in kit-h25-only-*) ONLY=$(echo "${GITHUB_REF_NAME#kit-h25-only-}" | tr '-' ',');; esac
+          node scripts/h25-kit3-jobs.mjs kit out/kit ${{ matrix.shard }} 8 "$ONLY" > jobs.json
+          mkdir -p out/kit; node scripts/h25-stills.mjs jobs.json swangle
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-kit-${{ matrix.shard }}", path: engine/out/kit, retention-days: 1, if-no-files-found: ignore }
+
+  ep1:
+    if: ${{ contains(github.ref_name, 'full') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Render the same stills from the film code and from this branch
+        run: |
+          git worktree add ../base "$EP1"
+          cmp engine/package-lock.json ../base/engine/package-lock.json
+          ln -s "$PWD/engine/node_modules" ../base/engine/node_modules
+          (cd engine && node scripts/h25-kit3-jobs.mjs ep1 ../reg/new ${{ matrix.shard }} 3 > jobs-new.json && node scripts/h25-kit3-jobs.mjs ep1 ../reg/base ${{ matrix.shard }} 3 > jobs-base.json && cp jobs-base.json ../../base/engine/)
+          (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
+          (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
+      - name: Compare
+        # a mismatch passes only if the new image is exactly one the film code also makes; no pixel tolerance (tools/stills_recheck.py)
+        run: |
+          R=reg/regression_ep1_${{ matrix.shard }}.md
+          python3 tools/stills_report.py diff reg/base reg/new $R reg/diff | tee -a "$GITHUB_STEP_SUMMARY" && exit 0
+          python3 tools/stills_recheck.py reg engine ../base/engine $R | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-ep1-${{ matrix.shard }}", path: reg, retention-days: 3 }
+
+  collect:
+    needs: [kit, ep1]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "part-*", path: parts }
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-numpy fonts-dejavu-core
+          mkdir -p all view && cp parts/part-kit-*/*.png all/ || true
+          for g in sets vehicles fx animals devices cams story port; do if ls all/${g}_*.png >/dev/null 2>&1; then mkdir -p g/$g && cp all/${g}_*.png g/$g/ && python3 tools/stills_report.py sheet g/$g contact_$g.png 4; fi; done
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for f in [*Path("all").glob("*.png"), *Path(".").glob("contact_*.png")]:
+              im = Image.open(f).convert("RGB")
+              if im.width > 2600: im = im.resize((2600, round(im.height * 2600 / im.width)), Image.LANCZOS)
+              im.save(Path("view") / (f.stem + ".jpg"), quality=86)
+          PY
+          cp parts/part-ep1-*/*.md view/ 2>/dev/null || true
+          ls -l view | head -60
+      - uses: actions/upload-artifact@v7
+        with: { name: view, path: view, retention-days: 14, if-no-files-found: error }

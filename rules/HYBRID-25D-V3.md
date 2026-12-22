@@ -1,0 +1,153 @@
+# Hybrid25D kit 3: the default toolbox for every new Hybrid25D video
+
+Source: the frame-by-frame study of 20 TOI videos (`docs/studies/toi-2026-12.md`). To study another channel, follow
+`docs/studies/README.md`. Kit 3 only **adds**: Episode 1 code paths and stills stay pixel-identical, and nothing here is on
+unless a beat asks for it. Look, ink, light and costume rules of `HYBRID-25D-V1.md`, `docs/ref_style_guide.md` and `RULES.md` still hold.
+
+**Turn it on:** `import * as K from "../../hybrid25d/kit3";` in the episode. That one import registers every v3 set, item and HUD kind.
+**Check it:** `node scripts/h25-kit3-smoke.mjs` (6 s, no rendering) then a tag `kit-h25-<name>` (cloud stills), see section 12.
+**Never** copy a studied channel's characters, logos, signs or shots. The kit holds craft, not their content.
+
+## 1. The ten rules that lift a video above Episode 1
+1. **Cut faster.** `PACING3`: 28-34 cuts a minute in action, 22-26 in feeling, never under 20. Median shot 1.2-2.2 s, nothing over 4 s
+   unless it is a planned hold. At least 14 cuts in the first 30 s. Plan with `cutPlan3(dur, { kind })`, lint with `pacingCheck(shots, sets)`.
+2. **Change the place.** A new place, or the same place in a clearly new state, every 20 s. (Episode 1 once stayed 335 s in one gym.)
+3. **One light idea per scene** (`LIGHT3`): a warm pool in a navy room, neon street, orange dream. The face is the bright spot.
+4. **One readable idea per shot.** Hero in the safe box (`SAFE3`), calm background, no readable text on walls, no two props fighting.
+5. **Everybody has an own silhouette.** Extras come from `extra3(seed)` or a role. A uniform crowd (`uniformRow`) makes the mustard hoodie pop.
+6. **Faces lead.** Change order: blink, pupils, brows, mouth last, hold about 1 s (`acts: [{ do: "take", t }]`). Reaction shots 0.6-0.9 s.
+7. **Speech drives the body** (`speech`), never random mouth flaps. The push-in stops when the person starts to talk.
+8. **Every hit has a result:** dust, crack, flinch of the neighbours 3 frames later, camera shake on the same frame.
+9. **Feet, hands and floor.** A feet or hand insert about every 20 s; puddles, light patches and shadows on the floor.
+10. **Slow the end down.** The last shot holds 4-10 s on one face or two hands.
+
+## 2. People
+- **48 roles** (`ROLES3`, use the id as the actor id or in `cast`): nurse surgeon paramedic firefighter police lifeguard builder mechanic
+  janitor farmer fisherman waiter baker courier office_boss office_worker salesman scientist pilot astronaut diver boxer strongman
+  karate_kid runner coach cyclist toddler little_sister granny old_timer angry_neighbor sleepyhead tourist punk gamer skater_girl
+  cool_teen kid_hero rain_kid bride groom king queen magician pirate caveman graduate.
+- **Unlimited extras:** id `extra3_<n>` (bright) or `extra3m_<n>` (muted, for backgrounds), or `extra3(seed, { build, tone, keep, hats })`.
+  13 builds: the old five plus toddler lanky wide muscular stocky pear hunched petite. `uniformRow(role, n)`, `family3(seed)`.
+- **Mix and match** in a `CharacterSpec`:
+  hair mohawk man_bun bowl_cut curly_long space_buns side_braid comb_over receding mullet emo_fringe pixie hime_cut side_pony curlers
+  bedhead tuft bald flat_top half_up. Hats beret top_hat cowboy party_cone crown bike_helmet fire_helmet headphones goggles_up ushanka
+  sleep_mask bandana grad_cap flower_crown paper_boat aviator turban space_helmet big_bow santa_hat.
+  Glasses sunglasses aviators swim_goggles glasses_3d eye_patch monocle star_glasses cat_eye. Beards handlebar soul_patch long_beard
+  sideburns pencil walrus. Marks scar rosy deep_wrinkles war_paint big_freckles monobrow plaster.
+  Clothes scrubs pajamas puffer leather_jacket hawaiian tank_top turtleneck gi bare_chest raincoat uniform_shirt fire_coat robe gown
+  pinafore suit_tie skirt_set wetsuit space_suit tuxedo. On top: hi_vis life_jacket bow_tie bib_number towel_neck medal fanny_pack sash
+  cape name_tag suspenders belt. Shoes: `parts/outfits3.ts` `shoe3`.
+- **Palette rule:** top against background at least one clear step in lightness; only one person per shot wears mustard, the hero.
+- One spec per actor id for the whole video. New recurring person: add a role in `roles3.ts`, never a one-off drawing.
+
+## 3. Faces (`EXPR3`, plus the old `EXPR`)
+terrified panicked dumbfounded blank startled uneasy tearful crying sobbing sad crushed guilty begging glare furious shouting seething
+annoyed disgusted pouting laughing laughing_tears delighted starstruck lovestruck cheeky relieved mischief smug innocent sleepy exhausted
+yawning asleep dizzy knocked_out sick pained freezing suspicious side_eye curious stern nervous sheepish puzzled idea determined bored
+embarrassed kiss eating squished. Face overlays (sweat, tears, gloom bars, shock lines, notes, question mark) come with the preset.
+Two different expressions in one shot beat two equal ones. An unknown name falls back to calm: the smoke test reports it.
+
+## 4. Hands, poses, props
+- **Arms** (`arms:`): hold_up hold_high hold_mouth hold_front_one hold_face carry_low carry_two pole_two read_two offer_one eat hug_one
+  serve cane thumbs_up thumbs_down ok_sign peace_sign stop_palm finger_up count_two count_three shrug facepalm chin_think hands_clasp beg
+  rub_hands fists_up cheeks cover_ears cover_eyes salute heart_chest knock push_wall pull_rope wheel handlebar typing hang_up fly
+  arms_back victory claws_up zombie hug_self air_quotes present_side wide_open pinch_small point_up point_down point_back point_self
+  scratch_head wipe_brow fists_down swim_fwd dab whisper.
+- **Hands and the head:** the near shoulder sits behind the middle of the head, so a raised near hand would land on the face. One-hand gestures and
+  high holds therefore use the front arm (`FAR_ARM3`), and hands that touch the face carry `over: true` (drawn after the head). New arm presets follow this.
+- **Stances** (`stance:`): power horse squat push_hard pull_hard tiptoes proud slump hero_land cross_legs lean_back sneak_pose ready
+  ride_seat scooter drive float dangle_legs stride knock_kneed.
+- **46 hand props** (`prop:` on the actor): umbrella umbrella_closed ice_cream balloon microphone flashlight shopping_bag suitcase
+  skateboard camera megaphone map trophy broom mop hammer book envelope money burger apple soda popcorn flower bouquet game_pad cane
+  briefcase box pizza_box toy_plane remote magnifier gift fishing_rod torch candle lollipop spoon alarm_clock pail plant_pot paint_roller
+  baton wallet plunger. `HOLD3[prop]` is the arm preset that fits it. `propRot`, `propHand` fine-tune.
+
+## 5. Motion
+- **Gaits** (`gait:` while the path moves, `mode: "walk"`): stroll jog sprint super_run heavy sneak march tiptoe stagger tired waddle.
+  `footfalls(track, gait, H, a, b)` gives the step times for dust, sound and camera bumps.
+- **Acts** (`acts: [{ do, t, d?, k?, dir?, keep?, expr?, arms? }]`, layered on the keys): take flinch dodge push pull sudden_stop slip
+  fall_back fall_fwd faint trip get_up joy_jump land double_take nod shake_head head_bob laugh sob shiver sneeze yawn gulp bow facepalm
+  think celebrate dance sleep_sway idle_shift stomp tap_foot peek recoil punch kick throw catch look_around pant lean_in float
+  ride_bounce stretch point_out.
+- Crowds never react together: `crowdAct(ids, act)` spreads the start by 2-9 frames.
+
+## 6. Speech from ElevenLabs timestamps (`speech3.ts`)
+```ts
+const words = K.wordsOf(json);                      // prep_voice words.json, ElevenLabs characters + times, or [{ word, start, end }]
+const lines = K.castSpeech(words, [{ id: "you", from: 12.1, to: 15.4, mood: "excited", stress: ["never"] }], beatStart);
+actor.speech = lines.you;                           // mouth shapes, blinks, brow pops, nods and hand gestures follow the words
+listener.keys.push(...K.listenKeys(words, { react: "startled", reactAt: 14.2 }));
+K.cutPoints(words)                                  // good cut times: 0.07 s before a phrase starts
+```
+Moods: neutral happy excited sad angry scared sly tired whisper shout. A mood also brings its own face (a stronger one on a phrase that ends in "!")
+as long as the keys say no expression or `calm`; a keyed expression always wins, `face: false` turns it off. `gestures: false` when the hands are busy. `speech` replaces `talk`.
+Narrator only (our episodes): `mouth: false` keeps the lips still while brows, nods and hands follow the voice, and `accents(words)` gives the
+stressed words for acts, cuts and effects.
+
+## 7. Camera (`cam3`, `both((port) => ...)` returns `{ cam, cam9 }`)
+push breathe crash vertigo face eyes dutchFace react two group heads over crowdPeek ring worm heroLow highSmall god plan feet gap macro
+side lead chase passBy pullReveal tiltUp craneUp freezeOrbit carNose carSide windscreen wheel bumps tense meter.
+`over(from, to)`: set `back: true` on the actor `from`. `plan` looks straight down: people are flat there, so use it for cars, rooms and maps (for people take `god`).
+Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.land.face`; 9:16: faces in the upper 62 %, captions from
+64 to 76 %, nothing important in the right 14 % (player buttons). In 9:16 show two people stacked in depth, not side by side.
+
+## 8. Places and light
+- **35 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
+  street3 street3_rain street3_night living3 living3_night kitchen3 office3 hospital3 cafe3 shop3 corridor3 elevator3 elevator3_open bus3
+  metro3 park3 play3 beach3 sea3 forest3 roof3 roof3_night market3_night stage3 ring3 moon3 doll3 (four-room cutaway house) and plain colour
+  stages void3_{cream coral teal navy plum mint sky mustard}.
+- Acting line z = 0. Cars on street3 at z 2.6 or 5.2, y -0.12. New places: build from `sets/v3/blocks.ts` (rooms, windows, doors, furniture,
+  shelves, street parts, puddles, light pools). Signs are icons, never words. The middle third behind the faces stays quiet.
+- **Light** (`light: K.LIGHT3.<id>`): day_rich morning sunset rain_teal snow night_street neon_night dusk_market day_room lamp_pool
+  night_room hospital office_cold elevator ring cinema dream future memory danger gloom power sea deep_green space. `mixLight(a, b, k)`.
+- `montage3({ sets, actors })`: same pose on 3-6 backdrops, 0.4-0.8 s each, a white frame between.
+
+## 9. Vehicles (item `vehicle3`)
+hatch sedan suv taxi police van ambulance pickup truck dump fire bus school_bus metro scooter moped motorbike bicycle food_cart kart boat
+shopping_cart. Wheels turn with the road, the body squats on take-off, dips on braking and rocks once for 12 frames.
+```ts
+const v = { type: "taxi" as const, path: [{ t: 0, p: [-9, -0.12, 2.6], ease: "out" }, { t: 1.4, p: [0, -0.12, 2.6] }] };
+items:  [{ kind: "vehicle3", ...v, night: true, siren: true, hops: [0.9] }],
+actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, facing: 1, expr: "panicked", arms: "wheel", stance: "drive" }] }]
+```
+Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, seat, { who: "toddler" })` so the head stays in the window. Two wheels: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
+
+## 10. Effects (item `fx3`) and animals (item `animal3`)
+- `{ kind: "fx3", fx, at | path, t0, t1?, s?, dir?, col?, order? }`: super_speed speed_lines wind impact crack dust step_dust skid_dust shockwave
+  poof splash ripples rain_splashes drips bubbles soap caustics godrays confetti sparks electric glint twinkle aura fire steam smoke_puffs
+  stink leaves petals snow ash money fish hearts notes stars_spin birds_spin exclaim question spark_idea anger sound_waves sweat_spray
+  tears_spray spit crumbs splat. Combos: `fxLanding(at, t)`, `fxSuperSpeed(at, t, dir)`, `fxSteps(times, path)`.
+- Super speed: empty plate 8-12 frames, streaks 3 frames, empty plate 10 frames. One big effect per shot. In wide shots give leaves, petals, snow and confetti `s: 1.6-2`.
+- `{ kind: "animal3", type, at | path, keys: [{ t, face, act, facing }] }`: dog puppy cat fox bear lion pig cow sheep horse rabbit mouse pigeon
+  chicken duck penguin seagull owl crow turtle shark whale octopus crab snail. Faces calm happy smug angry sad shock sleep suspicious love
+  disgust dizzy bored laugh scared. Acts idle sit bark sniff nod shake jump paw_nose wag fly peck hide tilt pant. An animal watching in
+  silence is the cheapest joke there is.
+
+## 11. Story devices (HUD kinds, `hud: [{ kind, ... }]`; options are commented in `devices3.tsx`)
+| Need | Kind |
+|---|---|
+| the premise as one number, same framing 8-12 times | `meter3` (look digital, dial, watch, bar, thermo), `timer3`, `pill3` over a head |
+| caught, photo, verdict | `freeze3`, `stamp3`, `rating3` |
+| what somebody thinks, says, writes | `thought3`, `speech_card`, `chat3`, `notify3`, `search3` |
+| rules, losses, choices | `triptych3`, `icon_grid`, `versus3`, `receipt3` |
+| time and distance | `calendar3`, `route3`, `chip3`, `news3` |
+| memory, dream, explanation | `drawing3` (crayon, squared or lined paper), `oval3`, `inset3` |
+| the hero's own eyes | `eyelids3`, `hole3` (round key torn scope box slot heart) |
+| energy and mood | `focus3`, `gloom3`, `bars3`, `divider3`, `wipe3` (iris stripes diag splat clock blocks) |
+One device per shot, at most one new device per 20 s, and the same device returns as a running gag. 40 icons: `ICONS3`.
+
+## 12. Checks (nothing renders on the owner's laptop)
+1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs` (run together, under a minute).
+2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
+   25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
+   A mismatch passes only if the new image is **exactly** one the film code also makes (`tools/stills_recheck.py`: recorded in
+   `engine/scripts/h25-ep1-known.json`, or seen in 5 more renders of both). `UNEXPLAINED` = look at the still, then repeat old and new code on
+   several machines; 5 renders of one run tend to agree, so they prove little. Known unstable still: `a4_lock_dead` (3 px on the mat lettering, open question in `docs/FOLLOW-UPS.md`).
+   Quick form: `kit-h25-only-full-pages`.
+3. New part: add it to the matching module, to `Kit3Check.tsx` (grids fill themselves from the name lists), rerun the smoke test (it rewrites
+   `scripts/h25-kit3-counts.json`), then look at the still. Never judge a part you have not seen.
+
+## 13. File map
+`kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands3.ts`
+`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` · speech `speech3.ts` · camera `camera3.ts` · light `lighting3.ts` · places
+`sets/v3/blocks.ts` `sets/v3/sets3.ts` · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

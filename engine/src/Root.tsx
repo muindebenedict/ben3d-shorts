@@ -1,5 +1,6 @@
 import { CastLineup as H25CastLineup } from "./hybrid25d/CastLineup";
 import { KitCheck } from "./hybrid25d/KitCheck";
+import { Sheet3, Scene3, SHEET_PAGES3, SCENE_COUNT3, SceneKind3 } from "./hybrid25d/Kit3Check";
 import React from "react";
 import { Composition } from "remotion";
 import "@fontsource/inter/900.css";
@@ -77,4 +78,7 @@ export const Root: React.FC = () => <>
   <Composition id="H25HandSheet" component={HandSheet} width={1920} height={1080} fps={30} durationInFrames={1} />
   <Composition id="H25CrowdBench" component={CrowdBench} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ extras: true }} />
   <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
+  {/* Hybrid25D kit 3 check sheets (rules/HYBRID-25D-V3.md) */}
+  {Array.from({ length: SHEET_PAGES3 }, (_, page) => <Composition key={page} id={`H25Sheet3-${page}`} component={Sheet3} width={2600} height={1800} fps={30} durationInFrames={1} defaultProps={{ page }} />)}
+  {(Object.keys(SCENE_COUNT3) as SceneKind3[]).map((kind) => <React.Fragment key={kind}><Composition id={`H25Scene3-${kind}`} component={Scene3} width={1920} height={1080} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind }} /><Composition id={`H25Scene3-${kind}-9x16`} component={Scene3} width={1080} height={1920} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind, port: true }} /></React.Fragment>)}
 </>;

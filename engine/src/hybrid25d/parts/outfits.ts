@@ -17,7 +17,7 @@ export type Fit = { top: number; bot: number }; // torso top width (x shoulder h
 export type Sleeve = { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number }; // side: stripe along the arm; bands: cross stripes / plaid
 export type Base = { hem: number; torso: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve: (p: Pal) => Sleeve; dress?: boolean };
 // hem (H units vs the hip, negative = below): the build uses the LOWEST hem of base + overlays for the whole outfit
-export type Overlay = { hem?: number; torso?: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; sleeve?: (p: Pal) => Sleeve; coversFront?: boolean };
+export type Overlay = { hem?: number; torso?: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve?: (p: Pal) => Sleeve; coversFront?: boolean }; // back: cloth hanging behind the body (cape)
 
 // rounded trapezoid torso: shoulders (top) -> hem (bottom); front side bulges a little when turned
 export function torsoPath(c: C2, b: BodyCtx, topW: number, botW: number, flare = 0, bulge = 0.012, hemY = b.hemY) {

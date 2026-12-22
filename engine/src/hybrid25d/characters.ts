@@ -143,7 +143,7 @@ export function foregroundWipe(cam: { pos: [number, number, number]; look: [numb
   return { who: o.who, pose: o.pose ?? "walk_pass", soft: o.soft ?? 9, shadow: 0, path: [{ t: o.t0, p: at(-1) }, { t: o.t1, p: at(1) }] };
 }
 /** seat height above the soles for the sit_edge stance (metres): put a seated person at y = seatTop - seatDrop(id) */
-export const ARCH_SCALE: Record<Archetype, number> = { kid: 0.74, teen: 0.9, adult: 1, broad: 1.06, elder: 0.96 };
+export const ARCH_SCALE: Record<Archetype, number> = { kid: 0.74, teen: 0.9, adult: 1, broad: 1.06, elder: 0.96, toddler: 0.52, lanky: 1.1, wide: 0.98, muscular: 1.12, stocky: 0.82, pear: 0.95, hunched: 0.84, petite: 0.88 };
 export const seatDrop = (id: string) => { const s = castPresets[id] ?? crowdPresets[id]; return 0.27 * 1.64 * (s ? ARCH_SCALE[s.archetype] * (s.heightScale ?? 1) : 1); };
 /** whole-head emotion washes for ActorTrack.headTint */
 export const EMO = { embarrassed: "#F58FA0", rage: "#F0503C", sick: "#A8C46A", cold: "#8DB6EC" };

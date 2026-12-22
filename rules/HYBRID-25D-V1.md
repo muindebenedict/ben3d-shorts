@@ -1,5 +1,7 @@
 # Hybrid25D v1 (v1.5): flat 2D cel cast inside a low-poly 3D world
 
+> New videos: read `rules/HYBRID-25D-V3.md` (kit 3) first. This file stays the reference for look, ink, architecture and speed.
+
 A second, separate engine next to Stick3D V10. Use it for **flat 2D-on-3D family / slice-of-life stories**.
 Stickman stories stay on Stick3D V10 (`Longform16x9`, `Short9x16`). The two engines share no runtime code:
 Hybrid25D never calls `setStyleV9/V10`, never imports `puppet.ts`, `toon.tsx`, `set10.tsx` or `episode.tsx`,
