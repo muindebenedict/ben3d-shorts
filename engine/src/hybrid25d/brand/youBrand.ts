@@ -74,26 +74,67 @@ const you = () => buildCast(castPresets.you), sam = () => buildCast(castPresets.
 const pose = (o: Partial<Pose2D>, f: Partial<FaceState>): Pose2D => ({ ...POSE_DEFAULT, ...o, face: face(f) });
 
 // ---------------------------------------------------------------------- avatar ----------------------------------------------------------------------
-const SMILES: Record<string, Partial<FaceState>> = {
-  beam: { ...EXPR.beam, lid: 0.26, open: 0.62, look: [0, -0.18], browA: { h: 0.03, tilt: 0.04, arch: 0.45 }, browB: { h: 0.075, tilt: 0.0, arch: 0.62 } },
-  warm: { ...EXPR.warm, lid: 0.36, smileDeep: 2.1, smileDy: 0.0, look: [0, -0.18], browA: { h: 0.02, tilt: 0.02, arch: 0.35 }, browB: { h: 0.075, tilt: 0.0, arch: 0.62 } },
-};
-export function drawProfile(c: C2, S: number, smile: "beam" | "warm" = "beam", bg: [string, string] = ["#5FD6C8", "#17A398"]) {
-  setH25Style("v2", true);
-  const q = S / 2048; c.save(); c.scale(q, q);
-  c.fillStyle = bg[1]; c.fillRect(0, 0, 2048, 2048);
-  const gr = c.createRadialGradient(960, 860, 200, 1000, 960, 1250); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); c.fillStyle = gr; c.fillRect(0, 0, 2048, 2048);
-  // figure: canvas (384, 992) is the feet. Head centre goes to (hx, hy)
-  const K = 4.55, cast = you(), H = FIG_PX * cast.scale, P = cast.P, headY = 992 - ((P.headTop + P.chin) / 2) * H, hx = 930, hy = 905;
-  const lwR = Math.max(3, 0.0066 * FIG_PX * 0.99) * 1.15 * K;
-  c.save(); c.translate(hx, hy); c.rotate(-0.045); c.scale(K, K); c.translate(-384, -headY);
-  drawCharacter(c, cast, pose({ view: "front", packOff: true, head: { tilt: 0.075, dy: 0.004 }, follow: { hair: 0.12, tail: 0.2 },
-    armNear: { hand: [0.05, -0.235], shape: "relaxed" }, armFar: { hand: [0.17, -0.17], shape: "relaxed" } }, SMILES[smile]));
+const DEEP = "#A8731B", SHADE = "rgba(160,150,205,0.5)", STRING = "#FFF6E0";
+const curve = (c: C2, p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 6) c.bezierCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]); };
+const shapeOf = (c: C2, p: number[], fill: string, lw: number) => { curve(c, p); c.closePath(); fillInk(c, fill, lw); };
+// close-up hoodie bust (2048 px space): hood back, neck, body with armhole seams, hood rolls, drawstrings
+function bust(c: C2, lw: number) {
+  shapeOf(c, [520, 1560, 470, 1330, 600, 1190, 800, 1180, 900, 1170, 1060, 1170, 1160, 1180, 1360, 1190, 1480, 1330, 1430, 1560], FOLD, lw); // hood hanging behind the neck
+  c.save(); curve(c, [520, 1560, 470, 1330, 600, 1190, 800, 1180, 900, 1170, 1060, 1170, 1160, 1180, 1360, 1190, 1480, 1330, 1430, 1560]); c.clip(); curve(c, [560, 1520, 540, 1360, 620, 1260, 760, 1240]); ink(c, 34, HOOD); c.restore();
+  const body = [640, 1470, 500, 1500, 370, 1560, 300, 1690, 240, 1810, 200, 1960, 180, 2150, 700, 2160, 1300, 2160, 1790, 2150, 1770, 1960, 1740, 1810, 1660, 1690, 1580, 1570, 1450, 1500, 1310, 1470];
+  curve(c, body); c.lineTo(640, 1470); c.closePath(); fillInk(c, HOOD, lw);
+  c.save(); curve(c, body); c.closePath(); c.clip();
+  curve(c, [1500, 1480, 1420, 1700, 1500, 1900, 1420, 2150]); c.lineTo(1900, 2150); c.lineTo(1900, 1480); c.closePath(); c.fillStyle = FOLD; c.fill();                                                   // shadow side
+  curve(c, [330, 1760, 290, 1880, 270, 1980, 262, 2080]); ink(c, 46, LIGHT);                                                                                                                      // light on the left sleeve
+  curve(c, [620, 1660, 600, 1850, 640, 1990, 600, 2150]); c.lineTo(520, 2150); c.bezierCurveTo(570, 1990, 530, 1840, 560, 1700); c.closePath(); c.fillStyle = FOLD; c.fill();                      // fold under the arm
+  c.fillStyle = "rgba(120,72,10,0.28)"; c.beginPath(); c.ellipse(985, 1470, 470, 190, 0, 0, 7); c.fill();                                                                                          // the head's shadow
   c.restore();
-  // the arm that comes at the camera: bigger than the body = foreshortening
-  const u = 268, hpx = 1560, hpy = 1500, rot = 0.1;
-  forearm(c, [1905, 2330], [hpx + 118, hpy + 265], 520, 385, lwR * 1.02);
-  thumbsUp(c, hpx, hpy, u, rot, lwR * 1.02);
+  curve(c, [540, 1640, 560, 1800, 520, 1960, 540, 2150]); ink(c, lw * 0.75);                     // armhole seam
+  curve(c, [330, 1990, 400, 1960, 440, 1930, 470, 1880]); ink(c, lw * 0.55); curve(c, [350, 2050, 420, 2030, 460, 2010, 490, 1970]); ink(c, lw * 0.5);
+  curve(c, [700, 1940, 740, 1900, 780, 1880, 800, 1870]); ink(c, lw * 0.5);
+  // neck opening, neck, hood rolls
+  shapeOf(c, [700, 1400, 760, 1600, 880, 1690, 985, 1740, 1090, 1690, 1220, 1600, 1280, 1400], DEEP, lw);
+  shapeOf(c, [868, 1280, 868, 1380, 860, 1460, 850, 1510, 920, 1600, 1060, 1600, 1130, 1510, 1118, 1460, 1108, 1380, 1108, 1280], SKIN, lw);
+  c.save(); curve(c, [868, 1280, 868, 1380, 860, 1460, 850, 1510, 920, 1600, 1060, 1600, 1130, 1510, 1118, 1460, 1108, 1380, 1108, 1280]); c.clip(); c.fillStyle = SHADE; c.beginPath(); c.ellipse(1000, 1320, 230, 180, 0, 0, 7); c.fill(); c.restore();
+  const rollL = [600, 1330, 540, 1480, 600, 1620, 740, 1720, 830, 1780, 920, 1810, 985, 1830, 1000, 1790, 1000, 1740, 985, 1700, 900, 1660, 790, 1560, 760, 1380, 720, 1310, 640, 1300, 600, 1330];
+  const mir = (p: number[]) => p.map((v, i) => (i % 2 ? v : 1970 - v));
+  shapeOf(c, mir(rollL), FOLD, lw); shapeOf(c, rollL, HOOD, lw);
+  c.save(); curve(c, rollL); c.clip(); curve(c, [640, 1380, 610, 1500, 680, 1610, 800, 1690]); ink(c, 26, LIGHT); curve(c, [770, 1400, 800, 1560, 890, 1660, 1000, 1720]); ink(c, 44, FOLD); c.restore(); curve(c, rollL); ink(c, lw);
+  curve(c, mir([690, 1420, 690, 1520, 740, 1600, 810, 1650])); ink(c, lw * 0.5); curve(c, [690, 1450, 700, 1530, 740, 1590, 790, 1630]); ink(c, lw * 0.5);
+  // eyelets + drawstrings
+  for (const [x, y, x2, y2, bend] of [[838, 1742, 800, 2010, -26], [1136, 1738, 1160, 1985, 30]]) {
+    const path = () => curve(c, [x, y, x + bend, y + 90, x2 - bend, y2 - 120, x2, y2]); path(); ink(c, 40 + 2 * lw * 0.8); path(); ink(c, 40, STRING);
+    c.beginPath(); c.arc(x, y, 30, 0, 7); fillInk(c, "#8E5F12", lw * 0.8); c.beginPath(); c.arc(x, y + 6, 17, 0, 7); c.fillStyle = STRING; c.fill();
+    c.save(); c.translate(x2, y2); c.rotate(bend * -0.004); c.beginPath(); c.roundRect(-34, -10, 68, 92, 14); fillInk(c, "#2E8C86", lw * 0.8); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(-20, 8, 12, 56); c.restore(); }
+}
+type Look = { k: number; lid: number; open: number; closed?: boolean };
+const LOOKS: Record<string, Look> = { a: { k: 0, lid: 0.16, open: 0.8 }, b: { k: 0.26, lid: 0.16, open: 0.8 }, c: { k: 0, lid: 0.3, open: 0, closed: true }, d: { k: 0.26, lid: 0.3, open: 0, closed: true } };
+export function drawProfile(c: C2, S: number, look: keyof typeof LOOKS = "a", bg: [string, string] = ["#6FE0D2", "#17A398"]) {
+  setH25Style("v2", true);
+  const L = LOOKS[look], q = S / 2048; c.save(); c.scale(q, q);
+  const gr = c.createRadialGradient(985, 820, 240, 1000, 960, 1300); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); c.fillStyle = gr; c.fillRect(0, 0, 2048, 2048);
+  const K = 4.6, base = you(), H = FIG_PX * base.scale, P = base.P, headY = 992 - ((P.headTop + P.chin) / 2) * H, lwF = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * base.scale)) * 1.15, lw = lwF * K;
+  // the film's head on its own: shoulders and torso moved out of the picture, close-up face tweaks (bigger eyes, brows over the fringe, teeth)
+  const f0 = base.face, spec = { ...f0, eyeR: f0.eyeR * 1.22, eyeY: f0.eyeY + 0.1, mouthY: f0.mouthY + 0.02, cheeks: "#F6A892" };
+  const cast = { ...base, P: { ...P, shoulderY: -1.2 }, face: { ...spec, browColor: "rgba(0,0,0,0)" }, drawTorso: () => {}, drawTorsoFront: undefined, drawBack: undefined,
+    headExtra: (h: { c: C2; a: number; b: number; k: number; lw: number }) => { const { c: cc, a, b, k } = h;
+      const r = spec.eyeR * a, ey = spec.eyeY * b, xs = [(-spec.eyeSep + (spec.eyeSep + 0.5) * k) * a, (spec.eyeSep + 0.34 * k) * a], sx = [1 - 0.12 * k, 1 - 0.56 * k];
+      // brows: left relaxed, right lifted (the show's "obviously" look, but friendly)
+      ([[-1, 1.62, 0.3], [1, 1.98, 0.62]] as const).forEach(([sd, up, arch], i) => { const w = r * 1.08 * sx[i], y = ey - r * up; cc.beginPath(); cc.moveTo(xs[i] - w, y + (sd < 0 ? 0.1 : -0.02) * r); cc.quadraticCurveTo(xs[i], y - arch * w * 1.1, xs[i] + w, y + (sd < 0 ? 0.02 : 0.24) * r); ink(cc, 0.105 * a + 1.1 * h.lw, INK); cc.beginPath(); cc.moveTo(xs[i] - w, y + (sd < 0 ? 0.1 : -0.02) * r); cc.quadraticCurveTo(xs[i], y - arch * w * 1.1, xs[i] + w, y + (sd < 0 ? 0.02 : 0.24) * r); ink(cc, 0.105 * a, "#4A2E22"); });
+      if (!L.closed) { // upper teeth inside the open smile, then the lip line again
+        const mx = 0.58 * k * a, my = spec.mouthY * b, W = 0.3 * a * (1 - 0.42 * k) * 1.25, Hh = 0.34 * a * L.open, lip = () => { cc.beginPath(); cc.moveTo(mx - W, my); cc.quadraticCurveTo(mx, my - Hh * 0.12, mx + W, my); cc.bezierCurveTo(mx + W * 0.9, my + Hh * 1.1, mx - W * 0.9, my + Hh * 1.1, mx - W, my); cc.closePath(); };
+        lip(); cc.fillStyle = "#5A1F33"; cc.fill(); cc.save(); lip(); cc.clip(); cc.fillStyle = "#F07F86"; cc.beginPath(); cc.ellipse(mx + W * 0.06, my + Hh * 0.92, W * 0.62, Hh * 0.42, 0, 0, 7); cc.fill(); cc.fillStyle = "#FFFFFF"; cc.beginPath(); cc.moveTo(mx - W, my - Hh * 0.2); cc.lineTo(mx + W, my - Hh * 0.2); cc.lineTo(mx + W, my + Hh * 0.12); cc.quadraticCurveTo(mx, my + Hh * 0.34, mx - W, my + Hh * 0.12); cc.closePath(); cc.fill(); cc.restore(); lip(); ink(cc, h.lw * 1.05);
+        for (const s of [-1, 1]) { cc.beginPath(); cc.moveTo(mx + s * W * 1.02, my - 0.045 * a); cc.quadraticCurveTo(mx + s * W * 1.16, my, mx + s * W * 1.02, my + 0.035 * a); ink(cc, h.lw * 0.7); } }
+    } } as unknown as ReturnType<typeof buildCast>;
+  bust(c, lw * 0.98);
+  c.save(); c.translate(985, 1385); c.rotate(0.055); c.translate(0, -((P.headTop - P.chin) / 2) * H * K); c.scale(K, K); c.translate(-384, -headY);
+  c.beginPath(); c.rect(-400, -400, 1600, 992 - P.chin * H + lwF * 0.55 + 400); c.clip(); // everything above the chin line
+  drawCharacter(c, cast, pose({ view: "front", headK: L.k, packOff: true, follow: { hair: 0.1, tail: 0 } }, L.closed ? { ...EXPR.warm, lid: L.lid, smileDeep: 2.3, look: [0, -0.2] } : { ...EXPR.beam, lid: L.lid, open: L.open, look: [0, -0.2] }));
+  c.restore();
+  // the arm that comes at the camera: bigger than the body = foreshortening. Hand first, then the cuff over the wrist
+  const u = 262, hx = 1580, hy = 1478, rot = 0.08;
+  thumbsUp(c, hx, hy, u, rot, lw);
+  forearm(c, [1900, 2420], [hx + 92, hy + 222], 520, 330, lw);
   c.restore();
 }
 
@@ -136,8 +177,8 @@ function marker(c: C2, x: number, y: number, a: number, L: number, lw: number) {
   c.save(); c.translate(x, y); c.rotate(a); const w = L * 0.13;
   c.beginPath(); c.moveTo(0, -w * 0.12); c.lineTo(w * 0.62, -w * 0.32); c.lineTo(w * 0.62, w * 0.32); c.lineTo(0, w * 0.2); c.closePath(); fillInk(c, PEN, lw);
   c.beginPath(); c.moveTo(w * 0.6, -w * 0.4); c.lineTo(w * 1.5, -w * 0.72); c.lineTo(w * 1.5, w * 0.72); c.lineTo(w * 0.6, w * 0.4); c.closePath(); fillInk(c, "#F4F2EC", lw);
-  c.beginPath(); c.roundRect(w * 1.45, -w, L, 2 * w, w * 0.3); fillInk(c, "#2E8C86", lw);
-  c.save(); c.beginPath(); c.roundRect(w * 1.45, -w, L, 2 * w, w * 0.3); c.clip(); c.fillStyle = "#1F6B67"; c.fillRect(0, w * 0.35, L * 1.4, w); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(0, -w * 0.62, L * 1.4, w * 0.22); c.fillStyle = HOOD; c.fillRect(w * 2.6, -w, w * 1.1, 2 * w); c.restore();
+  c.beginPath(); c.roundRect(w * 1.45, -w, L, 2 * w, w * 0.3); fillInk(c, "#3A2F96", lw);
+  c.save(); c.beginPath(); c.roundRect(w * 1.45, -w, L, 2 * w, w * 0.3); c.clip(); c.fillStyle = "#2A2170"; c.fillRect(0, w * 0.35, L * 1.4, w); c.fillStyle = "rgba(255,255,255,0.4)"; c.fillRect(0, -w * 0.62, L * 1.4, w * 0.22); c.fillStyle = HOOD; c.fillRect(w * 2.6, -w, w * 1.1, 2 * w); c.restore();
   c.beginPath(); c.moveTo(w * 2.6, -w); c.lineTo(w * 2.6, w); c.moveTo(w * 3.7, -w); c.lineTo(w * 3.7, w); ink(c, lw * 0.7);
   c.beginPath(); c.roundRect(w * 1.45, -w, L, 2 * w, w * 0.3); ink(c, lw); c.restore();
 }
@@ -151,7 +192,7 @@ export function drawBanner(c: C2) {
   const g = 48; for (let x = (W / 2) % g; x < W; x += g) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, Hh); c.lineWidth = 2; c.strokeStyle = "rgba(46,160,150,0.2)"; c.stroke(); } for (let y = 24; y < Hh; y += g) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.lineWidth = 2; c.strokeStyle = "rgba(46,160,150,0.2)"; c.stroke(); }
   // notebook sketches: strong above / below the strip (TV), none behind the writing
   const put: [string, number, number, number, number][] = [["volcano", 300, 250, 1.35, -0.08], ["formula", 780, 190, 1.1, -0.06], ["atom", 1280, 230, 1.15, 0.2], ["dial", 1770, 235, 1.2, 0.08], ["beaker", 2240, 250, 1.25, 0.12],
-    ["sneaker", 420, 1200, 1.35, -0.06], ["magnet", 850, 1190, 1.15, 0.1], ["bubble", 1240, 1230, 1.1, 0], ["potato", 1720, 1210, 1.25, -0.05], ["bolt", 2060, 1190, 1.1, 0.15], ["volcano", 2320, 1230, 1.0, 0.05]];
+    ["sneaker", 420, 1200, 1.35, -0.06], ["magnet", 850, 1190, 1.15, 0.1], ["bubble", 1240, 1230, 1.1, 0], ["potato", 1640, 1225, 1.2, -0.05], ["bolt", 2380, 1215, 1.2, 0.15]];
   for (const [k, x, y, s, r] of put) { c.save(); c.translate(x, y); c.rotate(r); c.scale(s, s); doodle(c, 7, PEN, 0.5, () => D[k](c)); c.restore(); }
   // small filler marks
   for (let i = 0; i < 46; i++) { const x = rnd(i) * W, y = i % 2 ? rnd(i + 60) * 420 + 40 : 990 + rnd(i + 60) * 410; if (put.some(([, px, py]) => Math.hypot(px - x, py - y) < 210)) continue; doodle(c, 6, i % 3 ? "#2E8C86" : "#E0604C", 0.55, () => { if (i % 3 === 0) { ln(c, [x - 12, y, x + 12, y]); ln(c, [x, y - 12, x, y + 12]); } else if (i % 3 === 1) circ(c, x, y, 9); else ln(c, [x - 16, y + 6, x - 5, y - 6, x + 6, y + 6, x + 17, y - 6]); }); }
@@ -160,13 +201,13 @@ export function drawBanner(c: C2) {
   const base = cy + fs * 0.2; let x = x0; c.font = `${fs}px Hand`;
   [...s].forEach((ch, i) => { const dy = Math.sin(i * 1.7) * fs * 0.022, r = Math.sin(i * 2.3) * 0.018; c.save(); c.translate(x, base + dy); c.rotate(r); c.fillStyle = PEN; c.fillText(ch, 0, 0); c.restore(); x += c.measureText(ch).width; });
   // underline swoosh, still being drawn by the marker
-  const uy = base + fs * 0.34, ux = x1 - 20; c.beginPath(); c.moveTo(x0 + 30, uy + 8); c.bezierCurveTo(x0 + 380, uy - 26, x0 + 760, uy + 26, ux, uy - 6); ink(c, fs * 0.075, "#E0604C");
+  const uy = base + fs * 0.34, ux = x1 - 20; c.beginPath(); c.moveTo(x0 + 30, uy + 8); c.bezierCurveTo(x0 + 380, uy - 26, x0 + 760, uy + 26, ux, uy - 6); ink(c, fs * 0.075, PEN);
   cookie(c, 1902, cy - 4, 124, 7);
   marker(c, ux + 6, uy - 8, 0.62, 470, 6);
   // the cast at the sides: visible on desktop and TV, outside the phone strip
   figure(c, you(), pose({ view: "three_quarter", facing: 1, packOff: true, lean: -0.26, head: { tilt: -0.05, dy: 0 }, follow: { hair: -0.8, tail: -0.8 },
-    armNear: { hand: [-0.17, 0.05], shape: "open_talk" }, armFar: { hand: [0.2, 0.07], shape: "open_talk" }, legNear: { foot: [0.17, 0.0], pitch: 0.32 }, legFar: { foot: [0.24, 0.05], pitch: 0.42 } }, EXPR.excited), 300, cy + 196, 392);
+    armNear: { hand: [-0.17, 0.05], shape: "open_talk" }, armFar: { hand: [0.2, 0.07], shape: "open_talk" }, legNear: { foot: [0.17, 0.0], pitch: 0.32 }, legFar: { foot: [0.24, 0.05], pitch: 0.42 } }, EXPR.excited), 300, cy + 200, 368);
   for (const [a, b] of [[-60, 96], [-20, 70], [40, 110]]) doodle(c, 8, "#2E8C86", 0.9, () => ln(c, [40 + b, cy + a, 40 + b - 92, cy + a]));
-  figure(c, sam(), pose({ view: "three_quarter", facing: -1, armNear: { hand: [0.1, -0.1], shape: "fist" }, armFar: { hand: [0.12, -0.08], shape: "relaxed" } }, EXPR.skeptical), 2270, cy + 196, 380);
+  figure(c, sam(), pose({ view: "three_quarter", facing: -1, armNear: { hand: [0.1, -0.1], shape: "fist" }, armFar: { hand: [0.12, -0.08], shape: "relaxed" } }, EXPR.skeptical), 2270, cy + 200, 368);
 }
 (globalThis as unknown as { YOU_BRAND: unknown }).YOU_BRAND = { drawProfile, drawBanner };

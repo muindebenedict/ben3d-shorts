@@ -12,10 +12,8 @@ const js = esbuild.buildSync({ entryPoints: ["src/hybrid25d/brand/youBrand.ts"],
 const fontFile = (pkg) => { const d = path.join(mods, "@fontsource", pkg, "files"); return path.join(d, readdirSync(d).find((f) => /latin-400-normal\.woff2$/.test(f) && !/latin-ext/.test(f))); };
 const chrome = process.env.CHROME ?? "google-chrome";
 const jobs = [
-  { name: "profile_beam", w: 2048, h: 2048, font: "caveat-brush", draw: 'Y.drawProfile(c, 2048, "beam")' },
-  { name: "profile_warm", w: 2048, h: 2048, font: "caveat-brush", draw: 'Y.drawProfile(c, 2048, "warm")' },
-  { name: "banner_brush", w: 2560, h: 1440, font: "caveat-brush", draw: "Y.drawBanner(c)" },
-  { name: "banner_script", w: 2560, h: 1440, font: "pacifico", draw: "Y.drawBanner(c)" },
+  ...["a", "b", "c", "d"].map((k) => ({ name: `profile_${k}`, w: 2048, h: 2048, font: "caveat-brush", draw: `Y.drawProfile(c, 2048, "${k}")` })),
+  { name: "banner", w: 2560, h: 1440, font: "caveat-brush", draw: "Y.drawBanner(c)" },
 ];
 for (const j of jobs) {
   const b64 = readFileSync(fontFile(j.font)).toString("base64"), html = path.join(out, `${j.name}.html`);
