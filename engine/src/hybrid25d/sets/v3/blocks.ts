@@ -3,10 +3,10 @@
 // front faces +z, metres. Every block only fills the SetBatch: a whole set is still a handful of draw calls.
 import * as THREE from "three";
 import { SetBatch, V3, rnd } from "../kit3d";
-import { mat, paintM, chrome, steel, brickM, woodM, plasterM, rbox, extrude, strut, tube, quad, tex, contact, ao, aoWall, glow, dark, light, mixHex, TT, leafTree, hedge, flowers } from "../school/look";
+import { mat, paintM as enamel, chrome, steel, brickM, woodM, plasterM, rbox, extrude, strut, tube, quad, tex, contact, ao, aoWall, glow, dark, light, mixHex, TT, leafTree, hedge, flowers } from "../school/look";
 import { flat } from "../school/common";
 import { paperM, roomTrim } from "./dress3";
-export { mat, paintM, chrome, steel, brickM, woodM, plasterM, rbox, extrude, strut, tube, quad, tex, contact, ao, aoWall, glow, dark, light, mixHex, TT, leafTree, hedge, flowers, flat, rnd };
+export { mat, chrome, steel, brickM, woodM, plasterM, rbox, extrude, strut, tube, quad, tex, contact, ao, aoWall, glow, dark, light, mixHex, TT, leafTree, hedge, flowers, flat, rnd };
 type C2 = CanvasRenderingContext2D; type B = SetBatch;
 const Y0: V3 = [0, 0, 0], ONE: V3 = [1, 1, 1], PI = Math.PI;
 
@@ -119,5 +119,7 @@ export const palm3 = (b: B, x: number, z: number, h = 4.6, seed = 1) => { const 
 export const rock3 = (b: B, x: number, z: number, s = 0.6, col = "#8E93A8", seed = 1, y = 0) => { const g = new THREE.IcosahedronGeometry(s, 1), P = g.attributes.position as THREE.BufferAttribute, h = (a: number, c: number, d: number) => { const q = Math.sin(a * 12.9 + c * 78.2 + d * 37.7 + seed) * 43758.5; return q - Math.floor(q); }; for (let i = 0; i < P.count; i++) { const k = 0.8 + 0.34 * h(Math.round(P.getX(i) * 50), Math.round(P.getY(i) * 50), Math.round(P.getZ(i) * 50)); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.72, P.getZ(i) * k); } g.computeVertexNormals(); b.geo(mat(col, { flat: true }), g, [x, y + s * 0.34, z], [0, seed, 0]); contact(b, [x, y, z], s * 2.7, s * 2.1, 0.7); };
 export { canopy as canopyRaw } from "../school/look";
 import { canopy } from "../school/look";
+/** painted wood and metal of sets: a soft shine only (the full enamel of look.ts mirrors hills, wrong inside a room) */
+export const paintM: typeof enamel = (c, o = {}) => enamel(c, { reflect: 0.03, gloss: 45, ...o });
 /** round leaf roof high above the frame (forest, park edge) */
 export const canopy3 = (b: B, x: number, y: number, z: number, r: number, seed: number) => canopy(b, [x, y, z], [r, r * 0.62, r * 0.8], 26, r * 0.75, seed * 5 + 3, 0);
