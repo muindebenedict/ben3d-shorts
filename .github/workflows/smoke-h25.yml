@@ -34,8 +34,8 @@ jobs:
       - run: npx remotion browser ensure
         working-directory: engine
       - run: |
-          set -euo pipefail; cd engine; npx remotion render Kit3Smoke ../look/f --sequence --every-nth-frame=13 --scale=0.6666666666666666 --gl=swangle --concurrency=2 --image-format=jpeg --jpeg-quality=88 --timeout=120000 --log=info | tail -3
-          cd ../look; ls f | head -50; ffmpeg -v error -y -pattern_type glob -i 'f/*.jpeg' -vf "scale=640:-2,tile=4x9:padding=4" -frames:v 1 -q:v 4 look-sheet.jpg; ls -l
+          set -euo pipefail; cd engine; npx remotion render Kit3Smoke out/look --sequence --every-nth-frame=13 --scale=0.6666666666666666 --gl=swangle --concurrency=2 --image-format=jpeg --jpeg-quality=88 --timeout=120000 --log=info | tail -3
+          mkdir -p ../look; mv out/look ../look/f; cd ../look; ls f | head -50; ffmpeg -v error -y -pattern_type glob -i 'f/*.jpeg' -vf "scale=640:-2,tile=4x9:padding=4" -frames:v 1 -q:v 4 look-sheet.jpg; ls -l
       - uses: actions/upload-artifact@v7
         with: { name: smoke-look, path: look, retention-days: 5 }
 
