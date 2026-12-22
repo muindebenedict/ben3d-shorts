@@ -1,0 +1,176 @@
+[
+{
+"p": "s",
+"start": 3.75,
+"end": 3.82,
+"word": "Stop"
+},
+{
+"p": "t2",
+"start": 3.82,
+"end": 3.866,
+"word": "Stop"
+},
+{
+"p": "0",
+"start": 3.866,
+"end": 4.15,
+"word": "Stop"
+},
+{
+"p": "p",
+"start": 4.15,
+"end": 4.237,
+"word": "Stop"
+},
+{
+"p": "b",
+"start": 4.45,
+"end": 4.483,
+"word": "Bob"
+},
+{
+"p": "0",
+"start": 4.483,
+"end": 4.66,
+"word": "Bob"
+},
+{
+"p": "b",
+"start": 4.66,
+"end": 4.785,
+"word": "Bob"
+},
+{
+"p": "p",
+"start": 4.785,
+"end": 4.822,
+"word": "put"
+},
+{
+"p": "U",
+"start": 4.822,
+"end": 4.947,
+"word": "put"
+},
+{
+"p": "t",
+"start": 4.947,
+"end": 4.998,
+"word": "put"
+},
+{
+"p": "m",
+"start": 4.998,
+"end": 5.062,
+"word": "my"
+},
+{
+"p": "aI",
+"start": 5.062,
+"end": 5.155,
+"word": "my"
+},
+{
+"p": "m",
+"start": 5.155,
+"end": 5.274,
+"word": "map"
+},
+{
+"p": "a",
+"start": 5.274,
+"end": 5.511,
+"word": "map"
+},
+{
+"p": "p",
+"start": 5.511,
+"end": 5.598,
+"word": "map"
+},
+{
+"p": "I",
+"start": 5.95,
+"end": 6.016,
+"word": "inside"
+},
+{
+"p": "n",
+"start": 6.016,
+"end": 6.082,
+"word": "inside"
+},
+{
+"p": "s",
+"start": 6.082,
+"end": 6.164,
+"word": "inside"
+},
+{
+"p": "aI",
+"start": 6.164,
+"end": 6.359,
+"word": "inside"
+},
+{
+"p": "d",
+"start": 6.359,
+"end": 6.469,
+"word": "inside"
+},
+{
+"p": "D",
+"start": 6.469,
+"end": 6.521,
+"word": "that"
+},
+{
+"p": "a",
+"start": 6.521,
+"end": 6.67,
+"word": "that"
+},
+{
+"p": "t",
+"start": 6.67,
+"end": 6.758,
+"word": "that"
+},
+{
+"p": "b",
+"start": 6.758,
+"end": 6.796,
+"word": "big"
+},
+{
+"p": "I",
+"start": 6.796,
+"end": 6.927,
+"word": "big"
+},
+{
+"p": "g",
+"start": 6.927,
+"end": 7.073,
+"word": "big"
+},
+{
+"p": "k",
+"start": 7.073,
+"end": 7.125,
+"word": "cab"
+},
+{
+"p": "a",
+"start": 7.125,
+"end": 7.406,
+"word": "cab"
+},
+{
+"p": "b",
+"start": 7.406,
+"end": 7.489,
+"word": "cab"
+}
+]

@@ -23,6 +23,8 @@ import { Hybrid25D16x9 } from "./videos/Hybrid25D16x9";
 import { Hybrid25D9x16 } from "./videos/Hybrid25D9x16";
 import { Hybrid25DV2 } from "./videos/Hybrid25DV2";
 import { FrictionAct1 } from "./videos/FrictionAct1";
+import { Kit3Smoke } from "./episodes/smoke/Kit3Smoke";
+import { SMOKE_FRAMES } from "./episodes/smoke/beats";
 import { ACT1_FRAMES } from "./episodes/friction/act1";
 import { FrictionAct2, CutawayCheck } from "./videos/FrictionAct2";
 import { ACT2_FRAMES } from "./episodes/friction/act2";
@@ -67,6 +69,7 @@ export const Root: React.FC = () => <>
   {/* Episode 1: "What If You Could Control Your Friction Every Morning?" (RULES.md, engine/src/episodes/friction) */}
   <Composition id="H25CastLineup" component={H25CastLineup} width={2880} height={2560} fps={30} durationInFrames={1} />
   <Composition id="H25KitCheck" component={KitCheck} width={1920} height={1080} fps={30} durationInFrames={90} />
+  <Composition id="Kit3Smoke" component={Kit3Smoke} width={1920} height={1080} fps={30} durationInFrames={SMOKE_FRAMES} />
   <Composition id="FrictionAct1" component={FrictionAct1} width={1920} height={1080} fps={30} durationInFrames={ACT1_FRAMES} />
   <Composition id="FrictionAct2" component={FrictionAct2} width={1920} height={1080} fps={30} durationInFrames={ACT2_FRAMES} />
   <Composition id="FrictionAct3" component={FrictionAct3} width={1920} height={1080} fps={30} durationInFrames={ACT3_FRAMES} />

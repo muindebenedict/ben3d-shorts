@@ -1,0 +1,47 @@
+[
+ {
+  "word": "Stop!",
+  "start": 3.75,
+  "end": 4.237
+ },
+ {
+  "word": "Bob",
+  "start": 4.45,
+  "end": 4.785
+ },
+ {
+  "word": "put",
+  "start": 4.785,
+  "end": 4.998
+ },
+ {
+  "word": "my",
+  "start": 4.998,
+  "end": 5.155
+ },
+ {
+  "word": "map",
+  "start": 5.155,
+  "end": 5.598
+ },
+ {
+  "word": "inside",
+  "start": 5.95,
+  "end": 6.469
+ },
+ {
+  "word": "that",
+  "start": 6.469,
+  "end": 6.758
+ },
+ {
+  "word": "big",
+  "start": 6.758,
+  "end": 7.073
+ },
+ {
+  "word": "cab!",
+  "start": 7.073,
+  "end": 7.489
+ }
+]
