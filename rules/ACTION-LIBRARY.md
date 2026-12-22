@@ -167,3 +167,8 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
   leave those beats to the narrator or use recorded/generated sound, never a synth stand-in.
 - Lesson (Act 3 film check): `foregroundWipe` walks at floor level 1.5 m in front of the lens, so behind a high camera (y above ~2 m,
   looking down) the passer stays under the frame and the wipe never shows. Use it only with eye-level cameras, or raise `y` / `dist`.
+
+## Added with the YOU Animated channel art (Hybrid25D; opt-in, film code unchanged)
+- `engine/src/hybrid25d/brand/youBrand.ts`: `thumbsUp(c, x, y, u, rot, lw)` close-up hand, `forearm` with ribbed cuff, `drawProfile` (avatar), `drawBanner` (2560x1440, writing inside the 1546x423 phone strip).
+- Cloud drawing: `.github/workflows/brand-art.yml` (tag `brand-*`) runs `engine/scripts/brand-art.mjs`; pictures only, no video.
+- Lesson: at avatar size the film's half-lid bar reads as sleepy. For a friendly close-up use open eyes, brows clear of the fringe, and teeth in the smile.
