@@ -227,8 +227,8 @@ export function drawBannerPlain(c: C2, v: "a" | "b" = "a") {
   const s = "subscribe for a cookie", x0 = 872, x1 = 2016; let fs = 260; c.font = `${fs}px Hand`; fs *= (x1 - x0) / c.measureText(s).width; c.textBaseline = "alphabetic"; c.textAlign = "left"; c.font = `${fs}px Hand`;
   const base = cy + fs * 0.24; let x = x0;
   [...s].forEach((ch, i) => { c.save(); c.translate(x, base + Math.sin(i * 1.7) * fs * 0.022); c.rotate(Math.sin(i * 2.3) * 0.018); c.fillStyle = PEN; c.fillText(ch, 0, 0); c.restore(); x += c.measureText(ch).width; });
-  const smile: Partial<FaceState> = v === "a" ? { ...EXPR.excited, open: 0.72, sparkle: 0, look: [0.95, 0.05] } : { ...EXPR.warm, lid: 0.1, smileDeep: 2.0, look: [0.95, 0.05] };
+  const smile: Partial<FaceState> = v === "a" ? { ...EXPR.beam, lid: 0.06, open: 0.74, look: [0.95, 0.02] } : { ...EXPR.warm, lid: 0.1, smileDeep: 2.0, look: [0.95, 0.05] };
   figure(c, you(), pose({ view: "three_quarter", facing: 1, packOff: true, head: { tilt: 0.05, dy: 0 }, follow: { hair: 0.1, tail: 0 },
-    armNear: { hand: [-0.03, -0.24], shape: "relaxed" }, armFar: v === "a" ? { hand: [0.19, -0.03], shape: "open_talk" } : { hand: [0.06, -0.24], shape: "relaxed" } }, smile), 680, 1245, 690);
+    armNear: { hand: [-0.03, -0.24], shape: "relaxed" }, armFar: v === "a" ? { hand: [0.165, -0.065], shape: "open_talk" } : { hand: [0.06, -0.24], shape: "relaxed" } }, smile), 680, 1245, 690);
 }
 (globalThis as unknown as { YOU_BRAND: unknown }).YOU_BRAND = { drawProfile, drawBanner, drawBannerPlain };

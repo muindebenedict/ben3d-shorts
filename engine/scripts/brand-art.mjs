@@ -14,7 +14,7 @@ const chrome = process.env.CHROME ?? "google-chrome";
 const jobs = [
   ...["a"].map((k) => ({ name: `profile_${k}`, w: 2048, h: 2048, font: "caveat-brush", draw: `Y.drawProfile(c, 2048, "${k}")` })),
   { name: "banner", w: 2560, h: 1440, font: "caveat-brush", draw: "Y.drawBanner(c)" },
-  ...["a", "b"].map((k) => ({ name: `banner_plain_${k}`, w: 2560, h: 1440, font: "caveat-brush", draw: `Y.drawBannerPlain(c, "${k}")` })),
+  ...["a"].map((k) => ({ name: `banner_plain_${k}`, w: 2560, h: 1440, font: "caveat-brush", draw: `Y.drawBannerPlain(c, "${k}")` })),
 ];
 for (const j of jobs) {
   const b64 = readFileSync(fontFile(j.font)).toString("base64"), html = path.join(out, `${j.name}.html`);
