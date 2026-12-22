@@ -117,7 +117,7 @@ Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, se
   poof splash ripples rain_splashes drips bubbles soap caustics godrays confetti sparks electric glint twinkle aura fire steam smoke_puffs
   stink leaves petals snow ash money fish hearts notes stars_spin birds_spin exclaim question spark_idea anger sound_waves sweat_spray
   tears_spray spit crumbs splat. Combos: `fxLanding(at, t)`, `fxSuperSpeed(at, t, dir)`, `fxSteps(times, path)`.
-- Super speed: empty plate 8-12 frames, streaks 3 frames, empty plate 10 frames. One big effect per shot.
+- Super speed: empty plate 8-12 frames, streaks 3 frames, empty plate 10 frames. One big effect per shot. In wide shots give leaves, petals, snow and confetti `s: 1.6-2`.
 - `{ kind: "animal3", type, at | path, keys: [{ t, face, act, facing }] }`: dog puppy cat fox bear lion pig cow sheep horse rabbit mouse pigeon
   chicken duck penguin seagull owl crow turtle shark whale octopus crab snail. Faces calm happy smug angry sad shock sleep suspicious love
   disgust dizzy bored laugh scared. Acts idle sit bark sniff nod shake jump paw_nose wag fly peck hide tilt pant. An animal watching in
@@ -140,6 +140,8 @@ One device per shot, at most one new device per 20 s, and the same device return
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs` (run together, under a minute).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
+   A mismatch is rendered 5 more times with both versions (`tools/stills_recheck.py`): it passes only when old and new code give one exactly
+   equal image. Known unstable still: `a4_lock_dead` (3 px, one brightness step, also with the untouched film code). Quick form: `kit-h25-only-full-pages`.
 3. New part: add it to the matching module, to `Kit3Check.tsx` (grids fill themselves from the name lists), rerun the smoke test (it rewrites
    `scripts/h25-kit3-counts.json`), then look at the still. Never judge a part you have not seen.
 
