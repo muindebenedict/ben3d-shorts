@@ -19,8 +19,30 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: smoke-voice, path: v, retention-days: 5 }
 
+  render:
+    if: ${{ contains(github.ref_name, 'film') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: { matrix: { part: [0, 1, 2] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Render 150 of 450 frames at 1280x720
+        run: |
+          set -euo pipefail; cd engine; t0=$(date +%s); a=$(( ${{ matrix.part }} * 150 ))
+          npx remotion render Kit3Smoke ../parts/part${{ matrix.part }}.mp4 --frames=$a-$(( a + 149 )) --scale=0.6666666666666666 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -5
+          echo "render $(( $(date +%s) - t0 )) s"
+      - uses: actions/upload-artifact@v7
+        with: { name: "smoke-part-${{ matrix.part }}", path: parts, retention-days: 1, if-no-files-found: error }
   film:
     if: ${{ contains(github.ref_name, 'film') }}
+    needs: render
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -30,19 +52,17 @@ jobs:
       - run: npm ci --no-audit --no-fund
         working-directory: engine
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng fonts-dejavu-core python3-numpy python3-scipy python3-pil ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
-      - run: npx remotion browser ensure
-        working-directory: engine
       - name: Voice and measurements (the voice must have the times the scene was built on)
         run: |
           set -euo pipefail; mkdir -p v film; python3 tools/voice/espeak_words.py 02-videos/kit3-smoke/lines.json v/voice.wav v/words.json v/phonemes.json > /dev/null
           python3 -c "import json; a=json.load(open('v/words.json')); b=json.load(open('02-videos/kit3-smoke/words.json')); assert a==b, (a,b); print('voice times match the scene')"
           (cd engine && node scripts/h25-smoke-motion.mjs) | tee film/kit3-smoke-measured.txt; { echo '```'; cat film/kit3-smoke-measured.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 tools/audio_mix.py mix --voice v/voice.wav --cues 02-videos/kit3-smoke/sfx.json --out v/mix.wav
-      - name: Render 450 frames at 1280x720
+      - uses: actions/download-artifact@v8
+        with: { pattern: smoke-part-*, path: parts, merge-multiple: true }
+      - name: Join the three parts
         run: |
-          set -euo pipefail; cd engine; t0=$(date +%s)
-          npx remotion render Kit3Smoke ../v/silent.mp4 --scale=0.6666666666666666 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -5
-          echo "render $(( $(date +%s) - t0 )) s"
+          set -euo pipefail; for i in 0 1 2; do echo "file '$PWD/parts/part$i.mp4'"; done > v/list.txt; ffmpeg -v error -y -f concat -safe 0 -i v/list.txt -c copy v/silent.mp4
       - name: Add the sound, verify, contact strip
         run: |
           set -euo pipefail; F=film/kit3-smoke-16x9-720p.mp4

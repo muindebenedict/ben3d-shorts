@@ -14,7 +14,8 @@ def rows(tiles, n): return [tiles[i:i + n] for i in range(0, len(tiles), n)]
 def snd(t): q = [x for x in P if x["start"] - 0.001 <= t < x["end"]]; return f'{q[0]["p"]} {q[0]["word"]}' if q else "(silence)"
 S = []
 S.append(("RUN: 12 frames in a row, one leg cycle (camera tracks)", rows([tile(i, (278, 60, 678, 720), (CW, 314), f"f{i}") for i in range(26, 38)], 12)))
-S.append(("RUN first frames, then BRAKE + startled take", rows([tile(i, (230, 60, 890, 720), (CW, CW), f"f{i}") for i in [0, 1, 2] + [at["stop"] + k for k in (0, 7, 8, 9, 11, 20, 22, 24, 26, 28, 30, 33, 36, 40, 44, 47)] + [at["talk"] + k for k in (1, 9, 14, 20, 26)]], 12)))
+S.append(("RUN first frames, then BRAKE + startled take", rows([tile(i, (230, 60, 890, 720), (CW, CW), f"f{i}") for i in [0, 1, 2, 3] + [at["stop"] + k for k in (0, 7, 9, 11, 14, 18, 22, 26, 28, 30, 33, 36, 40, 44, 47)] + [at["talk"] + k for k in (1, 9, 14, 20, 26)]], 12)))
+S.append(("BRAKE, FEET ONLY: 24 frames in a row", rows([tile(at["stop"] + k, (380, 480, 860, 720), (CW, CW // 2), f"f{at['stop'] + k}") for k in range(5, 29)], 12)))
 S.append(('LIPS: "Bob put my map" + pause, every frame (time, sound)', rows([tile(i, (360, 180, 780, 600), (CW, CW), f"{i / 30:.2f} {snd(i / 30)}") for i in range(134, 170)], 12)))
 pick = [("gesture", 14), ("gesture", 30), ("gesture", 52), ("gesture", 62), ("cab", 12), ("cab", 40), ("inside", 8), ("inside", 20), ("dog", 10), ("dog", 32), ("crowd", 14), ("crowd", 20), ("crowd", 27), ("crowd", 45), ("crowd", 60)]
 S.append(("OTHER SHOTS", rows([tile(at[a] + k, (0, 0, W, H), (456, 256), f"{a} +{k}") for a, k in pick], 5)))

@@ -36,9 +36,9 @@ const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
   // 1 locomotion: sprint in profile, camera tracks
   run: { ...S, cam: K.cam3.side(RUN, { dir: 1 }), actors: [act("you", RUN[0].p, { expr: "panicked" }, { mode: "walk", gait: "sprint", path: RUN })] },
   // 2 brake, startled take, push-in on the face
-  stop: { ...S, cam: withShake({ a: wideStop, b: nearStop, ease: "inout", keys: [{ t: 0.7, k: wideStop, ease: "inout" }] }, impactShake(0.3, 0.03)),
+  stop: { ...S, cam: withShake({ a: wideStop, b: nearStop, ease: "inout", keys: [{ t: 0.9, k: wideStop, ease: "inout" }] }, impactShake(0.3, 0.03)),
     actors: [act("you", HERO, { expr: "panicked" }, { mode: "walk", gait: "sprint", path: BRAKE, acts: [{ do: "sudden_stop", t: 0.26, d: 0.6, k: 0.9 }, { do: "take", t: 0.82, d: 1.1, k: 0.8, expr: "startled" }] })],
-    items: [{ kind: "fx3", fx: "skid_dust", at: V(2.15, 0, 0.1), t0: 0.28, order: 12 }] },
+    items: [{ kind: "fx3", fx: "skid_dust", at: V(1.75, 0, -0.1), t0: 0.28, t1: 0.66, order: 4 }] },
   // 3 lip-sync close-up: plosives, then a pause with the mouth shut
   talk: { ...S, cam: K.cam3.breathe(K.cam3.face(HERO, { yaw: 10 }).a, D("talk")), dof: { amount: 0.75 }, actors: [act("you", HERO, {}, { speech: talk("talk", 3.7, 5.8) })] },
   // 4 other side, wider: gesture on "big", then a hand in front of the face
