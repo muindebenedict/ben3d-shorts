@@ -100,7 +100,7 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   a living hold (breath, weight, small looks) instead of a frozen one. Coats, robes and skirts hang from the hips and trail. A stoop is a round back.
   So: write **clear poses with time between them** (0.35 s or more), do not add in-between keys by hand, do not switch `breathe` off.
   Feet, hip height and paths stay untouched, so planted feet stay planted. Off by default in the code: Episode 1 keeps every pixel.
-  Check: `node scripts/h25-fluid-check.mjs` (no jump, no freeze, no endless wobble).
+  Check: `node scripts/h25-fluid-check.mjs` (no jump, no freeze, no endless wobble, no crossed arms in a turn, no wing elbows). Numbers miss things: always look at every 3rd frame of a turn and of a big gesture too.
 - **Acting layer** (`acting3.ts`, part of `fluid`): what still made people look like machines after the fluid layer, and what was changed. Do not go back.
 
   | what was mechanical (measured) | now |
@@ -113,6 +113,7 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   | both hands moved as twins (0.83 of 1, 0.8 frames apart) | one hand leads, the other comes 3 frames later and smaller (0.06). Hands that hold or touch something stay exact |
   | hand and elbow arrived together | the elbow goes first, the forearm swings after it |
   | every step of a walk was the same drawing (1.6 %), after a stop the chest stood still (0.2 deg) | arm swing differs from step to step (3.6 %), the chest carries on over the feet and swings back (4 deg) |
+  | in a turn the hands crossed over the chest in an X; on the way in and out of a shrug the elbows shot up like wings (steps of 25 % of the body height) | every hand stays with its own shoulder (the front arm becomes the back arm); the elbow keeps the side of the pose it comes from or goes to and stays under the shoulder (9 %) |
   | held shots were frozen | `livingCam`: slow uneven drift of half a percent of the picture, a third of that on moving shots. `live: false` on a beat locks it (charts), `live: 0.5` halves it |
   | walks pushed over long paths took 6 steps a second | `K.paceOf("stroll")` = natural speed in m/s (about 0.5); `K.MAX_STEPS`; the sound planner warns |
 
