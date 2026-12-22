@@ -1,9 +1,12 @@
 name: Hybrid25D proof film (sound and movement, before and after)
 
 # Temporary, lives on test/rich-bar-proof only. Results are run artifacts, nothing is committed.
-# tag proof-h25-voice-<n> = the timed test voice
+# proof-h25-voice-<n> = the timed test voice   proof-h25-look-<n> = every 3rd frame, small, both engines + the car stills   proof-h25-film-<n> = the films
 on: { push: { tags: ["proof-h25-*"] } }
 permissions: { contents: read, actions: read }
+env:
+  APT: ffmpeg fonts-dejavu-core libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+  VOICE_RUN: "51197557583"
 
 jobs:
   voice:
@@ -15,7 +18,85 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
       - run: |
           python3 -m venv e; e/bin/pip -q install piper-tts pocketsphinx numpy
-          for v in john norman bryce ljspeech; do q=medium; [ $v = ljspeech ] && q=high; echo "== $v"; curl -sfL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/$v/$q/MODEL_CARD" || echo "no card"; done
           e/bin/python tools/voice/piper_words.py 02-videos/rich-bar-proof/lines.json v
       - uses: actions/upload-artifact@v7
         with: { name: proof-voice, path: v, retention-days: 30, if-no-files-found: error }
+
+  look:
+    if: ${{ contains(github.ref_name, 'look') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { ver: [after, before, cars] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - if: matrix.ver == 'before'
+        run: git fetch -q --depth 1 origin main && rm -rf engine/src/hybrid25d && git checkout FETCH_HEAD -- engine/src/hybrid25d && cp engine/src/episodes/proof/CarsStub.tsx engine/src/episodes/proof/Cars.tsx
+      - run: |
+          set -euo pipefail; mkdir -p look; cd engine
+          if [ ${{ matrix.ver }} = cars ]; then
+            npx remotion render ProofCars out/look --sequence --gl=swangle --concurrency=2 --image-format=png --timeout=120000 --log=info | tail -3; cd ..; mv engine/out/look look/f; cd look; i=0; for l in "Family sedan" "Taxi" "Inside the family car" "Inside the taxi"; do f=$(ls f/*.png | sed -n $((i+1))p); ffmpeg -v error -y -i "$f" -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='$l':x=40:y=36:fontsize=52:fontcolor=white:box=1:boxcolor=0x16223B@0.85:boxborderw=18" c$i.png; i=$((i+1)); done
+            ffmpeg -v error -y -i c0.png -i c1.png -i c2.png -i c3.png -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack" cars.png; rm c?.png
+          else
+            npx remotion render ProofFilm out/look --sequence --every-nth-frame=3 --scale=0.5 --gl=swangle --concurrency=2 --image-format=jpeg --jpeg-quality=85 --timeout=120000 --log=info | tail -3; cd ..; mv engine/out/look look/f; cd look; ffmpeg -v error -y -framerate 10 -pattern_type glob -i 'f/*.jpeg' -vf "scale=480:-2,tile=8x9:padding=3" -q:v 4 sheet-%d.jpg
+          fi; ls -l
+      - uses: actions/upload-artifact@v7
+        with: { name: "proof-look-${{ matrix.ver }}", path: look, retention-days: 30, if-no-files-found: error }
+
+  render:
+    if: ${{ contains(github.ref_name, 'film') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: { matrix: { ver: [after, before], part: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - if: matrix.ver == 'before'
+        run: git fetch -q --depth 1 origin main && rm -rf engine/src/hybrid25d && git checkout FETCH_HEAD -- engine/src/hybrid25d && cp engine/src/episodes/proof/CarsStub.tsx engine/src/episodes/proof/Cars.tsx
+      - run: |
+          set -euo pipefail; cd engine; a=$(( ${{ matrix.part }} * 68 ))
+          npx remotion render ProofFilm ../parts/${{ matrix.ver }}${{ matrix.part }}.mp4 --frames=$a-$(( a + 67 )) --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -3
+      - uses: actions/upload-artifact@v7
+        with: { name: "proof-part-${{ matrix.ver }}${{ matrix.part }}", path: parts, retention-days: 1, if-no-files-found: error }
+
+  film:
+    if: ${{ contains(github.ref_name, 'film') }}
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core python3-numpy python3-scipy
+      - uses: actions/download-artifact@v8
+        with: { pattern: proof-part-*, path: parts, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: proof-voice, path: v, run-id: "${{ env.VOICE_RUN }}", github-token: "${{ github.token }}" }
+      - name: Sound before (voice + dry effects, as in Episode 1) and after (score.py)
+        run: |
+          set -euo pipefail; P=02-videos/rich-bar-proof; mkdir -p film; ffmpeg -v error -y -i v/en_US-norman-medium/voice.wav -af "afade=t=out:st=11.72:d=0.12,volume=enable='gt(t,11.84)':volume=0" -t 13.6 v/voice.wav
+          python3 -c "import json; m={'step_pavement':('impact_thud',-19),'cloth':('cloth_rustle',-18)}; json.dump([{'time_sec':c['time_sec'],'sfx_type':m[c['sfx_type']][0],'gain_db':m[c['sfx_type']][1]} for c in json.load(open('$P/sound.json'))['cues'] if c['sfx_type'] in m], open('v/old.json','w'))"
+          python3 tools/audio_mix.py mix --voice v/voice.wav --cues v/old.json --out v/before.wav
+          python3 tools/score.py mix --voice v/voice.wav --plan $P/sound.json --out v/after.wav --stems v/stems; python3 tools/score.py check --stems v/stems --plan $P/sound.json | tee film/sound-check.txt
+      - name: Join, verify, compare
+        run: |
+          set -euo pipefail; F=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          for q in before after; do for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/$q$i.mp4'"; done > v/$q.txt; ffmpeg -v error -y -f concat -safe 0 -i v/$q.txt -c copy v/$q.mp4
+            ffmpeg -v error -y -i v/$q.mp4 -i v/$q.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart film/$q-1080p.mp4
+            ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames,duration -of default=nw=1 film/$q-1080p.mp4 | tee probe.txt; for w in codec_name=h264 codec_name=aac width=1920 height=1080 r_frame_rate=30/1 nb_read_frames=408; do grep -qx "$w" probe.txt || { echo "::error::$q missing $w"; exit 1; }; done; done
+          for q in before after; do ffmpeg -v error -y -i v/before.mp4 -i v/after.mp4 -i v/$q.wav -filter_complex "[0]scale=960:540,pad=960:640:0:80:color=0x16223B,drawtext=fontfile=$F:text='BEFORE':x=30:y=24:fontsize=36:fontcolor=white[a];[1]scale=960:540,pad=960:640:0:80:color=0x16223B,drawtext=fontfile=$F:text='AFTER':x=30:y=24:fontsize=36:fontcolor=white[b];[a][b]hstack,drawtext=fontfile=$F:text='sound you hear\: $q':x=w-tw-30:y=28:fontsize=30:fontcolor=0xFFD25A" -map 2:a -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k v/c_$q.mp4; done
+          printf "file '%s'\nfile '%s'\n" "$PWD/v/c_before.mp4" "$PWD/v/c_after.mp4" > v/c.txt; ffmpeg -v error -y -f concat -safe 0 -i v/c.txt -c copy -movflags +faststart film/compare-before-after.mp4; ls -l film
+          { echo '### Sound check'; echo '```'; cat film/sound-check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: proof-films, path: film, retention-days: 90, if-no-files-found: error }
