@@ -22,10 +22,10 @@ Status on 2026-12-22: **the full episode is finished**: `out/full_episode/final/
 | act | frames | starts in the episode | cues | film runs | state |
 |---|---|---|---|---|---|
 | 1 | 3,976 | 0:00.0 | 42 | approved earlier | final |
-| 2 | 7,495 | 2:12.5 | 74 | approved earlier (v2) | final |
-| 3 | 7,090 | 6:22.4 | 42 | 50947900123 + patch 50962221436 | final |
+| 2 | 7,495 | 2:12.5 | 74 | approved earlier (v2) + patch 50999518140 | final |
+| 3 | 7,090 | 6:22.4 | 42 | 50947900123 + patches 50962221436, 50999104651 | final |
 | 4 | 5,623 | 10:18.7 | 89 | 50968927401 + patch 50973789994 | final |
-| 5-6 | 5,061 | 13:26.1 | 65 | 50971407722 + patch 50974371247 | final |
+| 5-6 | 5,061 | 13:26.1 | 65 | 50971407722 + patches 50974371247, 51001059659 | final |
 
 Every act mix and the full mix are -14.0 LUFS; voiceover and scripts are complete for all acts. To rebuild after any act changes: `py tools/stitch_episode.py probe`, then `audio`, `video`, `mux`.
 
@@ -49,10 +49,10 @@ Script and word timings per act: `02-videos/friction-ep1/act<N>_script.txt`, `ac
 
 No rendering on this laptop: stills, regression and film all run on `ubuntu-24.04` with `swangle`.
 
-## 4. Known leftovers in finished films (seen, not re-rendered)
-- Act 2 about 1:27: the shove arrow sits above the heads. About 1:41.9: the fist is slightly left of the locker handle.
-- Act 3 1:28.0: the GLIDE arrow crosses your face. 1:33.5: `360°` sits on the POTATO sign. Both are in reused chunks 6 and 7.
-- Act 3 1:14-1:28 (chunk 6): a sign and a face overlap for a moment. The glider's place on its ramp resets between a few shots.
+## 4. Known leftovers in finished films
+None. The flaws listed after the first build (Act 2 shove arrow and locker grip, Act 3 GLIDE / `360°` / bubbles / glider position, Act 6 cropped Sam) were fixed and re-rendered on 2026-12-22. Films from before that patch: `out/act2|act3|act5_6/backups/*_v2_backup*`.
+
+Rule learned: props that stay on a table through many shots come from one shared list (`SAMS0` / `SAMS` in `act3.ts`), never retyped per shot. The Act 3 lint fails if one goes missing.
 
 ## 5. Improvement backlog, most useful first
 1. **Real sound effects.** The code-made kit is weak on anything human (laughs, cheers, sneezes, sighs), so those were dropped or replaced by claps and thuds. A small licensed foley pack would lift the whole episode.
