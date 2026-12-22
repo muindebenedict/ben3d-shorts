@@ -1,0 +1,2 @@
+{ "total": 14.0, "voices": ["en_US-john-medium", "en_US-norman-medium", "en_US-bryce-medium", "en_US-ljspeech-high"],
+  "lines": [ { "at": 0.4, "text": "Every morning, I walk down this street." }, { "at": 6.3, "text": "But today, something was very different." }, { "at": 9.35, "text": "Nobody told me it was" }, { "at": 11.0, "text": "Sunday." } ] }

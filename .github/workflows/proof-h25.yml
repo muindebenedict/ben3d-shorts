@@ -1,0 +1,21 @@
+name: Hybrid25D proof film (sound and movement, before and after)
+
+# Temporary, lives on test/rich-bar-proof only. Results are run artifacts, nothing is committed.
+# tag proof-h25-voice-<n> = the timed test voice
+on: { push: { tags: ["proof-h25-*"] } }
+permissions: { contents: read, actions: read }
+
+jobs:
+  voice:
+    if: ${{ contains(github.ref_name, 'voice') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
+      - run: |
+          python3 -m venv e; e/bin/pip -q install piper-tts pocketsphinx numpy
+          for v in john norman bryce ljspeech; do q=medium; [ $v = ljspeech ] && q=high; echo "== $v"; curl -sfL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/$v/$q/MODEL_CARD" || echo "no card"; done
+          e/bin/python tools/voice/piper_words.py 02-videos/rich-bar-proof/lines.json v
+      - uses: actions/upload-artifact@v7
+        with: { name: proof-voice, path: v, retention-days: 30, if-no-files-found: error }
