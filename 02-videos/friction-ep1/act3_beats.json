@@ -40,6 +40,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "volcano",
     "crowd"
@@ -254,6 +257,9 @@
     "nervous_freshman"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "volcano",
     "bucket",
@@ -329,6 +335,9 @@
     "judge_3"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "crowd"
    ],
@@ -461,9 +470,9 @@
    ],
    "items": [
     "crowd",
-    "glider_ramp",
     "pack",
-    "thermos3d"
+    "thermos3d",
+    "glider_ramp"
    ],
    "hud": [],
    "voice": "Silence.",
@@ -541,8 +550,9 @@
     "crowd",
     "bubbles",
     "bucket",
-    "glider_ramp",
-    "thermos3d"
+    "pack",
+    "thermos3d",
+    "glider_ramp"
    ],
    "hud": [],
    "voice": "Sam's shoulders sink.",
@@ -580,6 +590,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -675,9 +688,10 @@
     "you"
    ],
    "items": [
-    "crowd",
     "pack",
-    "thermos3d"
+    "thermos3d",
+    "glider_ramp",
+    "crowd"
    ],
    "hud": [],
    "voice": "crouch low,",
@@ -700,6 +714,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [],
@@ -718,6 +735,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -747,9 +767,10 @@
     "judge_3"
    ],
    "items": [
-    "crowd",
     "pack",
-    "thermos3d"
+    "thermos3d",
+    "glider_ramp",
+    "crowd"
    ],
    "hud": [
     "bubble"
@@ -793,6 +814,9 @@
    "set": "gym_fair",
    "actors": [],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "crowd"
    ],
@@ -817,8 +841,10 @@
     "you"
    ],
    "items": [
-    "crowd",
-    "pack"
+    "pack",
+    "thermos3d",
+    "glider_ramp",
+    "crowd"
    ],
    "hud": [
     "vectors",
@@ -844,6 +870,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "crowd"
    ],
@@ -1028,6 +1057,9 @@
    "set": "gym_fair",
    "actors": [],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "crowd"
    ],
@@ -1055,6 +1087,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -1079,6 +1114,9 @@
     "judge_head"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [],
@@ -1097,6 +1135,9 @@
     "judge_head"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [],
@@ -1142,6 +1183,9 @@
     "judge_head"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -1174,10 +1218,12 @@
     "sam"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "bubbles",
-    "bucket",
-    "thermos3d"
+    "bucket"
    ],
    "hud": [],
    "voice": "Before Sam can open her mouth,",
@@ -1223,6 +1269,9 @@
     "devon"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -1298,6 +1347,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [],
@@ -1340,10 +1392,12 @@
     "sam"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "bubbles",
-    "bucket",
-    "thermos3d"
+    "bucket"
    ],
    "hud": [],
    "voice": "Sam isn't laughing.",
@@ -1402,7 +1456,9 @@
     "sam"
    ],
    "items": [
-    "thermos3d"
+    "pack",
+    "thermos3d",
+    "glider_ramp"
    ],
    "hud": [],
    "voice": "She picks up a tiny piece of leftover cardboard",
@@ -1425,6 +1481,7 @@
     "sam"
    ],
    "items": [
+    "pack",
     "thermos3d",
     "glider_ramp",
     "scrap_tuck"
@@ -1463,6 +1520,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [],
@@ -1528,6 +1588,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd"
    ],
    "hud": [
@@ -1590,6 +1653,9 @@
     "sam"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "bubbles"
    ],
    "hud": [],
@@ -1659,6 +1725,9 @@
     "nervous_freshman"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "bucket",
     "bubbles"
@@ -1748,6 +1817,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "bucket",
     "flood",
     "bubbles"
@@ -1796,6 +1868,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "flood",
     "bucket"
    ],
@@ -1824,6 +1899,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "flood",
     "bucket",
     "crowd"
@@ -1925,6 +2003,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "volcano",
     "wedge",
     "crowd",
@@ -1982,6 +2063,9 @@
     "you"
    ],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "volcano",
     "plume",
     "crowd",
@@ -2035,6 +2119,9 @@
    "set": "gym_fair",
    "actors": [],
    "items": [
+    "pack",
+    "thermos3d",
+    "glider_ramp",
     "crowd",
     "volcano",
     "crowd"
