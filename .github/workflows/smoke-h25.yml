@@ -1,0 +1,19 @@
+name: Hybrid25D motion and lip-sync smoke test
+
+# Temporary test workflow, lives on test/kit3-motion-smoke only. tag smoke-h25-voice-<n> = the timed test voice alone (half a minute)
+# tag smoke-h25-film-<n> = voice + 15 s 1280x720 MP4 + contact strip. Results are run artifacts, nothing is committed.
+on: { push: { tags: ["smoke-h25-*"] } }
+permissions: { contents: read }
+
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng python3-numpy
+      - run: |
+          mkdir -p v; python3 tools/voice/espeak_words.py 02-videos/kit3-smoke/lines.json v/voice.wav v/words.json v/phonemes.json
+          espeak-ng --version; python3 -c "import wave; w=wave.open('v/voice.wav'); print('AUDIO', w.getframerate(), w.getnframes()/w.getframerate())"
+      - uses: actions/upload-artifact@v7
+        with: { name: smoke-voice, path: v, retention-days: 5 }
