@@ -217,4 +217,18 @@ export function drawBanner(c: C2) {
   for (const [a, b] of [[-70, 60], [-24, 34], [34, 66]]) doodle(c, 8, "#2E8C86", 0.9, () => ln(c, [b, cy + a, b - 92, cy + a]));
   figure(c, sam(), pose({ view: "three_quarter", facing: -1, armNear: { hand: [0.1, -0.1], shape: "fist" }, armFar: { hand: [0.12, -0.08], shape: "relaxed" } }, EXPR.skeptical), 2316, cy + 200, 368);
 }
-(globalThis as unknown as { YOU_BRAND: unknown }).YOU_BRAND = { drawProfile, drawBanner };
+// plain banner: only the words and You, who stands inside the phone strip and smiles at them. Phones show his head and shoulders, TVs the whole boy
+export function drawBannerPlain(c: C2, v: "a" | "b" = "a") {
+  setH25Style("v2", true);
+  const { w: W, h: Hh } = BANNER, cy = Hh / 2, g = 48;
+  c.fillStyle = "#FFF3D2"; c.fillRect(0, 0, W, Hh); c.lineWidth = 2; c.strokeStyle = "rgba(46,160,150,0.17)";
+  for (let x = (W / 2) % g; x < W; x += g) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, Hh); c.stroke(); }
+  for (let y = 24; y < Hh; y += g) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  const s = "subscribe for a cookie", x0 = 872, x1 = 2016; let fs = 260; c.font = `${fs}px Hand`; fs *= (x1 - x0) / c.measureText(s).width; c.textBaseline = "alphabetic"; c.textAlign = "left"; c.font = `${fs}px Hand`;
+  const base = cy + fs * 0.24; let x = x0;
+  [...s].forEach((ch, i) => { c.save(); c.translate(x, base + Math.sin(i * 1.7) * fs * 0.022); c.rotate(Math.sin(i * 2.3) * 0.018); c.fillStyle = PEN; c.fillText(ch, 0, 0); c.restore(); x += c.measureText(ch).width; });
+  const smile: Partial<FaceState> = v === "a" ? { ...EXPR.excited, open: 0.72, sparkle: 0, look: [0.95, 0.05] } : { ...EXPR.warm, lid: 0.1, smileDeep: 2.0, look: [0.95, 0.05] };
+  figure(c, you(), pose({ view: "three_quarter", facing: 1, packOff: true, head: { tilt: 0.05, dy: 0 }, follow: { hair: 0.1, tail: 0 },
+    armNear: { hand: [-0.03, -0.24], shape: "relaxed" }, armFar: v === "a" ? { hand: [0.19, -0.03], shape: "open_talk" } : { hand: [0.06, -0.24], shape: "relaxed" } }, smile), 680, 1245, 690);
+}
+(globalThis as unknown as { YOU_BRAND: unknown }).YOU_BRAND = { drawProfile, drawBanner, drawBannerPlain };
