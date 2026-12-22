@@ -1,1 +1,1 @@
-{ "act": 4, "comp": "FrictionAct4", "total": 5623, "chunks": 12, "rerender": "all" }
+{ "act": 4, "comp": "FrictionAct4", "total": 5623, "chunks": 12, "rerender": [12], "old_run": "50968927401" }

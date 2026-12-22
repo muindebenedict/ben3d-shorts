@@ -1992,7 +1992,9 @@
    "set": "gym_finale_open",
    "actors": [
     "devon",
-    "judge_head"
+    "judge_head",
+    "sam",
+    "you"
    ],
    "items": [
     "crowd",
