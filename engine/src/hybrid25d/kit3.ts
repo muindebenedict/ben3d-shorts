@@ -6,6 +6,8 @@ import "./hud2";
 import "./hud3";
 export * from "./sets/v3/sets3";
 export * from "./vehicles3";
+export { KITS3, kitOf, cabinSet, CABIN_LOOK, WORN_LOOK } from "./sets/v3/cabin3";
+export type { CabinKit, KitName, CabinLook } from "./sets/v3/cabin3";
 export * from "./fx3";
 export * from "./animals3";
 export * from "./devices3";
