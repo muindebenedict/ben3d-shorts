@@ -165,3 +165,5 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
   `plastic_knock`, `sneaker_squeal`, `boing_small`. `preview` still writes only the 11 approved Act 1-2 sounds (`--all` for every one).
   Lesson: code-synthesised voices (laughs, cheers, sneezes, crowd babble) read as snare rolls / white noise to a listener model;
   leave those beats to the narrator or use recorded/generated sound, never a synth stand-in.
+- Lesson (Act 3 film check): `foregroundWipe` walks at floor level 1.5 m in front of the lens, so behind a high camera (y above ~2 m,
+  looking down) the passer stays under the frame and the wipe never shows. Use it only with eye-level cameras, or raise `y` / `dist`.

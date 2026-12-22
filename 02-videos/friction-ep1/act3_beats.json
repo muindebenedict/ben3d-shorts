@@ -27,12 +27,7 @@
    ],
    "voice": "Gym A is loud, packed,",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 0,
-     "sfx_type": "crowd_murmur"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "reflection",
@@ -869,7 +864,7 @@
    "end_sec": 94.6,
    "from_frame": 2774,
    "frames": 64,
-   "set": "gym_aisle",
+   "set": "gym_fair",
    "actors": [
     "you"
    ],
@@ -940,7 +935,7 @@
    "sfx": [
     {
      "time_sec": 98.5,
-     "sfx_type": "crowd_cheer"
+     "sfx_type": "applause_small"
     }
    ]
   },
@@ -990,7 +985,7 @@
    "sfx": [
     {
      "time_sec": 104.3,
-     "sfx_type": "crowd_cheer"
+     "sfx_type": "applause_small"
     }
    ]
   },
@@ -1044,7 +1039,7 @@
    "sfx": [
     {
      "time_sec": 109.8,
-     "sfx_type": "crowd_chant"
+     "sfx_type": "clap_chant"
     }
    ]
   },
@@ -1289,12 +1284,7 @@
    ],
    "voice": "A few kids laugh.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 133,
-     "sfx_type": "kids_laugh"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "chuckle",
@@ -1695,12 +1685,7 @@
    ],
    "voice": "and behind you, the nervous freshman sneezes.",
    "mouth": [],
-   "sfx": [
-    {
-     "time_sec": 181.06,
-     "sfx_type": "sneeze"
-    }
-   ]
+   "sfx": []
   },
   {
    "id": "elbow_clip",
