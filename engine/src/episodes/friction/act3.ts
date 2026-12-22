@@ -49,7 +49,7 @@ const WEDGE_IN = (o: object = {}) => ({ kind: "wedge", at: WEDGE, a: RAMP_A, slo
 const BUCKET = (o: object = {}) => ({ kind: "bucket", at: FAIR.bubble.bucket, dir: -0.62, drop: 0.5, ...o });
 const GX = SX - 0.33, GLIDER = (o: object = {}) => ({ kind: "glider_ramp", at: [GX, TOP, SZ + 0.17] as V3, ...o });
 const BAG = { kind: "sprite", art: "pack", path: stay([SX + 0.55, 0, SZ - 0.02]), roll: [{ t: 0, v: 0.05 }], k: 0.86 };
-const TH: V3 = [SX - 0.9, TOP, SZ - 0.12], THERMOS = { kind: "thermos3d", at: TH };
+const TH: V3 = [SX - 0.62, TOP, SZ - 0.14], THERMOS = { kind: "thermos3d", at: TH };
 const BUBBLES = (o: object = {}) => ({ kind: "bubbles", at: [-11.9, 1.25, 0.3] as V3, n: 6, r: 0.2, drift: [0.28, 0.07], ...o });
 const STANDS = { kind: "crowd", list: gymStands(5), q: 0.5, soft: 1.6, haze: 0.12, order: 7 };
 const BROWSE = (v = 0) => ({ kind: "crowd", q: 0.75, soft: 1.3, haze: 0.06, list: [one("c_bob", "stand_watch", -5.2, 0.75, { v: 1 + v }), one("c_afro", "stand_watch", -2.9, 0.8, { v: 2 + v, flip: true }), one("c_dad", "stand_idle", -1.2, 0.9, { v: 3 }), one("marcus", "stand_watch", -3.9, 1.05, { v }), one("c_braids", "stand_watch", -12.9, 1.0, { v: 4 + v }), one("c_cap", "stand_idle", -14.0, -1.6, { v: 2 })] });
