@@ -4,7 +4,7 @@ name: Stills Hybrid25D (act heroes + regression)
 # contact sheet, the character library sheet (cast_lineup.png), a shot-device check (kit_check.png), the 15-still v1.5 / v2 pixel regression against the baseline commit, and a short ms/frame spot check.
 # Trigger without touching main: push a tag `stills-h25-<anything>`; `stills-h25-q<anything>` = hero stills only (quick look);
 # `stills-h25-qs<anything>` = heroes + a half-size still of every beat (the full job makes that sheet too).
-# `stills-h25-qf<anything>` = only the patch-pass moments (FIX lists), the quickest look.
+# `stills-h25-qf<anything>` = only the patch-pass moments (FIX lists), the quickest look; with `look` in the tag: the moments in look_a<act>.json.
 # A tag that contains `a2` (`a3`, `a4`, `a5` = Act 5-6) makes that act's stills instead, and the full job also proves the approved Act 1 stills did not move.
 on:
   workflow_dispatch:
@@ -23,6 +23,7 @@ env:
   ACT1_APPROVED: 17594ca
   ACT3_V1: 86f796c
   H25_ACT: ${{ contains(github.ref_name, 'a5') && '5' || contains(github.ref_name, 'a4') && '4' || contains(github.ref_name, 'a3') && '3' || contains(github.ref_name, 'a2') && '2' || '1' }}
+  H25_LOOK: ${{ contains(github.ref_name, 'look') && '1' || '' }}
   APT: libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 python3-pil python3-numpy
 
 jobs:
@@ -203,8 +204,21 @@ jobs:
           if [ -d parts/part-regression-act3 ]; then cp -r parts/part-regression-act3 act1/regression_act3; fi
           if [ -d parts/part-speed ]; then cp parts/part-speed/speed.md act1/; fi
           mkdir -p summary && cp act1/*.png summary/ && (cp act1/speed.md summary/ || true) && (cp act1/regression*/*.md summary/ || true)   # small, quick download
+          # light copies for review over a slow line: every still as JPEG q88 (the PNGs stay in the full artifact)
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for f in Path("act1").rglob("*.png"):
+              if "regression" in f.parts[1]: continue
+              g = Path("view") / f.relative_to("act1").with_suffix(".jpg"); g.parent.mkdir(parents=True, exist_ok=True); im = Image.open(f).convert("RGB")
+              if im.width > 2600: im = im.resize((2600, round(im.height * 2600 / im.width)), Image.LANCZOS)
+              im.save(g, quality=88)
+          PY
+          cp summary/*.md view/ || true
           ls -lR act1
       - uses: actions/upload-artifact@v7
         with: { name: "act${{ env.H25_ACT }}-stills-${{ github.run_number }}", path: act1, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: view, path: view, retention-days: 14, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { name: act1-summary, path: summary, retention-days: 30, if-no-files-found: error }

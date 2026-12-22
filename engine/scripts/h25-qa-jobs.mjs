@@ -26,10 +26,12 @@ export const REGRESSION = [...[60, 110, 300, 560, 640, 735, 850].map((f) => ["Hy
 const [kind, out, shard = "0", of = "1"] = process.argv.slice(2), dir = path.resolve(out), ACT = ["2", "3", "4", "5"].includes(process.env.H25_ACT) ? process.env.H25_ACT : "1";   // H25_ACT=2|3 -> hero / sweep / sheets of that act
 const beats = kind === "sweep" || ACT !== "1" ? JSON.parse(fs.readFileSync(new URL(`../../02-videos/friction-ep1/act${ACT}_beats.json`, import.meta.url), "utf8")).beats : [];
 const at = (id, u) => { const b = beats.find((x) => x.id === id); if (!b) throw new Error(`no beat ${id}`); return b.from_frame + Math.round(b.frames * u); };
+// a tag with "look" renders only the moments listed in 02-videos/friction-ep1/look_a<act>.json: ["beat", fraction] or ["name", absolute seconds, "s"]
+const LOOK = process.env.H25_LOOK ? JSON.parse(fs.readFileSync(new URL(`../../02-videos/friction-ep1/look_a${ACT}.json`, import.meta.url), "utf8")).map(([n, v, k], i) => [`${String(i + 1).padStart(2, "0")}_${n}`, k === "s" ? v : at(n, v) / 30]) : [];
 const HEROES = ACT !== "1" ? (ACT === "3" ? HERO3 : HERO2).map(([id, u], i) => [`${String(i + 1).padStart(2, "0")}_${id}`, at(id, u)]) : HERO, COMP = `FrictionAct${ACT}`;
 const jobs = kind === "sweep" ? beats.map((b, i) => ({ comp: COMP, frame: b.from_frame + Math.round(b.frames * 0.82), out: path.join(dir, `${String(i + 1).padStart(2, "0")}_${b.id}.png`), scale: 0.5 })).filter((_, i) => i % +of === +shard)
   : kind === "hero" ? HEROES.filter((_, i) => i % +of === +shard).map(([n, f]) => ({ comp: COMP, frame: f, out: path.join(dir, `${n}_f${f}.png`), scale: 1 }))
-  : kind === "fixes" ? (ACT === "3" ? FIX3 : FIX2).filter((_, i) => i % +of === +shard).map(([n, s]) => ({ comp: COMP, frame: Math.round(s * 30), out: path.join(dir, `${n}_f${Math.round(s * 30)}.png`), scale: 1 }))
+  : kind === "fixes" ? (process.env.H25_LOOK ? LOOK : ACT === "3" ? FIX3 : FIX2).filter((_, i) => i % +of === +shard).map(([n, s]) => ({ comp: COMP, frame: Math.round(s * 30), out: path.join(dir, `${n}_f${Math.round(s * 30)}.png`), scale: 1 }))
   : kind === "same" ? beats.filter((b) => !TOUCHED3.includes(b.id)).filter((_, i) => i % 2 === 0).map((b) => ({ comp: COMP, frame: b.from_frame + Math.round(b.frames * 0.6), out: path.join(dir, `${b.id}.png`), scale: 0.5 }))
   : kind === "act1" ? [...HERO.map(([n, f]) => ["FrictionAct1", f, n]), ...SHEETS.map(([n, c, f]) => [c, f, n])].map(([comp, frame, n]) => ({ comp, frame, scale: 0.5, out: path.join(dir, `${n}.png`) }))   // approved Act 1 stills, for the regression
   : kind === "sheets" ? (ACT === "2" ? SHEETS2 : ACT === "3" ? SHEETS3 : SHEETS).map(([n, comp, frame]) => ({ comp, frame, out: path.join(dir, `${n}.png`), scale: 1 }))

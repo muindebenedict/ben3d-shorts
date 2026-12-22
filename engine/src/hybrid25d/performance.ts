@@ -95,7 +95,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   clap: [{ hand: [0.16, -0.01], shape: "open_talk", rot: -1.3 }, { hand: [0.15, 0.0], shape: "open_talk", rot: -1.2 }],      // palms together in front of the chest (key it against talk_both for the beat)
   // an elbow knock: wound up behind the ribs, then the point of the elbow drives forward at chest height (forearm folded back)
   elbow_back: [{ hand: [0.09, -0.05], shape: "fist" }, { hand: [0.12, 0.05], shape: "relaxed", rot: -0.5 }],
-  elbow_jab: [{ hand: [-0.03, 0.06], shape: "fist", elbowFwd: true }, { hand: [0.12, 0.05], shape: "relaxed", rot: -0.5 }],
+  elbow_jab: [{ hand: [0.13, 0.05], shape: "relaxed", rot: -0.5 }, { hand: [0.0, 0.05], shape: "fist", elbowFwd: true }],
   tuck: [{ hand: [0.235, -0.055], shape: "fist" }, { hand: [0.03, -0.225], shape: "relaxed" }],                                    // reaching low and forward to slip something behind a thing on a table
   brace_back: [{ hand: [-0.15, -0.195], shape: "relaxed", rot: -1.2 }, { hand: [-0.09, -0.225], shape: "relaxed", rot: -1.2 }],            // seated, leaning back on both hands
   duck_cover: [{ hand: [0.1, 0.21], shape: "open_talk", rot: 0.9 }, { hand: [0.15, 0.19], shape: "open_talk", rot: 0.5 }],     // both forearms thrown up over the head
