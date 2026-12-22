@@ -101,4 +101,6 @@ Measured: dialogue sequence 35 shots in 64 s (median 1.4 s, long holds 4-5 s onl
 | checks | `H25CastLineup` + `H25KitCheck` comps + the `stills-h25-*` cloud job |
 
 ## Log
+- 2026-12-22: channel study of TOI (20 videos, every frame measured): `docs/studies/toi-2026-12.md`. Its lessons and tools live in kit 3,
+  `rules/HYBRID-25D-V3.md`; where the two differ on pacing, kit 3 wins. New channel: `docs/studies/README.md`.
 - 2026-12-21: first pass, 19 screenshots + 2 screen recordings (64 s dialogue in a cabin, 31 s street chase). All sections created.

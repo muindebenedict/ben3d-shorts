@@ -3,7 +3,7 @@
 ```ts
 type Beat = {
   id: string; from: number; dur: number;            // frames (30 fps)
-  set: "court" | "balcony" | "garage" | "insert";
+  set: string;                                      // court | balcony | garage | school sets | kit 3 sets (K.SET_IDS3) | "insert"
   cam?: CamTrack; cam9?: CamTrack;                  // 16:9 and 9:16 framings, author BOTH
   actors?: ActorTrack[]; ball?: BallFlight; vfx?: VfxSpec[];
   captions?: { t0; t1; text }[]; badges?: { t; actor; name; role; color }[];
@@ -21,7 +21,11 @@ type ActorTrack = { id: string; mode?: "stand" | "walk" | "run" | "seated";   //
   dribble?: [t0, t1];   // ball bounces hand -> floor once per stride (prop "basketball")
   blinks?: number[];    // forced crisp 5 f blinks at these times (plus the natural ones)
   wrist?: [t0, t1];     // wrench/tool grip turns slowly (1.1 Hz ratchet, working hands)
-  pour?: [t0, t1] };    // watering can: gentle pouring wrist bob
+  pour?: [t0, t1];      // watering can: gentle pouring wrist bob
+  gait?: Gait3;         // kit 3: named walk / run while the path moves (mode "walk"), e.g. "sprint", "heavy", "sneak"
+  acts?: Act[];         // kit 3: [{ do: "take" | "slip" | ..., t, d?, k?, dir?, keep?, expr?, arms? }] layered on the keys
+  speech?: Speech3;     // kit 3: { words, mood?, stress?, energy?, mouth?, gestures? }; replaces talk
+  propRot?: number; propHand?: "near" | "far" };  // kit 3 props
 type CastRef = string                                   // "son" | "chef" | "extra_7" ...
   | { role: string; override?: SpecOverride }          // preset + changes, e.g. { role: "chef", override: { facialHair: "none" } }
   | { extra: true; seed: number; opts?; override? }    // deterministic muted background person
@@ -35,6 +39,14 @@ type ActorKey = { t; expr?; arms?; view?; facing?: 1 | -1; look?: [x, y]; blush?
 ```
 Keys are sticky: a field holds until a later key changes it. `tr` = transition seconds (default 6 frames; keep 4-8 frames
 for poses, longer only for ramps such as blush). Times inside a beat are seconds from its start.
+
+Kit 3 beat (TypeScript, the usual form):
+```ts
+{ id: "taxi", from: 0, dur: 54, ...K.place3("street3_night"), ...K.both((port) => K.cam3.carSide([0, -0.12, 2.6], { port })),
+  items: [{ kind: "vehicle3", ...cab, night: true }, { kind: "fx3", fx: "skid_dust", path: cab.path, t0: 0, t1: 1.2 }],
+  actors: [{ id: "you", mode: "stand", path: K.rideTrack(cab, 0), keys: [{ t: 0, facing: 1, expr: "panicked", arms: "wheel", stance: "drive" }] }],
+  hud: [{ kind: "timer3", t0: 0.2, from: 9, label: "TIME LEFT" }] }
+```
 
 Worked beat (Mother on the balcony, see `engine/src/hybrid25d/showcase.ts` for all six):
 ```json

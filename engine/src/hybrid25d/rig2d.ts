@@ -19,7 +19,7 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket" | HandShape3;
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean }; // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean }; // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 // wall 0..1 (front view): sole planted on a vertical wall; foot = [wall distance from the body axis, height]
 export type LegPose = { foot: P2; pitch?: number; wall?: number };
@@ -318,7 +318,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   // ---- draw order: far leg, far arm (profile), back layers, near leg, torso, arms, head, props/fx ----
   if (k >= 0.2) drawLeg(pose.legFar, hipFar);
   c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
-  if (k >= 0.2) drawArm(pose.armFar, shFar, 1, false);
+  if (k >= 0.2 && !(pose.armFar.over && !pose.armsOver)) drawArm(pose.armFar, shFar, 1, false);
   const back = !!pose.back && k < 0.2;
   if (!back) cast.drawBack?.(body);
   c.restore();
@@ -341,7 +341,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     else fillInk(c, SK, lw); }
   c.restore();
   if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
-  if (back || pose.armsOver) { /* arms already behind the torso, or drawn after the head */ } else if (k < 0.2) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else drawArm(pose.armNear, shNear, -1, true);
+  if (back || pose.armsOver) { /* arms already behind the torso, or drawn after the head */ } else if (k < 0.2) { if (!pose.armFar.over) drawArm(pose.armFar, shFar, 1, false); if (!pose.armNear.over) drawArm(pose.armNear, shNear, -1, true); } else if (!pose.armNear.over) drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
   c.translate(hc[0], hc[1]); if (pose.headSq) { c.translate(0, b * (1 - pose.headSq[1])); c.scale(pose.headSq[0], pose.headSq[1]); }
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
@@ -381,7 +381,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
   c.restore();
   if (pose.coat) drawFoamBody(c, neck as P2, shNear, shFar, H, lw, pose.coat.k);
-  if (pose.armsOver) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); }
+  if (pose.armsOver) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else { if (pose.armNear.over) drawArm(pose.armNear, shNear, -1, true); if (pose.armFar.over) drawArm(pose.armFar, shFar, 1, false); }
   for (const f of late) f();
   c.restore(); // lean
   for (const f of post) f();

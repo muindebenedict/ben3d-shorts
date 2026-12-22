@@ -15,7 +15,7 @@ export * from "./speech3";
 export * from "./roles3";
 export { ACT_NAMES3, GAITS3, crowdAct, footfalls } from "./moves3";
 export { EXPR3 } from "./expr3";
-export { ARMS3, STANCES3 } from "./poses3";
+export { ARMS3, ARMS_FRONT3, FAR_ARM3, STANCES3 } from "./poses3";
 export { PROP_KINDS3, HOLD3 } from "./parts/props3";
 import type { Beat } from "./showcase";
 import type { ActorTrack } from "./performance";

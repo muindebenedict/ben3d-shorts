@@ -30,7 +30,7 @@ export const cam3 = {
   /** dolly zoom: the face keeps its size, the world stretches (dread, realisation) */
   vertigo: (k: CamKey, dur: number, amt = 0.42): CamTrack => { const D = Math.hypot(k.pos[0] - k.look[0], k.pos[1] - k.look[1], k.pos[2] - k.look[2]), w = D * Math.tan(rad(k.fov / 2)), n = 6, at = (u: number): CamKey => { const q = toward(k, amt * u), d = D * (1 - amt * u); return { ...q, fov: (2 * Math.atan(w / d) * 180) / Math.PI }; }; return { a: k, b: at(1), ease: "linear", keys: Array.from({ length: n - 1 }, (_, i) => ({ t: ((i + 1) / n) * dur, k: at((i + 1) / n), ease: "linear" as const })) }; },
   // ---- faces ----
-  face: (at: V3, o: O = {}) => staticCam(frame(at, { size: "mcu", side: 0.06, ...o })), eyes: (at: V3, o: O = {}) => staticCam(frame(at, { size: "ecu", lens: "tele", ...o })), dutchFace: (at: V3, o: O = {}) => withShake(staticCam(frame(at, { size: "cu", roll: 9, ...o })), handheld(0.01, 1.1)),
+  face: (at: V3, o: O = {}) => staticCam(frame(at, { size: "mcu", side: 0.06, ...o })), eyes: (at: V3, o: O = {}) => { const k = frame(at, { size: "ecu", lens: "tele", ...o }), d = at[1] + 0.7 * H * (o.scale ?? 1) - k.look[1]; return staticCam({ ...k, pos: [k.pos[0], k.pos[1] + d, k.pos[2]], look: [k.look[0], k.look[1] + d, k.look[2]] }); }, /* the eyes of the hero sit at 0.7 H; other builds: scale */ dutchFace: (at: V3, o: O = {}) => withShake(staticCam(frame(at, { size: "cu", roll: 9, ...o })), handheld(0.01, 1.1)),
   /** reaction insert: cu, 0.6-0.9 s, cut on the word that causes it */
   react: (at: V3, o: O = {}) => staticCam(frame(at, { size: "cu", ...o })),
   // ---- people together ----
@@ -38,7 +38,8 @@ export const cam3 = {
   /** three (or more) heads in a row, shoulders up: jury, students, guards */
   heads: (ps: V3[], o: O = {}): CamTrack => { const k = fit(ps, o), y = Math.min(...ps.map((p) => p[1])) + H * 0.78 * (o.scale ?? 1); return staticCam(toward({ ...k, look: [k.look[0], y, k.look[2]], pos: [k.pos[0], y + 0.05, k.pos[2]] }, o.port ? 0.05 : 0.18)); },
   /** dirty over-the-shoulder: the near shoulder fills a corner, the talker sits in the clean two thirds */
-  over: (from: V3, to: V3, o: { port?: boolean; scale?: number; shoulder?: 1 | -1 } = {}) => staticCam(ots(from, to, o)),
+  /** over the shoulder for flat people: `from` stands at the frame edge (set `back: true` on that actor), `to` is clear of it. 16:9 and 9:16 */
+  over: (from: V3, to: V3, o: { port?: boolean; scale?: number; shoulder?: 1 | -1 } = {}) => { const s = H * (o.scale ?? 1), dx = to[0] - from[0], dz = to[2] - from[2], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, sh = (o.shoulder ?? 1) * (o.port ? 1.0 : 1.1); return staticCam({ pos: [from[0] - ux * 1.5 - uz * sh, from[1] + s * 0.84, from[2] - uz * 1.5 + ux * sh], look: [to[0] + uz * sh * (o.port ? 0.04 : 0.22), to[1] + s * 0.7, to[2] - ux * sh * (o.port ? 0.04 : 0.22)], fov: lens(o.port, "normal") }); },
   /** from inside the crowd: shoulders in front, the hero small and lit in the middle */
   crowdPeek: (hero: V3, back = 4.2, o: O = {}) => staticCam(lookAt3(add(hero, [0, H * 0.62, 0]), { yaw: o.yaw ?? 8, pitch: 6, dist: back, fov: o.port ? 46 : 30 })),
   /** faces leaning over the lens: put 4-6 people on a ring around `at`, the camera lies on the floor */

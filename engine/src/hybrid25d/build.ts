@@ -92,7 +92,7 @@ export function buildCast(spec: CharacterSpec): CastDef {
     hairFront: (h: HeadCtx) => { tucked(h, () => hair.front?.(h, hairCols)); if (acc.length) drawHairAccessories(h, hair, acc, { ribbon: tn.ribbon ?? C.accent, clip: tn.clip ?? C.accent, band: tn.headband ?? C.accent }); hat?.front(h, hatCol, hatTrim); },
     headExtra: fd.earrings || fd.glasses === "pushed_up" ? (h: HeadCtx) => { if (fd.earrings) drawEarrings(h, tn.earring ?? C.accent, tn.earringGold ?? "#E3B85A"); if (fd.glasses === "pushed_up") drawPushedUp(h, tn.glasses ?? "#1E242D"); } : undefined,
     // seen from behind (pose.back)
-    drawTorsoBack: (b: BodyCtx) => drawTorsoBackView(b, pal, fit, { base: spec.outfit.base, overlays: spec.outfit.overlays ?? [], dress: base.dress, pack: wearPack && !b.pose.packOff ? tn.backpack ?? "#D6694A" : undefined }),
+    drawTorsoBack: (b: BodyCtx) => { drawTorsoBackView(b, spec.outfit.base === "bare_chest" ? { ...pal, primary: pal.skin, primaryFold: "#DDD6E4" } : pal, fit, { base: spec.outfit.base, overlays: spec.outfit.overlays ?? [], dress: base.dress, pack: wearPack && !b.pose.packOff ? tn.backpack ?? "#D6694A" : undefined }); if (spec.outfit.overlays?.includes("cape")) for (const o of ovs) o.back?.({ ...b, k: 0 }, pal); }, // a cape hangs over the back
     headBack: (h: HeadCtx) => { tucked(h, () => { const bk = (BACK_AS3 as Record<string, string>)[spec.hair] ?? spec.hair; if (bk !== "none") drawHairBackView(h, bk, hairCols); }); if (hat) { if (hat.backView) hat.backView(h, hatCol, hatTrim); else { hat.back?.({ ...h, k: 0 }, hatCol, hatTrim); hat.front({ ...h, k: 0 }, hatCol, hatTrim); } } },
   };
   CACHE.set(key, def); return def;

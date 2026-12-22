@@ -7,7 +7,11 @@ Format is LOCKED: 9:16, 720x1280, 30 fps. Reply in English only (every reply, st
 | Story type | Engine + skill | Compositions |
 |---|---|---|
 | Stickman stories (default) | Stick3D V10: this file + `MASTER-PROMPT.md` + `rules/` | `Longform16x9`, `Short9x16` |
-| Flat 2D-on-3D family stories | Hybrid25D v1: `.claude/skills/hybrid-25d/SKILL.md` + `rules/HYBRID-25D-V1.md` | `Hybrid25D16x9`, `Hybrid25D9x16` |
+| Flat 2D-on-3D stories (channel YOU Animated: episodes and Shorts) | Hybrid25D: `.claude/skills/hybrid-25d/SKILL.md` + **`rules/HYBRID-25D-V3.md` (kit 3, default toolbox)** + `rules/HYBRID-25D-V1.md` | one comp per episode or act; demos `Hybrid25D16x9`, `Hybrid25D9x16` |
+
+Hybrid25D quick rules: import `engine/src/hybrid25d/kit3.ts`, use its named parts before drawing anything new, keep Episode 1 (`engine/src/episodes/friction`)
+pixel-identical, never render on the laptop (stills: push a tag `kit-h25-*` or `stills-h25-*`).
+**"Study / learn from this channel"** = follow `docs/studies/README.md` step by step (last study: `docs/studies/toi-2026-12.md`), then grow kit 3 with only what is new.
 
 ## 1. Every new chat: bootstrap first, no questions
 Do this automatically at the start of every chat, before replying, even if the first message is only "hi", "start" or "MASTER-PROMPT.md padho".

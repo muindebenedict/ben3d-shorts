@@ -1,6 +1,6 @@
 ---
 name: hybrid-25d
-description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
+description: Build Hybrid25D videos (engine v1, look v2, kit 3), which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Also use for "study this channel" / "learn from this channel" requests. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
 ---
 
 # Hybrid25D v1 skill
@@ -9,6 +9,8 @@ Separate engine. It does not replace or change the Stick3D V10 skill (`CLAUDE.md
 Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide technical choices yourself, state them in one line.
 
 ## Read first
+0. `rules/HYBRID-25D-V3.md`: **kit 3, the default toolbox for every new video**: pacing, 48 roles + unlimited extras, 53 new expressions (73 in all), props,
+   motions, word-timed speech, `cam3` cameras, 35 sets, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
 1. `rules/HYBRID-25D-V1.md`: look, cast, 2D-on-3D architecture, expression system, motion rules, speed guardrails, checks.
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
@@ -29,9 +31,15 @@ without asking them to describe anything:
 Craft only: never copy a reference's characters, logos, text, places or story. `refs/`, `ref/`, `audio/`, `out/` stay git-ignored:
 never stage them, their frames or their sheets.
 
+## Standing rule: "study this channel"
+When the owner names a channel to learn from, follow `docs/studies/README.md` from start to end (list, download low-res, measure every frame with
+`tools/channel_study.py`, look at every contact sheet, write `docs/studies/<channel>-<yyyy-mm>.md`, compare with kit 3, build only what is
+new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craft, never copy characters, logos, signs or shots.
+
 ## Workflow (script + voiceover -> video)
-1. Script -> beat sheet: one `Beat` per shot, 3-6 s each. Frame-0 hook: something is already moving on frame 0.
-2. Pick sets (`court`, `balcony`, `garage`; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
+0. `import * as K from "../../hybrid25d/kit3"` in the episode. Use kit 3 names first; the older parts below still work and mix with them.
+1. Script -> beat sheet: one `Beat` per shot, **1.2-2.2 s on average, 4 s at most** (`K.PACING3`, `K.cutPlan3`, `K.pacingCheck`), a new place or state every 20 s. Frame-0 hook: something is already moving on frame 0.
+2. Pick sets (kit 3: `...K.place3("cafe3")`, spots in `K.SPOT3`; older: `court`, `balcony`, `garage`, the school sets; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
    reusing `kit3d.ts` builders). Author `cam` (16:9) AND `cam9` (9:16) for every 3D beat.
 3. Cast: the family (`son`, `mother`, `father`), role presets (chef, teacher, student, friend_a, friend_b, doctor, driver,
    shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
@@ -41,10 +49,11 @@ never stage them, their frames or their sheets.
    `crowdPresets` (20 reusable people), `makePerson(seed)`, `crowdRow` / `antiTwin` (no look-alikes side by side), `CROWD_POSES`,
    `back: true` for back views. New recurring person -> new preset there, then check `H25CastLineup`. Fill every public place.
 4. Actors: paths, keys (expr / arms / view / facing / look / blush / glow), `talk` ranges from the voiceover word timings
-   (`tools/prep_voice.py` words.json), jumps and props. Expressions only from `EXPR`; add a preset there if one is missing.
+   (`tools/prep_voice.py` words.json), jumps and props. When a character speaks on screen use `speech` (`K.wordsOf`, `K.castSpeech`, `K.listenKeys`)
+   instead of `talk`: mouth, brows, blinks, nods and hands then follow the words. Body acting = `gait` + `acts`. Expressions only from `EXPR`; add a preset there if one is missing.
 5. Inserts for explanations (`insert` beats): the `cutaway` HUD (`cutaway.tsx`, data-driven grip / force cross-section) first, then `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
 6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
-   Before any still: `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
+   Before any still: `node scripts/h25-kit3-smoke.mjs` when the kit changed, and `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
 7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
 

@@ -12,7 +12,7 @@ export type Brow = { h: number; tilt: number; arch: number }; // h: raise (head-
 export type FaceState = {
   eyes: EyeMode; lid: number; blink: number; look: [number, number];
   browA: Brow; browB: Brow; mouth: MouthMode; open: number;
-  blush: number; sweat: number; sparkle: number; shock: number;
+  blush: number; sweat: number; sweatLow?: boolean; sparkle: number; shock: number;
   smileDy?: number; smileDeep?: number; // closed smile / smirk: drop (x head half-width) + curve depth, so it reads below a mustache
   lidTilt?: number; under?: number; pupil?: number; mouthP?: MouthP; fx?: FaceFxState; // face pack 3 (face3.ts): lid slant, raised lower lid, iris size, blendable mouth, overlays
 };
@@ -98,7 +98,7 @@ export function drawFace(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, 
   for (const e of g.eyes) if (e.vis) drawBrow(c, e, e.side < 0 ? f.browA : f.browB, spec, g);
   spec.overlay?.(c, g, f);
   drawMouth(c, g, f, lw, skinFor(f.blush, spec.skin));
-  if (f.sweat > 0) drawSweat(c, g, f.sweat);
+  if (f.sweat > 0) drawSweat(c, g, f.sweat, f.sweatLow);
 }
 
 function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceState, spec: FaceSpec, lw: number, g: FaceGeo) {
@@ -184,8 +184,8 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
   c.restore();
 }
 
-function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number) {
-  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = -b * 0.38 + (1 - s) * -0.05 * b, r = 0.1 * a;
+function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number, low?: boolean) { // low: on the cheek, clear of any fringe (kit 3 faces)
+  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = (low ? b * 0.1 : -b * 0.38) + (1 - s) * -0.05 * b, r = (low ? 0.115 : 0.1) * a;
   c.save(); c.translate(x, y); c.globalAlpha = clamp01(s * 1.5);
   c.beginPath(); c.moveTo(0, -r * 1.9); c.bezierCurveTo(r * 0.6, -r * 0.8, r, -r * 0.1, r, r * 0.35); c.arc(0, r * 0.35, r, 0, Math.PI); c.bezierCurveTo(-r, -r * 0.1, -r * 0.6, -r * 0.8, 0, -r * 1.9); c.closePath();
   c.fillStyle = SWEAT; c.fill(); strokeInk(c, g.lw * 0.8);

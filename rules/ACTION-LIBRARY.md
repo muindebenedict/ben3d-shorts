@@ -167,3 +167,7 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
   leave those beats to the narrator or use recorded/generated sound, never a synth stand-in.
 - Lesson (Act 3 film check): `foregroundWipe` walks at floor level 1.5 m in front of the lens, so behind a high camera (y above ~2 m,
   looking down) the passer stays under the frame and the wipe never shows. Use it only with eye-level cameras, or raise `y` / `dist`.
+
+## Hybrid25D kit 3 (2026-12-22)
+Everything reusable from the TOI study (people, faces, props, gaits, acts, speech, cameras, sets, light, vehicles, effects, animals, story devices)
+is listed by name in `rules/HYBRID-25D-V3.md`. Check a name there before drawing anything new.

@@ -3,6 +3,9 @@
 Permanent rules for every act of this episode. Engine: Hybrid25D, `style="v2"`, 16:9 1920x1080, 30 fps, all in code
 (no CapCut). `rules/RULES.md` is a different file (Stick3D shorts) and does not apply here.
 
+**Later episodes:** keep the voice, physics and check rules below, and build with kit 3 (`rules/HYBRID-25D-V3.md`): faster cuts, more places,
+more people, word-timed acting. Episode 1 itself is published and stays frozen: its code paths and stills never change.
+
 ## 1. Voice and point of view
 - Second-person present tense ("you"). The protagonist has **no proper name**: not in dialogue, badges, props, file text or
   comments shown on screen. The cast id is `you`.
