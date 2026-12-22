@@ -28,7 +28,7 @@ const talk = (id: "talk" | "gesture", from: number, to: number) => K.castSpeech(
 const wideStop = frame(HERO, { size: "mls", yaw: -20, side: 0.04 }), nearStop = frame(HERO, { size: "ms", yaw: -20, side: 0.04 });
 const CROWD: [string, V3, Partial<ActorKey>, string][] = [
   ["nurse", V(-0.5, 0, -0.5), { arms: "hips" }, "terrified"], ["gamer", V(0.62, 0, -0.75), { expr: "bored" }, "dumbfounded"],
-  ["granny", V(2.88, 0, -0.55), { expr: "stern", facing: -1 }, "startled"], ["punk", V(3.62, 0, -0.62), { arms: "hips", facing: -1 }, "delighted"], ["courier", V(4.72, 0, -0.5), { facing: -1 }, "panicked"] ];
+  ["granny", V(2.88, 0, -0.55), { expr: "stern", facing: -1 }, "startled"], ["punk", V(3.62, 0, -0.62), { arms: "hips", facing: -1 }, "delighted"], ["courier", V(4.5, 0, -0.5), { facing: -1 }, "panicked"] ];
 export const CROWD_ACTS = K.crowdAct(CROWD.map((c) => c[0]), { do: "take", t: 0.5, d: 1.5 });
 const crowdNear = frame(V(2.15, 0, -0.2), { size: "ls", yaw: 6 }), crowdCam = { ...crowdNear, pos: crowdNear.pos.map((x, i) => crowdNear.look[i] + (x - crowdNear.look[i]) * 1.2) as V3 };
 
