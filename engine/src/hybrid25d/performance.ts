@@ -108,7 +108,7 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   // Act 6, body lying flat (stance "plank" rolled 1.36): palms pressed on the floor beside the chest; both arms hauled up past the head; and whoever holds those wrists
   palms_down: [{ hand: [0.2, -0.1], shape: "open_talk", rot: 0.2 }, { hand: [0.06, 0.02], shape: "open_talk", rot: 0.2 }],
   wrists_up: [{ hand: [-0.13, 0.17], shape: "relaxed" }, { hand: [-0.2, 0.1], shape: "relaxed" }],
-  link: [{ hand: [0.02, -0.19], shape: "relaxed" }, { hand: [0.27, 0.0], shape: "fist" }],
+  link: [{ hand: [0.33, -0.08], shape: "fist" }, { hand: [0.2, -0.1], shape: "relaxed" }],
   wrists_pull: [{ hand: [0.31, -0.12], shape: "fist" }, { hand: [0.19, -0.26], shape: "fist" }],
   slap_down: [{ hand: [0.21, 0.16], shape: "open_talk", rot: 0.5 }, { hand: [0.17, 0.14], shape: "open_talk", rot: 0.5 }],
   loop_pull: [{ hand: [0.235, 0.085], shape: "fist" }, { hand: [0.12, -0.02], shape: "fist" }],          // Act 4: both palms slapping tape down onto a waist-high rail
