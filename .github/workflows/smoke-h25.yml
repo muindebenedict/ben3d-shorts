@@ -41,7 +41,7 @@ jobs:
       - name: Render 450 frames at 1280x720
         run: |
           set -euo pipefail; cd engine; t0=$(date +%s)
-          npx remotion render Kit3Smoke ../v/silent.mp4 --scale=0.66666667 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -5
+          npx remotion render Kit3Smoke ../v/silent.mp4 --scale=0.6666666666666666 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -5
           echo "render $(( $(date +%s) - t0 )) s"
       - name: Add the sound, verify, contact strip
         run: |
