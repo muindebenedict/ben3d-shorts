@@ -26,6 +26,7 @@ export type Beat = {
   title?: { t: number; text: string; sub: string };
   cast?: CastDict; // optional per-beat cast: actor id -> preset name | { role, override } | { extra: true, seed } | CharacterSpec
   // ---- v2 (all optional; a beat without them renders exactly like v1.5) ----
+  setOpts?: Record<string, unknown>; // options of a live set (taxi_cabin3: { speed, bump, brake })
   light?: BandId | LightBand;        // lighting band (lighting.ts)
   fx?: AmbientSpec[];                // ambient layers (ambient.tsx)
   frame?: FrameSpec[];               // frame-in-frame overlays (frames.tsx); a cctv / camcorder frame with fps steps the whole shot

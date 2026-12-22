@@ -2,12 +2,13 @@
 // Same contract as outfits.ts / outfits2.ts: hem in H (negative = below the hip), torso drawn first, front over the neck,
 // colours from the palette roles (primary / secondary / accent) with tone overrides, so every garment recolours cleanly.
 import { ink, fillInk, dot, band, shade, C2 } from "../draw";
+import { lerp } from "../motion";
 import type { BodyCtx } from "../rig2d";
 import { Base, Overlay, Pal, Fit, ShoeFn, garment, torsoPath, collarPoints, crew } from "./outfits";
 import { stripes, unmirror } from "./outfits2";
 
 export type OutfitBase3 = "scrubs" | "pajamas" | "puffer" | "leather_jacket" | "hawaiian" | "tank_top" | "turtleneck" | "gi" | "bare_chest" | "raincoat" | "uniform_shirt" | "fire_coat" | "robe" | "gown" | "pinafore" | "suit_tie" | "skirt_set" | "wetsuit" | "space_suit" | "tuxedo";
-export type OutfitOverlay3 = "hi_vis" | "bow_tie" | "bib_number" | "towel_neck" | "medal" | "fanny_pack" | "sash" | "cape" | "name_tag" | "suspenders" | "life_jacket" | "belt";
+export type OutfitOverlay3 = "hi_vis" | "bow_tie" | "bib_number" | "towel_neck" | "medal" | "fanny_pack" | "sash" | "cape" | "name_tag" | "suspenders" | "life_jacket" | "belt" | "seat_belt";
 export type ShoeKind3 = "rain_boot" | "sandal" | "slipper" | "heel" | "barefoot" | "high_top" | "roller_skate" | "clog" | "dress_shoe" | "moon_boot";
 
 const T = (p: Pal, key: string, d: string) => p.tones[key] ?? d;
@@ -51,6 +52,8 @@ export const BASES3: Record<OutfitBase3, Base> = { scrubs, pajamas, puffer, leat
 const vest = (fill: string, stripe: string | null, buckles: boolean): Overlay => ({ torso: (b, p, f) => { const { c, H, sh, hip, lw, k } = b, x = px(b), y1 = Math.min(b.hemY, hip[1] - 0.004 * H), F = T(p, "vest", fill), path = () => torsoPath(c, b, b.shW * f.top * (buckles ? 1.04 : 0.98), bw(b, f) * (buckles ? 1.1 : 1.05), 0, buckles ? 0.028 : 0.016, y1); path(); fillInk(c, F, lw); c.save(); path(); c.clip(); c.fillStyle = "rgba(40,20,80,0.16)"; c.fillRect(-0.4 * H, sh[1] - 0.05 * H, 0.4 * H - b.shW * 0.42, H); if (stripe) { for (const s of [-1, 1]) { ln(c, x + s * 0.068 * H * b.ws, sh[1] - 0.03 * H, x + s * 0.07 * H * b.ws, y1 + 0.02 * H, 0.03 * H + lw * 0.8); ln(c, x + s * 0.068 * H * b.ws, sh[1] - 0.03 * H, x + s * 0.07 * H * b.ws, y1 + 0.02 * H, 0.03 * H, stripe); } ln(c, -0.4 * H, sh[1] + 0.17 * H, 0.4 * H, sh[1] + 0.17 * H, 0.03 * H + lw * 0.8); ln(c, -0.4 * H, sh[1] + 0.17 * H, 0.4 * H, sh[1] + 0.17 * H, 0.03 * H, stripe); } ln(c, x + 0.004 * H, sh[1] - 0.02 * H, x + 0.004 * H, y1 + 0.02 * H, lw); if (buckles) for (const q of [0.08, 0.15]) { ln(c, -0.4 * H, sh[1] + q * H, 0.4 * H, sh[1] + q * H, 0.018 * H + lw * 0.7); ln(c, -0.4 * H, sh[1] + q * H, 0.4 * H, sh[1] + q * H, 0.018 * H, "#33406E"); } c.restore(); path(); ink(c, lw); if (buckles) for (const q of [0.08, 0.15]) { c.beginPath(); c.roundRect(x - 0.014 * H, sh[1] + q * H - 0.013 * H, 0.034 * H, 0.026 * H, 0.005 * H); fillInk(c, "#F4F1E6", lw * 0.6); } void k; }, front: (b, p) => vneck(b, 0.05, p.primary, T(p, "vest", fill), 0.044) });
 const strapOver = (b: BodyCtx, col: string, w: number, y1 = 0) => { const { c, H, sh, hip, lw } = b; band(c, () => { c.beginPath(); c.moveTo(-b.shW * 0.8, sh[1] - 0.006 * H); c.quadraticCurveTo(0.01 * H, sh[1] + 0.12 * H, b.shW * 0.86 + 0.01 * H, hip[1] - 0.03 * H + y1 * H); }, w * H, col, lw * 0.85); };
 export const OVERLAYS3: Record<OutfitOverlay3, Overlay> = {
+  // worn car belt: from the far shoulder across the chest to a buckle at the near hip, plus the lap strap
+  seat_belt: { torso: (b, p) => { const { c, H, sh, hip, lw, k } = b, w = b.shW, col = T(p, "strap", "#4F4A6E"), hx = -w * lerp(0.9, 0.62, k), hy = hip[1] - 0.012 * H, run = () => { c.beginPath(); c.moveTo(w * lerp(0.8, 0.62, k), sh[1] - 0.004 * H); c.quadraticCurveTo(0.012 * H, sh[1] + 0.11 * H, hx, hy); }; band(c, () => { c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(0, hy + 0.014 * H, w * 1.0, hy - 0.004 * H); }, 0.024 * H, col, lw * 0.75); band(c, run, 0.032 * H, col, lw * 0.8); run(); ink(c, 0.003 * H, "#8C86B4"); for (const s of [1]) { c.save(); c.translate(hx + 0.006 * H, hy); c.rotate(-0.5); c.beginPath(); c.roundRect(-0.021 * H * s, -0.017 * H, 0.042 * H, 0.034 * H, 0.007 * H); fillInk(c, "#D6DCE6", lw * 0.8); c.beginPath(); c.roundRect(-0.011 * H, -0.009 * H, 0.022 * H, 0.016 * H, 0.004 * H); fillInk(c, "#E8483C", lw * 0.45); c.restore(); } } },
   hi_vis: vest("#F5E13C", "#DDE3EA", false),
   life_jacket: vest("#F27A2A", null, true),
   bow_tie: { front: (b, p) => bowTieAt(b, T(p, "bow", "#D93A3A")) },

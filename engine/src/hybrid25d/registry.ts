@@ -6,7 +6,7 @@ import type { V3 } from "./runtime";
 
 export type SetDef = { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number;
   slope?: number;                 // metres down per metre of +x: puppet / item shadows follow the hill
-  Extra?: React.FC<{ t: number }> };  // live or instanced set dressing (scatter, clouds), rendered inside the canvas
+  Extra?: React.FC<{ t: number; o?: Record<string, unknown> }> };  // live or instanced set dressing (scatter, clouds), rendered inside the canvas
 export type ItemPath = { t: number; p: V3; ease?: "out" | "in" | "inout" }[];
 export type ItemSpec = { kind: string; path?: ItemPath; [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type HudSpec = { kind: string; [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any

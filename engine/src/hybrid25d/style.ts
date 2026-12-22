@@ -13,10 +13,12 @@ export type StyleTokens = {
   crescent: number;                    // 0..1 strength of the cool shadow-side crescent on heads (0 = flat v1 head)
   crescentColor: string;               // lavender-grey shade of the white heads (reference #D3CED6 / #DCD6E6 band)
   rimGlow: number;                     // 0..1 soft halo behind puppets in dark lighting bands (Stage)
+  fluid?: number;                      // 1 = fluid3.ts motion layer: curved back, soft limbs, overlapping parts (opt-in Stage prop)
   polish?: number;                     // 0..1 episode close-up polish (opt-in Stage prop): bolder ink, crease bands, crisp crescent, sharper eyes
 };
 const V1: StyleTokens = { name: "v1", ink: INK_V1, headShare: 1, headWidth: 1, crescent: 0, crescentColor: "#DAD5E3", rimGlow: 0 };
 const V2: StyleTokens = { name: "v2", ink: INK_V2, headShare: 0.82, headWidth: 0.84, crescent: 0.75, crescentColor: "#D6D0E4", rimGlow: 1 };
 export let STYLE: StyleTokens = V1;
 const V2P: StyleTokens = { ...V2, crescent: 0.95, crescentColor: "#BDB6D8", polish: 1 };
-export const setH25Style = (s: H25Style, polish = false) => { STYLE = s === "v2" ? (polish ? V2P : V2) : V1; setInk(STYLE.ink); };
+const V2F: StyleTokens = { ...V2P, fluid: 1 };
+export const setH25Style = (s: H25Style, polish = false, fluid = false) => { STYLE = s === "v2" ? (fluid ? V2F : polish ? V2P : V2) : V1; setInk(STYLE.ink); };
