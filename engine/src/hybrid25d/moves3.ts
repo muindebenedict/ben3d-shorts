@@ -36,6 +36,10 @@ const speed = (tr: ActorTrack, t: number) => { const P = tr.path; let i = -1; fo
 /** height of a foot on its way from one spot to another (u 0..1): a foot that changes place leaves the ground, it never glides */
 const hop = (from: number, to: number, u: number) => (u <= 0 || u >= 1 ? 0 : Math.min(0.045, 0.012 + Math.abs(to - from) * 0.25) * Math.sin(Math.PI * u) * clamp01(Math.abs(to - from) / 0.012));
 const rateOf = (v: number, g: G, Hm: number) => (v < 0.04 ? 0 : Math.max(30 / g.stride, (v * g.duty) / (2 * g.cap * Hm)));
+/** the speed (m/s) at which a gait looks natural: `steps` landings a second (default: the gait's own rhythm). A stroll pushed over a long path patters like a wind-up toy */
+export const paceOf = (name: Gait3, o: { steps?: number; scale?: number } = {}) => { const g = GAITS3[name]; return ((o.steps ? o.steps / 2 : 30 / g.stride) * 2 * g.cap * WORLD_FIG_H * (o.scale ?? 1)) / g.duty; };
+/** fastest natural rhythm in landings a second: above it take the next gait or a shorter path */
+export const MAX_STEPS: Record<Gait3, number> = { stroll: 3, jog: 4.4, sprint: 6.5, super_run: 9, heavy: 2.4, sneak: 2.2, march: 3, tiptoe: 4.5, stagger: 2.6, tired: 2.2, waddle: 4 };
 /** gait phase in strides: contact of the near foot at integer phase, the far foot at .5 (use it to time dust, camera bumps, footstep sounds) */
 export const gaitPhase3 = (tr: ActorTrack, t: number, name: Gait3, Hm: number) => { const g = GAITS3[name], t0 = tr.path[0].t; if (t <= t0) return 0; const n = Math.ceil((t - t0) * 60), dt = (t - t0) / n; let ph = 0; for (let i = 0; i < n; i++) ph += rateOf(speed(tr, t0 + (i + 0.5) * dt), g, Hm) * dt; return ph; };
 /** the times (s) a foot lands between a and b: one dust puff, camera bump or step sound each */
