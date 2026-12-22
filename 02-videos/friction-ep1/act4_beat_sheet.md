@@ -91,6 +91,6 @@ Audio `audio/05_act4_climax.mp3`, 187.40 s, 5,623 frames at 30 fps. Source of tr
 | 71 | 02:49.4 | 1.5 | silence | gym_finale_open | sam, judge_head, devon, you, marcus, crowd, cart, pack, neon_shoe | silence, one |  |
 | 72 | 02:50.9 | 2.5 | one_creak | gym_finale_open | sam, judge_head, devon, you, crowd, cart, pack, neon_shoe | slow wobbling creak. | wood_creak |
 | 73 | 02:53.4 | 3.0 | momentum_wins | gym_finale_open | crowd, cart, pack, neon_shoe | Then the momentum wins at the top of the crater, and | foam_bubble |
-| 74 | 02:56.4 | 3.8 | tips_forward | gym_finale_open | devon, judge_head, crowd, cart, pack, neon_shoe, pour | the final gallon of bright red foam tips cleanly forward, | foam_burst |
+| 74 | 02:56.4 | 3.8 | tips_forward | gym_finale_open | devon, judge_head, sam, you, crowd, cart, pack, neon_shoe, pour | the final gallon of bright red foam tips cleanly forward, | foam_burst |
 | 75 | 03:00.2 | 3.7 | over_devon | gym_finale_open | devon, crowd, cart, pour, red_pool, pop | pouring straight over a speechless Devon standing directly underneath. | foam_pour, impact_thud |
 | 76 | 03:03.9 | 3.6 | glider_safe | gym_finale | crowd, booth, callout | Not a single drop hits Sam's glider. | ding |

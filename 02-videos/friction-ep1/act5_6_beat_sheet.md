@@ -42,8 +42,8 @@
 | 24 | 00:60.0 | 2.1 | ribbons_out | gym_finale | judge_head, crowd, ribbon_gold, dayleaf | When the ribbons come out 20 minutes later, | paper_flip |
 | 25 | 01:02.1 | 5.4 | potato_clock | gym_finale | nervous_freshman, potato_toaster, ribbon_gold, crowd | first place still goes to some quiet kid whose potato clock somehow powered a toaster. | ding, toaster_pop |
 | 26 | 01:07.5 | 1.2 | totally_fair | gym_finale | you, sam, crowd | Totally fair. |  |
-| 27 | 01:08.7 | 4.4 | second_place | gym_finale | nervous_freshman, sam, you, crowd, ribbon, callout | But second place, and best live demonstration, goes to you and Sam. | applause_small |
-| 28 | 01:13.0 | 4.7 | solid_gold | gym_finale | sam, crowd, ribbon | Sam stares down at that blue ribbon like it's made of solid gold. | ding |
+| 27 | 01:08.7 | 4.4 | second_place | gym_finale_awards | nervous_freshman, sam, you, crowd, ribbon, callout | But second place, and best live demonstration, goes to you and Sam. | applause_small |
+| 28 | 01:13.0 | 4.7 | solid_gold | gym_finale_awards | sam, crowd, ribbon | Sam stares down at that blue ribbon like it's made of solid gold. | ding |
 | 29 | 01:17.8 | 2.2 | heading_out | hallway | sam, you, crowd | Heading out past the lobby, your sneakers catch | footsteps |
 | 30 | 01:19.9 | 3.3 | stray_puddle | hallway | you, red_pool, callout | one stray puddle and begin drifting sideways. | sneaker_chirp, slide_sweep |
 | 31 | 01:23.2 | 4.3 | arm_in_arm | hallway | sam, you, crowd | Without saying a word, Sam loops an arm through your elbow to keep you upright. | cloth_rustle |
@@ -55,7 +55,7 @@
 | 37 | 01:43.1 | 2.6 | half_asleep | bedroom | you, dial | Half asleep, you squint up at the floating dial, | whoosh_soft |
 | 38 | 01:45.7 | 2.0 | ready_to_tap | bedroom | you, dial | ready to tap 100%. | dial_beep |
 | 39 | 01:47.6 | 3.2 | mosquito | bedroom | mosquito, dial | A buzzing mosquito lands right beside the slider. | insect_buzz |
-| 40 | 01:50.9 | 1.7 | slap_the_bug | bedroom | you, dial, pop | You slap straight at the bug. | clap_single |
+| 40 | 01:50.9 | 1.7 | slap_the_bug | bedroom | you, mosquito, dial, pop | You slap straight at the bug. | clap_single |
 | 41 | 01:52.6 | 3.0 | beep_locked | bedroom | mosquito, dial, burst | BEEP! LOCKED. 1 ,000%. | dial_lock |
 | 42 | 01:55.5 | 2.9 | homeroom | bwing | you, crowd | At school, you step proudly out of homeroom, | footsteps |
 | 43 | 01:58.5 | 2.9 | feet_lock | bwing | you, burst, callout | and your sneakers lock solid against the dry linoleum | sneaker_chirp, impact_thud |
@@ -68,8 +68,8 @@
 | 50 | 02:21.6 | 3.6 | leans_back | bwing | you, sam, crowd | and leans back hard to drag you sideways out of the doorway. | cloth_rustle, wood_creak |
 | 51 | 02:25.2 | 5.4 | sam_skates | bwing | you, sam, crowd, callout | Her own sneakers immediately skate backward across the tile, while you don't budge a hair. | sneaker_squeal, sneaker_squeal, sneaker_squeal, impact_thud |
 | 52 | 02:30.6 | 2.1 | familiar_shadow | bwing | you, sam, henderson | A familiar shadow falls over both of you. | footsteps |
-| 53 | 02:32.7 | 4.7 | clicks_pen | bwing | henderson, burst | Mr. Henderson glances down at his clipboard, clicks his pen, and sighs. | pen_click |
-| 54 | 02:37.4 | 2.8 | no_lying | bwing | henderson, bubble | No lying in the hallway. |  |
+| 53 | 02:32.7 | 4.7 | clicks_pen | bwing | henderson, sam, burst | Mr. Henderson glances down at his clipboard, clicks his pen, and sighs. | pen_click |
+| 54 | 02:37.4 | 2.8 | no_lying | bwing | henderson, sam, bubble | No lying in the hallway. |  |
 | 55 | 02:40.2 | 3.1 | sam_stares | bwing | you, sam | Sam stares straight down at you from the floor. |  |
 | 56 | 02:43.2 | 1.5 | thought_through2 | bwing | sam, bubble | Have you thought this through? |  |
 | 57 | 02:44.8 | 2.4 | mumble | bwing | you | You mumble straight into the linoleum. |  |
