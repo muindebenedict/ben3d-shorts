@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """One compact contact strip of the kit 3 smoke film: run cycle, braking, every frame of a spoken line with its sound, and the other shots.
-usage: smoke_strip.py film.mp4 phonemes.json measured.json out.jpg      (film is 1280x720, 30 fps)"""
+usage: smoke_strip.py film.mp4 phonemes.json measured.json out.jpg      (any size, measured at 1280x720; 30 fps)"""
 import json, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 film, ph, meas, out = sys.argv[1:5]; W, H, CW = 1280, 720, 190
-raw = subprocess.run(["ffmpeg", "-v", "error", "-i", film, "-map", "0:v:0", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", film, "-map", "0:v:0", "-vf", "scale=1280:720", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
 V = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3); P = json.load(open(ph)); M = json.load(open(meas)); at = {s["id"]: s["from"] for s in M["shots"]}
 try: F = ImageFont.truetype("DejaVuSans-Bold.ttf", 14)
 except OSError: F = ImageFont.load_default()
