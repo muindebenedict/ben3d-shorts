@@ -1,6 +1,7 @@
 // Hybrid25D role presets + deterministic background extras + cast reference resolution for manifests.
 // A manifest names actors by id; ids resolve through (1) the beat/stage `cast` dictionary, (2) the family + role presets,
 // (3) "extra_<seed>". A CastRef is a preset name, { role, override }, { extra: true, seed }, or a full CharacterSpec.
+import { castPresets, crowdPresets } from "./characters";
 import type { CharacterSpec, Archetype, Mark } from "./spec";
 import { FAMILY } from "./spec";
 import { buildCast } from "./build";
@@ -64,7 +65,7 @@ export function makeExtra(seed: number, opts: ExtraOpts = {}): CharacterSpec {
 }
 
 // ---------- references + overrides ----------
-type FaceShort = { lashes?: boolean; glasses?: GlassesKind; facialHair?: FacialHair; marks?: Mark[]; earrings?: boolean };
+type FaceShort = NonNullable<CharacterSpec["faceDetails"]>;
 export type SpecOverride = Partial<Omit<CharacterSpec, "colors" | "outfit" | "faceDetails">> & FaceShort & {
   colors?: Partial<CharacterSpec["colors"]>; outfit?: Partial<CharacterSpec["outfit"]>; faceDetails?: FaceShort };
 export type CastRef = string | CharacterSpec | { role: string; override?: SpecOverride; id?: string } | { extra: true; seed: number; opts?: ExtraOpts; override?: SpecOverride };
@@ -79,7 +80,7 @@ export function applyOverride(spec: CharacterSpec, o?: SpecOverride): CharacterS
   return { ...spec, ...(top as Partial<CharacterSpec>), colors: { ...spec.colors, ...colors, tones: { ...spec.colors.tones, ...colors?.tones } }, outfit: { ...spec.outfit, ...outfit }, faceDetails: fd };
 }
 export function specOf(ref: CastRef, id?: string): CharacterSpec {
-  if (typeof ref === "string") { const s = FAMILY[ref] ?? ROLES[ref]; if (s) return id && id !== s.id ? { ...s, id } : s;
+  if (typeof ref === "string") { const s = FAMILY[ref] ?? ROLES[ref] ?? castPresets[ref] ?? crowdPresets[ref]; if (s) return id && id !== s.id ? { ...s, id } : s;
     const m = /^extra_(\d+)$/.exec(ref); if (m) return makeExtra(+m[1], { id }); throw new Error(`Hybrid25D: unknown cast "${ref}"`); }
   if ("extra" in ref) return applyOverride(makeExtra(ref.seed, { ...ref.opts, id: ref.opts?.id ?? id }), ref.override);
   if ("role" in ref && !("archetype" in ref)) return applyOverride({ ...specOf(ref.role), id: ref.id ?? id ?? ref.role }, ref.override);

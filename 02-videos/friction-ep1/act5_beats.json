@@ -1,0 +1,1502 @@
+{
+ "audio": "audio/06_act5_6_ending.mp3",
+ "fps": 30,
+ "frames": 5061,
+ "beats": [
+  {
+   "id": "nobody_breathes",
+   "start_sec": 0,
+   "end_sec": 3.3,
+   "from_frame": 0,
+   "frames": 99,
+   "set": "gym_finale_open",
+   "actors": [
+    "sam",
+    "judge_head",
+    "devon",
+    "you",
+    "marcus"
+   ],
+   "items": [
+    "crowd",
+    "cart",
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "red_pool",
+    "smoke"
+   ],
+   "hud": [
+    "pop",
+    "pop",
+    "pop"
+   ],
+   "voice": "Nobody breathes for three full seconds.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 2.75,
+     "sfx_type": "drip"
+    }
+   ]
+  },
+  {
+   "id": "eyebrows",
+   "start_sec": 3.3,
+   "end_sec": 5.967,
+   "from_frame": 99,
+   "frames": 80,
+   "set": "gym_finale_open",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "red_pool"
+   ],
+   "hud": [],
+   "voice": "Red foam slowly drips from Devon's eyebrows onto",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 4.5,
+     "sfx_type": "drip"
+    },
+    {
+     "time_sec": 5.3,
+     "sfx_type": "drip"
+    }
+   ]
+  },
+  {
+   "id": "ego",
+   "start_sec": 5.967,
+   "end_sec": 8.433,
+   "from_frame": 179,
+   "frames": 74,
+   "set": "gym_finale_open",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "red_pool"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "his trophy -sized ego.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 7.6,
+     "sfx_type": "drip"
+    }
+   ]
+  },
+  {
+   "id": "lowers_clipboard",
+   "start_sec": 8.433,
+   "end_sec": 10.367,
+   "from_frame": 253,
+   "frames": 58,
+   "set": "gym_finale_open",
+   "actors": [
+    "judge_head"
+   ],
+   "items": [
+    "crowd",
+    "cart"
+   ],
+   "hud": [],
+   "voice": "The head judge lowers her clipboard,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 9.1,
+     "sfx_type": "paper_rustle"
+    }
+   ]
+  },
+  {
+   "id": "smoking_shoes",
+   "start_sec": 10.367,
+   "end_sec": 12.5,
+   "from_frame": 311,
+   "frames": 64,
+   "set": "gym_finale_open",
+   "actors": [],
+   "items": [
+    "cart",
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "red_pool",
+    "smoke",
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "stares at the smoking red sneakers,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 11,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "bruised_bag",
+   "start_sec": 12.5,
+   "end_sec": 13.967,
+   "from_frame": 375,
+   "frames": 44,
+   "set": "gym_finale_open",
+   "actors": [],
+   "items": [
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "the bruised backpack,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 12.55,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "tape_loop",
+   "start_sec": 13.967,
+   "end_sec": 17.367,
+   "from_frame": 419,
+   "frames": 102,
+   "set": "gym_finale_open",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "the silver duct tape loop still dangling around your elbow,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 14.017,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "soaked_mat",
+   "start_sec": 17.367,
+   "end_sec": 19.467,
+   "from_frame": 521,
+   "frames": 63,
+   "set": "gym_finale_open",
+   "actors": [
+    "devon",
+    "judge_head"
+   ],
+   "items": [
+    "cart",
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "red_pool"
+   ],
+   "hud": [],
+   "voice": "and Mr. Henderson's soaked rubber mat,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 18.3,
+     "sfx_type": "drip"
+    }
+   ]
+  },
+  {
+   "id": "looks_at_you",
+   "start_sec": 19.467,
+   "end_sec": 21.5,
+   "from_frame": 584,
+   "frames": 61,
+   "set": "gym_finale_open",
+   "actors": [
+    "judge_head"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "then looks right at you.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "care_to_explain",
+   "start_sec": 21.5,
+   "end_sec": 23.867,
+   "from_frame": 645,
+   "frames": 71,
+   "set": "gym_finale_open",
+   "actors": [
+    "judge_head"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Care to explain what I just watched?",
+   "mouth": [
+    {
+     "actor": "judge_head",
+     "start_sec": 21.56,
+     "end_sec": 23.4
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "normally",
+   "start_sec": 23.867,
+   "end_sec": 27.467,
+   "from_frame": 716,
+   "frames": 108,
+   "set": "gym_finale_open",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [
+    "thought"
+   ],
+   "voice": "Normally, you'd bow and soak up every clap.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 25.65,
+     "sfx_type": "applause_small"
+    }
+   ]
+  },
+  {
+   "id": "flick",
+   "start_sec": 27.467,
+   "end_sec": 30.667,
+   "from_frame": 824,
+   "frames": 96,
+   "set": "gym_finale_open",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "foam_glob"
+   ],
+   "hud": [],
+   "voice": "Instead, you flick a glob of pink foam off your sleeve and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 29.75,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 30.37,
+     "sfx_type": "drip"
+    }
+   ]
+  },
+  {
+   "id": "point_at_sam",
+   "start_sec": 30.667,
+   "end_sec": 32.733,
+   "from_frame": 920,
+   "frames": 62,
+   "set": "gym_finale_open",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd",
+    "cart",
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "red_pool"
+   ],
+   "hud": [],
+   "voice": "point straight at your best friend.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 30.8,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "ask_sam",
+   "start_sec": 32.733,
+   "end_sec": 34.733,
+   "from_frame": 982,
+   "frames": 60,
+   "set": "gym_finale_open",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Ask Sam how we stopped it.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 32.84,
+     "end_sec": 34.3
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "sam_hesitates",
+   "start_sec": 34.733,
+   "end_sec": 37.067,
+   "from_frame": 1042,
+   "frames": 70,
+   "set": "gym_finale_open",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Sam hesitates for half a heartbeat,",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "steps_forward",
+   "start_sec": 37.067,
+   "end_sec": 38.133,
+   "from_frame": 1112,
+   "frames": 32,
+   "set": "gym_finale_open",
+   "actors": [
+    "sam",
+    "judge_head"
+   ],
+   "items": [
+    "crowd",
+    "cart",
+    "pack_bruised",
+    "neon_shoe",
+    "neon_shoe",
+    "red_pool",
+    "red_pool"
+   ],
+   "hud": [],
+   "voice": "then steps forward,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 37.167,
+     "sfx_type": "footsteps"
+    }
+   ]
+  },
+  {
+   "id": "notebook_214",
+   "start_sec": 38.133,
+   "end_sec": 40.433,
+   "from_frame": 1144,
+   "frames": 69,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "notebook"
+   ],
+   "voice": "adjusts the 2 .14 a .m. notebook,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 38.183,
+     "sfx_type": "paper_flip"
+    }
+   ]
+  },
+  {
+   "id": "nails_it",
+   "start_sec": 40.433,
+   "end_sec": 41.8,
+   "from_frame": 1213,
+   "frames": 41,
+   "set": "gym_finale_open",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "and nails it.",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 41.1,
+     "end_sec": 41.8
+    }
+   ],
+   "sfx": [
+    {
+     "time_sec": 40.8,
+     "sfx_type": "ding"
+    }
+   ]
+  },
+  {
+   "id": "kinetic_static",
+   "start_sec": 41.8,
+   "end_sec": 44.033,
+   "from_frame": 1254,
+   "frames": 67,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "kinstat"
+   ],
+   "voice": "Kinetic versus static friction.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 41.85,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "soap_and_rubber",
+   "start_sec": 44.033,
+   "end_sec": 47.5,
+   "from_frame": 1321,
+   "frames": 104,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "cutaway"
+   ],
+   "voice": "Why soap drops the surface force while dry rubber multiplies it?",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 44.083,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 46.3,
+     "sfx_type": "ding"
+    }
+   ]
+  },
+  {
+   "id": "wedge_power",
+   "start_sec": 47.5,
+   "end_sec": 52.267,
+   "from_frame": 1425,
+   "frames": 143,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "wedgeforce"
+   ],
+   "voice": "How one wedge converts rolling momentum into dead stopping power.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 47.55,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 48.1,
+     "sfx_type": "caster_roll"
+    },
+    {
+     "time_sec": 50.5,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "henderson_nods",
+   "start_sec": 52.267,
+   "end_sec": 55.6,
+   "from_frame": 1568,
+   "frames": 100,
+   "set": "gym_finale_open",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Even Mr. Henderson nods slowly from behind his clipboard,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 53.6,
+     "sfx_type": "cloth_rustle"
+    }
+   ]
+  },
+  {
+   "id": "respects_the_mat",
+   "start_sec": 55.6,
+   "end_sec": 59.967,
+   "from_frame": 1668,
+   "frames": 131,
+   "set": "gym_finale_open",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "quietly whispering, Finally, someone respects the mat.",
+   "mouth": [
+    {
+     "actor": "henderson",
+     "start_sec": 56.86,
+     "end_sec": 59.3
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "ribbons_out",
+   "start_sec": 59.967,
+   "end_sec": 62.067,
+   "from_frame": 1799,
+   "frames": 63,
+   "set": "gym_finale",
+   "actors": [
+    "judge_head"
+   ],
+   "items": [
+    "crowd",
+    "ribbon_gold",
+    "crowd"
+   ],
+   "hud": [
+    "dayleaf"
+   ],
+   "voice": "When the ribbons come out 20 minutes later,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 60.7,
+     "sfx_type": "paper_flip"
+    }
+   ]
+  },
+  {
+   "id": "potato_clock",
+   "start_sec": 62.067,
+   "end_sec": 67.5,
+   "from_frame": 1862,
+   "frames": 163,
+   "set": "gym_finale",
+   "actors": [
+    "nervous_freshman"
+   ],
+   "items": [
+    "potato_toaster",
+    "ribbon_gold",
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "first place still goes to some quiet kid whose potato clock somehow powered a toaster.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 62.55,
+     "sfx_type": "ding"
+    },
+    {
+     "time_sec": 66.45,
+     "sfx_type": "toaster_pop"
+    }
+   ]
+  },
+  {
+   "id": "totally_fair",
+   "start_sec": 67.5,
+   "end_sec": 68.667,
+   "from_frame": 2025,
+   "frames": 35,
+   "set": "gym_finale",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Totally fair.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "second_place",
+   "start_sec": 68.667,
+   "end_sec": 73.033,
+   "from_frame": 2060,
+   "frames": 131,
+   "set": "gym_finale_awards",
+   "actors": [
+    "nervous_freshman",
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "ribbon",
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "But second place, and best live demonstration, goes to you and Sam.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 70.5,
+     "sfx_type": "applause_small"
+    }
+   ]
+  },
+  {
+   "id": "solid_gold",
+   "start_sec": 73.033,
+   "end_sec": 77.767,
+   "from_frame": 2191,
+   "frames": 142,
+   "set": "gym_finale_awards",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd",
+    "ribbon"
+   ],
+   "hud": [],
+   "voice": "Sam stares down at that blue ribbon like it's made of solid gold.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 76.35,
+     "sfx_type": "ding"
+    }
+   ]
+  },
+  {
+   "id": "heading_out",
+   "start_sec": 77.767,
+   "end_sec": 79.933,
+   "from_frame": 2333,
+   "frames": 65,
+   "set": "hallway",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Heading out past the lobby, your sneakers catch",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 77.867,
+     "sfx_type": "footsteps"
+    }
+   ]
+  },
+  {
+   "id": "stray_puddle",
+   "start_sec": 79.933,
+   "end_sec": 83.233,
+   "from_frame": 2398,
+   "frames": 99,
+   "set": "hallway",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "red_pool"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "one stray puddle and begin drifting sideways.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 80.35,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 81.1,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "arm_in_arm",
+   "start_sec": 83.233,
+   "end_sec": 87.567,
+   "from_frame": 2497,
+   "frames": 130,
+   "set": "hallway",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Without saying a word, Sam loops an arm through your elbow to keep you upright.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 84.75,
+     "sfx_type": "cloth_rustle"
+    }
+   ]
+  },
+  {
+   "id": "tomorrow",
+   "start_sec": 87.567,
+   "end_sec": 92.833,
+   "from_frame": 2627,
+   "frames": 158,
+   "set": "hallway",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "You exhale hard. Tomorrow, 100 % permanently.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 89.12,
+     "end_sec": 89.7
+    },
+    {
+     "actor": "you",
+     "start_sec": 90.38,
+     "end_sec": 91.75
+    }
+   ],
+   "sfx": [
+    {
+     "time_sec": 87.7,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "saturday",
+   "start_sec": 92.833,
+   "end_sec": 95.967,
+   "from_frame": 2785,
+   "frames": 94,
+   "set": "school_street",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "dial",
+    "dayleaf"
+   ],
+   "voice": "And you actually keep that promise, all through Saturday,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 92.933,
+     "sfx_type": "footsteps"
+    },
+    {
+     "time_sec": 94.75,
+     "sfx_type": "paper_flip"
+    }
+   ]
+  },
+  {
+   "id": "sunday",
+   "start_sec": 95.967,
+   "end_sec": 97.5,
+   "from_frame": 2879,
+   "frames": 46,
+   "set": "bedroom",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "dial",
+    "dayleaf"
+   ],
+   "voice": "all through Sunday.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 96.007,
+     "sfx_type": "paper_flip"
+    }
+   ]
+  },
+  {
+   "id": "glorious",
+   "start_sec": 97.5,
+   "end_sec": 100.467,
+   "from_frame": 2925,
+   "frames": 89,
+   "set": "school_street",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "dial"
+   ],
+   "voice": "Peaceful, normal, glorious.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 99.65,
+     "sfx_type": "ding"
+    }
+   ]
+  },
+  {
+   "id": "monday_alarm",
+   "start_sec": 100.467,
+   "end_sec": 103.1,
+   "from_frame": 3014,
+   "frames": 79,
+   "set": "bedroom",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "burst",
+    "dayleaf"
+   ],
+   "voice": "Then, Monday hits at 7 sharp.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 101.05,
+     "sfx_type": "paper_flip"
+    },
+    {
+     "time_sec": 101.85,
+     "sfx_type": "dial_beep"
+    },
+    {
+     "time_sec": 102.4,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "half_asleep",
+   "start_sec": 103.1,
+   "end_sec": 105.667,
+   "from_frame": 3093,
+   "frames": 77,
+   "set": "bedroom",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "dial"
+   ],
+   "voice": "Half asleep, you squint up at the floating dial,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 103.9,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "ready_to_tap",
+   "start_sec": 105.667,
+   "end_sec": 107.633,
+   "from_frame": 3170,
+   "frames": 59,
+   "set": "bedroom",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "dial"
+   ],
+   "voice": "ready to tap 100%.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 106.75,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "mosquito",
+   "start_sec": 107.633,
+   "end_sec": 110.867,
+   "from_frame": 3229,
+   "frames": 97,
+   "set": "bedroom",
+   "actors": [],
+   "items": [
+    "mosquito"
+   ],
+   "hud": [
+    "dial"
+   ],
+   "voice": "A buzzing mosquito lands right beside the slider.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 107.683,
+     "sfx_type": "insect_buzz"
+    }
+   ]
+  },
+  {
+   "id": "slap_the_bug",
+   "start_sec": 110.867,
+   "end_sec": 112.567,
+   "from_frame": 3326,
+   "frames": 51,
+   "set": "bedroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "mosquito"
+   ],
+   "hud": [
+    "dial",
+    "pop"
+   ],
+   "voice": "You slap straight at the bug.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 111.4,
+     "sfx_type": "clap_single"
+    }
+   ]
+  },
+  {
+   "id": "beep_locked",
+   "start_sec": 112.567,
+   "end_sec": 115.533,
+   "from_frame": 3377,
+   "frames": 89,
+   "set": "bedroom",
+   "actors": [],
+   "items": [
+    "mosquito"
+   ],
+   "hud": [
+    "dial",
+    "burst"
+   ],
+   "voice": "BEEP! LOCKED. 1 ,000%.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 113.28,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "homeroom",
+   "start_sec": 115.533,
+   "end_sec": 118.467,
+   "from_frame": 3466,
+   "frames": 88,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "At school, you step proudly out of homeroom,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 116.7,
+     "sfx_type": "footsteps"
+    }
+   ]
+  },
+  {
+   "id": "feet_lock",
+   "start_sec": 118.467,
+   "end_sec": 121.333,
+   "from_frame": 3554,
+   "frames": 86,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "burst",
+    "callout"
+   ],
+   "voice": "and your sneakers lock solid against the dry linoleum",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 118.82,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 118.86,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "upper_body",
+   "start_sec": 121.333,
+   "end_sec": 123.867,
+   "from_frame": 3640,
+   "frames": 76,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "while your upper body keeps moving forward.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 121.6,
+     "sfx_type": "wood_creak"
+    }
+   ]
+  },
+  {
+   "id": "plank_fall",
+   "start_sec": 123.867,
+   "end_sec": 126.8,
+   "from_frame": 3716,
+   "frames": 88,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "pop"
+   ],
+   "voice": "You hit the hallway floor face -first like a fallen plank.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 124.5,
+     "sfx_type": "plank_fall"
+    }
+   ]
+  },
+  {
+   "id": "palm",
+   "start_sec": 126.8,
+   "end_sec": 131.133,
+   "from_frame": 3804,
+   "frames": 130,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "callout"
+   ],
+   "voice": "You try sliding a palm back to stand up. Nothing moves.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 127.9,
+     "sfx_type": "wood_creak"
+    }
+   ]
+  },
+  {
+   "id": "knee",
+   "start_sec": 131.133,
+   "end_sec": 134.467,
+   "from_frame": 3934,
+   "frames": 100,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "pop"
+   ],
+   "voice": "You try scooting your knee forward, locked dead.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 131.7,
+     "sfx_type": "cloth_rustle"
+    },
+    {
+     "time_sec": 133,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "millimeter",
+   "start_sec": 134.467,
+   "end_sec": 138.933,
+   "from_frame": 4034,
+   "frames": 134,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "cutaway"
+   ],
+   "voice": "At 1 ,000%, even a millimeter of slip is impossible.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 134.517,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 136.4,
+     "sfx_type": "click_soft"
+    }
+   ]
+  },
+  {
+   "id": "sam_rushes",
+   "start_sec": 138.933,
+   "end_sec": 141.633,
+   "from_frame": 4168,
+   "frames": 81,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Sam rushes over, grabs both of your wrists,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 138.983,
+     "sfx_type": "footsteps"
+    }
+   ]
+  },
+  {
+   "id": "leans_back",
+   "start_sec": 141.633,
+   "end_sec": 145.2,
+   "from_frame": 4249,
+   "frames": 107,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "and leans back hard to drag you sideways out of the doorway.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 142,
+     "sfx_type": "cloth_rustle"
+    },
+    {
+     "time_sec": 142.4,
+     "sfx_type": "wood_creak"
+    }
+   ]
+  },
+  {
+   "id": "sam_skates",
+   "start_sec": 145.2,
+   "end_sec": 150.6,
+   "from_frame": 4356,
+   "frames": 162,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "Her own sneakers immediately skate backward across the tile, while you don't budge a hair.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 145.8,
+     "sfx_type": "sneaker_squeal"
+    },
+    {
+     "time_sec": 146.9,
+     "sfx_type": "sneaker_squeal"
+    },
+    {
+     "time_sec": 147.9,
+     "sfx_type": "sneaker_squeal"
+    },
+    {
+     "time_sec": 149.6,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "familiar_shadow",
+   "start_sec": 150.6,
+   "end_sec": 152.733,
+   "from_frame": 4518,
+   "frames": 64,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "sam",
+    "henderson"
+   ],
+   "items": [],
+   "hud": [],
+   "voice": "A familiar shadow falls over both of you.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 150.7,
+     "sfx_type": "footsteps"
+    }
+   ]
+  },
+  {
+   "id": "clicks_pen",
+   "start_sec": 152.733,
+   "end_sec": 157.4,
+   "from_frame": 4582,
+   "frames": 140,
+   "set": "bwing",
+   "actors": [
+    "henderson",
+    "sam"
+   ],
+   "items": [],
+   "hud": [
+    "burst"
+   ],
+   "voice": "Mr. Henderson glances down at his clipboard, clicks his pen, and sighs.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 155.85,
+     "sfx_type": "pen_click"
+    }
+   ]
+  },
+  {
+   "id": "no_lying",
+   "start_sec": 157.4,
+   "end_sec": 160.167,
+   "from_frame": 4722,
+   "frames": 83,
+   "set": "bwing",
+   "actors": [
+    "henderson",
+    "sam"
+   ],
+   "items": [],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "No lying in the hallway.",
+   "mouth": [
+    {
+     "actor": "henderson",
+     "start_sec": 158.04,
+     "end_sec": 159.4
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "sam_stares",
+   "start_sec": 160.167,
+   "end_sec": 163.233,
+   "from_frame": 4805,
+   "frames": 92,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [],
+   "hud": [],
+   "voice": "Sam stares straight down at you from the floor.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "thought_through2",
+   "start_sec": 163.233,
+   "end_sec": 164.767,
+   "from_frame": 4897,
+   "frames": 46,
+   "set": "bwing",
+   "actors": [
+    "sam"
+   ],
+   "items": [],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Have you thought this through?",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 163.28,
+     "end_sec": 164.35
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "mumble",
+   "start_sec": 164.767,
+   "end_sec": 167.2,
+   "from_frame": 4943,
+   "frames": 73,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [],
+   "voice": "You mumble straight into the linoleum.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 165,
+     "end_sec": 166.6
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "obviously_not",
+   "start_sec": 167.2,
+   "end_sec": 168.7,
+   "from_frame": 5016,
+   "frames": 45,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Obviously not.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 167.3,
+     "end_sec": 168
+    }
+   ],
+   "sfx": []
+  }
+ ]
+}

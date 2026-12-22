@@ -1,0 +1,95 @@
+// school_street: a sunlit suburban street that really tilts downhill toward +x (SLOPE metres down per metre): detailed houses
+// stepped down the hill, leaf-card trees, picket fences, hedges, parked sedans, instanced grass / leaves, layered haze and
+// wispy clouds. No ink anywhere. Everything is placed on streetY(x), so actors use p = [x, streetY(x), z].
+import React, { useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { SetBatch, V3 } from "../kit3d";
+import { flat, rnd } from "./common";
+import { TT, mat, brickM, woodM, plasterM, paintM, chrome, rbox, extrude, strut, tiled, quad, ao, contact, leafTree, hedge, flowers, canopy, instances, tuftGeo, tex, dark, light, boxGeo } from "./look";
+import { SubBatch, place, sedan } from "./vehicles";
+export const SLOPE = 0.15, STREET = { center: [0, 0, 0] as V3, x0: -34, x1: 60 };
+export const streetY = (x: number) => -SLOPE * x;
+const A = Math.atan(SLOPE), R: V3 = [0, 0, -A], at = (x: number, y: number, z: number): V3 => [x, streetY(x) + y, z];
+
+type House = { x: number; z: number; w: number; h: number; d: number; wall: THREE.Material; roof: string; shutter: string; door: string; doorAt: number; seed: number };
+const WHITE = "#FBF7EC";
+function window3(b: SetBatch, x: number, y: number, z: number, w: number, h: number, shutter: string, blinds: boolean, box: number) {
+  const tr = mat(WHITE), sh = mat("#ffffff", { t: TT.louvre(shutter), bump: 2 });
+  b.box(mat("#3A3550"), [x, y, z - 0.03], [w, h, 0.06], [0, 0, 0], 1, false); b.geo(mat("#ffffff", { t: blinds ? TT.blinds() : TT.pane(), gloss: 90 }), quad(w - 0.06, h - 0.06), [x, y, z + 0.005]);
+  for (const s of [-1, 1]) { b.geo(tr, rbox(0.1, h + 0.2, 0.13, 0.02), [x + s * (w / 2 + 0.04), y, z + 0.05]); b.geo(tr, rbox(w + 0.2, 0.1, 0.13, 0.02), [x, y + s * (h / 2 + 0.05), z + 0.05]); }
+  b.box(tr, [x, y, z + 0.03], [0.045, h, 0.05]); b.box(tr, [x, y + h * 0.04, z + 0.03], [w, 0.045, 0.05]); b.geo(tr, rbox(w + 0.34, 0.09, 0.24, 0.02), [x, y - h / 2 - 0.12, z + 0.1]); b.geo(tr, rbox(w + 0.32, 0.12, 0.17, 0.02), [x, y + h / 2 + 0.14, z + 0.07]);
+  ao(b, [x, y + h / 2 - 0.14, z + 0.012], w, 0.28, [0, 0, Math.PI], 0.5); ao(b, [x, y - h / 2 - 0.36, z + 0.012], w + 0.3, 0.4, [0, 0, Math.PI], 0.45);
+  for (const s of [-1, 1]) { const X = x + s * (w / 2 + 0.36); b.box(sh, [X, y, z + 0.06], [0.44, h + 0.16, 0.055], [0, s * 0.13, 0], 1); const g = quad(0.44, h + 0.16); b.geo(sh, g, [X + s * 0.004, y, z + 0.09], [0, s * 0.13, 0]); for (const k of [-0.32, 0.32]) b.box(mat("#33303E"), [x + s * (w / 2 + 0.13), y + k * h, z + 0.1], [0.05, 0.05, 0.04]); }
+  if (box) flowers(b, [x, y - h / 2 - 0.05, z + 0.28], w + 0.12, box); }
+function house(b0: SetBatch, o: House) { // local frame: x along the front, y from the pad, front wall at z = d/2
+  const b = new SubBatch(b0, place([o.x, streetY(o.x) - 0.35, o.z])), { w, h, d } = o, F = d / 2, r = rnd(o.seed + 40), tr = mat(WHITE), rise = 1.75, ov = 0.5, roofM = mat("#ffffff", { t: TT.shingle(o.roof), bump: 2.6 });
+  b.box(o.wall, [0, h / 2, 0], [w, h, d], [0, 0, 0], 1.6); b.box(brickM("#A59C94", "#C9C2B6", 0.8, 6, 3), [0, -0.05, 0], [w + 0.14, 1.5, d + 0.14], [0, 0, 0], 1.4); b.geo(tr, rbox(w + 0.24, 0.1, 0.24, 0.02), [0, 0.74, F]);
+  const tri = new THREE.Shape(); tri.moveTo(-F, 0); tri.lineTo(F, 0); tri.lineTo(0, rise); tri.closePath(); const tg = new THREE.ExtrudeGeometry(tri, { depth: w, bevelEnabled: false }); tg.translate(0, 0, -w / 2); tg.rotateY(Math.PI / 2); b.geo(o.wall, tiled(tg, 0.6, 0.6), [0, h, 0]);
+  const run = F + ov, len = Math.hypot(run, rise * (run / F)), pit = Math.atan(rise / F); // two shingled slabs with a real overhang: the eave shadow is cast, not painted
+  for (const s of [-1, 1]) { const g = boxGeo(w + 0.9, 0.13, len, 1.9); b.geo(roofM, g, [0, h + rise - (rise * (run / F)) / 2 + 0.09, (s * run) / 2], [s * pit, 0, 0]); }
+  b.geo(mat(dark(o.roof, 0.8)), rbox(w + 0.94, 0.12, 0.26, 0.05), [0, h + rise + 0.15, 0]); const ey = h - rise * (ov / F); b.geo(tr, rbox(w + 0.92, 0.22, 0.05, 0.015), [0, ey + 0.05, F + ov]); b.box(mat("#E9E2D2"), [0, ey + 0.02, F + ov / 2], [w + 0.8, 0.03, ov], [0, 0, 0], 1, false);
+  const gu = new THREE.CylinderGeometry(0.07, 0.07, w + 0.96, 10, 1, false); b.geo(mat("#E6E9EA", { gloss: 40 }), gu, [0, ey + 0.08, F + ov + 0.08], [0, 0, Math.PI / 2]); for (const s of [-1, 1]) { strut(b, tr, [s * (w / 2 - 0.02), 0.1, F + 0.02], [s * (w / 2 - 0.02), h, F + 0.02], 0.17); }
+  strut(b, mat("#E6E9EA", { gloss: 40 }), [w / 2 - 0.26, 0.1, F + 0.1], [w / 2 - 0.26, ey - 0.1, F + 0.1], 0.08, true); strut(b, mat("#E6E9EA", { gloss: 40 }), [w / 2 - 0.26, ey - 0.1, F + 0.1], [w / 2 - 0.26, ey + 0.04, F + ov], 0.08, true);
+  ao(b, [0, h - 0.62, F + 0.012], w, 1.1, [0, 0, Math.PI], 0.62); ao(b, [0, 1.05, F + 0.012], w, 0.6, [0, 0, 0], 0.35);
+  const cx = w * (r() > 0.5 ? 0.26 : -0.26); b.box(brickM("#B5543C", "#D8C9B6", 1), [cx, h + rise + 0.1, -0.5], [0.62, 1.9, 0.62], [0, 0, 0], 1.0); b.geo(mat("#CFC6B8"), rbox(0.8, 0.14, 0.8, 0.03), [cx, h + rise + 1.08, -0.5]); b.geo(mat("#B0583C"), new THREE.CylinderGeometry(0.12, 0.15, 0.34, 10), [cx, h + rise + 1.3, -0.5]);
+  // openings: 3 bays x 2 floors, door bay with a gabled porch
+  const gx = w / 3; for (let fl = 0; fl < 2; fl++) for (let c = 0; c < 3; c++) { const x = -w / 2 + gx * (c + 0.5), y = 1.72 + fl * 2.32; if (!fl && c === o.doorAt) continue; window3(b, x, y, F, 0.86, 1.18, o.shutter, r() > 0.45, !fl || r() > 0.6 ? o.seed * 5 + c + fl * 3 + 1 : 0); }
+  const x = -w / 2 + gx * (o.doorAt + 0.5), dm = mat("#ffffff", { t: doorTex(o.door), bump: 1.6 }); b.box(mat(dark(o.door, 0.6)), [x, 1.42, F], [1.02, 2.14, 0.06]); b.geo(dm, quad(0.96, 2.1), [x, 1.41, F + 0.034]); for (const s of [-1, 1]) b.geo(tr, rbox(0.14, 2.36, 0.14, 0.02), [x + s * 0.58, 1.48, F + 0.04]); b.geo(tr, rbox(1.4, 0.16, 0.18, 0.02), [x, 2.66, F + 0.05]);
+  b.geo(mat("#E8C45A", { gloss: 90, reflect: 0.3 }), new THREE.SphereGeometry(0.05, 12, 8), [x + 0.38, 1.36, F + 0.09]); b.geo(mat("#3B3946"), rbox(0.14, 0.24, 0.14, 0.03), [x + 0.86, 2.1, F + 0.09]); b.geo(mat("#FFE9A8", { emissive: "#8A6A2A" }), rbox(0.1, 0.15, 0.1, 0.02), [x + 0.86, 2.08, F + 0.13]);
+  for (let i = 0; i < 3; i++) b.geo(mat("#ffffff", { t: TT.concrete("#D9D0C2"), bump: 1 }), rbox(1.7 - i * 0.06, 0.18, 1.5 - i * 0.34, 0.02), [x, 0.08 + i * 0.16, F + 0.62 - i * 0.17]); b.geo(mat("#8C5A44"), rbox(0.8, 0.03, 0.42, 0.01), [x, 0.51, F + 0.42]);
+  const ps = new THREE.Shape(); ps.moveTo(-0.98, 0); ps.lineTo(0.98, 0); ps.lineTo(0, 0.62); ps.closePath(); const pg = new THREE.ExtrudeGeometry(ps, { depth: 1.1, bevelEnabled: false }); b.geo(tr, pg, [x, 2.84, F]); for (const s of [-1, 1]) { b.geo(roofM, boxGeo(1.26, 0.09, 1.3, 1.9), [x + s * 0.53, 3.2, F + 0.58], [0, 0, -s * 0.565]); b.geo(tr, rbox(0.13, 2.42, 0.13, 0.02), [x + s * 0.84, 1.62, F + 1.02]); }
+  ao(b, [x, 2.5, F + 0.045], 1.5, 0.7, [0, 0, Math.PI], 0.5); }
+const doorTex = (col: string) => tex(`hdoor|${col}`, 256, 512, (c, b, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); b.fillStyle = "#aaa"; b.fillRect(0, 0, W, H); for (const [x, y, w, h] of [[34, 40, 82, 150], [140, 40, 82, 150], [34, 226, 82, 244], [140, 226, 82, 244]]) { c.fillStyle = dark(col, 0.62); c.fillRect(x, y, w, h); c.fillStyle = light(col, 0.14); c.fillRect(x + 7, y + 7, w - 7, h - 7); c.fillStyle = col; c.fillRect(x + 9, y + 9, w - 18, h - 18); b.fillStyle = "#222"; b.fillRect(x, y, w, h); b.fillStyle = "#aaa"; b.fillRect(x + 9, y + 9, w - 18, h - 18); } for (const x of [34, 140]) { c.fillStyle = "#9CCBE6"; c.fillRect(x + 8, 48, 66, 134); c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.moveTo(x + 40, 48); c.lineTo(x + 62, 48); c.lineTo(x + 20, 182); c.lineTo(x + 8, 182); c.lineTo(x + 8, 150); c.fill(); } }, { repeat: false });
+const picket = () => { const s = new THREE.Shape(); s.moveTo(-0.05, 0); s.lineTo(0.05, 0); s.lineTo(0.05, 0.78); s.lineTo(0, 0.88); s.lineTo(-0.05, 0.78); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false }); };
+class HillBatch extends SetBatch { decal() { /* flat decals cannot follow the slope: contact() quads do */ } }
+
+export function makeSchoolStreet() {
+  const b = new HillBatch(), L = 130 / Math.cos(A), r = rnd(21), concrete = mat("#ffffff", { t: TT.concrete(), bump: 1 }), grass = mat("#ffffff", { t: TT.grass() });
+  const strip = (m: THREE.Material, z: number, d: number, dy: number, tile: number) => b.geo(m, flat(L, d, tile), [10, streetY(10) + dy, z], R, [1, 1, 1], false);
+  strip(mat("#ffffff", { t: TT.asphalt(), bump: 1.3 }), 0.6, 7.2, 0, 5); strip(concrete, -3.95, 1.9, 0.14, 1.9); strip(concrete, 5.05, 1.7, 0.12, 1.9); strip(grass, -17, 24.2, 0.12, 2.2); strip(grass, 14, 16.4, 0.11, 2.2); strip(mat("#C9C2B8", { t: TT.concrete("#B9B2AA") }), -2.72, 0.34, 0.006, 1.9);
+  for (const z of [-2.95, 4.15]) for (let x = -50; x < 72; x += 2) { b.geo(mat("#ffffff", { t: TT.concrete("#E6DFD0"), bump: 1 }), rbox(1.99, 0.22, 0.19, 0.035), at(x, 0.05, z), R); } // bevelled kerb stones, one joint per 2 m
+  for (let x = -48; x < 70; x += 4) contact(b, at(x + 2, 0.008, -2.78), 5.6, 0.42, 0.45, A);
+  const dash = mat("#ffffff", { clear: true, t: tex("dash", 512, 64, (c, _b, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = "#FBE9B4"; c.fillRect(6, 5, W - 12, H - 10); c.globalCompositeOperation = "destination-out"; const q = rnd(3); for (let i = 0; i < 620; i++) { c.globalAlpha = 0.3 + 0.7 * q(); c.fillRect(q() * W, q() * H, 2 + q() * 9, 1 + q() * 4); } }, { repeat: false, bump: false }) });
+  for (let x = -48; x < 70; x += 3.4) { const g = quad(1.7, 0.15); g.rotateX(-Math.PI / 2); b.geo(dash, g, at(x, 0.014, 0.6), R, [1, 1, 1], false); }
+  for (const [x, z] of [[-9.4, 2.5], [3.5, 2.3], [15.6, 2.6]]) { b.geo(mat("#5A5C68", { t: TT.metal("#7D808C") }), new THREE.CylinderGeometry(0.34, 0.34, 0.02, 26), at(x, 0.008, z), R, [1, 1, 1], false); b.geo(mat("#3C3D48"), new THREE.TorusGeometry(0.35, 0.025, 5, 28), at(x, 0.014, z), [-Math.PI / 2, A, 0], [1, 1, 1], false); for (let i = -2; i <= 2; i++) b.box(mat("#3C3D48"), at(x + i * 0.11, 0.02, z), [0.035, 0.008, 0.46 - 0.05 * i * i], R, 1, false); }
+  const W = [mat("#ffffff", { t: TT.siding("#FBF3E0"), bump: 2 }), brickM("#C8704E", "#E3D3BD", 1, 8, 4), mat("#ffffff", { t: TT.siding("#A9CFE6"), bump: 2 }), plasterM("#FFE3A8"), mat("#ffffff", { t: TT.siding("#F3B79E"), bump: 2 }), mat("#ffffff", { t: TT.siding("#BFD9AE"), bump: 2 })];
+  const ROOF = ["#C65B3C", "#6D7F96", "#B0523E", "#8A5A4A"], SH = ["#E2622F", "#2F6FB6", "#3E8A5C"], DR = ["#2F6FB6", "#F2B33C", "#C8443B", "#3E8A5C"], ZF = -8.6, pk = picket(), white = mat("#FFFDF4");
+  for (let i = 0; i < 11; i++) { const x = -42 + i * 9.6, door = i % 3, hz = ZF - 2.6; house(b, { x, z: hz, w: 7.2, h: 4.9, d: 5.2, wall: W[i % 6], roof: ROOF[i % 4], shutter: SH[(i + 1) % 3], door: DR[i % 4], doorAt: door, seed: i + 2 });
+    const px = x - 2.4 + door * 2.4; for (let k = 0; k < 5; k++) b.geo(concrete, rbox(1.15, 0.06, 0.52, 0.025), [px + 0.05 * Math.sin(k * 3), streetY(px) + 0.15, -7.35 + k * 0.6], R);
+    leafTree(b, x + 4.8, streetY(x + 4.8), -6.7 - r() * 0.8, 5.0 + r() * 1.0, i + 3, i % 3 === 2 ? 1 : 0); contact(b, at(x + 4.8, 0.13, -6.9), 1.6, 1.1, 0.7, A);
+    hedge(b, at(x + (door === 0 ? 1.9 : -2.1), 0.1, ZF + 0.55), door === 1 ? 2.0 : 3.4, 0.72, 0.7, i * 13 + 5, A); contact(b, at(x + (door === 0 ? 1.9 : -2.1), 0.13, ZF + 0.6), 3.4, 1.0, 0.65, A);
+    // picket fence on both sides of the path, mailbox on the verge
+    for (const [f0, f1] of [[x - 4.3, px - 0.85], [px + 0.85, x + 4.0]]) { if (f1 - f0 < 0.4) continue; for (let q = f0; q <= f1; q += 0.165) b.geo(white, pk, at(q, 0.16, -5.42)); for (const y of [0.36, 0.76]) strut(b, white, at(f0 - 0.06, y, -5.45), at(f1 + 0.06, y, -5.45), 0.06); for (const e of [f0 - 0.08, f1 + 0.08]) { b.geo(white, rbox(0.13, 1.12, 0.13, 0.02), at(e, 0.6, -5.44)); b.geo(white, new THREE.SphereGeometry(0.085, 10, 8), at(e, 1.2, -5.44)); } contact(b, at((f0 + f1) / 2, 0.128, -5.36), f1 - f0 + 0.3, 0.34, 0.6, A); }
+    const mx = px + 1.35; strut(b, woodM("#A9794E", 3), at(mx, 0.1, -5.08), at(mx, 1.0, -5.08), 0.09); const mc = paintM(["#2F6FB6", "#C8443B", "#3E8A5C"][i % 3]), ms = new THREE.Shape(); ms.moveTo(-0.11, 0); ms.lineTo(-0.11, 0.12); ms.absarc(0, 0.12, 0.11, Math.PI, 0, true); ms.lineTo(0.11, 0); ms.closePath(); b.geo(mc, extrude(ms, 0.44, 0.015, 2, 0.7), at(mx, 1.0, -4.98)); b.box(mat("#F2B33C"), at(mx + 0.125, 1.2, -4.98), [0.02, 0.2, 0.05]); b.geo(chrome(), rbox(0.05, 0.025, 0.03, 0.008), at(mx, 1.13, -4.745)); contact(b, at(mx, 0.145, -5.04), 0.5, 0.34, 0.8, A);
+    if (i % 2) { canopy(b, at(x - 3.0, 0.42, -6.3), [0.5, 0.34, 0.4], 9, 0.55, i * 7, i % 4 === 1 ? 1 : 0); contact(b, at(x - 3.0, 0.13, -6.2), 1.2, 0.8, 0.6, A); } }
+  // service poles run BEHIND the houses: only their tops show above the ridges, never a pole growing out of a head
+  const pole = woodM("#8A6A50", 3); for (let i = 0; i < 8; i++) { const x = -39.6 + i * 14.4; strut(b, pole, at(x, -1, -17.5), at(x, 8.6, -17.5), 0.22, true); strut(b, pole, at(x - 0.95, 8.0, -17.5), at(x + 0.95, 8.0, -17.5), 0.13); for (const s of [-0.8, 0, 0.8]) { b.geo(mat("#8FC0B4", { gloss: 60 }), new THREE.CylinderGeometry(0.05, 0.07, 0.16, 8), at(x + s, 8.15, -17.5)); strut(b, mat("#4A4858"), at(x + s, 8.2, -17.5), at(x + s + 14.4, 8.2, -17.5), 0.025, false, false); } }
+  // second row: tree line + hazy roofs, then a painted ridge that the fog turns blue
+  for (let i = 0; i < 12; i++) { const x = -52 + i * 10 + r() * 3; canopy(b, at(x, 4.2 + r() * 1.4, -23 - r() * 4), [3.4, 2.7, 2.2], 16, 3.2, i * 5 + 90, i % 4 === 3 ? 1 : 0); }
+  { const g = quad(260, 26); b.geo(mat("#ffffff", { cut: true, still: true, emissive: "#2A3E54", t: tex("ridge", 2048, 256, (c, _b, w, h) => { c.clearRect(0, 0, w, h); const q = rnd(12); for (const [col, y, k] of [["#8FB0CC", 0.42, 26], ["#76A08E", 0.62, 40]] as [string, number, number][]) { c.fillStyle = col; c.fillRect(0, h * (y + 0.16), w, h); for (let i = 0; i < k; i++) { const x = (i / k) * w; if (q() > 0.62) { const s = 26 + q() * 20; c.fillRect(x, h * y + 12, s * 1.6, h); c.beginPath(); c.moveTo(x - 6, h * y + 14); c.lineTo(x + s * 0.8, h * y - 14); c.lineTo(x + s * 1.6 + 6, h * y + 14); c.fill(); } c.beginPath(); c.ellipse(x + 40, h * (y + 0.2), 46 + q() * 30, 34 + q() * 26, 0, 0, 7); c.fill(); } } }, { repeat: false, bump: false }) }), g, at(0, 7, -62), R, [1, 1, 1], false); }
+  // parked cars, a hydrant, a wheelie bin
+  const park = (x: number, col: string, yaw: number, tag: string) => sedan(new SubBatch(b, place(at(x, 0.003, -1.98), yaw, SLOPE)), col, tag);
+  park(4.75, "#2E86D6", Math.PI, "FRX 010"); park(-15.5, "#E0523C", 0, "SLP 300"); park(16.2, "#F4B53A", Math.PI, "MU 0001"); park(31, "#3FA58F", 0, "GRP 777");
+  for (const x of [-1.7, 21]) { const h = paintM("#E2442F"), H = new SubBatch(b, place(at(x, 0.14, -3.35))); H.geo(h, new THREE.CylinderGeometry(0.12, 0.14, 0.5, 14), [0, 0.27, 0]); H.geo(h, new THREE.SphereGeometry(0.135, 14, 8), [0, 0.53, 0], [0, 0, 0], [1, 0.8, 1]); H.geo(h, new THREE.CylinderGeometry(0.19, 0.19, 0.05, 16), [0, 0.03, 0]); H.geo(mat("#F2C14E"), new THREE.CylinderGeometry(0.065, 0.065, 0.34, 10), [0, 0.38, 0], [0, 0, Math.PI / 2]); H.geo(mat("#F2C14E"), new THREE.CylinderGeometry(0.05, 0.05, 0.05, 6), [0, 0.65, 0]); contact(H, [0.02, 0, 0], 0.62, 0.46, 0.85); }
+  { const X = -7.4, H = new SubBatch(b, place(at(X, 0.14, -4.6))), g = mat("#3E8A5C", { gloss: 25 }); H.geo(g, rbox(0.5, 0.86, 0.52, 0.05), [0, 0.5, 0], [0.04, 0, 0]); H.geo(mat("#2F6E49", { gloss: 25 }), rbox(0.56, 0.08, 0.6, 0.03), [0, 0.96, 0.02]); for (const s of [-0.2, 0.2]) H.geo(mat("#2B2A33"), new THREE.CylinderGeometry(0.09, 0.09, 0.06, 14), [s, 0.09, 0.22], [0, 0, Math.PI / 2]); contact(H, [0.04, 0, 0], 0.95, 0.8, 0.8); }
+  return b;
+}
+
+// ---------- instanced scatter + clouds (never cast, one draw call each) ----------
+const Inst: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; M: THREE.Matrix4[]; cols?: string[] }> = ({ g, m, M, cols }) => { const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => { const x = ref.current; if (!x) return; const c = new THREE.Color(); M.forEach((q, i) => { x.setMatrixAt(i, q); if (cols) x.setColorAt(i, c.set(cols[(i * 7) % cols.length])); }); x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }, [M, cols]);
+  return <instancedMesh ref={ref} args={[g, m, M.length]} frustumCulled={false} />; };
+export { Inst };
+const cloudTex = () => tex("wisp", 1024, 320, (c, _b, W, H) => { c.clearRect(0, 0, W, H); const r = rnd(77); c.filter = "blur(9px)"; for (let i = 0; i < 46; i++) { const u = r(), x = W * (0.12 + 0.76 * u), k = Math.sin(Math.PI * u), y = H * (0.56 - 0.22 * k * r()); c.fillStyle = i % 3 ? "rgba(255,255,255,0.40)" : "rgba(214,228,246,0.34)"; c.beginPath(); c.ellipse(x, y + (i % 3 ? 0 : 16), 40 + 90 * r() * k, 10 + 34 * r() * k, -0.08, 0, 7); c.fill(); } c.filter = "none"; }, { repeat: false, bump: false }).map;
+let cloudM: THREE.Material | null = null, SC: { tuft: THREE.Matrix4[]; leaf: THREE.Matrix4[]; grit: THREE.Matrix4[] } | null = null;
+export const StreetExtra: React.FC<{ t: number }> = ({ t }) => {
+  const S = useMemo(() => { if (SC) return SC; const r = rnd(9), tuft: number[][] = [], leaf: number[][] = [], grit: number[][] = [];
+    for (let i = 0; i < 1500; i++) { const x = -26 + r() * 62, z = i % 3 ? -4.96 - r() * 0.4 : -5.6 - r() * 2.7; tuft.push([x, streetY(x) + 0.1, z, 0.7 + r() * 0.8, (r() - 0.5) * 1.2]); }
+    for (let i = 0; i < 260; i++) { const x = -22 + r() * 54, k = r(), z = k < 0.45 ? -3.1 - r() * 1.7 : k < 0.8 ? -2.55 - r() * 0.35 : -2.4 + r() * 6; leaf.push([x, streetY(x) + (z < -3.0 ? 0.155 : 0.02), z, 0.6 + r() * 0.8, r() * 6.3]); }
+    for (let i = 0; i < 420; i++) { const x = -20 + r() * 50, z = -2.86 + Math.pow(r(), 2) * 1.3; grit.push([x, streetY(x) + 0.012, z, 0.4 + r() * 1.1, r() * 6]); }
+    return (SC = { tuft: instances(tuft, A), leaf: instances(leaf, A), grit: instances(grit, A) }); }, []);
+  const G = useMemo(() => { const lf = new THREE.Shape(); lf.moveTo(-0.07, 0); lf.quadraticCurveTo(0, 0.05, 0.08, 0); lf.quadraticCurveTo(0, -0.05, -0.07, 0); const l = new THREE.ShapeGeometry(lf, 4); l.rotateX(-Math.PI / 2 + 0.12); return { tuft: tuftGeo(), leaf: l, grit: new THREE.IcosahedronGeometry(0.018, 0) }; }, []);
+  cloudM ??= new THREE.MeshBasicMaterial({ map: cloudTex(), transparent: true, depthWrite: false, fog: false, toneMapped: false });
+  return <><Inst g={G.tuft} m={mat("#ffffff", { t: TT.tuft(), cut: true, leaf: true })} M={S.tuft} /><Inst g={G.leaf} m={mat("#ffffff", { side: THREE.DoubleSide, still: true })} M={S.leaf} cols={["#E2923A", "#C9A53E", "#8FAE48", "#D9653A"]} /><Inst g={G.grit} m={mat("#B9B0A6")} M={S.grit} />
+    {[[-70, 44, 74], [-14, 56, 92], [38, 40, 70], [84, 58, 88], [-118, 62, 90]].map(([x, y, w], i) => <mesh key={i} position={[x + t * 0.5, y, -135]} material={cloudM!} renderOrder={-5}><planeGeometry args={[w, w * 0.31]} /></mesh>)}</>;
+};

@@ -42,6 +42,8 @@ export const jumpState = (u: number, J: JumpSpec) => {
 // keyed pose-to-pose: hold each key, switch with an eased transition of `tr` seconds (flat tangents both ends)
 export type Keyed<T> = { t: number; v: T; tr?: number }[];
 export const keyedIndex = <T,>(keys: Keyed<T>, t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
+/** key-to-key interpolation (each segment eased between its two keys): the travel keys of glider_ramp `run` and the `measure` overlay */
+export const keyedSeg = (ks: { t: number; v: number }[] | undefined, t: number, d = 0) => { if (!ks?.length) return d; let v = ks[0].v; for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t) v = lerp(ks[i].v, ks[i + 1].v, smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t))); return v; };
 export const keyedNum = (keys: Keyed<number>, t: number, trDefault = F(6)) => {
   if (!keys.length) return 0; const i = keyedIndex(keys, t), k = keys[i];
   if (i === 0 && t < k.t) return k.v;

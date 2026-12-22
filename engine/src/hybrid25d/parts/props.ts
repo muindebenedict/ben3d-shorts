@@ -6,9 +6,11 @@ import { PROP } from "../palette";
 import { ink, fillInk, band, C2 } from "../draw";
 import type { PropState } from "../rig2d";
 import { BALL_R } from "../metrics";
+import { drawSchoolProp } from "./school";
+import { drawProp2, isProp2, PropKind2 } from "./face2";
 
 export type PropKind = "basketball" | "watering_can" | "wrench" | "basket"
-  | "pan_spatula" | "clipboard" | "book_notebook" | "pointer" | "tray" | "coffee_cup" | "backpack";
+  | "pan_spatula" | "clipboard" | "book_notebook" | "pointer" | "tray" | "coffee_cup" | "backpack" | "duct_tape" | "brick_bag" | "groceries" | PropKind2;
 export const PROP_KINDS: PropKind[] = ["basketball", "watering_can", "wrench", "basket", "pan_spatula", "clipboard", "book_notebook", "pointer", "tray", "coffee_cup", "backpack"];
 const X = { pan: "#3A3F47", panRim: "#5B626C", panHandle: "#2B2F35", egg: "#FFFDF6", yolk: "#F4B43A", spat: "#D9DDE2",
   board: "#B88A5A", boardShade: "#9A7046", paper: "#FBF7EE", clip: "#AEB6BF", book: "#4F7DB0", bookShade: "#3F6893", pages: "#F5EFE0",
@@ -16,7 +18,9 @@ const X = { pan: "#3A3F47", panRim: "#5B626C", panHandle: "#2B2F35", egg: "#FFFD
   pack: "#D6694A", packShade: "#B5533A", strap: "#4A3A33" };
 
 export function drawProp(c: C2, pr: PropState, x: number, y: number, H: number, lw0: number, t: number, side: "pre" | "post", ang = 0) {
-  const lw = lw0;
+  const lw = lw0; if (isProp2(pr.kind)) { drawProp2(c, pr.kind, x, y, H, lw, t, side); return; }
+  if (pr.kind === "groceries") { if (side === "pre") drawSchoolProp(c, pr.kind, x, y, H, lw, t, 0); return; } // behind the near arm: it is hugged
+  if (pr.kind === "duct_tape" || pr.kind === "brick_bag") { if (side === "post") drawSchoolProp(c, pr.kind, x, y, H, lw, t, pr.rot ?? 0); return; }
   const r = 0.072 * H;
   void ang;
   if (pr.kind === "basketball" && side === "post") {

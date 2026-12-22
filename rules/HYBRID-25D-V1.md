@@ -69,6 +69,13 @@ type CharacterSpec = { id; name?; archetype: "kid" | "teen" | "adult" | "broad" 
   Father = broad, short_part with silver temples, rect glasses, curved mustache, forehead lines, chore jacket `#6D4E3B`
   + green collar + tool pouch, boots, wrench.
 
+### Character library (`style="v2"` videos)
+- `characters.ts` holds the locked named cast (`castPresets`) and the reusable crowd (`crowdPresets`). A named look only changes when the
+  owner asks. Extra hair, hats, garments, glasses, beards and age lines live in `parts/*2.ts`; they are never added to the v1 pools
+  (`HAIR_STYLES`, `HAT_KINDS`, `OUTFIT_BASES`), so `makeExtra` and the baseline sheets keep their pixels.
+- Two people next to each other never share head shape and main colour: place groups with `crowdRow` / `antiTwin`.
+- Nobody in a crowd wears the hero's colour. Style and camera rules: `docs/ref_style_guide.md`.
+
 ### Rig (v1.1 polish, applies to every spec)
 Views: `front`, `three_quarter`, `side_profile` + mirror (`facing: -1`). Limbs: analytic 2-bone IK (`draw.ik2`), constant
 bone lengths, reach clamped at 98.5 %. **Joints are rounded fillets** (`draw.fillet`): straight bones with a smooth sleeve /

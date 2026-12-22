@@ -1,0 +1,121 @@
+name: Render Hybrid25D Act 2 (silent, 16 chunks)
+
+# FrictionAct2, 1920x1080, 30 fps, 7495 frames in 16 fixed, non-overlapping ranges (7 x 469 + 9 x 468). Video only: the approved audio mix is
+# git-ignored and local, so it is muxed on the laptop with `ffmpeg -c:v copy`. No GitHub Release: the result is a run artifact.
+# plan (the ranges cover 0..7494 exactly once and match the manifest) -> render (matrix) -> stitch (stream copy) -> verify (frame count, even timestamps, every decoded frame identical to its chunk).
+# Start without touching main: push a tag `render-act2-<anything>`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["render-act2-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-act2-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COMP: FrictionAct2
+  FPS: "30"
+  TOTAL: "7495"
+  CHUNKS: "16"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every frame exactly once
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          y = open(".github/workflows/render-act2-h25.yml").read(); total = int(os.environ["TOTAL"]); nxt = 0
+          rows = re.findall(r'n: "(\d+)", range: "(\d+)-(\d+)", count: "(\d+)"', y)
+          for i, (n, a, b, c) in enumerate(rows):
+              assert int(n) == i + 1 and int(a) == nxt and int(b) - int(a) + 1 == int(c), (n, a, b, c)
+              nxt = int(b) + 1
+          assert len(rows) == int(os.environ["CHUNKS"]) and nxt == total, (len(rows), nxt)
+          assert json.load(open("02-videos/friction-ep1/act2_beats.json"))["frames"] == total
+          print(f"{len(rows)} chunks cover 0..{total - 1} exactly once")
+          PY
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: "1", range: "0-468", count: "469" }
+          - { n: "2", range: "469-937", count: "469" }
+          - { n: "3", range: "938-1406", count: "469" }
+          - { n: "4", range: "1407-1875", count: "469" }
+          - { n: "5", range: "1876-2344", count: "469" }
+          - { n: "6", range: "2345-2813", count: "469" }
+          - { n: "7", range: "2814-3282", count: "469" }
+          - { n: "8", range: "3283-3750", count: "468" }
+          - { n: "9", range: "3751-4218", count: "468" }
+          - { n: "10", range: "4219-4686", count: "468" }
+          - { n: "11", range: "4687-5154", count: "468" }
+          - { n: "12", range: "5155-5622", count: "468" }
+          - { n: "13", range: "5623-6090", count: "468" }
+          - { n: "14", range: "6091-6558", count: "468" }
+          - { n: "15", range: "6559-7026", count: "468" }
+          - { n: "16", range: "7027-7494", count: "468" }
+    name: chunk ${{ matrix.n }} (${{ matrix.range }})
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - run: npx remotion browser ensure
+      - name: Render frames ${{ matrix.range }}
+        run: |
+          mkdir -p out/chunk; t0=$(date +%s)
+          npx remotion render "$COMP" "out/chunk/chunk-${{ matrix.n }}.mp4" --frames="${{ matrix.range }}" --gl=swangle --concurrency=2 \
+            --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info
+          t1=$(date +%s); f="out/chunk/chunk-${{ matrix.n }}.mp4"
+          n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$f" | tr -dc 0-9)
+          [ "$n" = "${{ matrix.count }}" ] || { echo "::error::chunk ${{ matrix.n }} has $n frames, expected ${{ matrix.count }}"; exit 1; }
+          echo "| ${{ matrix.n }} | ${{ matrix.range }} | $n | $((t1 - t0)) | $(( (t1 - t0) * 1000 / n )) | $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) |" | tee "out/chunk/time-${{ matrix.n }}.md"
+      - uses: actions/upload-artifact@v7
+        with: { name: "act2-chunk-${{ matrix.n }}", path: engine/out/chunk, retention-days: 7, if-no-files-found: error }
+
+  stitch:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "act2-chunk-*", path: chunks, merge-multiple: true }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Stitch (stream copy, no re-encode)
+        run: |
+          mkdir -p act2; for i in $(seq "$CHUNKS"); do test -f "chunks/chunk-$i.mp4"; echo "file '$PWD/chunks/chunk-$i.mp4'" >> list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -map 0:v:0 -c copy -an -video_track_timescale 15360 -movflags +faststart act2/act2_silent.mp4
+          ls -l chunks act2
+      - name: Verify
+        run: |
+          set -euo pipefail; F=act2/act2_silent.mp4
+          # 1. every decoded frame of the film is the matching frame of the matching chunk, in order (no skip, no repeat, no swap)
+          for i in $(seq "$CHUNKS"); do ffmpeg -v error -i "chunks/chunk-$i.mp4" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}'; done > want.txt
+          ffmpeg -v error -i "$F" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}' > got.txt
+          wc -l want.txt got.txt; cmp want.txt got.txt; [ "$(wc -l < got.txt)" = "$TOTAL" ]
+          # 2. timestamps: exactly 0/30, 1/30, 2/30 ...
+          ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$F" | tr -d , | sort -n | awk -v f="$FPS" -v t="$TOTAL" '{d=$1-(NR-1)/f; if (d<0) d=-d; if (d>m) m=d; if (d>0.002) bad++} END{printf "timestamps: %d, worst error %.6f s, bad %d\n", NR, m, bad; exit !(NR==t && !bad)}'
+          # 3. streams
+          ffprobe -v error -show_entries stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_frames,duration,color_space,color_range -show_entries format=duration,size -of default=nw=1 "$F" | tee probe.txt
+          for w in codec_name=h264 pix_fmt=yuv420p width=1920 height=1080 r_frame_rate=30/1 nb_frames=$TOTAL; do grep -qx "$w" probe.txt || { echo "::error::missing $w"; exit 1; }; done
+          if grep -q codec_type=audio probe.txt; then echo "::error::the film must be silent here"; exit 1; fi
+          { echo "### Act 2 silent render: VERIFIED"; echo; echo "| chunk | frames | count | render s | ms/frame | cpu |"; echo "|---|---|---|---|---|---|"; cat chunks/time-?.md chunks/time-??.md; echo; echo '```'; cat probe.txt; echo '```'; } | tee act2/report.md >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$F" | tee act2/sha256.txt; cp got.txt act2/frames.md5.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: act2-silent, path: act2, retention-days: 30, if-no-files-found: error }

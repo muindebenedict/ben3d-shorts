@@ -109,3 +109,61 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 - set10.tsx: `paintTex(key,w,h,draw,repeat)` (cached CanvasTexture, anisotropy 8), `IBox` (muted-ink box), `PlankFloor`, `RoomWall` (wallpaper + wainscot panels, chair rail, baseboard, cornice, ceiling, door hole from separate world-UV quads: no triangle seams), `FramedDoorway`, `ContactShadow` (`core` = tight dark foot core, same draw count), `LightPool` (additive warm glow, wall or `floor`), `FloorLampHD`, `BookshelfHD` (merged books on a spine atlas + one merged `inkEdges` outline, intact under RenderOnFrame), `PottedPlantHD` (`broad` | `snake`), `BG_INK`, `FAR_INK`.
 - puppet.ts `setPuppetPolish(on)` (default off = every older comp pixel-identical; episode comps turn it on): soft blurred lit-side hair/head sheen (`softSheen`) instead of the grey highlight stroke, bent-elbow talk gestures from a pose library (`gestureArc`, eased holds of 1.6-2.8 s with a beat bob), listener nods + slow head tilt; every gesture target is clamped to 90 % of arm reach (`ARM_MAX`), so arms stay bent and never stretch straight; Pose `leanDeg` (torso lean, polish only).
 - episode.tsx: `Beat {t, shot, speaker}` + `EpisodeProps.beats`, `planBeats(durSec, captions, beats)` (explicit beats > speaker-tagged captions > default single pass of alternating 4.5-7 s turns with wide/two/side every 4th turn; no loop), shots `wide | host | guest | two | side` per orientation, frame-0 title (readable on the first frame). Cost on CPU swangle, concurrency 2: long-form ~+11 % per frame (baked glow/shadow decals), Short ≈ unchanged, +~3 s one-off texture painting per chunk.
+
+## Added for the friction episode (Hybrid25D toy look: un-outlined textured world + bold ink cast; all opt-in, baselines unchanged)
+- Stage flags: `shadowMode="crisp"` (one 2048 map around the camera, 4-tap edges, re-baked per cut), `polish` (bolder cast ink, cel crescent, cloth creases, sharper eyes), `LightBand.sunDir`, `SetDef.slope / Extra`. Episode comps only: v1.5 and the v2 QA comps must stay pixel-identical.
+- `sets/school/look.ts`: colour + bump `CanvasTexture`s (`TT.brick / planks / tiles / asphalt / shingle / siding / locker / bark / leaves ...`), `mat`, `paintM`, `chrome`, `rbox`, `extrude`, `strut`, `tube`, baked `ao / aoWall / contact / glow`, leaf-card `canopy / leafTree / hedge / flowers`, instanced scatter. Rule: world pieces never get an ink hull; ink is for the cast and hand props.
+- `sets/school/vehicles.ts`: `sedan`, `moped`, `wheel`, `place(p, yaw, slope)`. Items: `volcano` (sculpted cone, instanced froth, AV cart), `book_tower` with `win` (books fan out around a readable window), `moped`, `skid`, `sprite`, `suds`, `crowd`. HUD: `tether` (nylon strap ending in the real fist, `rig2d.handPoint`), `sparks`, `streaks` (`road`, `trail`), `burst` (`r` = clear radius).
+- Poses: stances `wedge / wedge2` (soles flat on two walls, `LegPose.wall`), `lock -> strain -> faceplant` (soles stay glued, body hinges); arms `brace_walls` (flat palms), `hug_bag`, `splat`; `propOff` drops a held prop.
+- Cloud QA: `.github/workflows/stills-hybrid25d.yml` (tag `stills-h25-*`: hero stills + 15-still regression + ms/frame; `stills-h25-q*`: heroes only), `tools/stills_report.py`.
+- Sound: about one cue per 3 s of narration, each on a visible action; `audio_mix.warm()` rolls the treble off bright tones.
+
+## Added with the character library (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- `characters.ts`: 11 locked named characters, 20 crowd presets, trait pools, `makePerson(seed)`, `antiTwin`, `crowdRow`, poses (sit, watch, scatter, scared, walk, cheer, judge, back view), `foregroundWipe`.
+- Rig: `pose.back` (every outfit, hair and hat seen from behind), `headTint`, `mark` (swell / scuff / bandage that fades), shorts + socks, side stripes, glasses pushed up, age lines.
+- Crowd item: each person + pose is drawn once into a texture, then costs one quad and two floor shadows; `soft` + `haze` push them back behind the hero.
+- Sets: Gym A has open bleachers (`gymStands`) and trees outside every indoor window (`TT.skyview`); `moped` is a curved step-through scooter; the road texture has no repair patch.
+- HUD: `callout` (card + dotted leader), `vectors` (dotted force arrows), `streaks` `soft: true` for indoors.
+- Checks: comps `H25CastLineup` and `H25KitCheck`; both land in the `stills-h25-*` artifact.
+- "check ref": `tools/ref_scan.py` + `docs/ref_style_guide.md` (standing rule in the hybrid-25d skill).
+
+## Added in friction Act 2 (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- `cutaway.tsx`: HUD `cutaway`, the reusable flat 2D cross-section for `{ set: "insert" }` beats. Data only: `{ title, sides: [CUT_SIDE.youShoe(), CUT_SIDE.pack()], from: [x, y] }`; bodies `sneaker | pack | tape`; grip % drives how deep the sole sinks into the floor bumps; arrows sit in fixed lanes (`LANES`) so stacked arrows can never touch. Test comp `H25CutawayCheck`.
+- `sets/school/kitA2.ts`: `poster` (clamps the top edge), `onTop` (returns the resting height of a tabletop prop and draws its contact shadow; use it for every prop on a surface), `lockerBank`, `foldTable`, `chairParts`, `deskParts`, `oakDoor`, `wallClock`. `Act2Sets.ts`: `classroom`, `bwing`, `bwing_both` (camera down the corridor), `gym_ramp`, `gym_doors`, `cafeteria`; register with `registerAct2.ts`.
+- `items2.tsx`: `school_chair` (tips, slides), `laptop` (turning blueprint), `fire_leaf`, `locker_open`, `glider_ramp`; sprite art `pen`, `sole_lift`.
+- `hud2.tsx`: `pop` (sound word), `waves` (sound arcs), `angle` (gauge on the 3D world), `share` (who did what), `pen_macro`, `notebook` (page spread with a camera).
+- Poses: arms `phone_up | rub_eyes | shove | write | tap`; hand props `pen | phone_film | thermos`; mark `tired` (dark circles); crowd `film | sit_desk | gossip`; `pack.on` puts the backpack back on.
+- `scripts/h25-layout-check.mjs`: projects every shot of the act and fails on cut poster tops, clipped heads, stacked arrows, overlays off frame, and shots with no camera drift. Run it before asking the cloud for stills. `scripts/h25-beatsheet.mjs` writes the readable beat sheet from the manifest.
+- Cloud stills: a tag containing `a2` renders Act 2 (`stills-h25-qs-a2-1` = quick, `stills-h25-a2-1` = full, with proof that the approved Act 1 stills did not move).
+- Hybrid25D pinned callouts: `{ kind: "callout", on: ["marcus", "shoe_far"], ... }` follows the drawn prop (`partPoint` in `rig2d.ts`: pack, shoe_near, shoe_far).
+- Act 2 patch pass: `scripts/h25-probe.mjs <beat> <t,...> [--pt name=x,y,z] [--world]` prints the on-screen hands, soles, pack and head of
+  every actor (yawed billboard rig + roll, the way Puppet3D draws them) plus any world point: stage contact with it before any still.
+  Lint gains `bubble` (bubble placed away from its speaker over a silent head), `contact` (PUSH / PULL arrows on a hand or sole) and a
+  named `WAIVE` list for approved older shots. Poses: arms `grip_pull` (fists on a handle at chin height), `grip_heave` (same grip with
+  the body hung back), stances `heave` (lean back on a stuck door), `kick` (sole shot up into a kick plate). `locker_open` has a 3D chrome
+  pull bar (world point `HANDLE(openAngle)` in act2.ts) and hides the wall padlock inside the open cavity. `cutaway` pairs
+  share one pill width (`matchPills: false` keeps an approved shot). `pen_macro` keeps the name ink through the slip. Cloud stills: a
+  tag containing `fix` adds the patch-pass moments (`FIX2` in `h25-qa-jobs.mjs`). `.github/workflows/render-act2-patch.yml` (tag
+  `patch-act2-*`) re-renders only the listed chunks, reuses the rest from a verified run and proves every reused frame identical.
+
+## Added in friction Act 3 (Hybrid25D `style="v2"`; all opt-in, baselines unchanged)
+- Sets `gym_fair` / `gym_fair_ramp` (shadows follow the ramp slope) / `gym_aisle` (`sets/school/Act3Sets.ts`, `registerAct3.ts`): Gym A
+  fair floor with a plank stage + glossy ramp (`fairY(x)`, `RAMP_A`), bubble booth, Sam's booth (`samBooth()` shared with the
+  cafeteria), podium, waxed-floor cone. `makeGymA({ drop })` leaves out front project tables; `project()` is exported.
+- Items (`items3.tsx`): `wedge` (prism under a caster, `strain`, `crack` splits into two halves + splinters), `bucket` (wobble, tip,
+  pour), `flood` (pink film spreading with a foam lip), `bubbles` (iridescent sprites), `hoop` (dip + film), `thermos3d` (Sam's
+  silver-taped thermos on a table). `volcano` takes `tipK` / `ground` keys, so the cart can sit on a ramp and roll off it.
+- `cutaway` side `film: "soap"` + preset `CUT_SIDE.soapShoe` (sole floating on a pink film, zero grip). `notebook` HUD `cover`
+  (closed MAGNET GLIDER cover with the 2:14 a.m. stamp) and `shut` (right page flips shut). Held prop `scrap` (cardboard piece).
+- Stances `bow`, `crouch`, `heels_out` (both soles shot forward on soap); arms `adjust_glasses`, `clap`.
+- Tooling: `H25_ACT=3` for `h25-layout-check.mjs`, `h25-probe.mjs`, `h25-qa-jobs.mjs` (`HERO3`); a stills tag containing `a3`
+  renders the Act 3 sheets. `ep1-export.mjs 3` writes act3_beats.json / act3_sfx.json (voice = two parts, part 2 at 102.5 s).
+- `cutaway` side `chipPad` (px): insets the % chip from the panel corner so its ink never touches the frame (Act 3 `cut_10` uses 22).
+- Mixer kit (`tools/audio_mix.py`, Act 3): `clap_single`, `applause_small` (dense, small gym reverb), `clap_chant` (claps on the beat),
+  wood (`wood_creak`, `wood_crack`), metal (`metal_groan`, `tap_metal`, `caster_roll`), paper (`paper_flip`, `paper_rustle`,
+  `book_thump`), liquid (`slosh`, `wave_swash`, `foam_burst`), `click_soft`, `ding`, `hum_low`, `cloth_rustle`, `footsteps`,
+  `plastic_knock`, `sneaker_squeal`, `boing_small`. `preview` still writes only the 11 approved Act 1-2 sounds (`--all` for every one).
+  Lesson: code-synthesised voices (laughs, cheers, sneezes, crowd babble) read as snare rolls / white noise to a listener model;
+  leave those beats to the narrator or use recorded/generated sound, never a synth stand-in.
+- Lesson (Act 3 film check): `foregroundWipe` walks at floor level 1.5 m in front of the lens, so behind a high camera (y above ~2 m,
+  looking down) the passer stays under the frame and the wipe never shows. Use it only with eye-level cameras, or raise `y` / `dist`.

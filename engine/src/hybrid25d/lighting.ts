@@ -7,6 +7,7 @@ export type LightBand = {
   sun: string; sunI: number; hemiSky: string; hemiGround: string; hemiI: number; amb: string; ambI: number;
   grade?: { color: string; alpha: number; blend: "multiply" | "screen" | "soft-light" }; vignette: number;
   puppetTint: string; shadow: number; rim?: string;
+  sunDir?: [number, number, number]; // towards the light (default: runtime SUN)
 };
 export type BandId = "day" | "day2" | "golden" | "overcast_rain" | "night_blue" | "warm_interior" | "cctv" | "underwater" | "abyss" | "biolum";
 export const LIGHT: Record<BandId, LightBand> = {

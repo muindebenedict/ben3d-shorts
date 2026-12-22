@@ -1,0 +1,224 @@
+name: Stills Hybrid25D (act heroes + regression)
+
+# Stills only: no video render, no audio, no Release. Produces ONE artifact with the 12 Act 1 hero stills (1920x1080 PNG), a
+# contact sheet, the character library sheet (cast_lineup.png), a shot-device check (kit_check.png), the 15-still v1.5 / v2 pixel regression against the baseline commit, and a short ms/frame spot check.
+# Trigger without touching main: push a tag `stills-h25-<anything>`; `stills-h25-q<anything>` = hero stills only (quick look);
+# `stills-h25-qs<anything>` = heroes + a half-size still of every beat (the full job makes that sheet too).
+# `stills-h25-qf<anything>` = only the patch-pass moments (FIX lists), the quickest look; with `look` in the tag: the moments in look_a<act>.json.
+# A tag that contains `a2` (`a3`, `a4`, `a5` = Act 5-6) makes that act's stills instead, and the full job also proves the approved Act 1 stills did not move.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["stills-h25-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stills-h25-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BASELINE: d9a2156
+  ACT1_APPROVED: 17594ca
+  ACT3_V1: 86f796c
+  H25_ACT: ${{ contains(github.ref_name, 'a5') && '5' || contains(github.ref_name, 'a4') && '4' || contains(github.ref_name, 'a3') && '3' || contains(github.ref_name, 'a2') && '2' || '1' }}
+  H25_LOOK: ${{ contains(github.ref_name, 'look') && '1' || '' }}
+  APT: libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 python3-pil python3-numpy
+
+jobs:
+  heroes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - run: npx tsc --noEmit
+        if: matrix.shard == 0
+      - if: ${{ !startsWith(github.ref_name, 'stills-h25-qf') }}
+        run: |
+          node scripts/h25-qa-jobs.mjs hero out/heroes ${{ matrix.shard }} 6 > jobs.json
+          node scripts/h25-stills.mjs jobs.json swangle
+      - if: matrix.shard == 0
+        run: |
+          node scripts/h25-qa-jobs.mjs sheets out/sheets > jobs3.json
+          node scripts/h25-stills.mjs jobs3.json swangle
+      - if: matrix.shard == 0
+        uses: actions/upload-artifact@v7
+        with: { name: part-sheets, path: engine/out/sheets, retention-days: 1, if-no-files-found: error }
+      - if: ${{ contains(github.ref_name, 'fix') || startsWith(github.ref_name, 'stills-h25-qf') }}   # a tag with "fix" also renders the patch-pass moments (FIX lists)
+        run: |
+          node scripts/h25-qa-jobs.mjs fixes out/fixes ${{ matrix.shard }} 6 > jobs4.json
+          node scripts/h25-stills.mjs jobs4.json swangle
+      - if: ${{ contains(github.ref_name, 'fix') || startsWith(github.ref_name, 'stills-h25-qf') }}
+        uses: actions/upload-artifact@v7
+        with: { name: "part-fixes-${{ matrix.shard }}", path: engine/out/fixes, retention-days: 1, if-no-files-found: error }
+      - if: ${{ startsWith(github.ref_name, 'stills-h25-qs') || !startsWith(github.ref_name, 'stills-h25-q') }}
+        run: |
+          node scripts/h25-qa-jobs.mjs sweep out/sweep ${{ matrix.shard }} 6 > jobs2.json
+          node scripts/h25-stills.mjs jobs2.json swangle
+      - if: ${{ startsWith(github.ref_name, 'stills-h25-qs') || !startsWith(github.ref_name, 'stills-h25-q') }}
+        uses: actions/upload-artifact@v7
+        with: { name: "part-sweep-${{ matrix.shard }}", path: engine/out/sweep, retention-days: 1 }
+      - if: ${{ !startsWith(github.ref_name, 'stills-h25-qf') }}
+        uses: actions/upload-artifact@v7
+        with: { name: "part-heroes-${{ matrix.shard }}", path: engine/out/heroes, retention-days: 1, if-no-files-found: error }
+
+  regression:
+    if: ${{ !startsWith(github.ref_name, 'stills-h25-q') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Baseline tree (same runner, same browser, same modules)
+        run: |
+          git worktree add ../base "$BASELINE"
+          cmp engine/package-lock.json ../base/engine/package-lock.json
+          ln -s "$PWD/engine/node_modules" ../base/engine/node_modules
+      - name: Render 15 stills from both trees
+        run: |
+          (cd engine && node scripts/h25-qa-jobs.mjs regression ../reg/new > jobs-new.json && node scripts/h25-qa-jobs.mjs regression ../reg/base > jobs-base.json && cp jobs-base.json ../../base/engine/)
+          (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
+          (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
+      - name: Compare
+        run: python3 tools/stills_report.py diff reg/base reg/new reg/regression.md reg/diff | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: part-regression, path: reg, retention-days: 1 }
+
+  regression_act1:
+    if: ${{ !startsWith(github.ref_name, 'stills-h25-q') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Baseline tree (same runner, same browser, same modules)
+        run: |
+          git worktree add ../base "$ACT1_APPROVED"
+          cmp engine/package-lock.json ../base/engine/package-lock.json
+          ln -s "$PWD/engine/node_modules" ../base/engine/node_modules
+      - name: Render the approved Act 1 stills from both trees
+        run: |
+          (cd engine && node scripts/h25-qa-jobs.mjs act1 ../reg/new > jobs-new.json && node scripts/h25-qa-jobs.mjs act1 ../reg/base > jobs-base.json && cp jobs-base.json ../../base/engine/)
+          (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
+          (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
+      - name: Compare
+        run: python3 tools/stills_report.py diff reg/base reg/new reg/regression_act1.md reg/diff | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: part-regression-act1, path: reg, retention-days: 1 }
+
+  regression_act3:   # Act 3 patch passes: the shots the patch does not touch must not move by a pixel against the delivered v1 commit
+    if: ${{ contains(github.ref_name, 'a3') && contains(github.ref_name, 'fix') && !startsWith(github.ref_name, 'stills-h25-q') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - run: |
+          git worktree add ../base "$ACT3_V1"
+          cmp engine/package-lock.json ../base/engine/package-lock.json
+          ln -s "$PWD/engine/node_modules" ../base/engine/node_modules
+          (cd engine && node scripts/h25-qa-jobs.mjs same ../reg/new > jobs-new.json && node scripts/h25-qa-jobs.mjs same ../reg/base > jobs-base.json && cp jobs-base.json ../../base/engine/)
+          (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
+          (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
+      - run: python3 tools/stills_report.py diff reg/base reg/new reg/regression_act3.md reg/diff | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: part-regression-act3, path: reg, retention-days: 1 }
+
+  speed:
+    if: ${{ !startsWith(github.ref_name, 'stills-h25-q') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - run: |
+          node scripts/h25-spot.mjs --frames 24 --md out/speed.md v2_court:Hybrid25DV2-16x9:30 06_street_blur:FrictionAct1:2745 01_loom:FrictionAct1:796 09_book_slam:FrictionAct1:3395 v2_court_b:Hybrid25DV2-16x9:30 06_street_blur_b:FrictionAct1:2745 01_loom_b:FrictionAct1:796
+          cat out/speed.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: part-speed, path: engine/out/speed.md, retention-days: 1, if-no-files-found: error }
+
+  collect:
+    needs: [heroes, regression, regression_act1, regression_act3, speed]
+    if: ${{ always() && needs.heroes.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "part-*", path: parts }
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-numpy fonts-dejavu-core
+          mkdir -p act1 && cp parts/part-sheets/*.png act1/
+          if ls -d parts/part-heroes-* >/dev/null 2>&1; then mkdir -p act1/heroes && cp parts/part-heroes-*/*.png act1/heroes/ && python3 tools/stills_report.py sheet act1/heroes act1/contact_sheet.png 3; fi
+          if ls -d parts/part-sweep-* >/dev/null 2>&1; then mkdir -p act1/sweep && cp parts/part-sweep-*/*.png act1/sweep/ && python3 tools/stills_report.py sheet act1/sweep act1/sweep_sheet.png 4; fi
+          if ls -d parts/part-fixes-* >/dev/null 2>&1; then mkdir -p act1/fixes && cp parts/part-fixes-*/*.png act1/fixes/ && python3 tools/stills_report.py sheet act1/fixes act1/fixes_sheet.png 4; fi
+          if [ -d parts/part-regression ]; then cp -r parts/part-regression act1/regression; fi
+          if [ -d parts/part-regression-act1 ]; then cp -r parts/part-regression-act1 act1/regression_act1; fi
+          if [ -d parts/part-regression-act3 ]; then cp -r parts/part-regression-act3 act1/regression_act3; fi
+          if [ -d parts/part-speed ]; then cp parts/part-speed/speed.md act1/; fi
+          mkdir -p summary && cp act1/*.png summary/ && (cp act1/speed.md summary/ || true) && (cp act1/regression*/*.md summary/ || true)   # small, quick download
+          # light copies for review over a slow line: every still as JPEG q88 (the PNGs stay in the full artifact)
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for f in Path("act1").rglob("*.png"):
+              if "regression" in f.parts[1]: continue
+              g = Path("view") / f.relative_to("act1").with_suffix(".jpg"); g.parent.mkdir(parents=True, exist_ok=True); im = Image.open(f).convert("RGB")
+              if im.width > 2600: im = im.resize((2600, round(im.height * 2600 / im.width)), Image.LANCZOS)
+              im.save(g, quality=88)
+          PY
+          cp summary/*.md view/ || true
+          ls -lR act1
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ env.H25_ACT }}-stills-${{ github.run_number }}", path: act1, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: view, path: view, retention-days: 14, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: act1-summary, path: summary, retention-days: 30, if-no-files-found: error }

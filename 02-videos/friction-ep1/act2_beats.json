@@ -1,0 +1,2329 @@
+{
+ "audio": "audio/02_act2.mp3",
+ "fps": 30,
+ "frames": 7495,
+ "beats": [
+  {
+   "id": "class_wide",
+   "start_sec": 0,
+   "end_sec": 2.6,
+   "from_frame": 0,
+   "frames": 78,
+   "set": "classroom",
+   "actors": [
+    "c_teacher",
+    "devon",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair",
+    "pack",
+    "laptop"
+   ],
+   "hud": [],
+   "voice": "First period starts with a small problem.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "pen_name",
+   "start_sec": 2.6,
+   "end_sec": 4.1,
+   "from_frame": 78,
+   "frames": 45,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "You try to write your name.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "pen_pinch",
+   "start_sec": 4.1,
+   "end_sec": 6.967,
+   "from_frame": 123,
+   "frames": 86,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "pen_macro"
+   ],
+   "voice": "At 10% friction, pinching a smooth plastic pen",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 4.2,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "focus_face",
+   "start_sec": 6.967,
+   "end_sec": 9.1,
+   "from_frame": 209,
+   "frames": 64,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair"
+   ],
+   "hud": [],
+   "voice": "takes actual focus.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "dot_i",
+   "start_sec": 9.1,
+   "end_sec": 12.633,
+   "from_frame": 273,
+   "frames": 106,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "pen_macro",
+    "pop"
+   ],
+   "voice": "You press down to dot an i, your fingers slip up the barrel, and the pen",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 10.95,
+     "sfx_type": "slide_sweep"
+    },
+    {
+     "time_sec": 12.45,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "pen_flight",
+   "start_sec": 12.633,
+   "end_sec": 14.633,
+   "from_frame": 379,
+   "frames": 60,
+   "set": "classroom",
+   "actors": [
+    "you",
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair",
+    "laptop",
+    "pen"
+   ],
+   "hud": [
+    "streaks"
+   ],
+   "voice": "shoots straight across two rows,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 12.633,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "forehead",
+   "start_sec": 14.633,
+   "end_sec": 16.367,
+   "from_frame": 439,
+   "frames": 52,
+   "set": "classroom",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "pen"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "bouncing off Devon's forehead.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 14.95,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "devon_turn",
+   "start_sec": 16.367,
+   "end_sec": 19.033,
+   "from_frame": 491,
+   "frames": 80,
+   "set": "classroom",
+   "actors": [
+    "devon",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair",
+    "crowd",
+    "laptop"
+   ],
+   "hud": [],
+   "voice": "Devon slowly turns around.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "nice_aim",
+   "start_sec": 19.033,
+   "end_sec": 20.333,
+   "from_frame": 571,
+   "frames": 39,
+   "set": "classroom",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Nice aim.",
+   "mouth": [
+    {
+     "actor": "devon",
+     "start_sec": 19.1,
+     "end_sec": 19.75
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "devon_rich",
+   "start_sec": 20.333,
+   "end_sec": 23.867,
+   "from_frame": 610,
+   "frames": 106,
+   "set": "classroom",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "laptop"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "Devon, whose parents definitely fund his science fair projects, points",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 21.3,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "laptop",
+   "start_sec": 23.867,
+   "end_sec": 27.3,
+   "from_frame": 716,
+   "frames": 103,
+   "set": "classroom",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "laptop"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "at his glowing laptop screen. A 3D blueprint of",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 26,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "blueprint",
+   "start_sec": 27.3,
+   "end_sec": 30.867,
+   "from_frame": 819,
+   "frames": 107,
+   "set": "classroom",
+   "actors": [],
+   "items": [
+    "laptop"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "a six-foot erupting volcano spins in slow motion.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "breathe",
+   "start_sec": 30.867,
+   "end_sec": 33.167,
+   "from_frame": 926,
+   "frames": 69,
+   "set": "classroom",
+   "actors": [
+    "devon"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Try not to breathe near it this afternoon.",
+   "mouth": [
+    {
+     "actor": "devon",
+     "start_sec": 30.98,
+     "end_sec": 32.85
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "lean_back",
+   "start_sec": 33.167,
+   "end_sec": 36.9,
+   "from_frame": 995,
+   "frames": 112,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair",
+    "pack"
+   ],
+   "hud": [],
+   "voice": "You try leaning back in your smooth plastic chair to shrug it off.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "bad_call",
+   "start_sec": 36.9,
+   "end_sec": 38.167,
+   "from_frame": 1107,
+   "frames": 38,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair"
+   ],
+   "hud": [],
+   "voice": "Bad call.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "heels_slip",
+   "start_sec": 38.167,
+   "end_sec": 39.167,
+   "from_frame": 1145,
+   "frames": 30,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "school_chair"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "Your heels slip, the",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 38.28,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "slide_off",
+   "start_sec": 39.167,
+   "end_sec": 42.967,
+   "from_frame": 1175,
+   "frames": 114,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair",
+    "pack"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "backrest tilts, and you slide straight off the front onto the floor.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 40.35,
+     "sfx_type": "slide_sweep"
+    },
+    {
+     "time_sec": 41.35,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "homework",
+   "start_sec": 42.967,
+   "end_sec": 45.367,
+   "from_frame": 1289,
+   "frames": 72,
+   "set": "classroom",
+   "actors": [
+    "c_teacher",
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "laptop"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "When the teacher starts calling out unfinished homework,",
+   "mouth": [
+    {
+     "actor": "c_teacher",
+     "start_sec": 43.1,
+     "end_sec": 45.1
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "idea",
+   "start_sec": 45.367,
+   "end_sec": 47.367,
+   "from_frame": 1361,
+   "frames": 60,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "school_chair",
+    "pack"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "you realize something brilliant.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 46.25,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "under_desks",
+   "start_sec": 47.367,
+   "end_sec": 49.3,
+   "from_frame": 1421,
+   "frames": 58,
+   "set": "classroom",
+   "actors": [],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair",
+    "pack"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "You don't need to climb over backpacks.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 47.467,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "push_off",
+   "start_sec": 49.3,
+   "end_sec": 51.7,
+   "from_frame": 1479,
+   "frames": 72,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair",
+    "pack"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "You push off a desk leg, duck flat, and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 50.35,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "puck",
+   "start_sec": 51.7,
+   "end_sec": 54.7,
+   "from_frame": 1551,
+   "frames": 90,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "school_chair"
+   ],
+   "hud": [
+    "streaks"
+   ],
+   "voice": "glide clean under three rows like a hockey puck,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 51.7,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "out_door",
+   "start_sec": 54.7,
+   "end_sec": 56.767,
+   "from_frame": 1641,
+   "frames": 62,
+   "set": "classroom",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "straight out the open classroom door.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 54.9,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "nobody",
+   "start_sec": 56.767,
+   "end_sec": 59,
+   "from_frame": 1703,
+   "frames": 67,
+   "set": "classroom",
+   "actors": [
+    "c_teacher",
+    "devon"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "laptop",
+    "school_chair"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "Nobody even notices the exit.",
+   "mouth": [
+    {
+     "actor": "c_teacher",
+     "start_sec": 56.967,
+     "end_sec": 58.467
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "blur",
+   "start_sec": 59,
+   "end_sec": 61.4,
+   "from_frame": 1770,
+   "frames": 72,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "streaks",
+    "pop"
+   ],
+   "voice": "Just a faint blur and a stray squeak.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 59.2,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 60.5,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "bwing_cruise",
+   "start_sec": 61.4,
+   "end_sec": 63.967,
+   "from_frame": 1842,
+   "frames": 77,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Speaking of squeaks, halfway down B-Wing,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 61.4,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "hear",
+   "start_sec": 63.967,
+   "end_sec": 66.2,
+   "from_frame": 1919,
+   "frames": 67,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "waves"
+   ],
+   "voice": "you hear Marcus before you see him.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "squeaks",
+   "start_sec": 66.2,
+   "end_sec": 68.9,
+   "from_frame": 1986,
+   "frames": 81,
+   "set": "bwing",
+   "actors": [
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "pop",
+    "pop",
+    "pop"
+   ],
+   "voice": "Squeak, squeak, squeak.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 66.32,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 67.02,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 67.7,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "marcus_hero",
+   "start_sec": 68.9,
+   "end_sec": 72.5,
+   "from_frame": 2067,
+   "frames": 108,
+   "set": "bwing",
+   "actors": [
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "The track kid wears blinding neon red court sneakers with",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 69.2,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 71.2,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "echo",
+   "start_sec": 72.5,
+   "end_sec": 75.967,
+   "from_frame": 2175,
+   "frames": 104,
+   "set": "bwing",
+   "actors": [
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "waves",
+    "waves"
+   ],
+   "voice": "rubber soles loud enough to echo down three hallways.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 72.9,
+     "sfx_type": "sneaker_chirp"
+    },
+    {
+     "time_sec": 74.3,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "mute",
+   "start_sec": 75.967,
+   "end_sec": 78.433,
+   "from_frame": 2279,
+   "frames": 74,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Bro, do those come with a mute button?",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 76.1,
+     "end_sec": 78
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "stop_dead",
+   "start_sec": 78.433,
+   "end_sec": 80.7,
+   "from_frame": 2353,
+   "frames": 68,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "pop",
+    "burst"
+   ],
+   "voice": "Marcus stops dead on the waxed tile,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 78.93,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "red_sole",
+   "start_sec": 80.7,
+   "end_sec": 82.733,
+   "from_frame": 2421,
+   "frames": 61,
+   "set": "bwing",
+   "actors": [],
+   "items": [
+    "crowd",
+    "sole_lift"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "lifts one glowing red sole and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 81.2,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "truck",
+   "start_sec": 82.733,
+   "end_sec": 86.967,
+   "from_frame": 2482,
+   "frames": 127,
+   "set": "bwing",
+   "actors": [
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble",
+    "bubble"
+   ],
+   "voice": "grins. Laugh all you want. These things could stop a truck.",
+   "mouth": [
+    {
+     "actor": "marcus",
+     "start_sec": 83.76,
+     "end_sec": 84.75
+    },
+    {
+     "actor": "marcus",
+     "start_sec": 85.05,
+     "end_sec": 86.55
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "shove",
+   "start_sec": 86.967,
+   "end_sec": 89.5,
+   "from_frame": 2609,
+   "frames": 76,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "You test it with a light shove on his shoulder.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 88.2,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "no_budge",
+   "start_sec": 89.5,
+   "end_sec": 91.4,
+   "from_frame": 2685,
+   "frames": 57,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "He doesn't budge a millimeter.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 89.7,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "drift",
+   "start_sec": 91.4,
+   "end_sec": 95.5,
+   "from_frame": 2742,
+   "frames": 123,
+   "set": "bwing",
+   "actors": [
+    "you",
+    "marcus"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "Meanwhile, you drift four feet backward across the polished floor.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 91.45,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "newton",
+   "start_sec": 95.5,
+   "end_sec": 99.867,
+   "from_frame": 2865,
+   "frames": 131,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "cutaway"
+   ],
+   "voice": "That's when you discover Newton's third law hates 10% friction.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 95.5,
+     "sfx_type": "whoosh_soft"
+    },
+    {
+     "time_sec": 97,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "at_locker",
+   "start_sec": 99.867,
+   "end_sec": 102.3,
+   "from_frame": 2996,
+   "frames": 73,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open",
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "At your locker, you yank the metal door open,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 101,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "yank_door",
+   "start_sec": 102.3,
+   "end_sec": 104.467,
+   "from_frame": 3069,
+   "frames": 65,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "and instead of the door swinging out,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 102.7,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "feet_go",
+   "start_sec": 104.467,
+   "end_sec": 105.5,
+   "from_frame": 3134,
+   "frames": 31,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open"
+   ],
+   "hud": [
+    "pop",
+    "vectors",
+    "vectors"
+   ],
+   "voice": "your sneakers lose grip",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 104.567,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "opposite",
+   "start_sec": 105.5,
+   "end_sec": 108.967,
+   "from_frame": 3165,
+   "frames": 104,
+   "set": "bwing_both",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open",
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "pop"
+   ],
+   "voice": "and you slide backward into the opposite row of lockers.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 105.5,
+     "sfx_type": "slide_sweep"
+    },
+    {
+     "time_sec": 107.75,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "dump_books",
+   "start_sec": 108.967,
+   "end_sec": 112.267,
+   "from_frame": 3269,
+   "frames": 99,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open",
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "Why not dump half your textbooks inside to travel lighter?",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 109.017,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "effort",
+   "start_sec": 112.267,
+   "end_sec": 114.1,
+   "from_frame": 3368,
+   "frames": 55,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "locker_open"
+   ],
+   "hud": [],
+   "voice": "Because sorting takes effort.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "haul",
+   "start_sec": 114.1,
+   "end_sec": 117.767,
+   "from_frame": 3423,
+   "frames": 110,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "So you still haul your brick heavy backpack everywhere.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 114.1,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "fire_door",
+   "start_sec": 117.767,
+   "end_sec": 119.467,
+   "from_frame": 3533,
+   "frames": 51,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "fire_leaf",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "While shoving a hallway door,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 118.35,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "strap_slip",
+   "start_sec": 119.467,
+   "end_sec": 121.967,
+   "from_frame": 3584,
+   "frames": 75,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "fire_leaf",
+    "crowd"
+   ],
+   "hud": [
+    "pop"
+   ],
+   "voice": "one strap slips completely off your shoulder and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 119.7,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "slap",
+   "start_sec": 121.967,
+   "end_sec": 124,
+   "from_frame": 3659,
+   "frames": 61,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "pack",
+    "skid"
+   ],
+   "hud": [
+    "burst",
+    "pop"
+   ],
+   "voice": "drops. The bag slaps dry tile",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 122.98,
+     "sfx_type": "impact_thud"
+    },
+    {
+     "time_sec": 123.08,
+     "sfx_type": "backpack_screech"
+    }
+   ]
+  },
+  {
+   "id": "anchor",
+   "start_sec": 124,
+   "end_sec": 126.5,
+   "from_frame": 3720,
+   "frames": 75,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "cutaway"
+   ],
+   "voice": "and freezes dead like an anchor until",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 124,
+     "sfx_type": "whoosh_soft"
+    },
+    {
+     "time_sec": 124.58,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "resling",
+   "start_sec": 126.5,
+   "end_sec": 129.5,
+   "from_frame": 3795,
+   "frames": 90,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "pack",
+    "crowd"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "you grab it and sling it back onto both shoulders.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 127.35,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "gossip",
+   "start_sec": 129.5,
+   "end_sec": 131.933,
+   "from_frame": 3885,
+   "frames": 73,
+   "set": "bwing",
+   "actors": [],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "pop",
+    "pop"
+   ],
+   "voice": "By second period, word spreads.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 129.6,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "golden",
+   "start_sec": 131.933,
+   "end_sec": 133.667,
+   "from_frame": 3958,
+   "frames": 52,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [],
+   "hud": [
+    "angle"
+   ],
+   "voice": "You find the golden angle.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 132.4,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "push_frame",
+   "start_sec": 133.667,
+   "end_sec": 135.767,
+   "from_frame": 4010,
+   "frames": 63,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "streaks"
+   ],
+   "voice": "Push off a door frame, bend your knees and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 133.95,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "cruise",
+   "start_sec": 135.767,
+   "end_sec": 137.967,
+   "from_frame": 4073,
+   "frames": 66,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [
+    "streaks"
+   ],
+   "voice": "cruise the freshly waxed B-Wing corridor",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 135.767,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "rink",
+   "start_sec": 137.967,
+   "end_sec": 140.567,
+   "from_frame": 4139,
+   "frames": 78,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "vectors"
+   ],
+   "voice": "like your own personal skating rink.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 138.167,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "filming",
+   "start_sec": 140.567,
+   "end_sec": 142.967,
+   "from_frame": 4217,
+   "frames": 72,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "A crowd lines the lockers filming on their phones.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 140.867,
+     "sfx_type": "dial_beep"
+    },
+    {
+     "time_sec": 141.467,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "requests",
+   "start_sec": 142.967,
+   "end_sec": 144.767,
+   "from_frame": 4289,
+   "frames": 54,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "You take requests.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "wrong_class",
+   "start_sec": 144.767,
+   "end_sec": 146.633,
+   "from_frame": 4343,
+   "frames": 56,
+   "set": "bwing",
+   "actors": [
+    "c_spiky"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Slide backward into the wrong classroom?",
+   "mouth": [
+    {
+     "actor": "c_spiky",
+     "start_sec": 144.82,
+     "end_sec": 146.5
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "easy",
+   "start_sec": 146.633,
+   "end_sec": 147.567,
+   "from_frame": 4399,
+   "frames": 28,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Easy.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 146.633,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "crash",
+   "start_sec": 147.567,
+   "end_sec": 150.1,
+   "from_frame": 4427,
+   "frames": 76,
+   "set": "bwing",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "book_tower",
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "pop"
+   ],
+   "voice": "Dodge a hallway crash? Smooth.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 148.25,
+     "sfx_type": "whoosh_fast"
+    },
+    {
+     "time_sec": 148.55,
+     "sfx_type": "book_crash"
+    }
+   ]
+  },
+  {
+   "id": "bow",
+   "start_sec": 150.1,
+   "end_sec": 153.367,
+   "from_frame": 4503,
+   "frames": 98,
+   "set": "gym_ramp",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "You bow halfway down the slope outside gym A and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 150.2,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "past_hen",
+   "start_sec": 153.367,
+   "end_sec": 157,
+   "from_frame": 4601,
+   "frames": 109,
+   "set": "gym_doors",
+   "actors": [
+    "henderson",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "skid"
+   ],
+   "hud": [
+    "pop"
+   ],
+   "voice": "glide straight past Mr. Henderson for the third time today.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 153.367,
+     "sfx_type": "slide_sweep"
+    }
+   ]
+  },
+  {
+   "id": "walk_dont",
+   "start_sec": 157,
+   "end_sec": 158.567,
+   "from_frame": 4710,
+   "frames": 47,
+   "set": "gym_doors",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Walk, don't run!",
+   "mouth": [
+    {
+     "actor": "henderson",
+     "start_sec": 157.12,
+     "end_sec": 158.4
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "still_sir",
+   "start_sec": 158.567,
+   "end_sec": 160.367,
+   "from_frame": 4757,
+   "frames": 54,
+   "set": "gym_doors",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Still not running, sir.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 158.65,
+     "end_sec": 160.1
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "hen_glare",
+   "start_sec": 160.367,
+   "end_sec": 163,
+   "from_frame": 4811,
+   "frames": 79,
+   "set": "gym_doors",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd",
+    "skid"
+   ],
+   "hud": [],
+   "voice": "He glares down from his prized ribbed rubber walk",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "walk_mat",
+   "start_sec": 163,
+   "end_sec": 166.6,
+   "from_frame": 4890,
+   "frames": 108,
+   "set": "gym_doors",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd",
+    "skid",
+    "crowd"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "mat dragged straight to the gym doors for the fair.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 164.2,
+     "sfx_type": "backpack_screech"
+    }
+   ]
+  },
+  {
+   "id": "floor_wax",
+   "start_sec": 166.6,
+   "end_sec": 170,
+   "from_frame": 4998,
+   "frames": 102,
+   "set": "gym_doors",
+   "actors": [
+    "henderson"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "One day, that floor wax is going to catch up with you.",
+   "mouth": [
+    {
+     "actor": "henderson",
+     "start_sec": 166.76,
+     "end_sec": 169.55
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "sam_joins",
+   "start_sec": 170,
+   "end_sec": 171.767,
+   "from_frame": 5100,
+   "frames": 53,
+   "set": "gym_doors",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Sam catches up, unimpressed, slapping",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "thermos",
+   "start_sec": 171.767,
+   "end_sec": 175.6,
+   "from_frame": 5153,
+   "frames": 115,
+   "set": "gym_doors",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "callout"
+   ],
+   "voice": "a strip of silver duct tape across a leaking thermos.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 172.35,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "laughing_at",
+   "start_sec": 175.6,
+   "end_sec": 179.433,
+   "from_frame": 5268,
+   "frames": 115,
+   "set": "gym_doors",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble",
+    "bubble"
+   ],
+   "voice": "You know everyone's laughing at the sliding, right? Not with it.",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 175.72,
+     "end_sec": 177.95
+    },
+    {
+     "actor": "sam",
+     "start_sec": 178.42,
+     "end_sec": 179.25
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "same_thing",
+   "start_sec": 179.433,
+   "end_sec": 180.5,
+   "from_frame": 5383,
+   "frames": 32,
+   "set": "gym_doors",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Same thing.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 179.5,
+     "end_sec": 180.2
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "cafe_wide",
+   "start_sec": 180.5,
+   "end_sec": 184.067,
+   "from_frame": 5415,
+   "frames": 107,
+   "set": "cafeteria",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "At lunch, you finally check in on your own science fair booth,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 180.5,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "four_percent",
+   "start_sec": 184.067,
+   "end_sec": 188.9,
+   "from_frame": 5522,
+   "frames": 145,
+   "set": "cafeteria",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "pack"
+   ],
+   "hud": [
+    "share"
+   ],
+   "voice": "which is really Sam's booth because you contributed roughly 4% of the effort.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 186.6,
+     "sfx_type": "dial_beep"
+    },
+    {
+     "time_sec": 188.5,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "ramp_set",
+   "start_sec": 188.9,
+   "end_sec": 192.067,
+   "from_frame": 5667,
+   "frames": 95,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd",
+    "glider_ramp"
+   ],
+   "hud": [],
+   "voice": "Sam sets a cardboard ramp on the table with a tiny homemade",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 189.9,
+     "sfx_type": "impact_thud"
+    }
+   ]
+  },
+  {
+   "id": "magnets",
+   "start_sec": 192.067,
+   "end_sec": 195.567,
+   "from_frame": 5762,
+   "frames": 105,
+   "set": "cafeteria",
+   "actors": [],
+   "items": [
+    "glider_ramp"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "glider rigged using cheap dollar store magnets.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "tap",
+   "start_sec": 195.567,
+   "end_sec": 197.367,
+   "from_frame": 5867,
+   "frames": 54,
+   "set": "cafeteria",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "glider_ramp"
+   ],
+   "hud": [],
+   "voice": "You tap it. It creeps forward two",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 195.95,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "two_inches",
+   "start_sec": 197.367,
+   "end_sec": 200.667,
+   "from_frame": 5921,
+   "frames": 99,
+   "set": "cafeteria",
+   "actors": [],
+   "items": [
+    "glider_ramp"
+   ],
+   "hud": [
+    "callout"
+   ],
+   "voice": "inches and stops.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 199.05,
+     "sfx_type": "dial_lock"
+    }
+   ]
+  },
+  {
+   "id": "rub_eyes",
+   "start_sec": 200.667,
+   "end_sec": 202.7,
+   "from_frame": 6020,
+   "frames": 61,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Sam rubs both eyes.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "dark_circles",
+   "start_sec": 202.7,
+   "end_sec": 205.067,
+   "from_frame": 6081,
+   "frames": 71,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "Faint dark circles sit underneath.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "flip_open",
+   "start_sec": 205.067,
+   "end_sec": 206.767,
+   "from_frame": 6152,
+   "frames": 51,
+   "set": "cafeteria",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "glider_ramp"
+   ],
+   "hud": [],
+   "voice": "You flip open the booth notebook,",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 205.267,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "pages",
+   "start_sec": 206.767,
+   "end_sec": 211.5,
+   "from_frame": 6203,
+   "frames": 142,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "notebook"
+   ],
+   "voice": "pages of neat hand-drawn diagrams, sticky notes and smudged math.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 206.817,
+     "sfx_type": "whoosh_soft"
+    },
+    {
+     "time_sec": 209.2,
+     "sfx_type": "whoosh_soft"
+    }
+   ]
+  },
+  {
+   "id": "both_names",
+   "start_sec": 211.5,
+   "end_sec": 215,
+   "from_frame": 6345,
+   "frames": 105,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "notebook"
+   ],
+   "voice": "Right at the top, both your names are underlined together.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "stamp_214",
+   "start_sec": 215,
+   "end_sec": 219.867,
+   "from_frame": 6450,
+   "frames": 146,
+   "set": "insert",
+   "actors": [],
+   "items": [],
+   "hud": [
+    "notebook"
+   ],
+   "voice": "And tucked in the corner, a tiny sticky note stamped 2:14 a.m.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 217.65,
+     "sfx_type": "dial_beep"
+    }
+   ]
+  },
+  {
+   "id": "half_second",
+   "start_sec": 219.867,
+   "end_sec": 223.8,
+   "from_frame": 6596,
+   "frames": 118,
+   "set": "cafeteria",
+   "actors": [
+    "you",
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "For half a second, the joke stops feeling quite as funny.",
+   "mouth": [],
+   "sfx": []
+  },
+  {
+   "id": "tape_flap",
+   "start_sec": 223.8,
+   "end_sec": 226.9,
+   "from_frame": 6714,
+   "frames": 93,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd",
+    "glider_ramp"
+   ],
+   "hud": [
+    "burst"
+   ],
+   "voice": "Then Sam grabs the silver duct tape again, reinforcing a",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 225.1,
+     "sfx_type": "backpack_screech"
+    }
+   ]
+  },
+  {
+   "id": "surgical",
+   "start_sec": 226.9,
+   "end_sec": 229.9,
+   "from_frame": 6807,
+   "frames": 90,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [],
+   "voice": "loose cardboard flap with surgical focus.",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 227.3,
+     "sfx_type": "backpack_screech"
+    }
+   ]
+  },
+  {
+   "id": "stop_staring",
+   "start_sec": 229.9,
+   "end_sec": 234,
+   "from_frame": 6897,
+   "frames": 123,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble",
+    "bubble"
+   ],
+   "voice": "Stop staring at the notebook. We present in gym A after lunch.",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 229.98,
+     "end_sec": 231.45
+    },
+    {
+     "actor": "sam",
+     "start_sec": 231.8,
+     "end_sec": 233.75
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "miracle",
+   "start_sec": 234,
+   "end_sec": 237.8,
+   "from_frame": 7020,
+   "frames": 114,
+   "set": "cafeteria",
+   "actors": [
+    "sam",
+    "you"
+   ],
+   "items": [
+    "crowd",
+    "pack",
+    "glider_ramp"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "If Devon's giant volcano doesn't bury us, we need a miracle.",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 234.12,
+     "end_sec": 236.95
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "counter",
+   "start_sec": 237.8,
+   "end_sec": 241.1,
+   "from_frame": 7134,
+   "frames": 99,
+   "set": "cafeteria",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "pop"
+   ],
+   "voice": "You lean against the cafeteria counter, almost sliding off it and",
+   "mouth": [],
+   "sfx": [
+    {
+     "time_sec": 239.8,
+     "sfx_type": "sneaker_chirp"
+    }
+   ]
+  },
+  {
+   "id": "finger_gun",
+   "start_sec": 241.1,
+   "end_sec": 245.6,
+   "from_frame": 7233,
+   "frames": 135,
+   "set": "cafeteria",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "burst",
+    "bubble"
+   ],
+   "voice": "throw a finger gun at your best friend. Relax, I've got an idea.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 243.42,
+     "end_sec": 245.1
+    }
+   ],
+   "sfx": [
+    {
+     "time_sec": 241.45,
+     "sfx_type": "whoosh_fast"
+    }
+   ]
+  },
+  {
+   "id": "no_blink",
+   "start_sec": 245.6,
+   "end_sec": 248.667,
+   "from_frame": 7368,
+   "frames": 92,
+   "set": "cafeteria",
+   "actors": [
+    "sam"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Sam doesn't even blink. Have you thought this through?",
+   "mouth": [
+    {
+     "actor": "sam",
+     "start_sec": 247.36,
+     "end_sec": 248.45
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "obviously2",
+   "start_sec": 248.667,
+   "end_sec": 249.833,
+   "from_frame": 7460,
+   "frames": 35,
+   "set": "cafeteria",
+   "actors": [
+    "you"
+   ],
+   "items": [
+    "crowd"
+   ],
+   "hud": [
+    "bubble"
+   ],
+   "voice": "Obviously.",
+   "mouth": [
+    {
+     "actor": "you",
+     "start_sec": 248.82,
+     "end_sec": 249.5
+    }
+   ],
+   "sfx": []
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 import type { CamTrack } from "./runtime";
 import type { ActorTrack } from "./performance";
 
-export type SetId = "court" | "balcony" | "garage" | "insert";
+export type SetId = "court" | "balcony" | "garage" | "insert" | (string & {}); // any id added with registerSet (registry.ts)
 export type VfxSpec =
   | { kind: "ring"; t: number; at: [number, number, number]; size?: number }
   | { kind: "dust"; t: number; at: [number, number, number]; size?: number; dir?: -1 | 1; power?: number } // dir: screen-x throw side (travel / kick direction)
@@ -15,6 +15,7 @@ import type { CastDict } from "./roles";
 import type { BandId, LightBand } from "./lighting";
 import type { AmbientSpec } from "./ambient";
 import type { FrameSpec, TransitionKind } from "./frames";
+import type { ItemSpec, HudSpec } from "./registry";
 export type Beat = {
   id: string; from: number; dur: number; set: SetId;
   cam?: CamTrack; cam9?: CamTrack;   // 16:9 and 9:16 framings: a -> optional timed keys -> b (per-segment ease)
@@ -31,6 +32,11 @@ export type Beat = {
   speech?: { t0: number; t1: number; actor: string; text: string; small?: string; label?: string; tagColor?: string }[];
   transition?: { in?: TransitionKind; out?: TransitionKind; frames?: number; dir?: 1 | -1 }; // overlay half of a cut (camera half: camera.ts)
   step?: 1 | 2 | 3;                  // characters on ones / twos / threes; the camera stays on ones
+  // ---- episode extensions (registry.ts; all optional) ----
+  items?: ItemSpec[];                // 3D hero props / sprites / crowds by registered kind
+  hud?: HudSpec[];                   // projected HTML/SVG overlays by registered kind (dial, cutaway card, rewind, ...)
+  sfx?: { t: number; type: string; gain_db?: number; dur?: number }[]; // sound cues (beat seconds) -> cue JSON (scripts/ep1-export.mjs)
+  play?: { t0: number; rate: number }; // footage time = t0 + rate * t (rate -3 = rewind at 3x); sfx stay in beat time
   dof?: { amount?: number };         // focus haze: background recedes into the band fog past the subject (no blur pass)
 };
 

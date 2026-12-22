@@ -1,6 +1,6 @@
 ---
 name: hybrid-25d
-description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
+description: Build Hybrid25D v1 videos, which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
 ---
 
 # Hybrid25D v1 skill
@@ -13,6 +13,21 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
 4. `templates/beat-template.json` + `templates/Video.tsx.template`: copy these for a new video.
+5. `docs/ref_style_guide.md`: the owner's style and camera bible (clarity, world, crowds, acting, camera, pacing, transitions,
+   explainers, FX). Every new video follows it by default (`style="v2"`, `shadowMode="crisp"`, `polish`).
+
+## Standing rule: "check ref"
+The owner drops screenshots and videos in the local `refs/` (or `ref/`) folder. When they say "check ref" or similar, do all of this
+without asking them to describe anything:
+1. `py tools/ref_scan.py`: lists new / changed files and samples every new video with ffmpeg (contact sheets, cut list) into
+   `refs/.analysis/`. No 3D rendering.
+2. Look at every new image and every contact sheet yourself. Note what is NEW: clarity, set and prop detail, crowd variety,
+   acting, camera moves, pacing, transitions, FX.
+3. Merge the new rules into `docs/ref_style_guide.md` (keep the old ones) and add a line to its log.
+4. Apply them to the current work and name what changed. Missing engine support -> add an opt-in part, HUD or helper.
+5. `py tools/ref_scan.py --done`, then `--clean`.
+Craft only: never copy a reference's characters, logos, text, places or story. `refs/`, `ref/`, `audio/`, `out/` stay git-ignored:
+never stage them, their frames or their sheets.
 
 ## Workflow (script + voiceover -> video)
 1. Script -> beat sheet: one `Beat` per shot, 3-6 s each. Frame-0 hook: something is already moving on frame 0.
@@ -22,12 +37,31 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
    shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
    `{ extra: true, seed }` or a full `CharacterSpec`). Missing hat / uniform / hair / prop -> add a part in `parts/`
    (rules §2 "Adding a part"), never a one-off drawing in a video file. Extras: `calm: true`, held poses.
+   For `style="v2"` videos start from the character library `engine/src/hybrid25d/characters.ts`: `castPresets` (locked named cast),
+   `crowdPresets` (20 reusable people), `makePerson(seed)`, `crowdRow` / `antiTwin` (no look-alikes side by side), `CROWD_POSES`,
+   `back: true` for back views. New recurring person -> new preset there, then check `H25CastLineup`. Fill every public place.
 4. Actors: paths, keys (expr / arms / view / facing / look / blush / glow), `talk` ranges from the voiceover word timings
    (`tools/prep_voice.py` words.json), jumps and props. Expressions only from `EXPR`; add a preset there if one is missing.
-5. Inserts for explanations (`insert` beats): `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
+5. Inserts for explanations (`insert` beats): the `cutaway` HUD (`cutaway.tsx`, data-driven grip / force cross-section) first, then `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
 6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
+   Before any still: `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
 7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
+
+## Pre-approval checklist (before showing any still; full wording in the root `RULES.md` section 8)
+- [ ] `node scripts/h25-layout-check.mjs` is clean (add `--pointers` to print where each pinned pointer lands).
+- [ ] Prop-anchored pointers: leaders use `on:` and land on the prop; no callout box over a bystander's shoes.
+- [ ] UI safe margins: dials, badges and gauges at least 60 px inside the frame, nothing clipped.
+- [ ] Cutaway force labels: `PUSH` / `PULL` applied, `GRIP` friction, `GLIDE` only for unresisted motion.
+- [ ] Contact shadows: every floor and tabletop prop is grounded, no hover gap.
+- [ ] Posters keep their top edge; stacked arrows are clearly apart.
+- [ ] Micro-motion: drift on every hold, passerby wipes on motivated transitions, no frozen frames.
+- [ ] Prop contact: hands close on a real handle that moves or resists; PUSH / PULL arrows sit on hand and sole contact points (lint `contact`) and match the slide direction (Newton 3).
+- [ ] Prop state: worn / dropped props and tipped furniture stay as they were in every later shot until shown picked up or reset; slides have real clearance.
+- [ ] Ink and units: earlier strokes persist through every writing keyframe; every equation line carries its units.
+- [ ] Dialogue and pointers: bubbles next to their speaker, not over a silent neighbour (lint `bubble`); interior callouts aim at the empty space or prop centre.
+- [ ] Small props and pills: taped or patched props high-contrast before their card; paired cutaway pills one width and one font size.
+- [ ] The regression stills (v1.5 + every approved act) are pixel-identical.
 
 ## Hard rules
 - Ink `#16223B` only on characters + hero props; the 3D world is never outlined.

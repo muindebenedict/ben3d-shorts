@@ -4,15 +4,16 @@
 // To add a style: write back/front + anchors, add the name to HairStyle, give it a `top` (headroom, b units above centre).
 import { ink, fillInk, P2, C2 } from "../draw";
 import type { HeadCtx } from "../rig2d";
+import { INK } from "../palette";
 
-export type HairStyle = "messy_swept" | "bun_ribbon" | "short_part" | "bob" | "ponytail" | "curly_round" | "bald_sides" | "side_sweep" | "none";
+export type HairStyle = "messy_swept" | "bun_ribbon" | "short_part" | "bob" | "ponytail" | "curly_round" | "bald_sides" | "side_sweep" | "curly_full" | "none";
 export type HairCols = { hair: string; fold: string; accent?: string };
 export type HairPart = { back?: (h: HeadCtx, col: HairCols) => void; front?: (h: HeadCtx, col: HairCols) => void;
   tie?: (h: HeadCtx) => P2; clips?: (h: HeadCtx) => [number, number, number][]; top: number };
 export const HAIR_STYLES: HairStyle[] = ["messy_swept", "bun_ribbon", "short_part", "bob", "ponytail", "curly_round", "bald_sides", "side_sweep"];
 
 const shape = (c: C2, path: () => void, fill: string, lw: number) => { path(); fillInk(c, fill, lw); };
-const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ink(c, w, col); };
+export const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ink(c, w, col); };
 
 // ---------- messy_swept (Son): rounded tufts swept toward the facing side, soft rounded fringe locks ----------
 const messyPath = (h: HeadCtx) => {
@@ -136,7 +137,7 @@ const bob: HairPart = { top: 1.25,
 };
 
 // ---------- ponytail: smooth cap, tail from the back of the crown with follow-through ----------
-const capPath = (h: HeadCtx, fringe = true) => {
+export const capPath = (h: HeadCtx, fringe = true) => {
   const { c, a, b, k } = h, sh = -0.05 * a * k;
   c.beginPath();
   c.moveTo(-1.02 * a + sh, 0.15 * b);
@@ -206,7 +207,15 @@ const sideSweep: HairPart = { top: 1.24,
   tie: (h) => [-0.7 * h.a, -0.85 * h.b], clips: (h) => [[-0.8 * h.a, -0.45 * h.b, -1.0]],
 };
 
-export const HAIR: Record<HairStyle, HairPart> = { messy_swept: messy, bun_ribbon: bun, short_part: shortPart, bob, ponytail, curly_round: curly, bald_sides: bald, side_sweep: sideSweep, none: { top: 1.0 } };
+// ---------- curly_full: curly_round with the crown filled in, so no scalp shows between fringe and cloud in close-ups ----------
+const curlyFull: HairPart = { ...curly, front: (h, col) => { const { c, a, b, k, lw } = h, sh = -0.02 * a * k, crown: [number, number, number][] = [];
+  for (let i = 0; i < 6; i++) crown.push([(-0.78 + i * 0.31) * a + sh, (-0.86 - 0.17 * Math.sin(((i + 0.5) / 6) * Math.PI)) * b, (0.25 + 0.03 * (i % 2)) * a]);
+  const fringe: [number, number, number][] = Array.from({ length: 6 }, (_, i) => [(-0.86 + i * 0.335) * a + sh, (-0.6 - 0.13 * Math.sin(((i + 0.5) / 6) * Math.PI) + (i % 2) * 0.05) * b, 0.215 * a]);
+  for (const [x, y, r] of [...crown, ...fringe]) { c.beginPath(); c.arc(x, y, r + lw, 0, 7); c.fillStyle = INK; c.fill(); }
+  for (const [x, y, r] of [...crown, ...fringe]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col.hair; c.fill(); }
+  for (const [x, y, r] of [...crown, ...fringe]) { c.beginPath(); c.arc(x + r * 0.1, y + r * 0.15, r * 0.5, 3.7, 5.5); ink(c, lw * 0.5, col.fold); } } };
+
+export const HAIR: Record<HairStyle, HairPart> = { curly_full: curlyFull, messy_swept: messy, bun_ribbon: bun, short_part: shortPart, bob, ponytail, curly_round: curly, bald_sides: bald, side_sweep: sideSweep, none: { top: 1.0 } };
 
 // ---------- hair accessories ----------
 export type HairAccessory = "none" | "ribbon" | "clips" | "headband";

@@ -6,8 +6,9 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame } from "@react-three/fiber";
 import { Beat, BallFlight, SHOWCASE } from "./showcase";
-import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir } from "./runtime";
+import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir, setSun } from "./runtime";
 import { Puppet3D, CutoutMode } from "./Puppet3D";
+import { handPoint, partPoint } from "./rig2d";
 import { resolveActor } from "./performance";
 import { SetMeshes } from "./sets/SetMeshes";
 import { makeCourt, COURT } from "./sets/Court";
@@ -25,6 +26,7 @@ import { CctvPostGL } from "./post";
 import { stepTime } from "./motion";
 import { STYLE, setH25Style, H25Style } from "./style";
 import { GroundShade, COURT_OCCLUDERS } from "./shade";
+import { EXTRA_SETS, ITEMS, HUD } from "./registry";
 
 const SETS: Record<string, { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number }> = {
   court: { make: makeCourt, center: COURT.center, bounds: 15, haze: [22, 95], light: 1, ground: 0.064 }, // court surface sits on a 6 cm slab
@@ -100,21 +102,23 @@ export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?:
   /** FX / overlay renderer. "gl" (default for style "v2"): rain as clip-space triangles and the CCTV grade as one post quad,
    *  inside the WebGL pass, same pixels as the DOM layers without full-frame compositing (rules/HYBRID-25D-V2-AUDIT.md 6b-6d).
    *  "svg" (default for "v1"): SVG rain + CSS blend layers. "off": no ambient FX (benchmarks only) */
-  fxMode?: "svg" | "gl" | "off" };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg" }) => {
-  if (STYLE.name !== style) setH25Style(style); // style is global render state (ink, proportions); v1 comps always reset it
+  fxMode?: "svg" | "gl" | "off";
+  /** close-up polish of the 2D cast (style.ts STYLE.polish). Off by default: the v2 QA comps keep their pixels */
+  polish?: boolean };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false }) => {
+  if (STYLE.name !== style || !!STYLE.polish !== polish) setH25Style(style, polish); // style is global render state (ink, proportions); v1 comps always reset it
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
   // v2 time: a stepped footage frame (CCTV / camcorder fps) steps EVERYTHING; `step` steps only the characters
-  const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30;
-  const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null;
+  const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t0 = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30, t = beat.play ? beat.play.t0 + beat.play.rate * t0 : t0;
+  const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null; setSun(band?.sunDir);
   // fxMode "gl": an active CCTV frame is graded inside WebGL (post.tsx) instead of 4 full-frame CSS blend layers
   const cctvGL = fxMode === "gl" && (beat.frame ?? []).some((x) => x.kind === "cctv" && !((x.t0 !== undefined && t < x.t0) || (x.t1 !== undefined && t > x.t1)));
   // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
   const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
-  const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] : null;
-  const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = (beat.dur - 1) / 30;
-  const ck = cam ? camAt(cam, t, D) : null;
+  const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] ?? EXTRA_SETS[beat.set] : null;
+  const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
+  const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     return { a, s: resolveActor(a, tc, { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] : undefined }) }; }), [beat, tc, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
@@ -146,13 +150,15 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         <ThreeCanvas width={w} height={h} frameloop="never" flat gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
           <SkyDome colors={band?.sky} />
           <Haze {...hazeOf()} />
-          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} />
+          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
+          {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t }) : null}
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}
           {band?.rim && STYLE.rimGlow ? actors.map(({ a, s }) => <RimHalo key={"h" + a.id} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} H={WORLD_FIG_H * defs[a.id].scale} color={band.rim!} a={0.5 * STYLE.rimGlow} />) : null}
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
           {fxMode === "gl" ? (beat.fx ?? []).map((sp, i) => sp.kind === "rain" && fxFade(sp, t) > 0 ? <RainGL key={"rg" + i} t={t} w={w} h={h} s={sp} fade={fxFade(sp, t)} /> : null) : null}
-          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} />)}
+          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} />)}
+          {(beat.items ?? []).map((it, i) => { const C = ITEMS[it.kind]; return C ? <C key={it.kind + i} it={it} t={t} tint={band ? band.puppetTint : "#ffffff"} shadow={band ? band.shadow : 0.54} slope={slope} /> : null; })}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera k={ck} />
@@ -176,6 +182,9 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           })}
         </svg> : null}
         {(beat.frame ?? []).map((fr, i) => <FrameOverlay key={"fr" + i} f={fr} t={t} w={w} h={h} gl={cctvGL && fr.kind === "cctv"} />)}
+        {(beat.hud ?? []).map((o, i) => { const C = HUD[o.kind]; return C ? <C key={"hud" + i} o={o} t={t} t0={t0} w={w} h={h} proj={proj} metre={metre} at={(id) => actors.find((x) => x.a.id === id)?.s.pos}
+          hand={(id, which) => { const ac = actors.find((x) => x.a.id === id); if (!ac) return undefined; const d = defs[id], [hx, hy] = handPoint(d, ac.s.pose, which), H = WORLD_FIG_H * d.scale, p = ac.s.pos; return [p[0] + hx * H, p[1] + hy * H, p[2]]; }}
+          part={(id, which) => { const ac = actors.find((x) => x.a.id === id); if (!ac) return undefined; const d = defs[id], [hx, hy] = partPoint(d, ac.s.pose, which), H = WORLD_FIG_H * d.scale, p = ac.s.pos; return [p[0] + hx * H, p[1] + (S?.ground ?? 0) + hy * H, p[2]]; }} /> : null; })}
         {(beat.speech ?? []).map((sp, i) => { const ac = actors.find((x) => x.a.id === sp.actor); if (!ac || t < sp.t0 || t > sp.t1) return null;
           const d = defs[ac.a.id], q = proj([ac.s.pos[0], ac.s.pos[1] + (d.top ?? 1.05) * WORLD_FIG_H * d.scale + 0.1, ac.s.pos[2]]);
           return <SpeechCard key={"sp" + i} x={q.x} y={q.y} t={t - sp.t0} w={w} h={h} label={sp.label} tagColor={sp.tagColor} small={sp.small} text={sp.text} />; })}
