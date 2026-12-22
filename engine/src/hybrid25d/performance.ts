@@ -14,7 +14,7 @@ export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" 
   | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge" | "kneel" | "dig" | "towed" | "stoop"; // slope work and knocks (Act 3 patch)
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "slap_down" | "loop_pull" | "duck_cover" | "brace_back" | "tuck" | "hook" | "haul_side" | "strap_out" | "fling" | "jam" | "catch_low" | "hug_front" | "palms_down" | "wrists_up" | "wrists_pull";
+  | "link" | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "slap_down" | "loop_pull" | "duck_cover" | "brace_back" | "tuck" | "hook" | "haul_side" | "strap_out" | "fling" | "jam" | "catch_low" | "hug_front" | "palms_down" | "wrists_up" | "wrists_pull";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -99,16 +99,17 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   // an elbow knock: wound up behind the ribs, then the point of the elbow drives forward at chest height (forearm folded back)
   // Act 4: the elbow through the loop (it leads, the free arm trails), both hands hauling a frame sideways, wrenching out of two straps, the throw, jamming wedges at floor level, scooping something off the floor, a bag caught against the chest
   hook: [{ hand: [-0.2, 0.05], shape: "wave", rot: 0 }, { hand: [0.02, 0.06], shape: "fist", elbowFwd: true }],
-  haul_side: [{ hand: [0.25, 0.0], shape: "fist" }, { hand: [0.21, 0.02], shape: "fist" }],
+  haul_side: [{ hand: [0.21, 0.03], shape: "fist" }, { hand: [0.15, 0.03], shape: "fist" }],
   strap_out: [{ hand: [-0.15, 0.02], shape: "fist" }, { hand: [-0.07, 0.07], shape: "fist" }],
   fling: [{ hand: [0.26, 0.05], shape: "open_talk", rot: -0.3 }, { hand: [0.24, 0.1], shape: "open_talk", rot: -0.3 }],
   jam: [{ hand: [0.21, -0.17], shape: "fist" }, { hand: [0.17, -0.2], shape: "fist" }],
   catch_low: [{ hand: [0.22, -0.2], shape: "open_talk", rot: -0.6 }, { hand: [0.18, -0.22], shape: "open_talk", rot: -0.6 }],
   hug_front: [{ hand: [0.14, -0.07], shape: "open_talk", rot: -1.0 }, { hand: [0.12, 0.0], shape: "open_talk", rot: -0.9 }],
   // Act 6, body lying flat (stance "plank" rolled 1.36): palms pressed on the floor beside the chest; both arms hauled up past the head; and whoever holds those wrists
-  palms_down: [{ hand: [0.095, -0.13], shape: "open_talk", rot: 0.2 }, { hand: [0.09, 0.02], shape: "open_talk", rot: 0.2 }],
-  wrists_up: [{ hand: [-0.22, 0.14], shape: "relaxed" }, { hand: [-0.26, 0.07], shape: "relaxed" }],
-  wrists_pull: [{ hand: [0.21, -0.18], shape: "fist" }, { hand: [0.25, -0.13], shape: "fist" }],
+  palms_down: [{ hand: [0.2, -0.1], shape: "open_talk", rot: 0.2 }, { hand: [0.06, 0.02], shape: "open_talk", rot: 0.2 }],
+  wrists_up: [{ hand: [-0.13, 0.17], shape: "relaxed" }, { hand: [-0.2, 0.1], shape: "relaxed" }],
+  link: [{ hand: [0.02, -0.19], shape: "relaxed" }, { hand: [0.27, 0.0], shape: "fist" }],
+  wrists_pull: [{ hand: [0.31, -0.12], shape: "fist" }, { hand: [0.19, -0.26], shape: "fist" }],
   slap_down: [{ hand: [0.21, 0.16], shape: "open_talk", rot: 0.5 }, { hand: [0.17, 0.14], shape: "open_talk", rot: 0.5 }],
   loop_pull: [{ hand: [0.235, 0.085], shape: "fist" }, { hand: [0.12, -0.02], shape: "fist" }],          // Act 4: both palms slapping tape down onto a waist-high rail
   elbow_back: [{ hand: [0.09, -0.05], shape: "fist" }, { hand: [0.12, 0.05], shape: "relaxed", rot: -0.5 }],
@@ -389,6 +390,6 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.mark) pose.mark = { kind: tr.mark.kind, k: Math.round(keyed(tr.mark.keys, t) * 20) / 20 }; if (tr.headTint) pose.headTint = { col: tr.headTint.col, k: Math.round(keyed(tr.headTint.keys, t) * 20) / 20 };
   const out: ActorState = { pose, pos, floor: tr.floorY ?? base[1] };
   if (G) { out.floor = gfloor; out.tilt = tilt || undefined; out.gslope = gslope; }
-  if (tr.roll) out.roll = keyed(tr.roll, t); if (tr.hide) out.hide = t >= tr.hide[0] && t < tr.hide[1];
+  if (tr.roll) out.roll = keyed(tr.roll, t); if (out.roll !== undefined && stNow === "plank") { pose.legNear = { ...pose.legNear, pitch: -out.roll }; pose.legFar = { ...pose.legFar, pitch: -out.roll }; } // a falling plank: the soles stay flat on the floor if (tr.hide) out.hide = t >= tr.hide[0] && t < tr.hide[1];
   return out;
 }

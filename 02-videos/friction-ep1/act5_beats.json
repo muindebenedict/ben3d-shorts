@@ -687,7 +687,7 @@
    "end_sec": 73.033,
    "from_frame": 2060,
    "frames": 131,
-   "set": "gym_finale",
+   "set": "gym_finale_awards",
    "actors": [
     "nervous_freshman",
     "sam",
@@ -716,7 +716,7 @@
    "end_sec": 77.767,
    "from_frame": 2191,
    "frames": 142,
-   "set": "gym_finale",
+   "set": "gym_finale_awards",
    "actors": [
     "sam"
    ],
@@ -1033,7 +1033,9 @@
    "actors": [
     "you"
    ],
-   "items": [],
+   "items": [
+    "mosquito"
+   ],
    "hud": [
     "dial",
     "pop"
