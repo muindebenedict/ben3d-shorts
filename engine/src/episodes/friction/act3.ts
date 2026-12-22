@@ -32,7 +32,7 @@ const onRamp = (x: number, z: number): V3 => [x, fairY(x), z];
 // ------------------------------------------------ the fair floor ------------------------------------------------
 const G = { set: "gym_fair", light: GYM_L }, GR = { set: "gym_fair_ramp", light: GYM_L }, GA = { set: "gym_aisle", light: GYM_L };
 const LANE = FAIR.lane, SX = FAIR.sam.x, SZ = FAIR.sam.z, TOP = FAIR.sam.top + 0.001;
-const SAM0: V3 = [SX - 1.38, 0, SZ + 0.2], YOU0: V3 = [SX + 1.4, 0, SZ + 0.18], FRESH: V3 = [-12.05, 0, 0.12];
+const SAM0: V3 = [SX - 1.02, 0, SZ + 0.45], YOU0: V3 = [SX + 1.4, 0, SZ + 0.18], FRESH: V3 = [-12.05, 0, 0.12];
 const JH: V3 = [-7.0, 0, 1.95], J2: V3 = [-6.3, 0, 2.25], J3: V3 = [-5.6, 0, 1.95];
 const CR = -14.25, CART: V3 = [CR - 0.74, fairY(CR), LANE], WEDGE: V3 = [CR + 0.085, fairY(CR + 0.085), LANE + 0.56];
 const DEV_STAGE: V3 = [-16.1, FAIR.stage.h, 1.95], DEV_FLOOR: V3 = [-6.75, 0, 0.75];
@@ -47,9 +47,9 @@ const FRESHMAN = (keys: ActorKey[] = [{ t: 0, facing: 1, expr: "worried", arms: 
 const VOL = (o: object = {}) => ({ kind: "volcano", path: stay(CART), tip: RAMP_A, ground: [{ t: 0, v: RAMP_A }], wob: 0.22, foam: 1.0, splash: 0.35, ...o });
 const WEDGE_IN = (o: object = {}) => ({ kind: "wedge", at: WEDGE, a: RAMP_A, slope: FAIR.ramp.slope, ...o });
 const BUCKET = (o: object = {}) => ({ kind: "bucket", at: FAIR.bubble.bucket, dir: -0.62, drop: 0.5, ...o });
-const GLIDER = (o: object = {}) => ({ kind: "glider_ramp", at: [SX - 0.02, TOP, SZ + 0.17] as V3, ...o });
+const GX = SX - 0.33, GLIDER = (o: object = {}) => ({ kind: "glider_ramp", at: [GX, TOP, SZ + 0.17] as V3, ...o });
 const BAG = { kind: "sprite", art: "pack", path: stay([SX + 0.55, 0, SZ - 0.02]), roll: [{ t: 0, v: 0.05 }], k: 0.86 };
-const THERMOS = { kind: "thermos3d", at: [SX - 0.62, TOP, SZ + 0.24] as V3 };
+const TH: V3 = [SX - 0.9, TOP, SZ - 0.12], THERMOS = { kind: "thermos3d", at: TH };
 const BUBBLES = (o: object = {}) => ({ kind: "bubbles", at: [-11.9, 1.25, 0.3] as V3, n: 6, r: 0.2, drift: [0.28, 0.07], ...o });
 const STANDS = { kind: "crowd", list: gymStands(5), q: 0.5, soft: 1.6, haze: 0.12, order: 7 };
 const BROWSE = (v = 0) => ({ kind: "crowd", q: 0.75, soft: 1.3, haze: 0.06, list: [one("c_bob", "stand_watch", -5.2, 0.75, { v: 1 + v }), one("c_afro", "stand_watch", -2.9, 0.8, { v: 2 + v, flip: true }), one("c_dad", "stand_idle", -1.2, 0.9, { v: 3 }), one("marcus", "stand_watch", -3.9, 1.05, { v }), one("c_braids", "stand_watch", -12.9, 1.0, { v: 4 + v }), one("c_cap", "stand_idle", -14.0, -1.6, { v: 2 })] });
@@ -73,7 +73,7 @@ beat("downhill", 21.0, (s, d) => ({ ...GR, cam: { a: cam([-13.6, 1.1, 5.2], [-14
   hud: [{ kind: "vectors", t0: s(22.4), t1: d, list: [{ from: [CART[0] + 0.6, CART[1] + 0.9, LANE + 0.6], to: [CART[0] + 1.9, CART[1] + 0.9 - 1.3 * FAIR.ramp.slope, LANE + 0.6], label: "DOWNHILL", col: "#E8604C" }] }], sfx: [] }));
 beat("wedge_macro", 24.36, (s, d) => ({ ...GR, dof: { amount: 0.5 }, cam: dollyIn(cam([WEDGE[0] + 0.55, WEDGE[1] + 0.2, WEDGE[2] + 0.85], [WEDGE[0], WEDGE[1] + 0.06, WEDGE[2]], 30), 0.16), items: [STANDS, VOL({ wob: 0.08 }), WEDGE_IN({ strain: s(25.0) })],
   hud: [{ kind: "callout", at: add(WEDGE, [0, 0.035, 0]), x: 0.22, y: 0.2, t0: s(25.2), t1: d, text: "THE WEDGE", sub: "one sad, tiny job", col: "#E0A21E" },
-    { kind: "vectors", t0: s(26.5), t1: d, list: [{ from: add(WEDGE, [0.11, 0.005, 0.02]), to: add(WEDGE, [-0.12, 0.005 + 0.23 * FAIR.ramp.slope, 0.02]), label: "GRIP", col: "#3E9CD8" }] }], sfx: [{ t: s(25.0), type: "wood_creak", gain_db: L, dur: 1.2 }] }));
+    { kind: "vectors", t0: s(26.5), t1: d, cap: 650, list: [{ from: add(WEDGE, [0.11, 0.005, 0.02]), to: add(WEDGE, [-0.12, 0.005 + 0.23 * FAIR.ramp.slope, 0.02]), label: "GRIP", col: "#3E9CD8" }] }], sfx: [{ t: s(25.0), type: "wood_creak", gain_db: L, dur: 1.2 }] }));
 beat("devon_taps", 27.9, (s) => ({ ...GR, cam: dollyIn(cam([-13.0, 1.6, 5.6], [-15.4, 1.35, 1.6], 38), 0.08), actors: [devon(stay(DEV_STAGE), [{ t: 0, facing: 1, expr: "smirk", arms: "hips" }, { t: s(29.0), look: [0.6, -0.3] }, { t: s(30.0), arms: "tap", tr: 0.12 }, { t: s(30.9), arms: "hips" }]),
   you(stay([-11.4, 0, 1.9]), [{ t: 0, facing: -1, expr: "worried", arms: "relaxed", look: [-0.5, 0.4] }])], items: [STANDS, VOL({ wob: 0.22 }), WEDGE_IN(), BUBBLES()],
   sfx: [{ t: s(30.2), type: "tap_metal", gain_db: M }, { t: s(30.3), type: "wood_creak", gain_db: L, dur: 0.6 }] }));
@@ -92,16 +92,16 @@ beat("eye_on_bucket", 42.38, (s, d) => { const B = FAIR.bubble.bucket; return { 
 // ============================================ the judges and the glider ============================================
 const walkIn = (p: V3, t0: number, t1: number, dx = 4.5): PathKey[] => [{ t: 0, p: [p[0] + dx, 0, p[2]] }, { t: t0, p: [p[0] + dx, 0, p[2]] }, { t: t1, p }];
 beat("judges_walk", 44.14, (s, d) => { const k = cam([-1.0, 1.5, 6.6], [-3.4, 1.15, 1.9], 40); const W = (id: string, p: V3, o: number) => ({ id, mode: "walk" as const, prop: "clipboard" as const, path: [{ t: 0, p: [p[0] + 4.8, 0, p[2]] as V3 }, { t: d, p: [p[0] + 1.7 + o, 0, p[2]] as V3 }], keys: [{ t: 0, facing: -1 as const, expr: "deadpan", arms: "clipboard" as const }] });
-  return { ...G, cam: trackFollow(k, [{ t: 0, p: [-0.4, 0, 2.1] }, { t: d, p: [-3.2, 0, 2.1] }]), actors: [W("judge_head", JH, 0), W("judge_2", J2, 0.1), W("judge_3", J3, 0.05)], items: [STANDS, BROWSE(2), wipe(k, "c_mom", s(44.2), s(45.2), -1)], sfx: [{ t: s(44.3), type: "footsteps", gain_db: XL, dur: 3.5 }] }; });
+  return { ...G, cam: trackFollow(k, [{ t: 0, p: [-0.4, 0, 2.1] }, { t: d, p: [-3.2, 0, 2.1] }]), actors: [W("judge_head", JH, 0), W("judge_2", J2, 0.1), W("judge_3", J3, 0.05)], items: [STANDS, BROWSE(2)] , sfx: [{ t: s(44.3), type: "footsteps", gain_db: XL, dur: 3.5 }] }; });
 beat("judges_stop", 47.88, (s) => ({ ...G, cam: dollyIn(cam([-6.4, 1.55, 6.9], [-8.0, 1.0, 0.6], 40), 0.06),
   actors: [...JUDGES([{ t: 0, facing: -1, expr: "deadpan", arms: "clipboard" }]).map((j, i) => ({ ...j, mode: "walk" as const, path: walkIn((j.path[0].p as V3), 0, s(48.6) + i * 0.12, 1.7) })), you(stay(YOU0), [{ t: 0, facing: -1, expr: "worried", arms: "relaxed" }, { t: s(48.7), arms: "hips", expr: "smirk" }]), sam([{ t: 0, facing: 1, expr: "worried", arms: "hold_front" }, { t: s(48.8), arms: "relaxed" }])],
   items: [STANDS, VOL(), GLIDER(), BAG, THERMOS, BUBBLES(), BUCKET()], sfx: [] }));
-beat("glider_launch", 50.0, (s) => ({ ...G, dof: { amount: 0.45 }, cam: dollyIn(cam([SX + 0.5, 1.25, SZ + 2.3], [SX - 0.1, 0.92, SZ + 0.1], 34), 0.1),
+beat("glider_launch", 50.0, (s) => ({ ...G, dof: { amount: 0.45 }, cam: dollyIn(cam([SX - 0.2, 1.3, SZ + 2.6], [SX - 0.55, 0.92, SZ + 0.15], 36), 0.1),
   actors: [sam([{ t: 0, facing: 1, expr: "worried", arms: "offer", look: [0.5, -0.6] }, { t: s(50.7), arms: "tap", tr: 0.15 }]), you(stay(YOU0), [{ t: 0, facing: -1, expr: "calm", arms: "hips", look: [-0.5, -0.5] }])], items: [GLIDER({ put: [{ t: 0, v: 0.05 }, { t: s(50.6), v: 0 }] }), BAG, THERMOS],
   sfx: [{ t: s(50.7), type: "click_soft", gain_db: M }] }));
-beat("two_inches", 52.24, (s, d) => ({ ...G, cam: dollyIn(cam([SX + 0.32, TOP + 0.16, SZ + 0.75], [SX - 0.1, TOP + 0.05, SZ + 0.17], 26), 0.12), items: [GLIDER({ run: [{ t: 0, v: 0 }, { t: s(53.9), v: 0.05 }] }), THERMOS],
-  hud: [{ kind: "callout", at: [SX - 0.33, TOP + 0.07, SZ + 0.17], x: 0.74, y: 0.22, t0: s(53.0), t1: d, text: "2 INCHES", sub: "same as last night", col: "#4F8F5B" }], sfx: [{ t: s(52.3), type: "hum_low", gain_db: XL, dur: 1.6 }] }));
-beat("wobble_dies", 54.8, (s) => ({ ...G, cam: staticCam(cam([SX + 0.3, TOP + 0.15, SZ + 0.7], [SX - 0.08, TOP + 0.05, SZ + 0.17], 26)), items: [GLIDER({ run: [{ t: 0, v: 0.05 }, { t: s(55.7), v: 0.052 }] }), THERMOS],
+beat("two_inches", 52.24, (s, d) => ({ ...G, cam: dollyIn(cam([GX + 0.32, TOP + 0.16, SZ + 0.75], [GX - 0.1, TOP + 0.05, SZ + 0.17], 26), 0.12), items: [GLIDER({ run: [{ t: 0, v: 0 }, { t: s(53.9), v: 0.05 }] }), THERMOS],
+  hud: [{ kind: "callout", at: [GX - 0.33, TOP + 0.07, SZ + 0.17], x: 0.74, y: 0.22, t0: s(53.0), t1: d, text: "2 INCHES", sub: "same as last night", col: "#4F8F5B" }], sfx: [{ t: s(52.3), type: "hum_low", gain_db: XL, dur: 1.6 }] }));
+beat("wobble_dies", 54.8, (s) => ({ ...G, cam: staticCam(cam([GX + 0.3, TOP + 0.15, SZ + 0.7], [GX - 0.08, TOP + 0.05, SZ + 0.17], 26)), items: [GLIDER({ run: [{ t: 0, v: 0.05 }, { t: s(55.7), v: 0.052 }] }), THERMOS],
   hud: [{ kind: "pop", text: "...", t0: s(55.8), t1: 9, x: 0.6, y: 0.4, size: 0.08, col: "#FFFFFF" }], sfx: [{ t: s(55.7), type: "click_soft", gain_db: L }] }));
 beat("silence", 56.02, () => ({ ...G, cam: dollyIn(cam([-7.6, 1.45, 5.4], [-7.4, 1.25, 1.3], 40), 0.04), actors: [...JUDGES([{ t: 0, facing: -1, expr: "deadpan", arms: "clipboard", look: [-0.6, -0.4] }], { calm: true }), you(stay(YOU0), [{ t: 0, facing: -1, expr: "deadpan", arms: "relaxed" }]), sam([{ t: 0, facing: 1, expr: "deadpan", arms: "relaxed", look: [0.3, -0.5] }])],
   items: [STANDS, GLIDER({ run: [{ t: 0, v: 0.052 }] }), BAG, THERMOS], sfx: [] }));
@@ -138,10 +138,10 @@ beat("push_off", 86.74, (s, d) => ({ ...G, dof: { amount: 0.4 }, cam: dollyIn(fr
     { kind: "vectors", t0: s(87.4), t1: d, list: [{ from: add(PUSH_AT, [0.1, 0.95, 0.12]), to: add(PUSH_AT, [0.8, 0.95, 0.12]), label: "GLIDE", col: "#3E9CD8" }] }], // ... the leg pushes back: you glide +x
   sfx: [{ t: s(87.4), type: "sneaker_chirp", gain_db: M, dur: 0.4 }] }));
 beat("glide", 88.64, (s, d) => { const p: PathKey[] = [{ t: 0, p: [-6.3, 0, 0.6] }, { t: d, p: [-2.8, 0, 0.85] }], k = frame([-6.3, 0, 0.6], { size: "ls", angle: "low", lens: "wide", yaw: -28, side: 0.12 });
-  return { ...GA, cam: trackFollow(k, pts(p)), actors: [you(p, [{ t: 0, facing: 1, expr: "proud", arms: "balance", stance: "surf" }])], items: [STANDS, { kind: "crowd", q: 0.75, soft: 1.3, list: [one("c_bob", "cheer_hands_up", -4.6, -1.1, { v: 1 }), one("c_afro", "stand_watch", -2.4, 2.7, { v: 2, flip: true }), one("marcus", "cheer_hands_up", -3.6, -1.15, { v: 0 })] }],
+  return { ...G, cam: trackFollow(k, pts(p)), actors: [you(p, [{ t: 0, facing: 1, expr: "proud", arms: "balance", stance: "surf" }])], items: [STANDS, { kind: "crowd", q: 0.75, soft: 1.3, list: [one("c_bob", "cheer_hands_up", -4.6, -1.1, { v: 1 }), one("c_afro", "stand_watch", -2.4, 2.7, { v: 2, flip: true }), one("marcus", "cheer_hands_up", -3.6, -1.15, { v: 0 })] }],
     hud: [{ kind: "streaks", n: 10, soft: true }], vfx: [{ kind: "speed", t0: 0.2, t1: d, dir: 1 }], sfx: [{ t: 0.05, type: "slide_sweep", gain_db: M, dur: 3.6 }] }; });
 beat("spin_circle", 92.46, (s, d) => { const c: V3 = [-2.2, 0, 1.45], R = 0.62, n = 9, p: PathKey[] = Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + (i / n) * 2 * Math.PI; return { t: (i / n) * Math.min(d, 2.0), p: [c[0] + R * Math.sin(a + Math.PI / 2) * 0 + R * Math.cos(a), 0, c[2] + R * Math.sin(a)] as V3 }; });
-  return { ...GA, cam: { a: cam([-2.0, 6.6, 3.9], [-2.2, 0, 1.4], 40), b: cam([-2.1, 6.0, 3.4], [-2.2, 0, 1.4], 40), ease: "inout" }, actors: [you(p, [{ t: 0, facing: 1, expr: "proud", arms: "balance", stance: "surf" }, { t: 0.45, facing: -1, tr: 0.08 }, { t: 0.9, facing: 1, tr: 0.08 }, { t: 1.35, facing: -1, tr: 0.08 }, { t: 1.8, facing: 1, tr: 0.08 }])], items: [STANDS],
+  return { ...GA, cam: orbitArc(frame(c, { size: "ls", angle: "high", yaw: -30 }), 50, d), actors: [you(p, [{ t: 0, facing: 1, expr: "proud", arms: "balance", stance: "surf" }, { t: 0.45, facing: -1, tr: 0.08 }, { t: 0.9, facing: 1, tr: 0.08 }, { t: 1.35, facing: -1, tr: 0.08 }, { t: 1.8, facing: 1, tr: 0.08 }])], items: [STANDS],
     hud: [{ kind: "pop", text: "360°", t0: 0.9, t1: d, x: 0.78, y: 0.2, size: 0.1, col: "#3E9CD8" }], sfx: [{ t: 0.1, type: "whoosh_fast", gain_db: L }] }; });
 beat("land", 94.6, (s, d) => { const LAND: V3 = [SX + 1.45, 0, 0.72], p: PathKey[] = [{ t: 0, p: [-5.6, 0, 1.3], ease: "out" }, { t: s(95.9), p: LAND }];
   return { ...G, cam: trackFollow(cam([-6.0, 1.75, 6.4], [-6.0, 0.85, 1.0], 40), pts(p)), actors: [you(p, [{ t: 0, facing: -1, expr: "proud", arms: "balance", stance: "surf" }, { t: s(95.9), stance: "stand", arms: "hips", tr: 0.25 }]), ...JUDGES([{ t: 0, facing: -1, expr: "shock", arms: "clipboard" }])], items: [STANDS, BAG, THERMOS, GLIDER()],
@@ -154,7 +154,7 @@ beat("jaw_drop", 100.38, (s) => ({ ...GR, dof: { amount: 0.5 }, cam: punchIn(fra
 const LAND: V3 = [SX + 1.45, 0, 0.72];
 beat("big_bow", 102.5, (s, d) => ({ ...G, cam: orbitArc(cam([-5.8, 1.1, 4.0], [-7.6, 0.95, 0.7], 40), -10, d), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "proud", arms: "hips" }, { t: s(103.2), stance: "bow", arms: "relaxed", tr: 0.3 }, { t: s(104.4), stance: "stand", arms: "cheer", expr: "proud", tr: 0.3 }])], items: [STANDS, BAG, THERMOS, GLIDER()],
   sfx: [{ t: s(104.3), type: "crowd_cheer", gain_db: L, dur: 1.8 }] }));
-beat("one_clap", 106.2, (s) => ({ ...G, dof: { amount: 0.5 }, cam: dollyIn(cam([-3.4, 1.5, 0.6], [-3.6, 1.2, -3.0], 40), 0.06), items: [STANDS, { kind: "crowd", q: 0.85, list: [one("c_puffs", "cheer_hands_up", -3.6, -2.2, { v: 0 }), one("c_locs", "stand_watch", -4.4, -2.3, { v: 1 }), one("c_hood", "stand_watch", -2.8, -2.25, { v: 2 })] }],
+beat("one_clap", 106.2, (s) => ({ ...G, dof: { amount: 0.5 }, cam: dollyIn(cam([-3.6, 1.3, 5.9], [-3.6, 1.05, 2.4], 40), 0.06), items: [STANDS, { kind: "crowd", q: 0.85, list: [one("c_puffs", "cheer_hands_up", -3.6, 2.45, { v: 0 }), one("c_locs", "stand_watch", -4.5, 2.35, { v: 1 }), one("c_hood", "stand_watch", -2.7, 2.4, { v: 2, flip: true })] }],
   hud: [{ kind: "pop", text: "clap", t0: s(106.25), t1: s(107.2), x: 0.48, y: 0.3, size: 0.08, col: "#FFFFFF" }, { kind: "pop", text: "x 10", t0: s(107.3), t1: 9, x: 0.66, y: 0.24, size: 0.1 }], sfx: [{ t: s(106.25), type: "clap_single", gain_db: M }, { t: s(107.3), type: "applause_small", gain_db: L, dur: 0.8 }] }));
 beat("chanting", 108.2, (s, d) => { const k = cam([-5.2, 2.4, 5.4], [-4.6, 1.8, -6.6], 46);
   return { ...G, cam: dollyIn(k, 0.05), items: [{ ...STANDS, list: gymStands(5).map((c) => ({ ...c, pose: "cheer_hands_up" as CrowdPose })) }, wipe(k, "c_grandpa", s(108.25), s(109.2), 1)],
@@ -175,7 +175,7 @@ beat("relax_maam", 128.52, (s, d) => ({ ...G, dof: { amount: 0.5 }, cam: dollyIn
   hud: [talk("d", 0.72, 0.22, [0.5, 0.4], s(128.5), d, "Relax, ma'am.", 0.066)], sfx: [] }));
 beat("clown", 129.82, (s, d) => ({ ...G, cam: dollyIn(cam([-5.9, 1.4, 4.2], [-7.2, 1.15, 0.7], 40), 0.06), actors: [devon(stay(DEV_FLOOR), [{ t: 0, facing: -1, expr: "smirk", arms: "point", look: [-0.5, 0] }], { talk: [[s(129.84), s(132.1)]] }), you(stay(LAND), [{ t: 0, facing: 1, expr: "proud", arms: "hips" }])], items: [STANDS, BAG, THERMOS, GLIDER()],
   hud: [talk("d", 0.78, 0.2, [0.62, 0.4], s(129.8), d, "That booth is just\ncardboard carried\nby a clown.", 0.054)], sfx: [] }));
-beat("kids_laugh", 132.86, (s) => ({ ...G, cam: dollyIn(cam([-3.0, 1.45, 1.4], [-3.4, 1.2, -2.4], 40), 0.05), items: [STANDS, { kind: "crowd", q: 0.85, list: [one("c_spiky", "gossip", -3.9, -2.2, { v: 0 }), one("c_puffs", "gossip", -3.1, -2.3, { v: 1, flip: true }), one("c_hood", "gossip", -2.2, -2.2, { v: 2 })] }],
+beat("kids_laugh", 132.86, (s) => ({ ...G, cam: dollyIn(cam([-3.1, 1.35, 5.8], [-3.2, 1.05, 2.4], 40), 0.05), items: [STANDS, { kind: "crowd", q: 0.85, list: [one("c_spiky", "gossip", -4.0, 2.4, { v: 0 }), one("c_puffs", "gossip", -3.2, 2.5, { v: 1, flip: true }), one("c_hood", "gossip", -2.4, 2.4, { v: 2 })] }],
   hud: [{ kind: "pop", text: "ha ha", t0: s(133.0), t1: 9, x: 0.4, y: 0.26, size: 0.07, col: "#FFFFFF" }], sfx: [{ t: s(133.0), type: "kids_laugh", gain_db: L, dur: 1.2 }] }));
 beat("chuckle", 134.26, (s) => ({ ...G, dof: { amount: 0.5 }, cam: dollyIn(frame(LAND, { size: "mcu", scale: YS, yaw: -10, side: 0.14 }), 0.06), actors: [you(stay(LAND), [{ t: 0, facing: -1, expr: "smirk", arms: "hips" }, { t: s(134.5), expr: "proud", tilt: -0.04 }], { talk: [[s(134.4), s(135.8)]] })], items: [STANDS], sfx: [] }));
 beat("glance_back", 136.2, (s) => ({ ...G, cam: dollyIn(frame(LAND, { size: "mcu", scale: YS, yaw: -14, side: 0.12 }), 0.14), actors: [you(stay(LAND), [{ t: 0, facing: -1, expr: "proud", arms: "hips" }, { t: s(136.8), facing: 1, expr: "calm", tr: 0.15 }, { t: s(137.6), expr: "worried" }])], items: [STANDS], sfx: [] }));
@@ -183,16 +183,16 @@ beat("not_laughing", 138.46, () => ({ ...G, dof: { amount: 0.6 }, cam: dollyIn(f
 beat("notebook_shut", 140.38, (s) => ({ set: "insert", hud: [{ kind: "notebook", shut: s(141.2), view: [{ t: 0, x: 1000, y: 680, s: 0.72 }, { t: s(142.8), x: 760, y: 680, s: 0.8 }] }], sfx: [{ t: s(141.3), type: "paper_flip", gain_db: M }, { t: s(142.1), type: "book_thump", gain_db: L }] }));
 beat("cover", 143.5, (s) => ({ set: "insert", hud: [{ kind: "notebook", cover: true, view: [{ t: 0, x: 500, y: 520, s: 0.95 }, { t: s(144.3), x: 560, y: 1000, s: 1.15 }, { t: s(146.2), x: 500, y: 470, s: 1.25 }] }], sfx: [] }));
 beat("scrap", 148.88, (s) => ({ ...G, dof: { amount: 0.55 }, cam: dollyIn(frame(SAM0, { size: "mcu", scale: 0.86, yaw: 10, side: -0.12 }), 0.08), actors: [sam([{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "relaxed", look: [0.3, -0.7] }, { t: s(149.2), arms: "offer", tr: 0.25 }], { prop: "scrap" })], items: [THERMOS], sfx: [{ t: s(149.3), type: "paper_rustle", gain_db: L }] }));
-beat("behind_thermos", 151.38, (s, d) => ({ ...G, dof: { amount: 0.55 }, cam: dollyIn(cam([SX - 0.45, TOP + 0.4, SZ + 1.35], [SX - 0.62, TOP + 0.15, SZ + 0.24], 28), 0.1),
+beat("behind_thermos", 151.38, (s, d) => ({ ...G, dof: { amount: 0.55 }, cam: dollyIn(cam([TH[0] + 0.95, 1.4, SZ + 2.5], [TH[0] - 0.12, 0.98, SZ + 0.3], 36), 0.1),
   actors: [sam([{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "offer", look: [0.3, -0.7] }, { t: s(151.9), arms: "tap", tr: 0.3 }], { prop: "scrap", propOff: s(152.5) })], items: [THERMOS, GLIDER()],
-  hud: [{ kind: "callout", at: [SX - 0.62, TOP + 0.2, SZ + 0.24], x: 0.76, y: 0.24, t0: s(152.6), t1: d, text: "HIDDEN", sub: "behind the silver tape", col: "#8A929C" }], sfx: [] }));
+  hud: [{ kind: "callout", at: [TH[0], TOP + 0.2, TH[2]], x: 0.76, y: 0.24, t0: s(152.6), t1: d, text: "HIDDEN", sub: "behind the silver tape", col: "#8A929C" }], sfx: [] }));
 beat("grin_drops", 153.44, (s) => ({ ...G, dof: { amount: 0.6 }, cam: dollyIn(frame(LAND, { size: "cu", scale: YS, yaw: -10, side: 0.1 }), 0.1), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "proud", arms: "hips" }, { t: s(153.9), expr: "worried", lid: 0.3, arms: "relaxed", tr: 0.5 }])], sfx: [] }));
 beat("didnt_save", 155.8, () => ({ ...G, dof: { amount: 0.6 }, cam: dollyIn(frame(LAND, { size: "mcu", scale: YS, yaw: -6, side: 0.06 }), 0.03), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "relaxed", look: [0.2, -0.5] }], { calm: true })], items: [STANDS], sfx: [] }));
 beat("invisible", 157.52, (s, d) => ({ ...G, cam: pullBack(cam([-7.4, 1.2, 3.0], [-8.4, 1.0, 0.3], 38), 0.4), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "relaxed" }]), sam([{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "hold_front" }], { prop: "book_notebook", calm: true })], items: [STANDS, BAG, THERMOS, GLIDER(), BUBBLES()],
   sfx: [] }));
 
 // ============================================ let Sam explain ============================================
-const SAM_UP: V3 = [SX - 0.15, 0, 0.82], YOU_BACK: V3 = [-10.75, 0, 1.02];
+const SAM_UP: V3 = [SX - 0.15, 0, 0.82], YOU_BACK: V3 = [-10.3, 0, 1.4];
 beat("turn_judges", 160.92, (s) => ({ ...G, cam: dollyIn(cam([-5.6, 1.4, 4.4], [-7.6, 1.1, 0.8], 40), 0.06), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "worried", lid: 0.3, arms: "relaxed" }, { t: s(161.3), facing: 1, expr: "calm", tr: 0.15 }, { t: s(162.7), arms: "point", tr: 0.15, look: [-0.8, 0] }]), ...JUDGES()], items: [STANDS, BAG, THERMOS, GLIDER()], sfx: [] }));
 beat("forget_sliding", 164.8, (s, d) => ({ ...G, dof: { amount: 0.5 }, cam: dollyIn(frame(LAND, { size: "mcu", scale: YS, yaw: 12, side: -0.14 }), 0.06), actors: [you(stay(LAND), [{ t: 0, facing: 1, expr: "calm", arms: "talk_open" }], { talk: [[s(164.82), s(166.3)]] })], items: [STANDS],
   hud: [talk("y", 0.74, 0.22, [0.54, 0.42], s(164.78), d, "Actually, forget\nthe sliding.", 0.062)], sfx: [] }));
@@ -214,7 +214,7 @@ beat("sneeze", 179.26, (s) => ({ ...G, dof: { amount: 0.5 }, cam: withShake(punc
 beat("elbow_clip", 182.38, (s) => { const B = FAIR.bubble.bucket; return { ...G, cam: dollyIn(cam([B[0] + 1.2, 0.95, B[2] + 1.9], [B[0] - 0.2, 0.78, B[2]], 36), 0.1),
   actors: [FRESHMAN([{ t: 0, facing: 1, expr: "shock", arms: "cover_mouth", tilt: -0.2 }, { t: s(182.6), arms: "shield", tr: 0.12 }])], items: [BUCKET({ tip: s(TIP), slow: 2.2 })], sfx: [{ t: s(182.8), type: "plastic_knock", gain_db: M }] }; });
 beat("bucket_tips", 186.36, (s) => { const B = FAIR.bubble.bucket; return { ...G, cam: dollyIn(cam([B[0] + 1.0, 0.6, B[2] + 1.4], [B[0] + 0.15, 0.4, B[2]], 34), 0.12), items: [BUCKET({ tip: s(TIP), slow: 2.2 }), FLOOD({ t0: s(FLOOD0) })], sfx: [{ t: s(186.5), type: "slosh", gain_db: M, dur: 1.4 }] }; });
-beat("tidal_wave", 187.92, (s, d) => { const k = cam([-9.0, 0.32, 3.6], [-10.8, 0.12, 0.9], 34);
+beat("tidal_wave", 187.92, (s, d) => { const k = cam([-8.2, 0.85, 4.6], [-10.9, 0.4, 0.9], 40);
   return { ...G, step: 1, cam: dollyIn(k, 0.12), actors: [you(stay(YOU_BACK), [{ t: 0, facing: 1, expr: "calm", arms: "relaxed", look: [0.4, 0] }, { t: s(192.6), look: [-0.2, -0.9], expr: "worried" }])], items: [BUCKET({ tip: s(TIP), slow: 2.2 }), FLOOD({ t0: 0 }), BUBBLES()],
     hud: [{ kind: "callout", on: ["you", "shoe_near"], x: 0.78, y: 0.78, t0: s(192.8), t1: d, text: "BUBBLE MIX", sub: "under both soles", col: "#C2408A" }], sfx: [{ t: 0.1, type: "wave_swash", gain_db: M, dur: 5.5 }] }; });
 beat("cut_10", 194.34, (s) => ({ set: "insert", hud: [{ kind: "cutaway", title: "YOUR SNEAKER, TWO FLOORS", sides: [CUT_SIDE.youShoe({ name: "WAX ONLY" }), CUT_SIDE.soapShoe()], t0: -0.05, from: [0.5, 0.8] }], sfx: [{ t: 0.05, type: "whoosh_fast", gain_db: L }] }));

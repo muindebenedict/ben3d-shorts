@@ -304,7 +304,6 @@
    "frames": 53,
    "set": "gym_fair",
    "actors": [
-    "you",
     "sam"
    ],
    "items": [
@@ -335,7 +334,6 @@
     "judge_3"
    ],
    "items": [
-    "crowd",
     "crowd",
     "crowd"
    ],
@@ -845,7 +843,7 @@
    "end_sec": 92.467,
    "from_frame": 2659,
    "frames": 115,
-   "set": "gym_aisle",
+   "set": "gym_fair",
    "actors": [
     "you"
    ],
@@ -2058,7 +2056,6 @@
     "screamer"
    ],
    "items": [
-    "crowd",
     "crowd"
    ],
    "hud": [

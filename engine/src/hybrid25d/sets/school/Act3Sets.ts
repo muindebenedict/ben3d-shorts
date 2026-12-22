@@ -17,7 +17,7 @@ export const FAIR = {
   ramp: { top: TOP, foot: FOOT, z0: 0.45, z1: 1.95, h: STAGE_H, slope: STAGE_H / (FOOT - TOP) },
   bubble: { table: [-12.85, 0, -0.45] as V3, crate: [-11.45, 0, 0.32] as V3, bucket: [-11.45, 0.5, 0.32] as V3 },
   sam: { x: -9.0, z: -0.3, top: TABLE.h }, rowA: [-5.9, -3.4, -0.9], rowB: [-9.6, -7.0, -4.4, -1.8], rowBz: 3.25,
-  judges: GYM.judges, podium: [12.4, 0, -2.7] as V3, cone: [-10.15, 0, 2.6] as V3,
+  judges: GYM.judges, podium: [12.4, 0, -2.7] as V3, cone: [-2.6, 0, 3.15] as V3,
 };
 /** height of the ramp deck at x (0 on the gym floor, STAGE_H on the stage) */
 export const fairY = (x: number) => (x >= FOOT ? 0 : x <= TOP ? STAGE_H : (FOOT - x) * FAIR.ramp.slope);
