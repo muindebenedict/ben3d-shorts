@@ -40,7 +40,7 @@
 | `moves3.ts` | gaits and body acts | `GAITS3`, `ACTS3`, `footfalls`, `crowdAct`; actor fields `gait`, `acts` |
 | `speech3.ts` | word timings -> mouth, brows, nods, hands | `wordsOf`, `castSpeech`, `listenKeys`, `cutPoints`, `accents`; actor field `speech` |
 | `camera3.ts` `lighting3.ts` | shots, pacing, safe boxes, light bands | `cam3`, `both`, `PACING3`, `SAFE3`, `cutPlan3`, `pacingCheck`, `LIGHT3`, `mixLight` |
-| `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 35 sets | `SPOT3`, `SET_IDS3` |
+| `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 36 sets | `SPOT3`, `SET_IDS3` |
 | `vehicles3.tsx` | item `vehicle3` | `VEHICLES3`, `rideTrack(v, seat)`, `rideAt`, `yawOf` |
 | `cel3.tsx` `fx3.tsx` `animals3.tsx` | live canvas card, item `fx3`, item `animal3` | `CelCard`, `FX3`, `fxLanding`, `fxSuperSpeed`, `fxSteps`, `ANIMAL_IDS3` |
 | `devices3.tsx` | 29 HUD devices + 40 icons | `DEVICE_IDS3`, `ICONS3`, `Icon3`, `DRAWINGS3` |
