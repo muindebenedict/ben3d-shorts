@@ -5,7 +5,7 @@ import { INK, SKIN, WORLD } from "./palette";
 import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } from "./metrics";
 import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT, mix as mixSkin } from "./face2d";
 import { clamp01, lerp } from "./motion";
-import { P2, ink, fillInk, tube, fillet, headOf, ik2 } from "./draw";
+import { P2, ink, fillInk, tube, fillet, taperTube, headOf, ik2 } from "./draw";
 import { drawFaceFx, drawHeadFx3 } from "./face3";
 import { drawHand3, isHand3, HandShape3 } from "./hands3";
 import { drawProp, PropKind } from "./parts/props";
@@ -41,6 +41,8 @@ export type Pose2D = {
   mark?: StateMark; headTint?: { col: string; k: number }; // persistent gag mark on the cheek; whole-head emotion wash (embarrassed pink, rage red, sick green)
   coat?: { k: number; drip: number }; tapeLoop?: number; socks?: string; // Act 4+: red foam all over, Sam's tape loop on the near elbow (value = swing, rad), socks instead of shoes
   headSq?: [number, number]; // head squash / stretch about the chin (x, y scale): takes, hits, gulps
+  bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
+  hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -156,45 +158,65 @@ function limbBands(c: CanvasRenderingContext2D, path: P2[], w: number, col: stri
 }
 function limbStripe(c: CanvasRenderingContext2D, path: P2[], off: number, w: number, col: string) { c.beginPath(); path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, x = p[0] - (dy / d) * off, y = p[1] + (dx / d) * off; i ? c.lineTo(x, y) : c.moveTo(x, y); }); ink(c, w, col); }
 
+/** a point of the shoulder frame -> figure units (lean, spine curve, weight shift, facing) */
+const toFigure = (pose: Pose2D, cast: CastDef, hip: P2, px: number, py: number): P2 => { let x = px - hip[0], y = py - hip[1]; const b = pose.bend ?? 0, L = pose.lean + (cast.stoop ?? 0);
+  if (b) { const SL = cast.P.shoulderY - (pose.seatY ?? cast.P.hipY), [sx, sy] = spinePt(b, SL, 1), qx = x, qy = y + SL; x = sx + qx * Math.cos(b) - qy * Math.sin(b); y = sy + qx * Math.sin(b) + qy * Math.cos(b); }
+  return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0) + (pose.hipX ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy]; };
 /** where the rig puts a palm: figure-height units from the feet, x to screen right, y up (straps, sparks and items attach here) */
 export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
-  const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
+  const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const shY = -P.shoulderY + pose.hipDrop + 0.012, s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j, e } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
-  const x = e[0] + Math.cos(a) * P.hand * 0.5 - hip[0], y = e[1] + Math.sin(a) * P.hand * 0.5 - hip[1], L = pose.lean + (cast.stoop ?? 0);
-  return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
+  return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** where the rig puts an elbow (same units as handPoint): contact checks for knocks and jabs */
 export function elbowPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
-  const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
+  const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, -P.shoulderY + pose.hipDrop + 0.012], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]);
-  const x = j[0] - hip[0], y = j[1] - hip[1], L = pose.lean + (cast.stoop ?? 0);
-  return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
+  return toFigure(pose, cast, hip, j[0], j[1]);
 }
 /** where the rig draws a worn part (visible middle of it): same units as handPoint. Callout pointers attach here, so they follow the prop */
 export type BodyPart = "pack" | "shoe_near" | "shoe_far";
 export function partPoint(cast: CastDef, pose: Pose2D, part: BodyPart): P2 {
-  const P = cast.P, k = viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k);
+  const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k);
   if (part !== "pack") { const near = part === "shoe_near", lp = near ? pose.legNear : pose.legFar, hx = near ? lerp(-P.hipW, -0.012, k) : lerp(P.hipW, 0.02, k); return [pose.facing * (hx + lp.foot[0] + (k < 0.2 ? 0 : P.shoeL * 0.22) + (pose.ox ?? 0)), lp.foot[1] + P.shoeH * 0.62]; }
-  const hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop], x = (k < 0.2 ? -shW : -shW * 0.95 - 0.055 * k - 0.072) - hip[0], y = -P.shoulderY + pose.hipDrop - (pose.packDy ?? 0) + 0.145 - hip[1], L = pose.lean + (cast.stoop ?? 0);
-  return [pose.facing * (hip[0] + x * Math.cos(L) - y * Math.sin(L) + (pose.ox ?? 0)), -(hip[1] + x * Math.sin(L) + y * Math.cos(L)) * pose.sy];
+  const hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
+  return toFigure(pose, cast, hip, k < 0.2 ? -shW : -shW * 0.95 - 0.055 * k - 0.072, -P.shoulderY + pose.hipDrop - (pose.packDy ?? 0) + 0.145);
 }
+// ---------- fluid body (fluid3.ts): one curved back, soft limbs ----------
+/** point of the bent spine, from the hip: u = 0 hips .. 1 shoulders (above 1 it goes on straight). y is up = negative */
+const spinePt = (bend: number, L: number, u: number): P2 => { if (Math.abs(bend) < 1e-4) return [0, -L * u]; const q = Math.min(1, u), a = bend * q, R = L / bend, x = R * (1 - Math.cos(a)), y = -R * Math.sin(a), r = (u - q) * L; return [x + r * Math.sin(bend), y - r * Math.cos(bend)]; };
+let LAYER: HTMLCanvasElement | null = null;
+/** draws a torso straight on a side canvas, then lays it along the bent spine in thin rows: every garment bends without knowing it */
+function bentLayer(c: CanvasRenderingContext2D, body: BodyCtx, f: (b: BodyCtx) => void, bend: number, L: number, shW: number, hem = 0) {
+  const m = c.getTransform(), q = Math.max(0.2, Math.hypot(m.c, m.d)), H = body.H, hw = Math.max(0.3 * H, shW * 2.4), up = L * 1.32, dn = Math.max(0.05 * H, body.hemY - body.hip[1] + 0.09 * H), W = Math.ceil(2 * hw * q), HH = Math.ceil((up + dn) * q);
+  if (!LAYER) LAYER = document.createElement("canvas"); if (LAYER.width < W) LAYER.width = W; if (LAYER.height < HH) LAYER.height = HH;
+  const l = LAYER.getContext("2d")!; l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, LAYER.width, LAYER.height); l.save(); l.setTransform(q, 0, 0, q, hw * q, up * q); l.translate(0, -body.hip[1]); f({ ...body, c: l }); l.restore();
+  const N = Math.max(12, Math.ceil(HH / 5)), rh = HH / N, lap = 1.5; // rows from the hem up; each overlaps the one below
+  for (let i = N - 1; i >= 0; i--) { const y0 = i * rh, y1 = Math.min(HH, y0 + rh + lap), mid = (y0 + rh / 2) / q - up, u = -mid / L, [x, y] = spinePt(bend, L, u), a = bend * Math.max(0, Math.min(1, u));
+    const s = u < 0 && hem ? Math.min(1, mid / (0.07 * H)) : 0, q2 = hem * s * s * (3 - 2 * s); // below the hips the cloth hangs down (hem = angle back to the vertical)
+    c.save(); c.translate(u < 0 ? mid * Math.sin(q2) : x, body.hip[1] + (u < 0 ? mid * Math.cos(q2) : y)); if (a || q2) c.rotate(a - q2); c.drawImage(LAYER, 0, y0, W, y1 - y0, -hw, -rh / 2 / q, 2 * hw, (y1 - y0) / q); c.restore(); }
+}
+/** elbow and knee as one soft curve instead of a corner: `cap` = share of each bone that belongs to the bend */
+const softLimb = (a: P2, j: P2, b: P2, cap: number) => fillet(a, j, b, 1e6, 14, cap);
+const softJoint = (a: P2, j: P2, b: P2, cap: number): P2 => [j[0] + ((a[0] - j[0]) * cap + (b[0] - j[0]) * cap) / 4, j[1] + ((a[1] - j[1]) * cap + (b[1] - j[1]) * cap) / 4];
+
 // ---------- full character ----------
 export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: Pose2D) {
-  const H = FIG_PX * cast.scale, P = cast.P, k = viewK(pose.view), lw = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * cast.scale)) * (STYLE.polish ? 1.15 : 1);
+  const H = FIG_PX * cast.scale, P = cast.P, k = pose.bodyK ?? viewK(pose.view), lw = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * cast.scale)) * (STYLE.polish ? 1.15 : 1);
   const SK = cast.skin ?? SKIN, ws = cast.ws ?? 1;
   c.save();
   c.translate(CANVAS_W / 2, canvasOf(cast).foot);
   c.scale(pose.facing, 1); if (pose.ox) c.translate(pose.ox * H, 0);
   const sx = 1 / Math.sqrt(pose.sy); c.scale(sx, pose.sy); // volume-preserving squash/stretch about the feet
   const Y = (v: number) => -v * H;
-  const hipX = 0, hipY = Y(pose.seatY ?? P.hipY) + pose.hipDrop * H;
-  const hip: P2 = [hipX, hipY];
+  const hipX = (pose.hipX ?? 0) * H, hipY = Y(pose.seatY ?? P.hipY) + pose.hipDrop * H;
+  const hip: P2 = [0, hipY]; // upper-body frame; hipX moves that whole frame over the planted feet
   // hips in view
   const hipNear = lerp(-P.hipW, -0.012, k) * H, hipFar = lerp(P.hipW, 0.02, k) * H;
   const legPts = (lp: LegPose, hx: number) => {
-    const p0: P2 = [hx, hipY], front = k < 0.2, wl = front ? lp.wall ?? 0 : 0;
+    const p0: P2 = [hx + hipX, hipY], front = k < 0.2, wl = front ? lp.wall ?? 0 : 0;
     // front view: forward/back foot travel is depth, not screen x -> feet stay under the hips (straight legs, no () bowing)
     const ank: P2 = [hx + (front ? lp.foot[0] * 0.25 : lp.foot[0]) * H, Y(lp.foot[1] + P.shoeH * 0.62)];
     if (wl > 0) { ank[0] = lerp(ank[0], Math.sign(hx || 1) * (lp.foot[0] - P.shoeH * 0.62) * H, wl); ank[1] = lerp(ank[1], Y(lp.foot[1]), wl); }
@@ -215,14 +237,14 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const drawLeg = (lp: LegPose, hx: number) => {
     const { p0, j, e } = legPts(lp, hx);
     const L = P.shoeL * H * lerp(0.8, 1, k), h = P.shoeH * H, wl = k < 0.2 ? lp.wall ?? 0 : 0;
-    const leg = fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws;
+    const fl = !!STYLE.fluid, leg = fl ? softLimb(p0, j, e, 0.5) : fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws;
     if (cast.pants.shorts) { tube(c, leg, lW * 0.8, SK, lw); const sock = headOf([...leg].reverse(), P.shin * H * 0.42).reverse(); tube(c, sock, lW * 0.86, cast.pants.shorts, lw, "#D9DCE8", -1); const sho = headOf(leg, P.thigh * H * 1.04), run = (l: P2[]) => { c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); }; // wide leg with a straight open hem
       c.save(); run(sho); ink(c, 0.01); c.lineCap = "butt"; c.lineJoin = "round"; run(sho); c.lineWidth = lW * 1.24 + 2 * lw; c.strokeStyle = INK; c.stroke(); const inn = headOf(leg, P.thigh * H * 1.04 - lw); run(inn); c.lineWidth = lW * 1.24; c.strokeStyle = cast.pants.fill; c.stroke(); run(inn.map(([x, y]) => [x - lW * 0.3, y] as P2)); c.lineWidth = lW * 0.5; c.strokeStyle = cast.pants.fold; c.stroke(); c.restore(); c.beginPath(); c.arc(sho[0][0], sho[0][1], lW * 0.62, 0, 7); c.fillStyle = cast.pants.fill; c.fill(); }
-    else tube(c, leg, lW, cast.pants.fill, lw, cast.pants.fold, -1);
+    else (fl ? taperTube : tube)(c, leg, lW, cast.pants.fill, lw, cast.pants.fold, -1);
     if (cast.pants.side) limbStripe(c, cast.pants.shorts ? headOf(leg, P.thigh * H * 0.98) : leg, (k < 0.2 ? (hx < 0 ? 0.3 : -0.3) : 0.02) * lW, lW * 0.15, cast.pants.side);
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;
       c.beginPath(); c.moveTo(cx - uy * w2 * 0.55, cy + ux * w2 * 0.55); c.lineTo(cx + uy * w2 * 0.55, cy - ux * w2 * 0.55); ink(c, 0.013 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.5, cy + ux * w2 * 0.5); c.lineTo(cx + uy * w2 * 0.5, cy - ux * w2 * 0.5); ink(c, 0.013 * H, cast.pants.cuff); }
-    if (STYLE.polish) crease(c, p0, j, e, P.limbW * H * ws, lw);
+    if (STYLE.polish) crease(c, p0, fl ? softJoint(p0, j, e, 0.5) : j, e, P.limbW * H * ws, lw);
     if (wl > 0) { const sd = hx < 0 ? -1 : 1; c.save(); c.translate(lerp(e[0], sd * lp.foot[0] * H, wl), Y(lp.foot[1])); c.scale(sd, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lerp(lp.pitch ?? 0, Math.PI / 2, wl)); c.restore(); }
     else if (k < 0.2) { c.save(); c.translate(e[0], Y(lp.foot[1])); c.scale(hx < 0 ? -1 : 1, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lp.pitch ?? 0); c.restore(); } // front: feet splay outward
     else drawShoe(c, e[0], Y(lp.foot[1]), L, h, k, lw, pose, lp.pitch ?? 0);
@@ -235,6 +257,9 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   // seated front view: shoulder anchors sit a touch lower and narrower so the sleeve caps never hunch up toward the chin
   const seatFront = k < 0.2 && pose.seatY !== undefined, shDy = (seatFront ? 0.026 : 0.012) * H, shIn = seatFront ? 0.008 * H : 0;
   const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H + shIn, shY + shDy], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H - shIn, shY + shDy];
+  // spine curve: where the shoulders end up when the back bends (origin = hip, angle grows from the hips up)
+  const bend = pose.bend ?? 0, SL = hipY - shY, chestAt = spinePt(bend, SL, 1), toChest = () => { if (!bend) return; c.translate(chestAt[0], hipY + chestAt[1]); c.rotate(bend); c.translate(0, -shY); };
+  const torsoLayer = (f: (b: BodyCtx) => void) => { if (!bend) f(body); else bentLayer(c, body, f, bend, SL, shW, pose.hem); };
   const armPts = (ap: ArmPose, s: P2, outward: number) => {
     const fx = k < 0.2 ? outward : 1; // front view: +x means outward for each arm
     let tgt: P2 = [s[0] + fx * ap.hand[0] * H, s[1] - ap.hand[1] * H];
@@ -290,11 +315,11 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     pp("pre"); if (loopOn) drawTapeLoop(c, "back", j, H, lw, pose.tapeLoop);
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
-    const aw = P.armW * H * ws, path = fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
+    const aw = P.armW * H * ws, fl = !!STYLE.fluid, path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
     if (cast.sleeve.short && STYLE.polish) { tube(c, path, aw * 0.86, SK, lw); shortSleeve(c, path, aw, P.upperArm * H * 0.66, lw, cast.sleeve.fill, cast.sleeve.fold); }
     else if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
-    else tube(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
-    if (STYLE.polish && !cast.sleeve.short) crease(c, s, j, e, aw, lw);
+    else (fl ? taperTube : tube)(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
+    if (STYLE.polish && !cast.sleeve.short) crease(c, s, fl ? softJoint(s, j, e, 0.62) : j, e, aw, lw);
     if (loopOn) drawTapeLoop(c, "front", j, H, lw, pose.tapeLoop);
     if (cast.sleeve.side) limbStripe(c, path, outward * (k < 0.2 ? -0.22 : 0.06) * aw, aw * 0.16, cast.sleeve.side);
     if (cast.sleeve.bands) { if (cast.sleeve.short) limbBands(c, headOf(path, P.upperArm * H * 0.62), aw * 0.5, cast.sleeve.bands, 0.34, 0.84, cast.sleeve.bandN ?? 2, aw * 0.2); else { c.save(); c.globalAlpha = 0.6; limbBands(c, path, aw * 0.47, cast.sleeve.bands, 0.12, 0.88, cast.sleeve.bandN ?? 6, aw * 0.17); c.restore(); } }
@@ -317,14 +342,16 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
 
   // ---- draw order: far leg, far arm (profile), back layers, near leg, torso, arms, head, props/fx ----
   if (k >= 0.2) drawLeg(pose.legFar, hipFar);
-  c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
-  if (k >= 0.2 && !(pose.armFar.over && !pose.armsOver)) drawArm(pose.armFar, shFar, 1, false);
+  const upper = () => { c.translate(hip[0] + hipX, hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]); };
+  c.save(); upper();
+  if (k >= 0.2 && !(pose.armFar.over && !pose.armsOver)) { c.save(); toChest(); drawArm(pose.armFar, shFar, 1, false); c.restore(); }
   const back = !!pose.back && k < 0.2;
-  if (!back) cast.drawBack?.(body);
+  if (!back && cast.drawBack) torsoLayer(cast.drawBack);
   c.restore();
   if (k < 0.2) { drawLeg(pose.legFar, hipFar); drawLeg(pose.legNear, hipNear); } else drawLeg(pose.legNear, hipNear);
-  c.save(); c.translate(hip[0], hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]);
-  if (back) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else cast.drawTorso(body);
+  c.save(); upper();
+  if (back) { c.save(); toChest(); drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); } else torsoLayer(cast.drawTorso);
+  toChest(); // from here on everything sits on the shoulders: neck, collar, arms, head
   // head (kh: the head may be mid-turn while the body holds its view)
   const kh = pose.headK ?? k;
   const headH = (P.headTop - P.chin) * H, b = headH / 2, a = (P.headW * H) / 2;
@@ -340,9 +367,10 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       gr.addColorStop(0, mixSkin(top, "#EC6A75", 0.12 * nf)); gr.addColorStop(1, mixSkin(SK, "#F0ACB2", 0.55 * fl)); c.fillStyle = gr; c.fill(); ink(c, lw); }
     else fillInk(c, SK, lw); }
   c.restore();
-  if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
+  if (back && bend && cast.drawTorsoBack) { c.restore(); c.save(); upper(); torsoLayer(cast.drawTorsoBack); toChest(); } else if (back) cast.drawTorsoBack?.(body); else cast.drawTorsoFront?.(body);
   if (back || pose.armsOver) { /* arms already behind the torso, or drawn after the head */ } else if (k < 0.2) { if (!pose.armFar.over) drawArm(pose.armFar, shFar, 1, false); if (!pose.armNear.over) drawArm(pose.armNear, shNear, -1, true); } else if (!pose.armNear.over) drawArm(pose.armNear, shNear, -1, true);
   c.save(); c.translate(neck[0], neck[1]); c.rotate(pose.head.tilt); c.translate(-neck[0], -neck[1]);
+  if (pose.headFlip) { c.translate(neck[0], 0); c.scale(-1, 1); c.translate(-neck[0], 0); } // mid-turn the head already looks to the new side
   c.translate(hc[0], hc[1]); if (pose.headSq) { c.translate(0, b * (1 - pose.headSq[1])); c.scale(pose.headSq[0], pose.headSq[1]); }
   const skin = skinFor(pose.face.blush, SK), shape = cast.shape ?? { n: 2.5, chin: 0.16 };
   const outline = (cc: CanvasRenderingContext2D) => headPath(cc, a, b, kh, shape.n, shape.chin);

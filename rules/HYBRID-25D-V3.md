@@ -5,6 +5,7 @@ Source: the frame-by-frame study of 20 TOI videos (`docs/studies/toi-2026-12.md`
 unless a beat asks for it. Look, ink, light and costume rules of `HYBRID-25D-V1.md`, `docs/ref_style_guide.md` and `RULES.md` still hold.
 
 **Turn it on:** `import * as K from "../../hybrid25d/kit3";` in the episode. That one import registers every v3 set, item and HUD kind.
+**Stage for every new video:** `<Hybrid25DStage beats={...} cast={...} style="v2" shadowMode="crisp" fluid />`. `fluid` is the owner's standing wish (Dec 2026: "rich, not robotic"), see section 5.
 **Check it:** `node scripts/h25-kit3-smoke.mjs` (6 s, no rendering) then a tag `kit-h25-<name>` (cloud stills), see section 12.
 **Never** copy a studied channel's characters, logos, signs or shots. The kit holds craft, not their content.
 
@@ -20,6 +21,9 @@ unless a beat asks for it. Look, ink, light and costume rules of `HYBRID-25D-V1.
 8. **Every hit has a result:** dust, crack, flinch of the neighbours 3 frames later, camera shake on the same frame.
 9. **Feet, hands and floor.** A feet or hand insert about every 20 s; puddles, light patches and shadows on the floor.
 10. **Slow the end down.** The last shot holds 4-10 s on one face or two hands.
+11. **No bare metre.** A street, a room and the inside of a car must show that somebody lives there: worn walls, goods in the window, sockets, crumbs, a cup in the
+    holder. Detail sits **behind and beside** the acting line, in calmer colours than the hero, and is never a word. Look at the frame and ask "what is empty?"
+12. **Nobody is a plank and nobody freezes.** `fluid` on, and never let one straight line run from the feet to the head for longer than a moment.
 
 ## 2. People
 - **48 roles** (`ROLES3`, use the id as the actor id or in `cast`): nurse surgeon paramedic firefighter police lifeguard builder mechanic
@@ -65,11 +69,20 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
 ## 5. Motion
 - **Gaits** (`gait:` while the path moves, `mode: "walk"`): stroll jog sprint super_run heavy sneak march tiptoe stagger tired waddle.
   `footfalls(track, gait, H, a, b)` gives the step times for dust, sound and camera bumps.
+- **Feet rule:** a sole on the ground never glides. In `moves3.ts` use `stance()` (step out, hold, step back one foot at a time) for any act that moves planted feet;
+  `legs()` is only for feet in the air. Check with `node scripts/h25-feet-check.mjs` (1 s, every gait, stop and act; `--all` lists the numbers).
 - **Acts** (`acts: [{ do, t, d?, k?, dir?, keep?, expr?, arms? }]`, layered on the keys): take flinch dodge push pull sudden_stop slip
   fall_back fall_fwd faint trip get_up joy_jump land double_take nod shake_head head_bob laugh sob shiver sneeze yawn gulp bow facepalm
   think celebrate dance sleep_sway idle_shift stomp tap_foot peek recoil punch kick throw catch look_around pant lean_in float
   ride_bounce stretch point_out.
 - Crowds never react together: `crowdAct(ids, act)` spreads the start by 2-9 frames.
+- **Fluid layer** (`fluid3.ts`, stage prop `fluid`): the keys and acts give the poses, the layer gives the motion between them, from the animation principles. Every body part has
+  its own damped spring (`FLUID`): hips lead, then chest, head, hands, last hair and strings. Small dip the other way before a move (anticipation), small pass over the
+  goal and settle after it (follow-through), hands on arcs (height first, reach second), a curved back (`HIP_SHARE`), soft elbows and knees, real turns through the front view,
+  a living hold (breath, weight, small looks) instead of a frozen one. Coats, robes and skirts hang from the hips and trail. A stoop is a round back.
+  So: write **clear poses with time between them** (0.35 s or more), do not add in-between keys by hand, do not switch `breathe` off.
+  Feet, hip height and paths stay untouched, so planted feet stay planted. Off by default in the code: Episode 1 keeps every pixel.
+  Check: `node scripts/h25-fluid-check.mjs` (no jump, no freeze, no endless wobble).
 
 ## 6. Speech from ElevenLabs timestamps (`speech3.ts`)
 ```ts
@@ -92,12 +105,17 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
 64 to 76 %, nothing important in the right 14 % (player buttons). In 9:16 show two people stacked in depth, not side by side.
 
 ## 8. Places and light
-- **35 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
+- **36 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
   street3 street3_rain street3_night living3 living3_night kitchen3 office3 hospital3 cafe3 shop3 corridor3 elevator3 elevator3_open bus3
   metro3 park3 play3 beach3 sea3 forest3 roof3 roof3_night market3_night stage3 ring3 moon3 doll3 (four-room cutaway house) and plain colour
-  stages void3_{cream coral teal navy plum mint sky mustard}.
+  stages void3_{cream coral teal navy plum mint sky mustard}. `taxi_cabin3` = inside a driving car (section 9).
 - Acting line z = 0. Cars on street3 at z 2.6 or 5.2, y -0.12. New places: build from `sets/v3/blocks.ts` (rooms, windows, doors, furniture,
   shelves, street parts, puddles, light pools). Signs are icons, never words. The middle third behind the faces stays quiet.
+- **Streets** (`sets/v3/house3.ts`): `shopHouse(b, x, z, w, { wall: "render" | "brick" | "stone" | "timber", icon, awning, floors, night, seed })` = a front with worn walls, deep windows, a stocked
+  shop bay, roof, pipes, cables. `streetFloor(b, { x0, x1, z0, z1, road, night, wet, lane, cross })` = paving stones, kerb, drains, worn road. Street life: `bike treePit postBox
+  meter pigeon bunting cable aBoard tuft manhole`. Keep tall things out of x -7..6 on street3: that is where people act.
+- **Rooms** (`sets/v3/dress3.ts`): `room()` brings wallpaper, panels, mouldings and sockets by itself; `DRESS[setId]` adds what people leave around (books, mugs, toys, cables, crumbs).
+  A new room gets its own `DRESS` entry, behind z -0.4. Inside a room use `paintM` of `blocks.ts` (soft shine), not the enamel of `look.ts` (it mirrors hills).
 - **Light** (`light: K.LIGHT3.<id>`): day_rich morning sunset rain_teal snow night_street neon_night dusk_market day_room lamp_pool
   night_room hospital office_cold elevator ring cinema dream future memory danger gloom power sea deep_green space. `mixLight(a, b, k)`.
 - `montage3({ sets, actors })`: same pose on 3-6 backdrops, 0.4-0.8 s each, a white frame between.
@@ -110,6 +128,12 @@ const v = { type: "taxi" as const, path: [{ t: 0, p: [-9, -0.12, 2.6], ease: "ou
 items:  [{ kind: "vehicle3", ...v, night: true, siren: true, hops: [0.9] }],
 actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, facing: 1, expr: "panicked", arms: "wheel", stance: "drive" }] }]
 ```
+- **A car is a room.** Every passenger car shows its cabin through clear glass: seats, belts, dash, wheel, mirror (`cabinTop`). `lhd: true` = driver on the far side (seat 1), so
+  the wheel and dash are in view; give that driver `arms: "wheel_side"`, `stance: "drive"`, `pull: 0.2` (hands over the wheel, not behind it).
+- **Inside a driving car:** `set: "taxi_cabin3"`, camera `K.SPOT3.taxi_cabin3.wide`, `setOpts: { speed: 5.4, bump: [0.6], brake: 1.2 }`; the street rolls past, the hanging star swings.
+  Driver at `[0, 0, 0]` with the overlay `seat_belt`; on a bump lift the driver 6 cm for 4 frames. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
+- Keep shots readable: focus haze (`dof`) 0.2-0.3, never more on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
+
 Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, seat, { who: "toddler" })` so the head stays in the window. Two wheels: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
 
 ## 10. Effects (item `fx3`) and animals (item `animal3`)
@@ -137,7 +161,9 @@ Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, se
 One device per shot, at most one new device per 20 s, and the same device returns as a running gag. 40 icons: `ICONS3`.
 
 ## 12. Checks (nothing renders on the owner's laptop)
-1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs` (run together, under a minute).
+1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`
+   (run together, under a minute). After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
+   character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
    A mismatch passes only if the new image is **exactly** one the film code also makes (`tools/stills_recheck.py`: recorded in
@@ -149,5 +175,5 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands3.ts`
-`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` · speech `speech3.ts` · camera `camera3.ts` · light `lighting3.ts` · places
-`sets/v3/blocks.ts` `sets/v3/sets3.ts` · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.
+`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` `fluid3.ts` · speech `speech3.ts` · camera `camera3.ts` · light `lighting3.ts` · places
+`sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

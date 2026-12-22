@@ -32,8 +32,8 @@ void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vU
 // plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
 export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
 
-export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean; slope?: number; tilt?: number }> =
-  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false, slope = 0, tilt = 0 }) => { // tilt: a seated body lying along a slope (its contact blob stays under it, unlike a roll)
+export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean; slope?: number; tilt?: number; pull?: number }> =
+  ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false, slope = 0, tilt = 0, pull = 0 }) => { // tilt: a seated body lying along a slope (its contact blob stays under it, unlike a roll)
   const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
     const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
@@ -48,6 +48,8 @@ export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: numbe
   }, [dpr, shadowOpacity, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: st.tex, transparent: mode === "blend", alphaTest: mode === "alphaTest" ? 0.5 : mode === "a2c" ? 0.04 : 0.003,
     alphaToCoverage: mode === "a2c", depthWrite: mode !== "blend", side: THREE.DoubleSide, toneMapped: false, fog: false, color: new THREE.Color(tint) }), [st, mode, tint]);
+  // pull: the flat figure is depth-tested as if it stood `pull` metres closer (same place and size on screen): hands lie over a steering wheel, legs over a seat
+  useMemo(() => { if (!pull) return; mat.customProgramCacheKey = () => `h25pull${pull}`; mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n vec4 pq = projectionMatrix * (mvPosition + vec4(0.0, 0.0, ${pull.toFixed(3)}, 0.0)); gl_Position.z = (pq.z / pq.w) * gl_Position.w;`); }; }, [mat, pull]);
   const key = poseKey(cast, pose);
   useLayoutEffect(() => {
     if (st.key === key) return; // hold: nothing to redraw or upload

@@ -10,6 +10,7 @@ import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoi
 import { Puppet3D, CutoutMode } from "./Puppet3D";
 import { handPoint, partPoint } from "./rig2d";
 import { resolveActor } from "./performance";
+import { fluidActor } from "./fluid3";
 import { SetMeshes } from "./sets/SetMeshes";
 import { makeCourt, COURT } from "./sets/Court";
 import { makeBalcony } from "./sets/Balcony";
@@ -104,9 +105,11 @@ export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?:
    *  "svg" (default for "v1"): SVG rain + CSS blend layers. "off": no ambient FX (benchmarks only) */
   fxMode?: "svg" | "gl" | "off";
   /** close-up polish of the 2D cast (style.ts STYLE.polish). Off by default: the v2 QA comps keep their pixels */
-  polish?: boolean };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false }) => {
-  if (STYLE.name !== style || !!STYLE.polish !== polish) setH25Style(style, polish); // style is global render state (ink, proportions); v1 comps always reset it
+  polish?: boolean;
+  /** fluid motion (fluid3.ts): anticipation, overlap, arcs, curved back, living holds, real turns. Default for new videos; switches polish on too */
+  fluid?: boolean };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false, fluid = false }) => {
+  if (STYLE.name !== style || !!STYLE.polish !== (polish || (fluid && style === "v2")) || !!STYLE.fluid !== (fluid && style === "v2")) setH25Style(style, polish, fluid); // style is global render state (ink, proportions); v1 comps always reset it
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
   // v2 time: a stepped footage frame (CCTV / camcorder fps) steps EVERYTHING; `step` steps only the characters
@@ -120,7 +123,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
-    return { a, s: resolveActor(a, tc, { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] : undefined }) }; }), [beat, tc, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ro = { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] as [number, number] : undefined };
+    return { a, s: STYLE.fluid ? fluidActor(a, tc, ro, d) : resolveActor(a, tc, ro) }; }), [beat, fluid, tc, defs, ck?.pos[0], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
   const metre = (p: V3) => { const a = proj(p), b = proj([p[0], p[1] + 1, p[2]]); return Math.abs(a.y - b.y); };
   const ball0 = beat.ball ? ballAt(beat.ball, t) : null, gnd = S ? S.ground ?? 0 : 0;
@@ -152,12 +156,12 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           <Haze {...hazeOf()} />
           <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
-          {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t }) : null}
+          {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t, o: beat.setOpts }) : null}
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}
           {band?.rim && STYLE.rimGlow ? actors.map(({ a, s }) => <RimHalo key={"h" + a.id} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} H={WORLD_FIG_H * defs[a.id].scale} color={band.rim!} a={0.5 * STYLE.rimGlow} />) : null}
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
           {fxMode === "gl" ? (beat.fx ?? []).map((sp, i) => sp.kind === "rain" && fxFade(sp, t) > 0 ? <RainGL key={"rg" + i} t={t} w={w} h={h} s={sp} fade={fxFade(sp, t)} /> : null) : null}
-          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} />)}
+          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} pull={a.pull} />)}
           {(beat.items ?? []).map((it, i) => { const C = ITEMS[it.kind]; return C ? <C key={it.kind + i} it={it} t={t} tint={band ? band.puppetTint : "#ffffff"} shadow={band ? band.shadow : 0.54} slope={slope} /> : null; })}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}

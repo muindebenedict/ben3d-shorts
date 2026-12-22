@@ -21,13 +21,23 @@ export function tube(c: C2, pts: P2[], w: number, fill: string, lw: number, fold
 }
 // rounded joint: straight bones p0->j->p2 with a smooth fillet of radius r at the joint (soft sleeve / trouser bend,
 // never a sharp box-pipe corner). Returns a dense polyline for tube().
-export function fillet(p0: P2, j: P2, p2: P2, r: number, n = 7): P2[] {
+export function fillet(p0: P2, j: P2, p2: P2, r: number, n = 7, cap = 0.45): P2[] {
   const d1 = Math.hypot(j[0] - p0[0], j[1] - p0[1]) || 1, d2 = Math.hypot(p2[0] - j[0], p2[1] - j[1]) || 1;
-  const rr = Math.min(r, d1 * 0.45, d2 * 0.45);
+  const rr = Math.min(r, d1 * cap, d2 * cap);
   const A: P2 = [j[0] - ((j[0] - p0[0]) / d1) * rr, j[1] - ((j[1] - p0[1]) / d1) * rr], B: P2 = [j[0] + ((p2[0] - j[0]) / d2) * rr, j[1] + ((p2[1] - j[1]) / d2) * rr];
   const out: P2[] = [p0, A];
   for (let i = 1; i < n; i++) { const u = i / n, v = 1 - u; out.push([v * v * A[0] + 2 * v * u * j[0] + u * u * B[0], v * v * A[1] + 2 * v * u * j[1] + u * u * B[1]]); }
   out.push(B, p2); return out;
+}
+/** a limb that is fuller at the shoulder / hip and slimmer at the wrist / ankle, with the fold on the shadow side (same call as tube) */
+export function taperTube(c: CanvasRenderingContext2D, pts: P2[], w: number, fill: string, lw: number, fold?: string, foldSide = 1) {
+  const n = pts.length, acc = [0]; for (let i = 1; i < n; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const T = acc[n - 1] || 1;
+  const nor = pts.map((_p, i): P2 => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });
+  const wd = pts.map((_p, i) => { const u = acc[i] / T; return (w / 2) * (1.15 - 0.2 * u + 0.05 * Math.sin(Math.PI * u)); }), off = (k: number): P2[] => pts.map((p, i) => [p[0] + nor[i][0] * wd[i] * k, p[1] + nor[i][1] * wd[i] * k]);
+  const A = off(1), B = off(-1).reverse(), t0 = Math.atan2(-nor[0][1], -nor[0][0]), t1 = Math.atan2(nor[n - 1][1], nor[n - 1][0]);
+  const shape = () => { c.beginPath(); A.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.arc(pts[n - 1][0], pts[n - 1][1], wd[n - 1], t1, t1 - Math.PI, true); B.forEach((p) => c.lineTo(p[0], p[1])); c.arc(pts[0][0], pts[0][1], wd[0], t0, t0 - Math.PI, true); c.closePath(); };
+  c.lineJoin = "round"; shape(); ink(c, 2 * lw); shape(); c.fillStyle = fill; c.fill();
+  if (fold) { const f = off(-0.54 * foldSide); c.beginPath(); f.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); ink(c, w * 0.4, fold); }
 }
 // the first `len` px of a polyline (short sleeves over a skin arm)
 export function headOf(pts: P2[], len: number): P2[] {

@@ -6,4 +6,4 @@ import type { Beat } from "../hybrid25d/showcase";
 export const BEATS: Beat[] = [
   // paste beats here (templates/beat-template.json), times inside a beat in seconds
 ];
-export const NameVideo: React.FC<StageProps> = (p) => <Hybrid25DStage {...p} beats={BEATS} />;
+export const NameVideo: React.FC<StageProps> = (p) => <Hybrid25DStage style="v2" shadowMode="crisp" fluid {...p} beats={BEATS} />;
