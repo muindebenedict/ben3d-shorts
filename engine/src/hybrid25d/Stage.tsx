@@ -17,6 +17,7 @@ import { makeBalcony } from "./sets/Balcony";
 import { makeGarage } from "./sets/Garage";
 import { SetBatch, T, lam } from "./sets/kit3d";
 import { castOf, CastDict } from "./roles";
+import { livingCam } from "./camera";
 import { FIG_PX, WORLD_FIG_H, BALL_R3 } from "./metrics";
 import { MacroPropInsert, CrossSectionDiagram, CaptionBar, RoleBadge, TitleBadge, ImpactRing, DustPuffs, SpeedLines, Sparkles, Vignette } from "./inserts";
 import { INK, PROP } from "./palette";
@@ -120,7 +121,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
   const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
   const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] ?? EXTRA_SETS[beat.set] : null;
-  const cam = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
+  const cam0 = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, cam = useMemo(() => (cam0 && fluid && style === "v2" ? livingCam(cam0, beat.live, beat.from) : cam0), [cam0, fluid, style, beat]), D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     const ro = { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] as [number, number] : undefined };

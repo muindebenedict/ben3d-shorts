@@ -2,18 +2,23 @@
 // animation principles: anticipation, follow-through and overlap, arcs, drag, moving holds, squash on a change of mood, real turns.
 // How: every channel of the raw pose is sampled at 30 fps and passed through a damped spring with a small opposite dip in front of it
 // (anticipation). Each body part has its own spring and delay, so hips, chest, head, hands and hair never start or stop together.
+// On top (acting3.ts): weight on one leg, uneven breath and blinks, eyes that jump first and rest, hands that take turns, forearm behind elbow, a body that carries on after a stop.
 // Feet, hip height and the path stay raw: a planted foot can never slide. Pure function of (track, t): any frame renders alone.
 // Nothing here runs without the flag, so older episodes keep every pixel.
 import type { ActorTrack, ActorState, ResolveOpts } from "./performance";
 import { resolveActor } from "./performance";
-import type { CastDef, Pose2D, ArmPose } from "./rig2d";
+import { CastDef, Pose2D, ArmPose, ik2 } from "./rig2d";
 import { viewK, WORLD_FIG_H } from "./metrics";
-import { lerp } from "./motion";
+import { lerp, smooth } from "./motion";
+import { balance, blinks, breath, drift, glance } from "./acting3";
+import { keyWord, restAt } from "./speech3";
 
 const DT = 1 / 30, PI = Math.PI;
 /** f = spring speed (Hz), z = damping (lower = more overshoot), a = anticipation (share of the move that first goes the other way), d = delay (s) */
 export type Spring = { f: number; z: number; a: number; d: number };
-export const FLUID: Record<"hip" | "chest" | "head" | "drag" | "handX" | "handY" | "wrist" | "squash", Spring> = {
+export const FLUID: Record<"hip" | "chest" | "head" | "drag" | "handX" | "handY" | "wrist" | "squash" | "turn" | "headTurn", Spring> = {
+  headTurn: { f: 3.6, z: 0.74, a: 0.06, d: -0.045 }, // the eyes start 4 frames before the key, the head 2-4 frames after the eyes, the body after the head
+  turn: { f: 3.1, z: 0.8, a: 0.03, d: 0.02 },
   hip: { f: 4.4, z: 0.78, a: 0.07, d: 0 },
   chest: { f: 3.7, z: 0.62, a: 0.1, d: 0.03 },
   head: { f: 4.1, z: 0.58, a: 0.1, d: 0.012 },
@@ -24,7 +29,7 @@ export const FLUID: Record<"hip" | "chest" | "head" | "drag" | "handX" | "handY"
   squash: { f: 5.2, z: 0.42, a: 0, d: 0 },
 };
 /** part of a lean taken by the hips; the rest bends the spine (line of action) */
-export const HIP_SHARE = 0.58, TURN_S = 0.14;
+export const HIP_SHARE = 0.58, TURN_S = 0.14; // TURN_S: only the hair still uses the plain ease
 
 // ---------- kernels: weights for the samples around t ----------
 type W = { n0: number; w: number[] };
@@ -37,18 +42,18 @@ const kernel = (id: string, s: Spring, fr: number): W => { // fr = position of t
 const bump = (half: number, d: number, fr: number): W => { const key = `b|${half}|${d}|${fr.toFixed(3)}`, hit = KC.get(key); if (hit) return hit; const w: number[] = []; let s = 0; for (let i = -9; i <= 9; i++) { const tau = (i + fr) * DT - d, x = Math.abs(tau) < half ? 0.5 + 0.5 * Math.cos((PI * tau) / half) : 0; w.push(x); s += x; } const out = { n0: -9, w: w.map((x) => x / s) }; KC.set(key, out); return out; };
 
 // ---------- samples of the raw pose, one list per track ----------
-type S = { lean: number; tilt: number; dy: number; sy: number; hip: number; turn: number; htn: number; nx: number; ny: number; fx: number; fy: number; nr: number; fr: number; px: number; py: number; eyes: string; sq: boolean };
+type S = { lean: number; tilt: number; dy: number; sy: number; hip: number; turn: number; htn: number; nx: number; ny: number; fx: number; fy: number; nr: number; fr: number; px: number; py: number; hx: number; s0: number; s1: number; lx: number; ly: number; eyes: string; sq: boolean };
 type Num = Exclude<keyof S, "eyes" | "sq">;
 const shoulders = (def: CastDef, k: number) => { const w = def.P.shoulderW * (def.ws ?? 1) * (1 - 0.32 * k); return [lerp(-w, -0.55 * w, k) - 0.004, lerp(w, 0.75 * w, k) + 0.004] as const; };
 const toBody = (def: CastDef, k: number, facing: number, a: ArmPose, near: boolean) => facing * (shoulders(def, k)[near ? 0 : 1] + (k < 0.2 && near ? -1 : 1) * a.hand[0]);   // hand x from the body centre, screen right = +
 const toArm = (def: CastDef, k: number, facing: number, x: number, near: boolean) => (facing * x - shoulders(def, k)[near ? 0 : 1]) * (k < 0.2 && near ? -1 : 1);
 const MEMO = new WeakMap<ActorTrack, { def: CastDef; m: Map<number, S> }>();
 const sampler = (tr: ActorTrack, o: ResolveOpts, def: CastDef) => {
-  let c = MEMO.get(tr); if (!c || c.def !== def) { c = { def, m: new Map() }; MEMO.set(tr, c); } const m = c.m, ro = { ...o, cam: undefined };
+  let c = MEMO.get(tr); if (!c || c.def !== def) { c = { def, m: new Map() }; MEMO.set(tr, c); } const m = c.m, ro = { ...o, cam: undefined, acting: true };
   const at = (n: number): S => { let s = m.get(n); if (s) return s;
     if (n < 0) { const a = at(0), b = at(-n), q = { ...a }; for (const k of Object.keys(a) as (keyof S)[]) if (typeof a[k] === "number") (q[k] as number) = 2 * (a[k] as number) - (b[k] as number); m.set(n, q); return q; } // before the shot: carry the motion on backwards
     const r = resolveActor(tr, n * DT, ro), p = r.pose, k = viewK(p.view), fc = p.facing;
-    s = { lean: p.lean, tilt: p.head.tilt, dy: p.head.dy, sy: p.sy, hip: p.hipDrop, turn: fc * k, htn: fc * (p.headK ?? k), nx: toBody(def, k, fc, p.armNear, true), ny: p.armNear.hand[1], fx: toBody(def, k, fc, p.armFar, false), fy: p.armFar.hand[1], nr: p.armNear.rot ?? 0, fr: p.armFar.rot ?? 0, px: r.pos[0], py: r.pos[1], eyes: p.face.eyes, sq: !!p.headSq };
+    s = { lean: p.lean, tilt: p.head.tilt, dy: p.head.dy, sy: p.sy, hip: p.hipDrop, turn: fc * k, htn: fc * (p.headK ?? k), nx: toBody(def, k, fc, p.armNear, true), ny: p.armNear.hand[1], fx: toBody(def, k, fc, p.armFar, false), fy: p.armFar.hand[1], nr: p.armNear.rot ?? 0, fr: p.armFar.rot ?? 0, px: r.pos[0], py: r.pos[1], hx: p.hipX ?? 0, s0: p.sh?.[0] ?? 0, s1: p.sh?.[1] ?? 0, lx: p.face.look[0], ly: p.face.look[1], eyes: p.face.eyes, sq: !!p.headSq };
     m.set(n, s); return s; };
   return at; };
 
@@ -59,32 +64,50 @@ const lim = (x: number, a: number) => Math.max(-a, Math.min(a, x));
 /** head squash on a change of mood: 3 frames down, stretch, settle (value = height scale at q frames after the change) */
 const moodPop = (q: number) => { const K: [number, number][] = [[-3, 1], [-1, 0.94], [1, 1.06], [4, 0.985], [7, 1]]; for (let i = 0; i < K.length - 1; i++) if (q >= K[i][0] && q < K[i + 1][0]) { const u = (q - K[i][0]) / (K[i + 1][0] - K[i][0]); return lerp(K[i][1], K[i + 1][1], u * u * (3 - 2 * u)); } return 1; };
 
+/** extras and people who hold something shift less */
+const quietLeg = (tr: ActorTrack) => (tr.calm ? 0.6 : tr.prop && tr.prop !== "none" ? 0.75 : tr.speech ? 0.5 : 1);
+const balanceAt = (tr: ActorTrack, t: number, sd: number, now: number) => (now ? balance(t, sd) * quietLeg(tr) : 0);
+/** six of ten big head turns take a blink with them, starting with the eyes */
+const turnLid = (at: (n: number) => S, n: number, fr: number, sd: number) => { let k = n; while (k > n - 8 && Math.abs(at(k + 4).htn - at(k + 3).htn) < 0.12) k--; if (k <= n - 8 || Math.abs(Math.sin(sd + k)) > 0.6) return 0; const u = (n - k + fr) / 6; return u < 0 || u > 1 ? 0 : u < 0.34 ? smooth(u / 0.3) : u < 0.5 ? 1 : 1 - smooth((u - 0.5) / 0.5); };
+
 export function fluidActor(tr: ActorTrack, t: number, o: ResolveOpts, def: CastDef): ActorState {
-  const out = resolveActor(tr, t, o), raw = out.pose, at = sampler(tr, o, def), n = Math.floor(t * 30 + 1e-4), fr = Math.max(0, t * 30 - n), sd = seedOf(tr.id) + (tr.seed ?? 0);
+  const out = resolveActor(tr, t, { ...o, acting: true }), raw = out.pose, at = sampler(tr, o, def), n = Math.floor(t * 30 + 1e-4), fr = Math.max(0, t * 30 - n), sd = seedOf(tr.id) + (tr.seed ?? 0);
   const run = (k: W, ch: Num, shift = 0) => { let v = 0; for (let i = 0; i < k.w.length; i++) if (k.w[i]) v += k.w[i] * at(n - shift - (i + k.n0))[ch]; return v; };
   const f = (ch: Num, s: keyof typeof FLUID, extra = 0) => run(kernel(s + extra, extra ? { ...FLUID[s], d: FLUID[s].d + extra } : FLUID[s], fr), ch);
   const now = (ch: Num) => lerp(at(n)[ch], at(n + 1)[ch], fr);
-  const p: Pose2D = { ...raw }, Hm = WORLD_FIG_H * (o.scale ?? 1), still = tr.mode !== "seated" && Math.abs(at(n + 1).px - at(n - 1).px) < 0.004, loose = raw.back ? 0.6 : 1;
-  // turns: the head leads, the body follows, both pass through every angle in between (a flip passes through the front view)
-  const turn = run(bump(TURN_S, 0.035, fr), "turn"), htn = run(bump(TURN_S * 0.85, -0.02, fr), "htn"), facing = (Math.abs(turn) < 0.02 ? raw.facing : Math.sign(turn)) as 1 | -1, k = Math.min(1, Math.abs(turn));
+  const p: Pose2D = { ...raw }, Hm = WORLD_FIG_H * (o.scale ?? 1), still = tr.mode !== "seated" && Math.abs(at(n + 1).px - at(n - 1).px) < 0.004, quiet = 1 - 0.8 * restAt(tr.speech, t), loose = (raw.back ? 0.6 : 1) * quiet, feet = tr.mode === "walk" || tr.mode === "run";
+  // turns: eyes first, then the head (small wind-up, quick, soft landing), then the body; all pass through every angle in between (a flip passes through the front view)
+  const turn = lim(f("turn", "turn"), 1), htn = lim(f("htn", "headTurn") + (raw.back ? 0 : 0.1 * raw.facing * f("lx", "headTurn", 0.05)), 1), facing = (Math.abs(turn) < 0.02 ? raw.facing : Math.sign(turn)) as 1 | -1, k = Math.min(1, Math.abs(turn));
   p.facing = facing; p.bodyK = k; p.view = k < 0.2 ? "front" : k < 0.75 ? "three_quarter" : "side_profile"; p.headK = Math.min(1, Math.abs(htn)); p.headFlip = Math.abs(htn) > 0.02 && Math.sign(htn) !== facing ? true : undefined;
   // spine: hips first, chest a moment later; the difference is the curve of the back. A push of the ground (car, bump) tips the body
-  const acc = tr.mode === "walk" || tr.mode === "run" ? 0 : lim((run(bump(0.2, 0.04, fr), "px") - 2 * run(bump(0.2, 0.04, fr), "px", 3) + run(bump(0.2, 0.04, fr), "px", 6)) / 0.01, 9);
-  const sway = 0.013 * wander(t, sd, 0.27) * loose - 0.012 * acc * facing, hipL = HIP_SHARE * f("lean", "hip"), chestL = f("lean", "chest") + sway;
+  const acc = feet ? 0 : lim((run(bump(0.2, 0.04, fr), "px") - 2 * run(bump(0.2, 0.04, fr), "px", 3) + run(bump(0.2, 0.04, fr), "px", 6)) / 0.01, 9);
+  // whoever walks leans into the start; after a stop the body carries on over the feet, swings back and settles
+  let carry = 0; if (feet) for (let i = -4; i < 26; i++) { const a = facing * (at(n - i + 1).px - 2 * at(n - i).px + at(n - i - 1).px) / DT; if (Math.abs(a) < 0.02) continue; const tau = (a > 0 ? i + 4 : i) * DT + fr * DT; if (tau > 0) carry += (a > 0 ? 0.06 : -0.105) * a * Math.exp(-4.2 * tau) * Math.sin(9.6 * tau) * 1.6; }
+  const leg = still && raw.hipDrop < 0.12 && !raw.back ? balance(t, sd) * quietLeg(tr) : 0, air = breath(t, sd, tr.gait === "sprint" || tr.gait === "jog" || tr.mode === "run" ? 1.9 : 1) - 0.4;
+  const sway = 0.015 * drift(t, sd, 1.5) * loose - 0.012 * acc * facing + lim(carry, 0.24) - 0.018 * leg, hipL = HIP_SHARE * f("lean", "hip"), chestL = f("lean", "chest") + sway;
   // a stoop is a round back, not a tilted plank; coats and skirts hang from the hips and trail behind a run
-  const st = def.stoop ?? 0, vx = facing * (now("px") - run(bump(0.2, 0.1, fr), "px")) / 0.1; p.lean = hipL - 0.7 * st; p.bend = lim(chestL - hipL + 0.7 * st, 0.75); p.hem = raw.hipDrop < 0.12 ? lim(0.9 * (hipL + 0.3 * st) + 0.7 * (f("lean", "hip", 0.1) - f("lean", "hip")) - 0.035 * vx, 0.5) : 0; if (still && raw.hipDrop < 0.12) p.hipX = 0.0075 * wander(t + 3, sd, 0.21);
-  p.sy = lim(f("sy", "squash") - 1, 0.2) + 1;
+  const st = def.stoop ?? 0, vx = facing * (now("px") - run(bump(0.2, 0.1, fr), "px")) / 0.1; p.lean = hipL - 0.7 * st; p.bend = lim(chestL - hipL + 0.7 * st, 0.75); p.hem = raw.hipDrop < 0.12 ? lim(0.9 * (hipL + 0.3 * st) + 0.7 * (f("lean", "hip", 0.1) - f("lean", "hip")) - 0.035 * vx, 0.5) : 0; p.hipX = still && raw.hipDrop < 0.12 ? f("hx", "hip") + 0.0095 * leg + 0.0025 * drift(t, sd + 3, 2.3) * loose : undefined;
+  // breath lifts the chest and the shoulders; the shoulder over the standing leg drops
+  p.sy = lim(f("sy", "squash") - 1, 0.2) + 1 + 0.0065 * air * loose; { const b = 0.0042 * air, c = 0.0052 * leg; p.sh = [f("s0", "chest") + b + c + 0.0016 * drift(t, sd + 41, 2.1) * loose, f("s1", "chest") + b * 0.9 - c + 0.0016 * drift(t, sd + 47, 1.8) * loose]; }
   // head: own tilt early, its weight drags behind the chest and behind every rise and fall of the body
-  const headOf = (e: number) => f("tilt", "head", e) + 0.62 * (f("lean", "drag", e) - f("lean", "chest", e)), headT = headOf(0) + 0.02 * wander(t, sd + 5, 0.31) * loose;
-  p.head = { tilt: headT, dy: f("dy", "head") + 0.45 * (f("hip", "drag") - now("hip")) + lim(0.4 * ((now("py") - f("py", "drag")) / Hm), 0.03) + 0.0022 * wander(t, sd + 9, 0.4) };
+  const headOf = (e: number) => f("tilt", "head", e) + 0.62 * (f("lean", "drag", e) - f("lean", "chest", e)), headT = headOf(0) + 0.024 * drift(t, sd + 5, 1.15) * loose + 0.02 * balanceAt(tr, t - 0.13, sd, leg);
+  p.head = { tilt: headT, dy: f("dy", "head") + 0.45 * (f("hip", "drag") - now("hip")) + lim(0.4 * ((now("py") - f("py", "drag")) / Hm), 0.03) + 0.0019 * drift(t, sd + 9, 1.2) * loose - 0.007 * Math.min(1, Math.abs(f("htn", "headTurn", 0.066) - f("htn", "headTurn")) * 1.6) };
+  // eyes: on their point at once, there before the head; while the head still turns they look where it is going, then they rest and wander in small jumps
+  if (!raw.back) { const e = p.headFlip ? -facing : facing, go = lim(1.3 * (at(n + 4).htn - htn), 0.95) * (tr.calm ? 0.5 : 1), g = tr.calm ? [0, 0] : glance(t, sd + 61), own = Math.hypot(at(n).lx, at(n).ly), mic = (1 - Math.min(1, Math.abs(go) * 2.5)) * (own > 0.3 ? 0.35 : 1) * quiet, two = (k: "lx" | "ly") => 0.55 * at(n)[k] + 0.45 * at(n - 1 < 0 ? 0 : n - 1)[k], lids = p.face.eyes === "half_lid" || p.face.eyes === "skeptical_skew";
+    const mv = Math.abs(at(n + 4).htn - at(n - 1 < 0 ? 0 : n - 1).htn) > 0.35 && Math.abs(go) > 0.25; const bl = lids ? Math.max(raw.face.blink, blinks(t, sd, tr.calm ? 2.4 : 1, (q) => keyWord(tr.speech, q)), mv ? turnLid(at, n, fr, sd) : 0) : raw.face.blink;
+    p.face = { ...raw.face, look: [lim(lim(two("lx"), 1) * (p.headFlip ? 0.4 : 1) + go * e + g[0] * mic, 1), lim(two("ly") + g[1] * mic, 1)], blink: Math.round(bl * 20) / 20 }; }
   const e0 = [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3].map((i) => n + i).find((i) => i > 0 && at(i).eyes !== at(i - 1).eyes); if (e0 !== undefined && !raw.headSq && !at(n).sq && !at(Math.max(0, n - 3)).sq && !at(n + 3).sq) { const s = moodPop(n + fr - e0); if (s !== 1) p.headSq = [1 + (1 - s) * 0.75, s]; }
   // hands: arcs, drag in the wrist, and a hold that keeps breathing
-  const arm = (cur: ArmPose, near: boolean): ArmPose => { if (cur.shape === "pocket") return cur; const e = near ? 0 : 0.03, X = near ? "nx" : "fx", Y = near ? "ny" : "fy", x = f(X, "handX", e), y = f(Y, "handY", e), hold = raw.prop ? 0.5 : 1;
-    const hand: [number, number] = [toArm(def, k, facing, x, near) + 0.006 * hold * wander(t, sd + (near ? 2 : 13), 0.36), y + 0.006 * hold * wander(t, sd + (near ? 6 : 17), 0.29)], vx = (x - f(X, "handX", e + 0.066)) * facing, vy = y - f(Y, "handY", e + 0.066);
+  const U = def.P.upperArm, V = def.P.foreArm, bend = (h: [number, number], near: boolean) => { const o = k < 0.2 ? (near ? -1 : 1) : 1; return ik2([0, 0], [o * h[0], -h[1]], U, V, k < 0.2 ? [o, 0.35] : [-1, 0.35]); };
+  const arm = (cur: ArmPose, near: boolean): ArmPose => { if (cur.shape === "pocket") return cur; const e = near ? 0 : 0.03, X = near ? "nx" : "fx", Y = near ? "ny" : "fy", x = f(X, "handX", e), y = f(Y, "handY", e), hold = (raw.prop ? 0.5 : 1) * quiet, hang = cur.shape === "relaxed" && y < -0.17, up = smooth((y + 0.2) / 0.09);
+    let hx = toArm(def, k, facing, x, near), hy = y; const x1 = f(X, "handX", e + 0.05), y1 = f(Y, "handY", e + 0.05);
+    // the elbow goes first, the forearm swings after it: joints open one after the other
+    if (up > 0 && !cur.elbowDown && !cur.elbowFwd && !cur.flat && !raw.prop) { const o = k < 0.2 && near ? -1 : 1, A = bend([hx, hy], near), fx = A.e[0] - A.j[0], fy = A.e[1] - A.j[1], dx = o * (hx - toArm(def, k, facing, x1, near)), dy = -(hy - y1), late = -0.42 * up * Math.tanh((1.3 * (fx * dy - fy * dx)) / (V * V)), c = Math.cos(late), s = Math.sin(late); hx += o * (fx * c - fy * s - fx); hy -= fx * s + fy * c - fy; }
+    const hand: [number, number] = [hx + 0.0085 * hold * drift(t, sd + (near ? 2 : 13), near ? 1.05 : 1.3) + (hang ? 0.006 * leg : 0), hy + 0.008 * hold * drift(t, sd + (near ? 6 : 17), near ? 1.25 : 0.95)], vx = (x - f(X, "handX", e + 0.066)) * facing, vy = y - f(Y, "handY", e + 0.066);
     const L = Math.hypot(hand[0], hand[1]) || 1, side = (hand[0] * vy - hand[1] * vx * (k < 0.2 && near ? -1 : 1)) / L; // speed across the arm: the wrist trails it
     return { ...cur, hand, rot: f(near ? "nr" : "fr", "wrist", e) + lim((k < 0.2 && near ? -1 : 1) * side * 3.2, 0.55) }; };
   p.armNear = arm(raw.armNear, true); p.armFar = arm(raw.armFar, false);
   // hair, strings and tails: late for the head turn and the head tilt
-  const whip = lim(2.6 * (headOf(0.08) - headOf(0)) + 1.1 * facing * (run(bump(TURN_S, 0.12, fr), "htn") - htn), 0.9); p.follow = { hair: raw.follow.hair + whip + 0.05 * wander(t, sd + 21, 0.5), tail: raw.follow.tail + 1.2 * whip + 0.07 * wander(t, sd + 27, 0.43) };
+  const whip = lim(2.6 * (headOf(0.08) - headOf(0)) + 1.1 * facing * (run(bump(TURN_S, 0.12, fr), "htn") - htn), 0.9); p.follow = { hair: raw.follow.hair + whip + 0.05 * drift(t, sd + 21, 1.1), tail: raw.follow.tail + 1.2 * whip + 0.07 * drift(t, sd + 27, 1.3) };
   return { ...out, pose: p };
 }

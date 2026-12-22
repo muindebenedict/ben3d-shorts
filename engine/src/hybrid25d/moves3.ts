@@ -8,6 +8,7 @@ import { clamp01, lerp, smooth, easeOutBack, easeInOutCubic, frac, hash, F } fro
 import { EXPR, face } from "./face2d";
 import type { FaceFx } from "./face3";
 import { WORLD_FIG_H } from "./metrics";
+import { stepVary } from "./acting3";
 
 export type Gait3 = "stroll" | "jog" | "sprint" | "super_run" | "heavy" | "sneak" | "march" | "tiptoe" | "stagger" | "tired" | "waddle";
 export type ActName = "take" | "flinch" | "dodge" | "push" | "pull" | "sudden_stop" | "slip" | "fall_back" | "fall_fwd" | "faint" | "trip" | "get_up" | "joy_jump" | "land" | "double_take" | "nod" | "shake_head" | "head_bob" | "laugh" | "sob" | "shiver" | "sneeze" | "yawn" | "gulp"
@@ -59,7 +60,8 @@ export function applyGait3(tr: ActorTrack, t: number, o: ResolveOpts, out: Actor
   const keyed = p.armNear.shape !== "relaxed" || p.armNear.hand[1] > -0.19, w = -Math.cos(2 * Math.PI * (ph - 0.02)) * g.amp, arm = (q: number, cur: ArmPose): ArmPose => { // each arm swings against its own leg
     if (g.arm === "fists") return { hand: [0.05 + 0.125 * q, -0.13 + 0.06 * q + 0.02 * Math.abs(q)], shape: "fist" }; if (g.arm === "back") return { hand: [-0.21 + 0.015 * q, -0.1 + 0.02 * q], shape: "relaxed", soft: 0.2 };
     if (g.arm === "hang") return { hand: [0.075 + 0.05 * q, -0.23], shape: "relaxed", soft: 0.3 }; if (g.arm === "keep") return cur; return { hand: [0.03 + 0.1 * q, -0.226 + 0.022 * Math.max(0, q)], shape: "relaxed", soft: 0.35 + 0.6 * clamp01(q) }; };
-  if (!(keyed && (tr.armsRun || !run))) { p.armNear = arm(w, p.armNear); p.armFar = arm(-w, p.armFar); } p.follow = { hair: p.follow.hair - 0.12 * sw - (run ? 0.35 * k : 0), tail: p.follow.tail - 0.16 * Math.sin(2 * Math.PI * ph - 0.8) - (run ? 0.5 * k : 0) };
+  const vs = (tr.seed ?? 5) + tr.id.length * 1.3, vn = o.acting ? stepVary(ph, vs) : 1, vf = o.acting ? stepVary(ph, vs, true) : 1;
+  if (!(keyed && (tr.armsRun || !run))) { p.armNear = arm(w * vn, p.armNear); p.armFar = arm(-w * vf, p.armFar); } p.follow = { hair: p.follow.hair - 0.12 * sw - (run ? 0.35 * k : 0), tail: p.follow.tail - 0.16 * Math.sin(2 * Math.PI * ph - 0.8) - (run ? 0.5 * k : 0) };
 }
 
 // ---------- acts ----------

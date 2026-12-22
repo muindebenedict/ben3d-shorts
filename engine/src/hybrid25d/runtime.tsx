@@ -5,6 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { continueRender, delayRender } from "remotion";
 import { WORLD } from "./palette";
 import { easeInOutCubic, lerp } from "./motion";
+import { breath, drift } from "./acting3";
 
 /* Own copy of the render-once pattern (keeps the two engines independent): put it LAST inside
    <ThreeCanvas frameloop="never">. One render on the next animation frame, held with delayRender. */
@@ -27,7 +28,8 @@ export type CamKey = { pos: V3; look: V3; fov: number; roll?: number };
 export type Ease = "inout" | "linear" | "out" | "in" | "snap" | "overshoot";
 // v2 shake layers (deterministic, summed): "handheld" = slow 2-axis drift + tiny roll for the whole window; "impact" = a
 // sharp hit at t0 that decays (exp) within ~0.35 s. amp in metres of camera translation (look shifts with it).
-export type CamShake = { kind: "handheld" | "impact"; t0?: number; t1?: number; amp?: number; freq?: number; seed?: number };
+// "living" = a held camera that breathes: uneven slow drift, a share of the picture (amp 0.005 = 0.5 % of its height), the same at any distance.
+export type CamShake = { kind: "handheld" | "impact" | "living"; t0?: number; t1?: number; amp?: number; freq?: number; seed?: number };
 export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[]; shake?: CamShake[] };
 const easeBy = (e: Ease, r: number) => (e === "linear" ? r : e === "out" ? 1 - (1 - r) * (1 - r) : e === "in" ? r * r
   : e === "snap" ? 1 - Math.pow(1 - r, 5) : e === "overshoot" ? (() => { const s = 1.7, q = r - 1; return 1 + (s + 1) * q * q * q + s * q * q; })() : easeInOutCubic(r));
@@ -36,13 +38,17 @@ const hsh = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
 const wob = (t: number, seed: number, f: number) => Math.sin(2 * Math.PI * f * t + 6.28 * hsh(seed)) * 0.6 + Math.sin(2 * Math.PI * f * 1.73 * t + 6.28 * hsh(seed + 1.3)) * 0.4;
 export const shakeAt = (sh: CamShake[] | undefined, t: number): { d: V3; roll: number } => {
   const d: V3 = [0, 0, 0]; let roll = 0; if (!sh) return { d, roll };
-  for (const s of sh) { const seed = s.seed ?? 1, t0 = s.t0 ?? 0;
+  for (const s of sh) { if (s.kind === "living") continue; const seed = s.seed ?? 1, t0 = s.t0 ?? 0;
     if (s.kind === "handheld") { if (t < t0 || (s.t1 !== undefined && t > s.t1)) continue; const A = s.amp ?? 0.012, f = s.freq ?? 0.7;
       d[0] += A * wob(t, seed, f); d[1] += A * 0.7 * wob(t, seed + 5, f * 1.21); roll += A * 0.9 * wob(t, seed + 9, f * 0.8); }
     else { const u = t - t0; if (u < 0 || u > 0.6) continue; const A = (s.amp ?? 0.05) * Math.exp(-u * 9), f = s.freq ?? 17;
       d[0] += A * Math.sin(2 * Math.PI * f * u + 1.1); d[1] += A * 0.8 * Math.sin(2 * Math.PI * f * 1.31 * u); roll += A * 0.6 * Math.sin(2 * Math.PI * f * 0.77 * u + 0.4); } }
   return { d, roll };
 };
+/** the body moves a little, the hands correct late: position and aim drift on their own, across and up the picture */
+const live = (k: CamKey, t: number, s: CamShake) => { const v = [k.look[0] - k.pos[0], k.look[1] - k.pos[1], k.look[2] - k.pos[2]], D = Math.hypot(v[0], v[1], v[2]) || 1, A = (s.amp ?? 0.005) * 2 * D * Math.tan((k.fov * Math.PI) / 360), sd = (s.seed ?? 1) * 3.7, h = Math.hypot(v[0], v[2]) || 1e-3, r = [-v[2] / h, 0, v[0] / h] as V3;
+  const px = A * 1.5 * drift(t, sd, 1.9), py = A * (0.8 * drift(t, sd + 3, 1.5) + 0.35 * (breath(t, sd + 5) - 0.5)), ax = A * (0.35 * drift(t - 0.12, sd, 1.9) + 0.6 * drift(t, sd + 9, 0.9)), ay = A * (0.3 * drift(t - 0.12, sd + 3, 1.5) + 0.5 * drift(t, sd + 13, 1.1));
+  k.pos = [k.pos[0] + r[0] * px, k.pos[1] + py, k.pos[2] + r[2] * px]; k.look = [k.look[0] + r[0] * ax, k.look[1] + ay, k.look[2] + r[2] * ax]; k.roll = (k.roll ?? 0) + 0.28 * (s.amp ?? 0.005) * drift(t, sd + 17, 2.3); };
 export const camAt = (c: CamTrack, t: number, dur: number): CamKey => {
   const ks = [{ t: 0, k: c.a, ease: c.ease }, ...(c.keys ?? []), { t: dur, k: c.b, ease: undefined }];
   let i = 0; for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j].t) i = j;
@@ -52,6 +58,7 @@ export const camAt = (c: CamTrack, t: number, dur: number): CamKey => {
   const roll = lerp(A.k.roll ?? 0, B.k.roll ?? 0, e), sh = shakeAt(c.shake, t);
   if (c.shake) { out.pos = [out.pos[0] + sh.d[0], out.pos[1] + sh.d[1], out.pos[2] + sh.d[2]]; out.look = [out.look[0] + sh.d[0], out.look[1] + sh.d[1], out.look[2] + sh.d[2]]; }
   if (roll || sh.roll) out.roll = roll + sh.roll;
+  const lv = c.shake?.find((s) => s.kind === "living"); if (lv) live(out, t, lv);
   return out;
 };
 const orient = (cam: THREE.PerspectiveCamera, k: CamKey) => { cam.position.set(...k.pos); cam.up.set(0, 1, 0); cam.lookAt(...k.look); if (k.roll) cam.rotateZ(-k.roll); cam.updateMatrixWorld(); };

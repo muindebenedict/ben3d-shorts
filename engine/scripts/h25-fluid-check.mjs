@@ -1,5 +1,5 @@
 // Fluid motion check (no rendering): the same actions through the raw pose resolver and through fluid3.ts, measured on the drawn body.
-//   still    share of frames in which hands, chest and head all stand still (a dead hold)
+//   still    share of frames in which hands, chest and head all stand still (a dead hold). Short rests are wanted (acting3.ts): up to 15 % and never longer than 10 frames in a row
 //   order    when hips / chest / head / near hand / far hand are half way (frames after the key): they must NOT be equal
 //   dip      anticipation: how far a part first goes the other way (% of its move); over = overshoot past the end pose
 //   jump     biggest jump of a hand between two frames (% of the body height)
@@ -26,10 +26,10 @@ for (const [name, mk] of Object.entries(CASES)) { const tr = mk(), t0 = performa
   const tr2 = mk(); for (const i of [N - 3, 5, 40, 17, 33]) if (JSON.stringify(M.fluidActor(tr2, i / 30, O, d)) !== JSON.stringify(F[i])) fail(`${name}: frame ${i} alone differs from the same frame in order`);
   for (let i = 0; i < N; i++) if (JSON.stringify([F[i].pose.legNear, F[i].pose.legFar, F[i].pose.hipDrop, F[i].pos]) !== JSON.stringify([R[i].pose.legNear, R[i].pose.legFar, R[i].pose.hipDrop, R[i].pos])) { fail(`${name}: feet changed at frame ${i}`); break; }
   for (let i = 0; i < N; i += 7) M.drawCharacter(c, d, F[i].pose);
-  const still = (A) => { const m = A.map(marks); let n = 0; for (let i = 1; i < N; i++) { const a = m[i - 1], b = m[i], e = Math.max(Math.hypot(a.near[0] - b.near[0], a.near[1] - b.near[1]), Math.hypot(a.far[0] - b.far[0], a.far[1] - b.far[1]), Math.abs(a.chest - b.chest) * 0.3, Math.abs(a.head - b.head) * 0.3, Math.abs(a.hy - b.hy)); if (e < 0.0002) n++; } return Math.round((100 * n) / (N - 1)); };
+  const still = (A) => { const m = A.map(marks); let n = 0, q = 0; A.rest = 0; for (let i = 1; i < N; i++) { const a = m[i - 1], b = m[i], e = Math.max(Math.hypot(a.near[0] - b.near[0], a.near[1] - b.near[1]), Math.hypot(a.far[0] - b.far[0], a.far[1] - b.far[1]), Math.abs(a.chest - b.chest) * 0.3, Math.abs(a.head - b.head) * 0.3, Math.abs(a.hy - b.hy)); if (e < 0.0002) { n++; A.rest = Math.max(A.rest, ++q); } else q = 0; } return Math.round((100 * n) / (N - 1)); };
   const jump = (A) => { const m = A.map(marks); let j = 0; for (let i = 1; i < N; i++) for (const h of ["near", "far"]) j = Math.max(j, Math.hypot(m[i][h][0] - m[i - 1][h][0], m[i][h][1] - m[i - 1][h][1])); return (100 * j).toFixed(1); };
   const m = F.map(marks), H = ["hip", "chest", "head"].map((k) => half(m.map((x) => x[k]), 30)).concat(["near", "far"].map((k) => half(m.map((x) => x[k][1]), 30))), s0 = still(R), s1 = still(F), j0 = jump(R), j1 = jump(F), ok = ["gesture", "both_hands"].includes(name);
   console.log(`${name.padEnd(12)} ${String(s0).padStart(5)} > ${String(s1).padEnd(6)} ${String(j0).padStart(10)} > ${String(j1).padEnd(8)} ${ok ? H.map((h) => (h ? h.at : "-")).join(" / ").padEnd(26) : "".padEnd(26)} ${ok ? H.map((h) => h?.dip ?? "-").join(" ") + "   " + H.map((h) => h?.over ?? "-").join(" ") : ""}`);
-  if (s1 > 4) fail(`${name}: ${s1} % dead frames`); if (+j1 > Math.max(+j0 * 1.05, 9)) fail(`${name}: hand jumps ${j1} % of the body height in one frame`);
+  if (s1 > 15 || F.rest > 10) fail(`${name}: ${s1} % dead frames, ${F.rest} in a row`); if (+j1 > Math.max(+j0 * 1.05, 9)) fail(`${name}: hand jumps ${j1} % of the body height in one frame`);
   if (ok) { const at = H.filter(Boolean).map((h) => h.at); if (new Set(at).size < 2) fail(`${name}: all parts move at the same moment`); const e = marks(F[N - 1]), r = marks(R[N - 1]); if (Math.hypot(e.near[0] - r.near[0], e.near[1] - r.near[1]) > 0.035) fail(`${name}: end pose missed by ${(100 * Math.hypot(e.near[0] - r.near[0], e.near[1] - r.near[1])).toFixed(1)} %`); } }
 if (nan) fail(`${nan} NaN draw calls`); console.log(`${(cost / frames).toFixed(2)} ms per actor and frame, ${bad} findings`); process.exit(bad ? 1 : 0);

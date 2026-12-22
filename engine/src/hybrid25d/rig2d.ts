@@ -42,6 +42,7 @@ export type Pose2D = {
   coat?: { k: number; drip: number }; tapeLoop?: number; socks?: string; // Act 4+: red foam all over, Sam's tape loop on the near elbow (value = swing, rad), socks instead of shoes
   headSq?: [number, number]; // head squash / stretch about the chin (x, y scale): takes, hits, gulps
   bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
+  sh?: [number, number];      // fluid: near and far shoulder raised (+) or dropped (-), in H: breath, shrug, weight on one leg
   hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
@@ -165,14 +166,14 @@ const toFigure = (pose: Pose2D, cast: CastDef, hip: P2, px: number, py: number):
 /** where the rig puts a palm: figure-height units from the feet, x to screen right, y up (straps, sparks and items attach here) */
 export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
-  const shY = -P.shoulderY + pose.hipDrop + 0.012, s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
+  const shY = -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0), s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j, e } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
   return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** where the rig puts an elbow (same units as handPoint): contact checks for knocks and jabs */
 export function elbowPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "near"): P2 {
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
-  const s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, -P.shoulderY + pose.hipDrop + 0.012], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
+  const s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0)], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j } = ik2(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]);
   return toFigure(pose, cast, hip, j[0], j[1]);
 }
@@ -256,7 +257,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const body: BodyCtx = { c, H, k, lw, P, pose, sh: [0, shY], hip, neck, shW, hipW: P.hipW * H * ws, hemY, ws, skin: SK };
   // seated front view: shoulder anchors sit a touch lower and narrower so the sleeve caps never hunch up toward the chin
   const seatFront = k < 0.2 && pose.seatY !== undefined, shDy = (seatFront ? 0.026 : 0.012) * H, shIn = seatFront ? 0.008 * H : 0;
-  const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H + shIn, shY + shDy], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H - shIn, shY + shDy];
+  const shNear: P2 = [lerp(-shW, -0.55 * shW, k) - 0.004 * H + shIn, shY + shDy - (pose.sh?.[0] ?? 0) * H], shFar: P2 = [lerp(shW, 0.75 * shW, k) + 0.004 * H - shIn, shY + shDy - (pose.sh?.[1] ?? 0) * H];
   // spine curve: where the shoulders end up when the back bends (origin = hip, angle grows from the hips up)
   const bend = pose.bend ?? 0, SL = hipY - shY, chestAt = spinePt(bend, SL, 1), toChest = () => { if (!bend) return; c.translate(chestAt[0], hipY + chestAt[1]); c.rotate(bend); c.translate(0, -shY); };
   const torsoLayer = (f: (b: BodyCtx) => void) => { if (!bend) f(body); else bentLayer(c, body, f, bend, SL, shW, pose.hem); };
