@@ -50,8 +50,8 @@ const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
     actors: [{ id: "salesman", mode: "stand", pull: 0.2, path: [{ t: 0, p: V(0) }, { t: BUMP, p: V(0), ease: "out" }, { t: BUMP + 0.12, p: V(0, 0.06), ease: "in" }, { t: BUMP + 0.27, p: V(0) }],
       keys: [{ t: 0, facing: 1, expr: "smug", arms: "wheel_side", stance: "drive", look: [0.5, 0] }, { t: BUMP, expr: "startled", tilt: -0.1, look: [0.3, -0.3], tr: 0.1 }, { t: 1.12, expr: "smug", tilt: 0.1, look: [-0.5, 0.1], tr: 0.25 }] }] },
   // 7 animal reaction with one story device
-  dog: { ...S, cam: K.cam3.breathe(K.lookAt3(V(3.0, 0.56, 0.3), { yaw: -8, pitch: 5, dist: 2.6, fov: 34 }), D("dog")), dof: { amount: 0.2 }, actors: [],
-    items: [{ kind: "animal3", type: "dog", at: V(3.0, 0, 0.3), keys: [{ t: 0, face: "suspicious", act: "idle", facing: 1 }, { t: 0.95, face: "shock", act: "jump" }] }], hud: [{ kind: "timer3", t0: 0, from: 3, rate: 2, label: "CAB LEAVES" }] },
+  dog: { ...S, cam: K.cam3.breathe(K.lookAt3(V(2.86, 0.68, 0.3), { yaw: -8, pitch: 5, dist: 2.75, fov: 34 }), D("dog")), dof: { amount: 0.2 }, actors: [],
+    items: [{ kind: "animal3", type: "dog", at: V(3.0, 0, 0.3), keys: [{ t: 0, face: "suspicious", act: "idle", facing: 1 }, { t: 0.95, face: "shock", act: "jump" }] }], hud: [{ kind: "timer3", t0: 0, from: 3, rate: 2, label: "CAB LEAVES", x: 0.22, y: 0.2 }] },
   // 8 the street reacts, each person at another moment, slow push-in
   crowd: { ...S, cam: K.cam3.push(crowdCam, { dur: D("crowd") }), actors: [...CROWD.map(([id, p, key, expr]) => act(id, p, key, { acts: CROWD_ACTS[id].map((a) => ({ ...a, expr })) })), act("you", V(1.92, 0, 0.35), { expr: "sheepish" }, { acts: [{ do: "gulp", t: 1.0 }] })] },
 };
