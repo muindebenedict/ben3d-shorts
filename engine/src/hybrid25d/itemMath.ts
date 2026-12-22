@@ -27,3 +27,18 @@ export const bucketMouth = (s: KnockSpec, t: number) => { const a = bucketPose(s
 
 /** crater of the cart-borne volcano in the world (same maths as the "volcano" item, without its rattle) */
 export const craterAt = (path: PathKey[], tipK: { t: number; v: number; tr?: number }[] | undefined, tip: number, t: number): V3 => { const p = pathAt(path, t), a = tipK ? keyedNum(tipK, t) : tip, y = VOLCANO.base + VOLCANO.h; return [p[0] + 0.74 - 0.74 * Math.cos(a) + y * Math.sin(a), p[1] + y * Math.cos(a) + 0.74 * Math.sin(a), p[2]]; };
+
+// ---------- Act 4: the turning cart ----------
+/** smooth interpolation between successive keys (cart yaw, tilt) */
+export const smoothKeys = (ks: { t: number; v: number }[] | undefined, t: number, d = 0) => { if (!ks?.length) return d; let v = ks[0].v; for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t) v = lerp(ks[i].v, ks[i + 1].v, smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t))); return v; };
+export type CartMove = { path: PathKey[]; yawK?: { t: number; v: number }[]; yaw?: number };
+export const cartYaw = (c: CartMove, t: number) => (c.yawK ? smoothKeys(c.yawK, t) : c.yaw ?? 0);
+/** a point fixed to the cart (x = travel direction, y up, z = its right side) in the world at time t */
+export const cartPoint = (c: CartMove, t: number, l: V3): V3 => { const p = pathAt(c.path, t), a = cartYaw(c, t), s = Math.sin(a), k = Math.cos(a); return [p[0] + l[0] * k + l[2] * s, p[1] + l[1], p[2] - l[0] * s + l[2] * k]; };
+/** Sam's grab rail on the cart (near rear corner) and the middle of the tape loop that hangs from it */
+export const RAIL: V3[] = [[-0.95, 1.02, 0.44], [-0.9, 0.99, 0.68], [-0.44, 0.99, 0.74], [-0.62, 0.47, 0.57]], LOOP: V3 = [-0.99, 0.86, 0.68];
+/** crater lip of a (tipped) cart: the point the foam leaves from, on the front edge */
+export const craterLip = (c: CartMove, tip: number, t: number, r = 0.3): V3 => { const y = VOLCANO.base + VOLCANO.h, x = 0.74 + (r - 0.74) * Math.cos(tip) + y * Math.sin(tip), Y = y * Math.cos(tip) - (r - 0.74) * Math.sin(tip); return cartPoint(c, t, [x, Y, 0]); };
+/** the finale floor: a frame whose u axis runs along the cart's last heading (origin = where the cart stops) and whose v axis points to the camera side */
+export const FIN = { c: [10.3, 0, -5.0] as V3, yaw: Math.atan2(0.6, 0.8), mat: { u: 2.2, v: 0, len: 3.5, w: 1.72 } };
+export const F = (u: number, y: number, v: number): V3 => [FIN.c[0] + u * 0.8 + v * 0.6, y, FIN.c[2] - u * 0.6 + v * 0.8];

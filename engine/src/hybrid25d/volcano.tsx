@@ -79,13 +79,14 @@ const tyre = (() => { const g = new THREE.CylinderGeometry(0.085, 0.085, 0.045, 
 // ---------- grounding: soft contact under each caster + the projected silhouette of the whole thing ----------
 const soft = () => tex("softdot", 64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(26,20,48,1)"); g.addColorStop(0.5, "rgba(26,20,48,0.7)"); g.addColorStop(1, "rgba(26,20,48,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }, { repeat: false, bump: false }).map;
 const SHG = new Map<string, THREE.BufferGeometry>();
-const castGeo = (tip: number) => { const kx = -SUN.x / SUN.y, kz = -SUN.z / SUN.y, key = [kx, kz, tip].map((v) => v.toFixed(2)).join(); let g = SHG.get(key); if (g) return g; const P: [number, number][] = [], put = (x: number, y: number, z: number) => { const c = Math.cos(tip), s = Math.sin(tip), X = 0.74 + (x - 0.74) * c + y * s, Y = -(x - 0.74) * s + y * c; P.push([X + kx * Y, z + kz * Y]); };
+const castGeo = (tip: number, yaw = 0) => { const sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y, kx = yaw ? sx * Math.cos(yaw) - sz * Math.sin(yaw) : sx, kz = yaw ? sx * Math.sin(yaw) + sz * Math.cos(yaw) : sz, key = [kx, kz, tip].map((v) => v.toFixed(2)).join(); let g = SHG.get(key); if (g) return g; const P: [number, number][] = [], put = (x: number, y: number, z: number) => { const c = Math.cos(tip), s = Math.sin(tip), X = 0.74 + (x - 0.74) * c + y * s, Y = -(x - 0.74) * s + y * c; P.push([X + kx * Y, z + kz * Y]); };
   for (const x of [-0.85, 0.85]) for (const z of [-0.58, 0.58]) for (const y of [0.03, 0.52]) put(x, y, z); for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; put(Math.cos(a) * 0.8, 0.52, Math.sin(a) * 0.8); put(Math.cos(a) * 0.55, 1.0, Math.sin(a) * 0.55); put(Math.cos(a) * 0.32, 2.36, Math.sin(a) * 0.32); }
   P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (L: [number, number][]) => { const h: [number, number][] = []; for (const p of L) { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
   const h = [...half(P), ...half([...P].reverse())]; g = new THREE.ShapeGeometry(new THREE.Shape(h.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); SHG.set(key, g); return g; };
 
 /** it: path, wob 0..1 (cart rattle), foam 0..1.6 (level), splash 0..1.8, yaw, dir (travel), tip (rad: tips over its right casters toward +x) */
-export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
+// Act 4: children ride on the cart (rail, tape); spinV (caster angle, rad) and sunYaw (heading of a turned parent group) are set by the "cart" item
+export const Volcano: React.FC<ItemProps & { children?: React.ReactNode }> = ({ it, t, shadow, children }) => {
   const p = pathAt(it.path!, t), wob: number = it.wob ?? 0.4, foam: number = it.foam ?? 1, sp: number = it.splash ?? 0.5, dir: number = it.dir ?? 1, tip: number = it.tipK ? keyedNum(it.tipK, t) : it.tip ?? 0, gnd: number = it.ground ? keyedNum(it.ground, t) : 0;
   const rattle = 0.022 * wob * Math.sin(t * 9.1) + 0.014 * wob * Math.sin(t * 14.7 + 1), lean = -tip + (tip > 0.02 ? 0.35 : 1) * rattle, hop = 0.012 * wob * Math.abs(Math.sin(t * 18)), px = lean < 0 ? 0.74 : -0.74, slosh = -0.05 * wob * Math.sin(t * 9.1 - 1.1) + 0.12 * tip;
   const inst = useRef<THREE.InstancedMesh>(null), foamM = useMemo(() => mat("#ffffff", { gloss: 46, emissive: "#3A0B06" }), []);
@@ -96,9 +97,9 @@ export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
       const P = 0.62 + 0.4 * hash(i * 3.7), c = t / P + hash(i * 1.9) + 5, n = Math.floor(c), T = (c - n) * P, a = 6.283 * hash(i * 5.1 + n * 2.3), v = 0.45 + 0.75 * hash(i + n * 7.7), s = 0.034 * (0.6 + 0.8 * hash(i * 8.3)), vy = 1.5 + 1.3 * hash(i * 2.1 + n), st = 1 + 0.5 * Math.min(1, Math.abs(vy - 9 * T) / 3); set(j, Math.cos(a) * (0.14 + v * T) - dir * 0.6 * wob * T, 1.9 + vy * T - 4.5 * T * T, Math.sin(a) * (0.14 + v * T), s / Math.sqrt(st), s * st); }
     for (let i = 0; i < PUFFS; i++) { const c = t * (0.55 + 0.3 * hash(i * 2.3)) + hash(i * 6.7) + 3, u = c % 1, a = 6.283 * hash(i * 4.9 + Math.floor(c)), s = (0.028 + 0.05 * hash(i * 7.1)) * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.12)) * Math.min(1.2, 0.4 + 0.5 * sp); set(BEADS.length + DROPS + i, Math.cos(a) * (0.08 + 0.16 * u) - dir * 0.35 * wob * u * u, 1.93 + (0.28 + 0.36 * hash(i * 3.1)) * u * (0.6 + 0.4 * foam), Math.sin(a) * (0.08 + 0.14 * u), Math.max(0.0001, s)); } // rising puffs
     m.instanceMatrix.needsUpdate = true; });
-  const spin = -p[0] / 0.085, lift = (x: number) => Math.max(0, (px - x) * Math.sin(-lean)); // height of a caster above the floor while the cart tips
+  const spin: number = it.spinV ?? -p[0] / 0.085, lift = (x: number) => Math.max(0, (px - x) * Math.sin(-lean)); // height of a caster above the floor while the cart tips
   const shadows = <>
-    <mesh geometry={castGeo(Math.round(tip * 50) / 50)} position={[p[0], p[1] + 0.009, p[2]]} renderOrder={1}><meshBasicMaterial color="#3A3560" transparent opacity={Math.min(0.62, shadow * 0.85)} depthWrite={false} polygonOffset polygonOffsetFactor={-3} toneMapped={false} /></mesh>
+    <mesh geometry={castGeo(Math.round(tip * 50) / 50, it.sunYaw ? Math.round(it.sunYaw * 20) / 20 : 0)} position={[p[0], p[1] + 0.009, p[2]]} renderOrder={1}><meshBasicMaterial color="#3A3560" transparent opacity={Math.min(0.62, shadow * 0.85)} depthWrite={false} polygonOffset polygonOffsetFactor={-3} toneMapped={false} /></mesh>
     {[[0, 0, 2.1, 1.5, 0.55] as const, ...caster.map(([x, z]) => [x - 0.02, z, 0.34, 0.26, 0.95 * (1 - clamp01(lift(x) / 0.2) * 0.7)] as const)].map(([x, z, w, d, o], i) => <mesh key={i} position={[p[0] + x, p[1] + 0.012 + i * 0.0004, p[2] + z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><planeGeometry args={[w, d]} /><meshBasicMaterial map={soft()} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-4} toneMapped={false} /></mesh>)}</>;
   return <>
     {gnd ? <group position={[p[0] + 0.74, p[1], p[2]]} rotation={[0, 0, -gnd]}><group position={[-p[0] - 0.74, -p[1], -p[2]]}>{shadows}</group></group> : shadows}
@@ -109,5 +110,6 @@ export const Volcano: React.FC<ItemProps> = ({ it, t, shadow }) => {
         <mesh geometry={cone()} material={mat("#ffffff", { t: coneTex(), bump: 5, side: THREE.DoubleSide })} />
         <instancedMesh ref={inst} args={[beadGeo, foamM, N]} frustumCulled={false} />
       </group>
+      {children}
     </group></group></>;
 };

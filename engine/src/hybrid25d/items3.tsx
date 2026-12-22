@@ -102,7 +102,7 @@ const buildThermos = (b: SetBatch) => { const blue = mat("#3F8FB8", { gloss: 55,
   b.geo(blue, new THREE.CylinderGeometry(0.045, 0.045, 0.24, 24), [0, 0.12, 0]); b.geo(mat("#E9EDF2", { gloss: 50 }), new THREE.CylinderGeometry(0.05, 0.05, 0.05, 24), [0, 0.265, 0]);
   b.geo(tape, new THREE.CylinderGeometry(0.0475, 0.0475, 0.05, 24, 1, true), [0, 0.12, 0]); b.geo(mat("#5B6470"), new THREE.CylinderGeometry(0.048, 0.048, 0.004, 24, 1, true), [0, 0.146, 0]); b.geo(mat("#5B6470"), new THREE.CylinderGeometry(0.048, 0.048, 0.004, 24, 1, true), [0, 0.094, 0]); };
 /** it: at (tabletop point): the silver-taped thermos from Act 2, so props can hide behind it */
-const Thermos3D: React.FC<ItemProps> = ({ it }) => { const p = it.at as V3; return <><Contact p={p} w={0.16} d={0.12} o={0.8} /><group position={p}><Mesh id="thermos3d" build={buildThermos} /></group></>; };
+export const Thermos3D: React.FC<ItemProps> = ({ it }) => { const p = it.at as V3; return <><Contact p={p} w={0.16} d={0.12} o={0.8} /><group position={p}><Mesh id="thermos3d" build={buildThermos} /></group></>; };
 registerItem("thermos3d", Thermos3D);
 void rbox;
 registerItem("wedge", Wedge); registerItem("bucket", Bucket); registerItem("flood", Flood); registerItem("bubbles", Bubbles); registerItem("hoop", Hoop);

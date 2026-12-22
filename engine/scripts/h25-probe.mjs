@@ -6,7 +6,7 @@ import { build } from "esbuild";
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), tmp = path.join(eng, "node_modules/.cache/h25-probe.mjs"); fs.mkdirSync(path.dirname(tmp), { recursive: true });
 await build({ entryPoints: [path.join(eng, "src/hybrid25d/layoutProbe.ts")], bundle: true, format: "esm", platform: "node", outfile: tmp, logLevel: "error", external: ["remotion", "react", "react-dom", "@remotion/three", "@react-three/fiber"], jsx: "automatic" });
-const { camAt, projectPoint, pathAt, resolveActor, partPoint, handPoint, castOf, WORLD_FIG_H, FRICTION_CAST, ACT2: A2, ACT3, GROUNDS, elbowPoint } = await import(pathToFileURL(tmp).href + `?v=${Date.now()}`), ACT2 = process.env.H25_ACT === "3" ? ACT3 : A2, W = 1920, H = 1080;
+const { camAt, projectPoint, pathAt, resolveActor, partPoint, handPoint, castOf, WORLD_FIG_H, FRICTION_CAST, ACT2: A2, ACT3, ACT4, ACT5, cartPoint, GROUNDS, elbowPoint } = await import(pathToFileURL(tmp).href + `?v=${Date.now()}`), ACT2 = ({ 3: ACT3, 4: ACT4, 5: ACT5 })[process.env.H25_ACT] ?? A2, W = 1920, H = 1080;
 const [id, ts = "0"] = process.argv.slice(2), b = ACT2.find((x) => x.id === id); if (!b) { console.error(`no beat ${id}`); process.exit(1); }
 const pts = []; process.argv.forEach((a, i) => { if (a === "--pt") { const [n, v] = process.argv[i + 1].split("="); pts.push([n, v.split(",").map(Number)]); } });
 const D = b.dur / 30, WORLD = process.argv.includes("--world"), f = (p) => `${String(Math.round(p.x)).padStart(5)},${String(Math.round(p.y)).padStart(5)}${p.visible === false ? " (behind)" : ""}${WORLD && p.wp ? ` [${p.wp.map((v) => v.toFixed(3))}]` : ""}`;

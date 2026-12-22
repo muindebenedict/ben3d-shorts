@@ -52,8 +52,9 @@ function bubbleBooth(b: SetBatch) {
   // the crate the open bucket stands on (the bucket itself is the item "bucket", so it can tip)
   const [cx, , cz] = FAIR.bubble.crate, wd = woodM("#B98552", 4); for (let k = 0; k < 4; k++) b.geo(wd, rbox(0.52, 0.1, 0.46, 0.01), [cx, 0.06 + k * 0.115, cz]); for (const s of [-1, 1]) for (const q of [-1, 1]) b.box(woodM("#9C6B3E", 2), [cx + s * 0.235, 0.25, cz + q * 0.2], [0.05, 0.5, 0.05]); contact(b, [cx + 0.03, 0, cz], 0.8, 0.7, 0.85);
 }
-function podium(b: SetBatch) {
-  const [x, , z] = FAIR.podium, navy = paintM("#2B3A66");
+export const podiumAt = (b: SetBatch, at: V3) => podium(b, at);
+function podium(b: SetBatch, at: V3 = FAIR.podium) {
+  const [x, , z] = at, navy = paintM("#2B3A66");
   for (const [dx, h, place, cup] of [[0, 0.56, "1", "#F2C230"], [-0.72, 0.38, "2", "#C9D2DC"], [0.72, 0.26, "3", "#D48A4A"]] as [number, number, string, string][]) {
     b.geo(navy, rbox(0.7, h, 0.62, 0.02), [x + dx, h / 2, z]); b.geo(paintM("#F7C533"), rbox(0.72, 0.04, 0.64, 0.01), [x + dx, h - 0.02, z]); b.geo(mat("#ffffff", { t: { map: sign(`podium${place}`, 128, 128, "rgba(0,0,0,0)", [{ s: place, y: 0.55, px: 100, col: "#F7C533" }]) as THREE.CanvasTexture } }), quad(0.36, 0.36), [x + dx, h * 0.5, z + 0.315]);
     const m = mat(cup, { gloss: 90, reflect: 0.5 }), y = h, k = place === "1" ? 1.25 : 1; b.geo(mat("#3A2E2A", { gloss: 40 }), rbox(0.2 * k, 0.08 * k, 0.2 * k, 0.01), [x + dx, y + 0.04 * k, z]); b.geo(m, new THREE.CylinderGeometry(0.025 * k, 0.04 * k, 0.12 * k, 14), [x + dx, y + 0.14 * k, z]);
@@ -65,6 +66,8 @@ function waxedCone(b: SetBatch) { const [x, , z] = FAIR.cone, t = sign("waxed", 
 function rowB(b: SetBatch) { FAIR.rowB.forEach((x, i) => { const z = FAIR.rowBz; fairTable(b, x, z, 1.9, 0.75, 0.78, ["#2F79C2", "#F0B22F", "#4FA15A", "#D9483A"][i]); const cb = mat("#C79A62");
   b.box(cb, [x, 1.225, z + 0.19], [0.95, 0.88, 0.02]); for (const s of [-1, 1]) b.box(cb, [x + s * 0.66, 1.225, z + 0.05], [0.46, 0.88, 0.02], [0, s * 0.62, 0]); b.geo(mat("#F4567A", { gloss: 80 }), new THREE.CylinderGeometry(0.05, 0.05, 0.16, 14), [x - 0.3, 0.87, z - 0.2]); contact(b, [x - 0.3, 0.789, z - 0.2], 0.2, 0.2, 0.7); }); }
 
+/** the parts of the fair that never move: stage, ramp, bubble booth, waxed-floor sign */
+export const fairBase = (b: SetBatch) => { stageAndRamp(b); bubbleBooth(b); waxedCone(b); };
 /** front = also build the second display row (glide-aisle shots only: it would block the usual wide frames) */
 export function makeGymFair(front = false) {
   const b = makeGymA({ drop: [-13.4] }); stageAndRamp(b); bubbleBooth(b); samBooth(b, FAIR.sam.x, FAIR.sam.z, FAIR.sam.top); FAIR.rowA.forEach((x, i) => project(b, x, -0.3, [1, 3, 4][i])); podium(b); waxedCone(b); if (front) rowB(b);

@@ -237,8 +237,52 @@ def boing_small(d=0.5):
 ACT3_KIT = (clap_single, applause_small, clap_chant, wood_creak, metal_groan, wood_crack, tap_metal, click_soft, ding, hum_low, foam_burst,
             cloth_rustle, paper_flip, paper_rustle, book_thump, footsteps, plastic_knock, slosh, wave_swash, sneaker_squeal, caster_roll, boing_small)
 
+# ---- Acts 4-6: foley only (rubber, tape, metal, foam, paper); no vocal sounds are ever synthesised ----
+def tape_rip(d=0.5):                                                  # duct tape off the roll: a fast train of sticky ticks, then the pat
+    out = silence(d); r = np.random.default_rng(401); t0 = 0.0; e = d * 0.62
+    while t0 < e: q = 0.01; k = tt(q); add(out, bp(noise(q, 402 + int(t0 * 4000)), 900, 3400) * np.exp(-k * 330), t0, 0.5 + 0.5 * r.random()); t0 += 0.0052 + 0.002 * r.random()
+    add(out, swept(noise(e, 403), 700, 1900, 1.2) * bump(len(tt(e)), 0.6) * 0.25, 0); add(out, book_thump(min(0.25, d - e)), e, 0.9); return fades(out, 0.004, 0.05)
+
+def rubber_screech(d=0.9):                                            # a loaded rubber wheel dragged sideways: low stick-slip, no whistle
+    n = int(round(d * SR)); t = tt(d); x = np.linspace(0, 1, n); f = (420 + 130 * np.sin(np.pi * x)) * (1 + 0.03 * np.sin(TAU * 23 * t) + 0.015 * np.sin(TAU * 7 * t))
+    y = tone(f) + 0.45 * tone(2 * f) + 0.2 * tone(3 * f) + 0.35 * bp(noise(d, 411), 500, 2200); return fades(warm(y * (0.72 + 0.28 * np.sin(TAU * 31 * t)), 2100) * bump(n, 0.3) ** 0.6, 0.02, 0.15)
+
+def metal_rattle(d=0.8):                                              # loose sheet metal shaking, dying away
+    out = silence(d); r = np.random.default_rng(421); t0, i = 0.0, 0
+    while t0 < d - 0.06:
+        q = 0.09; f = 380 * (1 + 0.5 * r.random()); add(out, fades(_decay_sines(q, ((f, 1, 45), (f * 2.3, .5, 60), (f * 3.7, .25, 90))), 0.0008, 0.02), t0, (1 - t0 / d) ** 0.7 * (0.55 + 0.45 * r.random())); t0 += 0.045 + 0.02 * r.random() + 0.03 * t0 / d; i += 1
+    return fades(lp(out, 3000), 0.002, 0.08)
+
+def mega_squeak(d=2.4):                                               # the gym-filling squeak: a big rubber chirp that bends up, holds and lets go, in the room
+    n = int(round(d * SR)); t = tt(d); x = np.linspace(0, 1, n); f = np.interp(x, [0, 0.07, 0.5, 0.86, 1], [760, 1180, 1290, 1120, 700]) * (1 + 0.013 * np.sin(TAU * 27 * t))
+    y = tone(f) + 0.3 * tone(2 * f) + 0.5 * tone(0.5 * f) + 0.2 * bp(noise(d, 431), 600, 2200); env = np.interp(x, [0, 0.03, 0.15, 0.8, 1], [0, 1, 0.8, 0.62, 0])
+    return fades(_room(warm(y * (0.82 + 0.18 * np.sin(TAU * 54 * t)), 2000) * env, 1.2, 0.3), 0.01, 0.2)
+
+def foam_pour(d=2.4):                                                 # a thick heavy pour with blobs landing
+    n = len(tt(d)); out = lp(swept(noise(d, 441), 180, 760, 1.0), 1200) * np.interp(np.linspace(0, 1, n), [0, 0.06, 0.7, 1], [0, 1, 0.75, 0]) + 0.5 * foam_bubble(d); r = np.random.default_rng(442)
+    for t0 in np.sort(r.random(int(5 * d))) * (d - 0.2): add(out, lp(impact_thud(0.16), 420), t0, 0.35 + 0.35 * r.random())
+    return fades(out, 0.02, 0.35)
+
+def drip(d=0.22):                                                     # one drop: a short rising blip
+    n = len(tt(d)); t = tt(d); return fades(tone(glide(420, 980, n, 0.45)) * np.exp(-t * 26), 0.002, 0.04)
+
+def pen_click(d=0.16):
+    out = silence(d); add(out, click_soft(0.06), 0); add(out, click_soft(0.06), 0.07, 0.7); return fades(out, 0.0005, 0.02)
+
+def toaster_pop(d=0.7):                                               # spring, then the small bell
+    out = silence(d); add(out, metal_rattle(0.18), 0, 0.5); add(out, plastic_knock(0.2), 0.05); add(out, ding(d - 0.1), 0.1, 0.55); return fades(out, 0.001, 0.1)
+
+def insect_buzz(d=1.6):                                               # a tiny wing hum that circles nearer and farther: soft, low-passed
+    t = tt(d); n = len(t); f = 330 * (1 + 0.05 * np.sin(TAU * 1.7 * t) + 0.02 * np.sin(TAU * 5.1 * t)); y = tone(f) + 0.5 * tone(2 * f) + 0.3 * tone(3 * f)
+    return fades(lp(y, 1500) * (0.55 + 0.45 * np.sin(TAU * 0.9 * t + 0.6)) * (0.9 + 0.1 * np.sin(TAU * 40 * t)), 0.12, 0.05)
+
+def plank_fall(d=0.7):                                                # a stiff body tipping flat onto linoleum: board slap plus floor thump
+    out = silence(d); add(out, impact_thud(0.38), 0, 1.0); add(out, lp(wood_crack(0.3), 1500), 0, 0.5); return fades(_room(out, 0.8, 0.25), 0.001, 0.12)
+
+ACT4_KIT = (tape_rip, rubber_screech, metal_rattle, mega_squeak, foam_pour, drip, pen_click, toaster_pop, insect_buzz, plank_fall)
+
 KIT_V1 = (dial_beep, dial_lock, vhs_rewind, whoosh_fast, whoosh_soft, slide_sweep, backpack_screech, sneaker_chirp, impact_thud, book_crash, foam_bubble)  # Acts 1-2 (approved preview)
-KIT = {f.__name__: f for f in KIT_V1 + ACT3_KIT}
+KIT = {f.__name__: f for f in KIT_V1 + ACT3_KIT + ACT4_KIT}
 
 
 # ---------- levels ----------

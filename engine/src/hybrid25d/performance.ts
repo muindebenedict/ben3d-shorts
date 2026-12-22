@@ -11,10 +11,10 @@ import { STYLE } from "./style";
 import { GROUNDS } from "./registry";
 
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick" | "bow" | "crouch" | "heels_out"
-  | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge"; // slope work and knocks (Act 3 patch)
+  | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge" | "kneel" | "dig" | "towed" | "stoop"; // slope work and knocks (Act 3 patch)
 export type ArmPreset = "relaxed" | "talk_open" | "talk_both" | "point" | "wave" | "hold_ball" | "shoot_ball" | "water" | "wrench" | "wrench_up" | "basket" | "hips"
   | "hold_front" | "tray" | "clipboard" | "pointer" | "cook" | "pocket" | "pockets" | "gather" | "hip_rest"
-  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "duck_cover" | "brace_back" | "tuck";
+  | "flail" | "balance" | "reach_table" | "brace_walls" | "offer" | "dangle" | "halt" | "head_grab" | "shield" | "belly" | "shout" | "sip" | "tow" | "hug_bag" | "splat" | "cheer" | "cheer_one" | "arms_crossed" | "cover_mouth" | "phone" | "phone_up" | "rub_eyes" | "shove" | "write" | "tap" | "wave_out" | "grip_pull" | "grip_heave" | "adjust_glasses" | "clap" | "elbow_back" | "elbow_jab" | "slap_down" | "loop_pull" | "duck_cover" | "brace_back" | "tuck" | "hook" | "haul_side" | "strap_out" | "fling" | "jam" | "catch_low" | "hug_front";
 export type ActorKey = { t: number; expr?: string; arms?: ArmPreset; view?: View; facing?: 1 | -1; look?: P2; blush?: number; lid?: number; tilt?: number; tr?: number; glow?: number;
   stance?: Stance; // body stance while not walking (sticky): skating, bracing, wedged, toppling, ...
   ease?: EaseName }; // ease of this key's transition (arms, tilt, look): "out" = fast start, soft landing (raise); "in" = soft start (lower)
@@ -29,6 +29,7 @@ export type ActorTrack = {
   wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
   ground?: string; // named surface (registry.ts GROUNDS): path y is then the height ABOVE that surface; feet follow the slope, a seated body tilts with it
+  armsRun?: boolean; // run mode: the keyed arms win over the running fists (carrying or slapping something on the run)
   backstep?: boolean; // walk mode, moving against `facing`: the soles step backward (edging away from something in front)
   hop?: { t0: number; t1: number; h: number }; // ballistic hop between two spots of a `ground` surface (off the side of a ramp): h = apex above the higher end
   floorY?: number; // contact-shadow height when the path itself lifts the body (e.g. lying on its side)
@@ -37,6 +38,8 @@ export type ActorTrack = {
   hide?: [number, number];    // hidden between these times
   back?: boolean;             // seen from behind for the whole track (no face; hair, hood and backpack on the camera side)
   mark?: { kind: "scuff" | "swell" | "bandage" | "tired"; keys: { t: number; v: number }[] }; // gag mark that stays and fades: carry the end value into the next beat
+  coat?: { t: number; v: number }[]; drip?: { t: number; v: number }[]; // red volcano foam on head and shoulders (0..1), and how far it has run
+  loopAt?: number; socksAt?: number; // Sam's tape loop hangs on the near elbow / the shoes are gone, from this time (0 = the whole beat)
   headTint?: { col: string; keys: { t: number; v: number }[] };                    // whole-head emotion wash (EMO in characters.ts)
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
@@ -94,6 +97,16 @@ const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = {
   adjust_glasses: [{ hand: [0.115, 0.15], shape: "point", rot: -1.1 }, { hand: [0.06, -0.2], shape: "relaxed" }],          // fingertip on the bridge of the glasses
   clap: [{ hand: [0.16, -0.01], shape: "open_talk", rot: -1.3 }, { hand: [0.15, 0.0], shape: "open_talk", rot: -1.2 }],      // palms together in front of the chest (key it against talk_both for the beat)
   // an elbow knock: wound up behind the ribs, then the point of the elbow drives forward at chest height (forearm folded back)
+  // Act 4: the elbow through the loop (it leads, the free arm trails), both hands hauling a frame sideways, wrenching out of two straps, the throw, jamming wedges at floor level, scooping something off the floor, a bag caught against the chest
+  hook: [{ hand: [-0.2, 0.05], shape: "wave", rot: 0 }, { hand: [0.02, 0.06], shape: "fist", elbowFwd: true }],
+  haul_side: [{ hand: [0.25, 0.0], shape: "fist" }, { hand: [0.21, 0.02], shape: "fist" }],
+  strap_out: [{ hand: [-0.15, 0.02], shape: "fist" }, { hand: [-0.07, 0.07], shape: "fist" }],
+  fling: [{ hand: [0.26, 0.05], shape: "open_talk", rot: -0.3 }, { hand: [0.24, 0.1], shape: "open_talk", rot: -0.3 }],
+  jam: [{ hand: [0.21, -0.17], shape: "fist" }, { hand: [0.17, -0.2], shape: "fist" }],
+  catch_low: [{ hand: [0.22, -0.2], shape: "open_talk", rot: -0.6 }, { hand: [0.18, -0.22], shape: "open_talk", rot: -0.6 }],
+  hug_front: [{ hand: [0.14, -0.07], shape: "open_talk", rot: -1.0 }, { hand: [0.12, 0.0], shape: "open_talk", rot: -0.9 }],
+  slap_down: [{ hand: [0.21, 0.16], shape: "open_talk", rot: 0.5 }, { hand: [0.17, 0.14], shape: "open_talk", rot: 0.5 }],
+  loop_pull: [{ hand: [0.235, 0.085], shape: "fist" }, { hand: [0.12, -0.02], shape: "fist" }],          // Act 4: both palms slapping tape down onto a waist-high rail
   elbow_back: [{ hand: [0.09, -0.05], shape: "fist" }, { hand: [0.12, 0.05], shape: "relaxed", rot: -0.5 }],
   elbow_jab: [{ hand: [0.13, 0.05], shape: "relaxed", rot: -0.5 }, { hand: [0.0, 0.05], shape: "fist", elbowFwd: true }],
   tuck: [{ hand: [0.235, -0.055], shape: "fist" }, { hand: [0.03, -0.225], shape: "relaxed" }],                                    // reaching low and forward to slip something behind a thing on a table
@@ -130,6 +143,11 @@ const STANCES: Record<Stance, { near: LegPose; far: LegPose; drop: number; lean:
   // seated kick on a slope: knee chambered, then the sole drives flat into the target
   sit_chamber: { near: { foot: [0.15, 0.085], pitch: 0.75 }, far: { foot: [0.23, 0], pitch: 0.45 }, drop: 0, lean: -0.2, seatY: 0.075 },
   sit_kick: { near: { foot: [0.29, 0.03], pitch: 1.2 }, far: { foot: [0.17, 0], pitch: 0.1 }, drop: 0, lean: -0.36, seatY: 0.075 },
+  // Act 4: one knee on the floor; leaning the whole body back against a pull with both heels dug in; being towed (feet skating ahead, body hung back); bent over with straight legs
+  kneel: { near: { foot: [-0.2, 0.012], pitch: -1.15 }, far: { foot: [0.17, 0] }, drop: 0.2, lean: 0.14 },
+  dig: { near: { foot: [0.15, 0], pitch: 0.12 }, far: { foot: [0.27, 0], pitch: 0.12 }, drop: 0.085, lean: -0.46 },
+  towed: { near: { foot: [0.06, 0] }, far: { foot: [0.21, 0], pitch: 0.1 }, drop: 0.06, lean: -0.3, wob: 0.6 },
+  stoop: { near: { foot: [-0.05, 0] }, far: { foot: [0.08, 0] }, drop: 0.05, lean: 0.72 },
   back_off: { near: { foot: [-0.12, 0] }, far: { foot: [0.13, 0] }, drop: 0.035, lean: -0.2 },                              // edging away from something in front
   leap: { near: { foot: [-0.12, 0.12], pitch: -0.5 }, far: { foot: [0.13, 0.09], pitch: 0.25 }, drop: 0, lean: 0.14 },      // airborne: legs split
   lunge: { near: { foot: [-0.14, 0], pitch: -0.3 }, far: { foot: [0.06, 0] }, drop: 0.015, lean: 0.28 },                   // thrown forward over the lead foot
@@ -260,7 +278,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     // a keyed hold on the ball (gather) while still running wins over the run fists: no free hand floating by the ribs
     const heldBall = run && tr.prop === "basketball" && armsNow !== "relaxed" && (!tr.ballRelease || t < tr.ballRelease);
     const swingArm = (cur: ArmPose, f: LegPose): ArmPose => { const w = sw(f);
-      if (run) return { hand: [0.05 + 0.12 * w, -0.145 + 0.045 * w], shape: "fist" };
+      if (run && !tr.armsRun) return { hand: [0.05 + 0.12 * w, -0.145 + 0.045 * w], shape: "fist" };
       if (cur.shape === "relaxed" && cur.hand[1] < -0.19) return { hand: [cur.hand[0] - 0.01 + 0.085 * w, -0.226 + 0.018 * Math.max(0, w)], shape: "relaxed", soft: 0.35 + 0.65 * Math.max(0, w) };
       if (cur.shape === "relaxed") return { ...cur, hand: [cur.hand[0] + 0.03 * w, cur.hand[1] + 0.008 * Math.abs(w)] };
       return { ...cur, hand: [cur.hand[0] + 0.008 * w, cur.hand[1] + 0.006 * Math.abs(w)] }; };
@@ -362,6 +380,8 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
   if (tr.back) { pose.back = true; pose.view = "front"; pose.headK = undefined; }
+  if (tr.coat) pose.coat = { k: Math.round(keyed(tr.coat, t) * 20) / 20, drip: Math.round(keyed(tr.drip, t) * 40) / 40 };
+  if (tr.loopAt !== undefined && t >= tr.loopAt) pose.tapeLoop = Math.round(8 * 0.16 * Math.sin(t * 5.2)) / 8; if (tr.socksAt !== undefined && t >= tr.socksAt) pose.socks = "#FFFFFF";
   if (tr.mark) pose.mark = { kind: tr.mark.kind, k: Math.round(keyed(tr.mark.keys, t) * 20) / 20 }; if (tr.headTint) pose.headTint = { col: tr.headTint.col, k: Math.round(keyed(tr.headTint.keys, t) * 20) / 20 };
   const out: ActorState = { pose, pos, floor: tr.floorY ?? base[1] };
   if (G) { out.floor = gfloor; out.tilt = tilt || undefined; out.gslope = gslope; }
