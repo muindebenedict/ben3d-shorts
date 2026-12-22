@@ -1,0 +1,344 @@
+[
+ {
+  "time_sec": 2.75,
+  "sfx_type": "drip",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 4.5,
+  "sfx_type": "drip",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 5.3,
+  "sfx_type": "drip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 7.6,
+  "sfx_type": "drip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 9.1,
+  "sfx_type": "paper_rustle",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 11,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18,
+  "dur": 0.9
+ },
+ {
+  "time_sec": 12.55,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 14.017,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 18.3,
+  "sfx_type": "drip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 25.65,
+  "sfx_type": "applause_small",
+  "gain_db": -16,
+  "dur": 1.4
+ },
+ {
+  "time_sec": 29.75,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 30.37,
+  "sfx_type": "drip",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 30.8,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 37.167,
+  "sfx_type": "footsteps",
+  "gain_db": -18,
+  "dur": 0.8
+ },
+ {
+  "time_sec": 38.183,
+  "sfx_type": "paper_flip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 40.8,
+  "sfx_type": "ding",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 41.85,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 44.083,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 46.3,
+  "sfx_type": "ding",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 47.55,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 48.1,
+  "sfx_type": "caster_roll",
+  "gain_db": -18,
+  "dur": 2.2
+ },
+ {
+  "time_sec": 50.5,
+  "sfx_type": "impact_thud",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 53.6,
+  "sfx_type": "cloth_rustle",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 60.7,
+  "sfx_type": "paper_flip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 62.55,
+  "sfx_type": "ding",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 66.45,
+  "sfx_type": "toaster_pop",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 70.5,
+  "sfx_type": "applause_small",
+  "gain_db": -16,
+  "dur": 2
+ },
+ {
+  "time_sec": 76.35,
+  "sfx_type": "ding",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 77.867,
+  "sfx_type": "footsteps",
+  "gain_db": -18,
+  "dur": 1.8
+ },
+ {
+  "time_sec": 80.35,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14,
+  "dur": 0.35
+ },
+ {
+  "time_sec": 81.1,
+  "sfx_type": "slide_sweep",
+  "gain_db": -16,
+  "dur": 1.6
+ },
+ {
+  "time_sec": 84.75,
+  "sfx_type": "cloth_rustle",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 87.7,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -18,
+  "dur": 1
+ },
+ {
+  "time_sec": 92.933,
+  "sfx_type": "footsteps",
+  "gain_db": -18,
+  "dur": 2.8
+ },
+ {
+  "time_sec": 94.75,
+  "sfx_type": "paper_flip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 96.007,
+  "sfx_type": "paper_flip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 99.65,
+  "sfx_type": "ding",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 101.05,
+  "sfx_type": "paper_flip",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 101.85,
+  "sfx_type": "dial_beep",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 102.4,
+  "sfx_type": "dial_beep",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 103.9,
+  "sfx_type": "whoosh_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 106.75,
+  "sfx_type": "dial_beep",
+  "gain_db": -18
+ },
+ {
+  "time_sec": 107.683,
+  "sfx_type": "insect_buzz",
+  "gain_db": -14,
+  "dur": 1.75
+ },
+ {
+  "time_sec": 111.4,
+  "sfx_type": "clap_single",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 113.28,
+  "sfx_type": "dial_lock",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 116.7,
+  "sfx_type": "footsteps",
+  "gain_db": -16,
+  "dur": 1.7
+ },
+ {
+  "time_sec": 118.82,
+  "sfx_type": "sneaker_chirp",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 118.86,
+  "sfx_type": "impact_thud",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 121.6,
+  "sfx_type": "wood_creak",
+  "gain_db": -14,
+  "dur": 1.6
+ },
+ {
+  "time_sec": 124.5,
+  "sfx_type": "plank_fall",
+  "gain_db": -12
+ },
+ {
+  "time_sec": 127.9,
+  "sfx_type": "wood_creak",
+  "gain_db": -16,
+  "dur": 1.2
+ },
+ {
+  "time_sec": 131.7,
+  "sfx_type": "cloth_rustle",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 133,
+  "sfx_type": "impact_thud",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 134.517,
+  "sfx_type": "whoosh_fast",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 136.4,
+  "sfx_type": "click_soft",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 138.983,
+  "sfx_type": "footsteps",
+  "gain_db": -16,
+  "dur": 1.1
+ },
+ {
+  "time_sec": 142,
+  "sfx_type": "cloth_rustle",
+  "gain_db": -16
+ },
+ {
+  "time_sec": 142.4,
+  "sfx_type": "wood_creak",
+  "gain_db": -16,
+  "dur": 1.6
+ },
+ {
+  "time_sec": 145.8,
+  "sfx_type": "sneaker_squeal",
+  "gain_db": -14,
+  "dur": 0.7
+ },
+ {
+  "time_sec": 146.9,
+  "sfx_type": "sneaker_squeal",
+  "gain_db": -16,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 147.9,
+  "sfx_type": "sneaker_squeal",
+  "gain_db": -16,
+  "dur": 0.6
+ },
+ {
+  "time_sec": 149.6,
+  "sfx_type": "impact_thud",
+  "gain_db": -14
+ },
+ {
+  "time_sec": 150.7,
+  "sfx_type": "footsteps",
+  "gain_db": -14,
+  "dur": 1.7
+ },
+ {
+  "time_sec": 155.85,
+  "sfx_type": "pen_click",
+  "gain_db": -14
+ }
+]

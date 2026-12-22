@@ -27,8 +27,10 @@ import { FrictionAct2, CutawayCheck } from "./videos/FrictionAct2";
 import { ACT2_FRAMES } from "./episodes/friction/act2";
 import { FrictionAct3 } from "./videos/FrictionAct3";
 import { FrictionAct4 } from "./videos/FrictionAct4";
+import { FrictionAct5 } from "./videos/FrictionAct5";
 import { ACT3_FRAMES } from "./episodes/friction/act3";
 import { ACT4_FRAMES } from "./episodes/friction/act4";
+import { ACT5_FRAMES } from "./episodes/friction/act5";
 import { SHOWCASE_V2_FRAMES } from "./hybrid25d/showcaseV2";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
@@ -68,6 +70,7 @@ export const Root: React.FC = () => <>
   <Composition id="FrictionAct2" component={FrictionAct2} width={1920} height={1080} fps={30} durationInFrames={ACT2_FRAMES} />
   <Composition id="FrictionAct3" component={FrictionAct3} width={1920} height={1080} fps={30} durationInFrames={ACT3_FRAMES} />
   <Composition id="FrictionAct4" component={FrictionAct4} width={1920} height={1080} fps={30} durationInFrames={ACT4_FRAMES} />
+  <Composition id="FrictionAct5" component={FrictionAct5} width={1920} height={1080} fps={30} durationInFrames={ACT5_FRAMES} />
   <Composition id="H25CutawayCheck" component={CutawayCheck} width={1920} height={1080} fps={30} durationInFrames={270} />
   <Composition id="H25CastTurnaround" component={CastTurnaround} width={1290} height={1840} fps={30} durationInFrames={1} />
   <Composition id="H25ExpressionSheet" component={ExpressionSheet} width={1080} height={1080} fps={30} durationInFrames={1} defaultProps={{ cast: "son" as const }} />

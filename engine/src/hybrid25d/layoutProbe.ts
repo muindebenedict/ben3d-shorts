@@ -13,3 +13,4 @@ export const SIGNS: Record<string, { name: string; x: number; y: number; z: numb
 export { ACT2, ACT2_FRAMES } from "../episodes/friction/act2";
 export { ACT3, ACT3_FRAMES } from "../episodes/friction/act3";
 export { ACT4, ACT4_FRAMES } from "../episodes/friction/act4";
+export { ACT5, ACT5_FRAMES } from "../episodes/friction/act5";
