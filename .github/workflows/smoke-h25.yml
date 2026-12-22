@@ -19,6 +19,26 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: smoke-voice, path: v, retention-days: 5 }
 
+  # tag smoke-h25-look-<n> = every 13th frame of the film as one contact sheet + the single frames (quick look while building)
+  look:
+    if: ${{ contains(github.ref_name, 'look') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - run: |
+          set -euo pipefail; cd engine; npx remotion render Kit3Smoke ../look/f --sequence --every-nth-frame=13 --scale=0.6666666666666666 --gl=swangle --concurrency=2 --image-format=jpeg --jpeg-quality=88 --timeout=120000 --log=info | tail -3
+          cd ../look; ls f | head -50; ffmpeg -v error -y -pattern_type glob -i 'f/*.jpeg' -vf "scale=640:-2,tile=4x9:padding=4" -frames:v 1 -q:v 4 look-sheet.jpg; ls -l
+      - uses: actions/upload-artifact@v7
+        with: { name: smoke-look, path: look, retention-days: 5 }
+
   render:
     if: ${{ contains(github.ref_name, 'film') }}
     runs-on: ubuntu-24.04

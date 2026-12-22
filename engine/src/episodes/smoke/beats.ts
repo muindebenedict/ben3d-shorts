@@ -20,9 +20,9 @@ const sec = (id: keyof typeof LEN) => at(id) / 30, D = (id: keyof typeof LEN) =>
 
 export const RUN = [{ t: 0, p: V(-6) }, { t: D("run"), p: V(1.0) }];                       // 3.7 m/s
 export const BRAKE = [{ t: 0, p: V(1.0), ease: "out" as const }, { t: 0.5, p: HERO }];             // starts at the same 3.7 m/s
-const cabA = { type: "taxi" as const, path: [{ t: 0, p: V(-7.7, -0.12, 2.6) }, { t: D("cab"), p: V(0.8, -0.12, 2.6) }] };   // 5 m/s
-const cabB = { type: "taxi" as const, path: [{ t: 0, p: V(0.8, -0.12, 2.6) }, { t: D("inside"), p: V(8.3, -0.12, 2.6) }], hops: [0.55] };
-const driver = (v: { type: "taxi"; path: { t: number; p: V3 }[] }): ActorTrack => ({ id: "salesman", mode: "stand", path: K.rideTrack(v, 0, { who: "salesman", cast: castPresets }), keys: [{ t: 0, facing: 1, expr: "smug", arms: "wheel", stance: "drive" }] });
+const cabA = { type: "taxi" as const, lhd: true, path: [{ t: 0, p: V(-7.7, -0.12, 2.6) }, { t: D("cab"), p: V(0.8, -0.12, 2.6) }] };   // 5 m/s
+const BUMP = 0.6, CABIN = K.SPOT3.taxi_cabin3, BELTED = { salesman: { role: "salesman", override: { outfit: { base: "suit_tie" as const, overlays: ["seat_belt" as const] } } } };
+const driver = (v: { type: "taxi"; path: { t: number; p: V3 }[] }): ActorTrack => ({ id: "salesman", mode: "stand", pull: 0.2, path: K.rideTrack(v, 1, { who: "salesman", cast: castPresets }), keys: [{ t: 0, facing: 1, expr: "smug", arms: "wheel_side", stance: "drive" }] });
 const talk = (id: "talk" | "gesture", from: number, to: number) => K.castSpeech(words, [{ id: "you", from, to, mood: "scared", stress: ["map", "big"] }], sec(id)).you;
 
 const wideStop = frame(HERO, { size: "mls", yaw: -20, side: 0.04 }), nearStop = frame(HERO, { size: "ms", yaw: -20, side: 0.04 });
@@ -45,8 +45,10 @@ const SHOTS: Record<keyof typeof LEN, Omit<Beat, "id" | "from" | "dur">> = {
   gesture: { ...S, cam: K.cam3.breathe(frame(HERO, { size: "ms", yaw: -24, side: 0.08 }), D("gesture")), dof: { amount: 0.6 }, actors: [act("you", HERO, {}, { speech: talk("gesture", 5.86, 7.6), acts: [{ do: "facepalm", t: 1.68, d: 1.2 }] })] },
   // 5 the cab drives past, camera tracks
   cab: { ...S, cam: trackFollow(K.lookAt3(V(-7.4, 0.78, 2.6), { yaw: 8, pitch: 4, dist: 5.6, fov: 38 }), cabA.path), items: [{ kind: "vehicle3", ...cabA }], actors: [driver(cabA), act("you", HERO, { expr: "dumbfounded", facing: -1 })] },
-  // 6 the driver through the side window, one bump in the road
-  inside: { ...S, cam: trackFollow(K.lookAt3(V(1.02, 1.22, 2.88), { yaw: 14, pitch: 3, dist: 3.0, fov: 34 }), cabB.path), dof: { amount: 0.6 }, items: [{ kind: "vehicle3", ...cabB }], actors: [driver(cabB), act("you", HERO, { expr: "dumbfounded" })] },
+  // 6 inside the moving taxi: a full cabin, the street rolls past, one bump in the road
+  inside: { set: "taxi_cabin3", light: K.LIGHT3.day_rich, setOpts: { speed: 5.4, bump: [BUMP] }, cast: BELTED, cam: withShake(K.cam3.push(CABIN.wide, { dur: D("inside") }), impactShake(BUMP, 0.035)),
+    actors: [{ id: "salesman", mode: "stand", pull: 0.2, path: [{ t: 0, p: V(0) }, { t: BUMP, p: V(0), ease: "out" }, { t: BUMP + 0.12, p: V(0, 0.06), ease: "in" }, { t: BUMP + 0.27, p: V(0) }],
+      keys: [{ t: 0, facing: 1, expr: "smug", arms: "wheel_side", stance: "drive", look: [0.5, 0] }, { t: BUMP, expr: "startled", tilt: -0.1, look: [0.3, -0.3], tr: 0.1 }, { t: 1.12, expr: "smug", tilt: 0.1, look: [-0.5, 0.1], tr: 0.25 }] }] },
   // 7 animal reaction with one story device
   dog: { ...S, cam: K.cam3.breathe(K.lookAt3(V(3.0, 0.42, 0.3), { yaw: -8, pitch: 5, dist: 2.1, fov: 34 }), D("dog")), dof: { amount: 0.7 }, actors: [],
     items: [{ kind: "animal3", type: "dog", at: V(3.0, 0, 0.3), keys: [{ t: 0, face: "suspicious", act: "idle", facing: 1 }, { t: 0.95, face: "shock", act: "jump" }] }], hud: [{ kind: "timer3", t0: 0, from: 3, rate: 2, label: "CAB LEAVES" }] },

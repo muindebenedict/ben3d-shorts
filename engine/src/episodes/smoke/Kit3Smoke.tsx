@@ -10,5 +10,5 @@ import { SMOKE } from "./beats";
 export const Kit3Smoke: React.FC = () => {
   const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter"));
   useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]);
-  return ready ? <Hybrid25DStage beats={SMOKE} cast={castPresets} style="v2" shadowMode="crisp" polish /> : null;
+  return ready ? <Hybrid25DStage beats={SMOKE} cast={castPresets} style="v2" shadowMode="crisp" fluid /> : null;
 };
