@@ -12,6 +12,7 @@ export * from "./fx3";
 export * from "./animals3";
 export * from "./devices3";
 export * from "./camera3";
+export { SEAT3, SEAT_PULL, rimPoint } from "./seat3";
 export * from "./lighting3";
 export * from "./speech3";
 export * from "./sound3";

@@ -117,7 +117,7 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   | held shots were frozen | `livingCam`: slow uneven drift of half a percent of the picture, a third of that on moving shots. `live: false` on a beat locks it (charts), `live: 0.5` halves it |
   | walks pushed over long paths took 6 steps a second | `K.paceOf("stroll")` = natural speed in m/s (about 0.5); `K.MAX_STEPS`; the sound planner warns |
 
-  Fast reactions (`take`, `flinch`) stay snappy: 3 frames from 10 to 90 %. Check: `node scripts/h25-acting-check.mjs` (all 15 numbers with their limits; `--src <old engine>` compares).
+  Fast reactions (`take`, `flinch`) stay snappy: 2-3 frames from 10 to 90 %. Check: `node scripts/h25-acting-check.mjs` (all 15 numbers with their limits; `--src <old engine>` compares).
 
 ## 6. Speech from ElevenLabs timestamps (`speech3.ts`)
 ```ts
