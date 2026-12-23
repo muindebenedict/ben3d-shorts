@@ -59,9 +59,11 @@ export type BodyCtx = {
 };
 export type HeadCtx = { c: CanvasRenderingContext2D; a: number; b: number; k: number; lw: number; pose: Pose2D; skin: string; outline: (c: CanvasRenderingContext2D) => void;
   ear: { x: number; y: number; r: number } }; // ear centre (on the back contour when turned; front view: the right ear, mirror for the left)
+/** a print along a finished limb (ducks on pajamas): path from the body outward, limb width, outline width */
+export type LimbMotif = (c: CanvasRenderingContext2D, path: P2[], w: number, lw: number, seed: number) => void;
 export type CastDef = {
   id: string; name: string; scale: number; P: Proportions; face: FaceSpec;
-  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string }; hemY: number;
+  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string; motif?: LimbMotif }; hemY: number;
   drawTorsoBack?: (b: BodyCtx) => void; headBack?: (h: HeadCtx) => void; // back view (pose.back)
   drawTorso: (b: BodyCtx) => void; drawTorsoFront?: (b: BodyCtx) => void; drawBack?: (b: BodyCtx) => void;
   drawShoe: (c: CanvasRenderingContext2D, x: number, y: number, L: number, h: number, k: number, lw: number, pose: Pose2D, pitch: number) => void;
@@ -250,6 +252,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;
       c.beginPath(); c.moveTo(cx - uy * w2 * 0.55, cy + ux * w2 * 0.55); c.lineTo(cx + uy * w2 * 0.55, cy - ux * w2 * 0.55); ink(c, 0.013 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.5, cy + ux * w2 * 0.5); c.lineTo(cx + uy * w2 * 0.5, cy - ux * w2 * 0.5); ink(c, 0.013 * H, cast.pants.cuff); }
     if (STYLE.polish) crease(c, p0, fl ? softJoint(p0, j, e, 0.5) : j, e, P.limbW * H * ws, lw);
+    cast.pants.motif?.(c, leg, lW, lw, lp === pose.legNear ? 1 : 2);
     if (wl > 0) { const sd = hx < 0 ? -1 : 1; c.save(); c.translate(lerp(e[0], sd * lp.foot[0] * H, wl), Y(lp.foot[1])); c.scale(sd, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lerp(lp.pitch ?? 0, Math.PI / 2, wl)); c.restore(); }
     else if (k < 0.2) { c.save(); c.translate(e[0], Y(lp.foot[1])); c.scale(hx < 0 ? -1 : 1, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lp.pitch ?? 0); c.restore(); } // front: feet splay outward
     else drawShoe(c, e[0], Y(lp.foot[1]), L, h, k, lw, pose, lp.pitch ?? 0);
@@ -325,6 +328,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     else if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
     else (fl ? taperTube : tube)(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
     if (STYLE.polish && !cast.sleeve.short) crease(c, s, fl ? softJoint(s, j, e, 0.62) : j, e, aw, lw);
+    cast.sleeve.motif?.(c, path, aw, lw, isNear ? 3 : 4);
     if (loopOn) drawTapeLoop(c, "front", j, H, lw, pose.tapeLoop);
     if (cast.sleeve.side) limbStripe(c, path, outward * (k < 0.2 ? -0.22 : 0.06) * aw, aw * 0.16, cast.sleeve.side);
     if (cast.sleeve.bands) { if (cast.sleeve.short) limbBands(c, headOf(path, P.upperArm * H * 0.62), aw * 0.5, cast.sleeve.bands, 0.34, 0.84, cast.sleeve.bandN ?? 2, aw * 0.2); else { c.save(); c.globalAlpha = 0.6; limbBands(c, path, aw * 0.47, cast.sleeve.bands, 0.12, 0.88, cast.sleeve.bandN ?? 6, aw * 0.17); c.restore(); } }

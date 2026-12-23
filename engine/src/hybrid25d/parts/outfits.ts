@@ -3,7 +3,7 @@
 // To add a uniform: write an Overlay (torso and/or front pass, optional sleeve override + hem), add it to OutfitOverlay and
 // OVERLAYS, then list it in the parts table of rules/HYBRID-25D-V1.md. No raster images, no per-shot costume changes.
 import { ink, fillInk, dot, band, C2 } from "../draw";
-import type { BodyCtx, Pose2D } from "../rig2d";
+import type { BodyCtx, LimbMotif, Pose2D } from "../rig2d";
 import { STYLE } from "../style";
 
 export type OutfitBase = "hoodie" | "chore_jacket" | "quilted_coat" | "shirt_collared" | "tee" | "sweater" | "simple_dress";
@@ -14,8 +14,8 @@ export const OUTFIT_OVERLAYS: OutfitOverlay[] = ["chef_coat", "apron", "cardigan
 export type Pal = { skin: string; primary: string; primaryFold: string; primaryLight: string; secondary: string; secondaryFold: string; accent: string;
   pants: string; pantsFold: string; shoes: string; tones: Record<string, string> };
 export type Fit = { top: number; bot: number }; // torso top width (x shoulder half-width) / hem half-width (H units, already width-scaled)
-export type Sleeve = { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number }; // side: stripe along the arm; bands: cross stripes / plaid
-export type Base = { hem: number; torso: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve: (p: Pal) => Sleeve; dress?: boolean };
+export type Sleeve = { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; // side: stripe along the arm; bands: cross stripes / plaid; motif: a print
+export type Base = { hem: number; torso: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve: (p: Pal) => Sleeve; dress?: boolean; legMotif?: LimbMotif; backMotif?: (b: BodyCtx, p: Pal) => void };
 // hem (H units vs the hip, negative = below): the build uses the LOWEST hem of base + overlays for the whole outfit
 export type Overlay = { hem?: number; torso?: (b: BodyCtx, p: Pal, f: Fit) => void; front?: (b: BodyCtx, p: Pal) => void; back?: (b: BodyCtx, p: Pal) => void; sleeve?: (p: Pal) => Sleeve; coversFront?: boolean }; // back: cloth hanging behind the body (cape)
 

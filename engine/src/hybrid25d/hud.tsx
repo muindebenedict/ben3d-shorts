@@ -112,7 +112,7 @@ const Sparks: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => { if (t < o.
     {[0, 1, 2].map((i) => { const T = (t * 2.2 + i / 3) % 1, r = s * (0.025 + 0.06 * T); return <circle key={"p" + i} cx={c.x + D * s * (0.05 + 0.3 * T)} cy={c.y - s * (0.015 + 0.09 * T)} r={r} fill="#F6EFE2" opacity={0.6 * (1 - T)} />; })}</Svg>; };
 
 /** sleeping Zs drifting up from a world point */
-const Zzz: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => { const c = proj(o.at), s = metre(o.at); return <Svg w={w} h={h}>{[0, 1, 2].map((i) => { const u = (t * 0.45 + i / 3) % 1, fs = s * (0.1 + 0.13 * u);
+const Zzz: React.FC<HudProps> = ({ o, t, w, h, proj, metre }) => { if (o.t1 !== undefined && t > o.t1) return null; const c = proj(o.at), s = metre(o.at); return <Svg w={w} h={h}>{[0, 1, 2].map((i) => { const u = (t * 0.45 + i / 3) % 1, fs = s * (0.1 + 0.13 * u);
   return <text key={i} x={c.x + s * (0.05 + 0.3 * u + 0.04 * Math.sin(u * 9))} y={c.y - s * 0.55 * u} opacity={Math.min(1, u * 5, (1 - u) * 3)} fill="#FFFFFF" stroke={INK} strokeWidth={fs * 0.2} paintOrder="stroke" strokeLinejoin="round" transform={`rotate(${-10 + 14 * u} ${c.x} ${c.y})`} style={{ font: `900 ${fs}px ${FONT}` }}>Z</text>; })}</Svg>; };
 
 /** quoted line: big readable bubble placed clear of the face, tail toward the speaker.  o: t0, t1, x, y (centre, 0..1), text ("\\n" = new line), to ([x, y] 0..1) */
