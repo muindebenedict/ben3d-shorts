@@ -4,7 +4,7 @@
 import type { ArmPose, LegPose } from "./rig2d";
 export type ArmPreset3 = "hold_up" | "hold_high" | "hold_mouth" | "hold_front_one" | "hold_face" | "carry_low" | "carry_two" | "pole_two" | "read_two" | "offer_one" | "eat" | "hug_one" | "serve" | "cane"
   | "thumbs_up" | "thumbs_down" | "ok_sign" | "peace_sign" | "stop_palm" | "finger_up" | "count_two" | "count_three" | "shrug" | "facepalm" | "chin_think" | "hands_clasp" | "beg" | "rub_hands" | "fists_up" | "cheeks" | "cover_ears" | "cover_eyes" | "salute" | "heart_chest" | "knock"
-  | "push_wall" | "pull_rope" | "wheel" | "wheel_side" | "handlebar" | "typing" | "hang_up" | "fly" | "arms_back" | "victory" | "claws_up" | "zombie" | "hug_self" | "air_quotes" | "present_side" | "wide_open" | "pinch_small" | "point_up" | "point_down" | "point_back" | "point_self" | "scratch_head" | "wipe_brow" | "fists_down" | "swim_fwd" | "dab" | "whisper";
+  | "push_wall" | "pull_rope" | "wheel" | "wheel_side" | "wheel_one" | "handlebar" | "typing" | "hang_up" | "fly" | "arms_back" | "victory" | "claws_up" | "zombie" | "hug_self" | "air_quotes" | "present_side" | "wide_open" | "pinch_small" | "point_up" | "point_down" | "point_back" | "point_self" | "scratch_head" | "wipe_brow" | "fists_down" | "swim_fwd" | "dab" | "whisper";
 const A = (x: number, y: number, shape: ArmPose["shape"] = "relaxed", rot = 0, o: Partial<ArmPose> = {}): ArmPose => ({ hand: [x, y], shape, rot, ...o });
 const REST = A(0.05, -0.235), RF = A(0.05, -0.235);
 export const ARMS3: Record<ArmPreset3, [ArmPose, ArmPose]> = {
@@ -18,6 +18,7 @@ export const ARMS3: Record<ArmPreset3, [ArmPose, ArmPose]> = {
   salute: [REST, A(0.09, 0.21, "flat", -0.5, { over: true, elbowFwd: true })], heart_chest: [A(0.1, -0.05, "open_talk", 0.8), REST], knock: [REST, A(0.2, 0.05, "fist")], push_wall: [A(0.25, 0.0, "palm_stop", -0.5), A(0.255, 0.04, "palm_stop", -0.5)], pull_rope: [A(0.17, -0.06, "fist"), A(0.25, -0.02, "fist")],
   wheel: [A(0.19, -0.055, "fist"), A(0.22, -0.03, "fist")],
   wheel_side: [A(0.318, -0.066, "fist", -0.35), A(0.205, 0.036, "fist", -0.3)], // both hands on a wheel seen from the side (cabin3): near hand at the middle of the rim, far hand on top
+  wheel_one: [A(0.12, -0.2, "relaxed", 0.2), A(0.205, 0.036, "fist", -0.3)], // far hand drives, near hand rests on the thigh. In a car seat (stance "drive") seat3.ts puts every wheel hand on the real rim
   handlebar: [A(0.21, -0.08, "fist"), A(0.225, -0.07, "fist")], typing: [A(0.17, -0.14, "relaxed", 0.5), A(0.21, -0.14, "relaxed", 0.5)], hang_up: [A(-0.09, 0.225, "fist", 0, { over: true }), A(0.1, 0.225, "fist", 0, { over: true, elbowFwd: true })], fly: [A(-0.04, -0.2, "fist"), A(0.23, 0.08, "fist")], arms_back: [A(-0.2, -0.13, "relaxed"), A(-0.17, -0.16, "relaxed")],
   victory: [A(-0.13, 0.2, "fist", 0, { over: true }), A(0.14, 0.2, "fist")], claws_up: [A(0.2, 0.05, "claw", -0.2, { over: true }), A(0.2, 0.055, "claw", -0.2)], zombie: [A(0.25, 0.03, "relaxed"), A(0.26, 0.0, "relaxed")], hug_self: [A(0.12, -0.03, "relaxed", -0.4), A(0.02, -0.06, "relaxed", -0.4)], air_quotes: [A(-0.14, 0.1, "peace", 0.5, { over: true }), A(0.18, 0.055, "peace", -0.25)],
   present_side: [A(0.24, 0.0, "flat", -0.35), REST], wide_open: [A(-0.19, 0.03, "splay"), A(0.24, 0.05, "splay")], pinch_small: [REST, A(0.17, 0.05, "pinch", -0.2)], point_up: [REST, A(0.14, 0.18, "point", -0.3)], point_down: [A(0.18, -0.16, "point", 0.4), REST], point_back: [A(-0.17, 0.02, "thumbs_up", 0.6), REST], point_self: [A(0.11, -0.05, "point", 1.6), REST],
@@ -40,6 +41,8 @@ export const FAR_ARM3 = new Set<string>(["hold_up", "hold_high", "thumbs_up", "t
 const TOUCH = new Set<string>(["hold_mouth", "hold_face", "eat", "facepalm", "chin_think", "beg", "fists_up", "cheeks", "cover_ears", "cover_eyes", "salute", "hang_up", "victory", "claws_up", "scratch_head", "wipe_brow", "whisper", "pole_two", "hold_high"]);
 export const ARMS_FRONT3: Partial<Record<ArmPreset3, [ArmPose, ArmPose]>> = Object.fromEntries((Object.entries(FRONT) as [ArmPreset3, [ArmPose, ArmPose]][]).map(([k, [n, f]]) => {
   const o = (a: ArmPose): ArmPose => (TOUCH.has(k) && a.hand[1] > -0.03 ? { ...a, over: true } : a); return [k, FAR_ARM3.has(k) ? [o(f), o(n)] : [o(n), o(f)]]; }));
+/** hands of a passenger: on the thighs, never hanging through the seat */
+export const LAP3: [ArmPose, ArmPose] = [A(0.125, -0.205, "relaxed", 0.25), A(0.1, -0.195, "relaxed", 0.25)];
 export type Stance3 = "power" | "horse" | "squat" | "push_hard" | "pull_hard" | "tiptoes" | "proud" | "slump" | "hero_land" | "cross_legs" | "lean_back" | "sneak_pose" | "ready" | "ride_seat" | "scooter" | "drive" | "float" | "dangle_legs" | "stride" | "knock_kneed";
 type ST = { near: LegPose; far: LegPose; drop: number; lean: number; seatY?: number; wob?: number; ox?: number };
 const L = (x: number, y = 0, pitch = 0): LegPose => ({ foot: [x, y], pitch });
@@ -48,6 +51,6 @@ export const STANCES3: Record<Stance3, ST> = {
   push_hard: { near: L(-0.27, 0, -0.35), far: L(-0.1), drop: 0.045, lean: 0.68, ox: -0.14 }, pull_hard: { near: L(0.13, 0, 0.15), far: L(0.24, 0, 0.2), drop: 0.085, lean: -0.48, ox: 0.1 }, tiptoes: { near: L(-0.012, 0.022, -0.75), far: L(0.03, 0.022, -0.75), drop: -0.018, lean: 0.03 },
   proud: { near: L(-0.03), far: L(0.05), drop: 0, lean: -0.1 }, slump: { near: L(-0.02), far: L(0.03), drop: 0.012, lean: 0.2 }, hero_land: { near: L(-0.16, 0.0, -0.7), far: L(0.13), drop: 0.17, lean: 0.38 }, cross_legs: { near: L(0.05, 0, -0.1), far: L(-0.02), drop: 0, lean: -0.06 },
   lean_back: { near: L(0.09), far: L(0.13), drop: 0.01, lean: -0.24 }, sneak_pose: { near: L(-0.12, 0.0, -0.4), far: L(0.13), drop: 0.07, lean: 0.34 }, ready: { near: L(-0.11, 0, -0.15), far: L(0.13), drop: 0.05, lean: 0.16 },
-  ride_seat: { near: L(0.05, 0.05), far: L(0.12, 0.15), drop: 0, lean: 0.16 }, scooter: { near: L(-0.04, 0.0), far: L(0.07, 0.0), drop: 0.02, lean: 0.1 }, drive: { near: L(0.24, 0.02, 0.3), far: L(0.27, 0.03, 0.3), drop: 0, lean: -0.06, seatY: 0.2 },
+  ride_seat: { near: L(0.05, 0.05), far: L(0.12, 0.15), drop: 0, lean: 0.16 }, scooter: { near: L(-0.04, 0.0), far: L(0.07, 0.0), drop: 0.02, lean: 0.1 }, drive: { near: L(0.24, 0.02, 0.3), far: L(0.27, 0.03, 0.3), drop: 0, lean: -0.05, seatY: 0.2 } /* car seat: hips, legs and hands come from seat3.ts */,
   float: { near: L(-0.11, 0.05, -0.6), far: L(0.05, 0.09, -0.5), drop: 0, lean: 0.06 }, dangle_legs: { near: L(0.02, 0.0, -0.45), far: L(0.05, 0.01, -0.4), drop: 0, lean: 0 }, stride: { near: L(-0.13, 0, -0.35), far: L(0.14, 0, 0.16), drop: 0.03, lean: 0.06 }, knock_kneed: { near: L(0.015), far: L(-0.0), drop: 0.03, lean: 0.12 },
 };
