@@ -65,7 +65,7 @@ jobs:
         working-directory: engine
       - run: |
           set -euo pipefail; cd engine; a=$(( ${{ matrix.part }} * 60 ))
-          npx remotion render ProofDrive ../parts/d${{ matrix.part }}.mp4 --frames=$a-$(( a + 59 )) --scale=0.6667 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -3
+          npx remotion render ProofDrive ../parts/d${{ matrix.part }}.mp4 --frames=$a-$(( a + 59 )) --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -3
       - uses: actions/upload-artifact@v7
         with: { name: "proof-drive-${{ matrix.part }}", path: parts, retention-days: 30, if-no-files-found: error }
 
