@@ -24,6 +24,6 @@ tolerance. Any other difference on this still fails the check.
 
 ## 2. Still simple after the detail upgrade (PR 10, 22 Dec 2026)
 Not faults. Upgrade each one when a script needs it (Just-In-Time Rich Detail Bar, `rules/HYBRID-25D-V3.md` section 1b), then delete its line.
-- Trucks and buses have real seats, floor and wheel now, but few details; their wheels sit under a plain skirt without arches.
+- Trucks and the school bus have real seats, floor and wheel now, but few details; their wheels sit under a plain skirt without arches (city `bus`: upgraded 23 Dec 2026).
 - Sets outside the upgraded street and the 8 rooms have not had the extra surface and clutter pass yet.
 - The leaf shadows on the street pavement looked slightly blocky in the first second of the HD test clip.

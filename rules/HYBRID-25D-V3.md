@@ -44,10 +44,11 @@ things people left there that fit (bikes and pigeons in a street, driftwood and 
 **Effort where it counts:** small clutter for hero shots, close-ups and places that come back. A one-second wide shot needs less clutter, but still full light, colour depth and clean shapes, never a bare or unfinished corner.
 
 ## 2. People
-- **48 roles** (`ROLES3`, use the id as the actor id or in `cast`): nurse surgeon paramedic firefighter police lifeguard builder mechanic
+- **56 roles** (`ROLES3`, use the id as the actor id or in `cast`): nurse surgeon paramedic firefighter police lifeguard builder mechanic
   janitor farmer fisherman waiter baker courier office_boss office_worker salesman scientist pilot astronaut diver boxer strongman
   karate_kid runner coach cyclist toddler little_sister granny old_timer angry_neighbor sleepyhead tourist punk gamer skater_girl
-  cool_teen kid_hero rain_kid bride groom king queen magician pirate caveman graduate.
+  cool_teen kid_hero rain_kid bride groom king queen magician pirate caveman graduate. Late Police film: brick bean nora okoro bath_man bus_driver
+  photographer half_groom (half a haircut that keeps its side of the picture, hair `half_cut`).
 - **Unlimited extras:** id `extra3_<n>` (bright) or `extra3m_<n>` (muted, for backgrounds), or `extra3(seed, { build, tone, keep, hats })`.
   13 builds: the old five plus toddler lanky wide muscular stocky pear hunched petite. `uniformRow(role, n)`, `family3(seed)`.
 - **Mix and match** in a `CharacterSpec`:
@@ -58,7 +59,7 @@ things people left there that fit (bikes and pigeons in a street, driftwood and 
   sideburns pencil walrus. Marks scar rosy deep_wrinkles war_paint big_freckles monobrow plaster.
   Clothes scrubs pajamas puffer leather_jacket hawaiian tank_top turtleneck gi bare_chest raincoat uniform_shirt fire_coat robe gown
   pinafore suit_tie skirt_set wetsuit space_suit tuxedo. On top: hi_vis life_jacket bow_tie bib_number towel_neck medal fanny_pack sash
-  cape name_tag suspenders belt. Shoes: `parts/outfits3.ts` `shoe3`.
+  cape name_tag suspenders belt clock_badge towel_waist. Also clothes duck_pajamas. Shoes: `parts/outfits3.ts` `shoe3`.
 - **Palette rule:** top against background at least one clear step in lightness; only one person per shot wears mustard, the hero.
 - One spec per actor id for the whole video. New recurring person: add a role in `roles3.ts`, never a one-off drawing.
 
@@ -154,6 +155,9 @@ py tools/score.py check --stems out/<name>/stems --plan 02-videos/<name>/sound.j
 - **Silence on purpose** (`drops: [{ t, d }]`): 0.25-0.6 s right before the biggest punchline, once or twice in a video, never by default.
 - **Effects are soft and never twice the same:** own pitch, length and level per take, slow attack, no sharp highs (`score.py audit` lists every old effect before and after), all in one small room.
   Steps sit on real footfalls with the sound of the floor. Talking gestures make no sound. New foley goes into `FOLEY`. No voices, laughs or cheers.
+- **Soft place ambience only when the owner's brief asks for it** (`rooms: [{ t, d, kind }]` in the plan, kinds in `ROOMS`: home night class street garden bus). It is a layer of its own
+  (`stems/rooms.wav`), -37 dB under words and -31 dB in pauses, starts 0.2 s before the cut, and lies on top of the one background, never instead of it. A plan without `rooms` has none.
+- Cast with ids of its own: `h25-sound-plan.mjs <beats> <plan> --cast <cast.ts>:<NAME>`. Sounds placed by hand stay in a small script (`tools/late_act1_cues.py`) that runs after each new plan.
 - Episode 1 keeps `tools/audio_mix.py`; new videos use `score.py`.
 
 ## 7. Camera (`cam3`, `both((port) => ...)` returns `{ cam, cam9 }`)
@@ -167,7 +171,8 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
 - **39 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
   street3 street3_rain street3_night living3 living3_night kitchen3 office3 hospital3 cafe3 shop3 corridor3 elevator3 elevator3_open bus3
   metro3 park3 play3 beach3 sea3 forest3 roof3 roof3_night market3_night stage3 ring3 moon3 doll3 (four-room cutaway house) and plain colour
-  stages void3_{cream coral teal navy plum mint sky mustard}. `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3` = inside a driving car (section 9).
+  stages void3_{cream coral teal navy plum mint sky mustard}. From the Late Police film (`sets/v3/late3.ts`): kid_room3 home_hall3 geo_class3 bus_stop3 wedding3 clock_square3
+  bed_wall3 (tight shots only). `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3` = inside a driving car (section 9).
 - Acting line z = 0. Cars on street3 at z 2.6 or 5.2, y -0.12. New places: build from `sets/v3/blocks.ts` (rooms, windows, doors, furniture,
   shelves, street parts, puddles, light pools). Signs are icons, never words. The middle third behind the faces stays quiet.
 - **Streets** (`sets/v3/house3.ts`): `shopHouse(b, x, z, w, { wall: "render" | "brick" | "stone" | "timber", icon, awning, floors, night, seed })` = a front with worn walls, deep windows, a stocked
@@ -175,13 +180,17 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
   meter pigeon bunting cable aBoard tuft manhole`. Keep tall things out of x -7..6 on street3: that is where people act.
 - **Rooms** (`sets/v3/dress3.ts`): `room()` brings wallpaper, panels, mouldings and sockets by itself; `DRESS[setId]` adds what people leave around (books, mugs, toys, cables, crumbs).
   A new room gets its own `DRESS` entry, behind z -0.4. Inside a room use `paintM` of `blocks.ts` (soft shine), not the enamel of `look.ts` (it mirrors hills).
-- **Light** (`light: K.LIGHT3.<id>`): day_rich morning sunset rain_teal snow night_street neon_night dusk_market day_room lamp_pool
+- **Light** (`light: K.LIGHT3.<id>`): day_blue (clear morning, first choice outside) day_rich morning low_sun (walk home, colours stay true) sunset (strong orange) rain_teal snow night_street neon_night dusk_market day_bright (light rooms, walls never tan) day_room lamp_pool
   night_room hospital office_cold elevator ring cinema dream future memory danger gloom power sea deep_green space. `mixLight(a, b, k)`.
+- `chair3` has its back at local -z: yaw 0 = the person looks towards +z (the camera). A wrong yaw puts the back in front of the face.
+- **Things that travel** (`home3.tsx`, items): `bed3` (modes sit / sleep / flat, blanket `cover`), `bathtub3`, `home_door3` (kicks, years of shoe marks, loose bottom panel), `piece3` (armchair, barber chair ...),
+  `win_frame3` (looking out of a window), `scrape3` (drag marks). People: `K.bedSpot` sits, `K.bedLie` lies (head on the pillow, body under the duvet), `K.tubSpot` in the tub, `K.bedEnds` for the carriers.
+  Carriers use arms `carry_two` and stand about 0.25 m from the edge of the thing; never the act `shiver` (it folds the arms).
 - `montage3({ sets, actors })`: same pose on 3-6 backdrops, 0.4-0.8 s each, a white frame between.
 
 ## 9. Vehicles (item `vehicle3`)
 hatch sedan suv taxi police van ambulance pickup truck dump fire bus school_bus metro scooter moped motorbike bicycle food_cart kart boat
-shopping_cart. Wheels turn with the road, the body squats on take-off, dips on braking and rocks once for 12 frames.
+shopping_cart. `bus` meets the close-up bar: stripes, rub rail, poster, route sign, mirrors, roof unit, yellow poles. Wheels turn with the road, the body squats on take-off, dips on braking and rocks once for 12 frames.
 ```ts
 const v = { type: "taxi" as const, path: [{ t: 0, p: [-9, -0.12, 2.6], ease: "out" }, { t: 1.4, p: [0, -0.12, 2.6] }] };
 items:  [{ kind: "vehicle3", ...v, night: true, siren: true, hops: [0.9] }],
@@ -199,7 +208,7 @@ actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, fac
   dials and the passing street stay in all of them. Inside sets: `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3`; another one = `K.cabinSet(id, kit, look)`.
 - **Inside a driving car:** `set: "taxi_cabin3"`, camera `K.SPOT3.taxi_cabin3.wide`, `setOpts: { speed: 5.4, bump: [0.6], brake: 1.2 }`; the street rolls past, the hanging star swings.
   Driver at `[0, 0, 0]` with the overlay `seat_belt`; give everybody inside the same `bump: [0.6]` on the actor: the body hops off the seat, the hands stay on the wheel. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
-- Keep shots readable: focus haze (`dof`) 0.2-0.3, never more on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
+- Keep shots readable: focus haze (`dof`) washes bright rooms and daylight out, so leave it off there; 0.2 at most in dark sets, never on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
 
 Seats: 0 = driver, near side. In a seat everybody's hips are on the cushion; on two wheels pass `rideTrack(v, seat, { who: "toddler" })` so the size fits the saddle: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
 
@@ -229,7 +238,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 12. Checks (nothing renders on the owner's laptop)
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`, `node scripts/h25-seat-check.mjs`
-   (run together, under a minute). After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
+   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).

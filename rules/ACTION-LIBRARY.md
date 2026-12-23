@@ -171,3 +171,8 @@ Performance rule: scenes rendered with `frameloop="never"` + `RenderOnFrame` (al
 ## Hybrid25D kit 3 (2026-12-22)
 Everything reusable from the TOI study (people, faces, props, gaits, acts, speech, cameras, sets, light, vehicles, effects, animals, story devices)
 is listed by name in `rules/HYBRID-25D-V3.md`. Check a name there before drawing anything new.
+
+## Hybrid25D: Late Police film (2026-12-23)
+New cast, travelling bed / bathtub / door / chairs, seven sets (`sets/v3/late3.ts`), three daylight bands, the upgraded city bus, `h25-shot-check.mjs` and the soft
+`rooms` layer of `tools/score.py` are listed in `rules/HYBRID-25D-V3.md` sections 2, 6b, 8, 9 and 12. Lessons from the first stills: look at every chair, bed and hand in
+the picture, not only at the check numbers; `dof` haze ruins bright shots; cream skies look dusty, so mornings use `day_blue`.
