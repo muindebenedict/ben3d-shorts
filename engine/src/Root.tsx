@@ -32,6 +32,8 @@ import { FrictionAct5 } from "./videos/FrictionAct5";
 import { ACT3_FRAMES } from "./episodes/friction/act3";
 import { ACT4_FRAMES } from "./episodes/friction/act4";
 import { ACT5_FRAMES } from "./episodes/friction/act5";
+import { LateAct1, LateCastLineup } from "./episodes/late/Late";
+import { ACT1_FRAMES as LATE1_FRAMES } from "./episodes/late/act1";
 import { SHOWCASE_V2_FRAMES } from "./hybrid25d/showcaseV2";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
@@ -78,6 +80,9 @@ export const Root: React.FC = () => <>
   <Composition id="H25HandSheet" component={HandSheet} width={1920} height={1080} fps={30} durationInFrames={1} />
   <Composition id="H25CrowdBench" component={CrowdBench} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ extras: true }} />
   <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
+  {/* "In This CITY, It's FORBIDDEN to Be LATE" (engine/src/episodes/late) */}
+  <Composition id="LateAct1" component={LateAct1} width={1920} height={1080} fps={30} durationInFrames={LATE1_FRAMES} />
+  <Composition id="LateCastLineup" component={LateCastLineup} width={1920} height={1080} fps={30} durationInFrames={1} />
   {/* Hybrid25D kit 3 check sheets (rules/HYBRID-25D-V3.md) */}
   {Array.from({ length: SHEET_PAGES3 }, (_, page) => <Composition key={page} id={`H25Sheet3-${page}`} component={Sheet3} width={2600} height={1800} fps={30} durationInFrames={1} defaultProps={{ page }} />)}
   {(Object.keys(SCENE_COUNT3) as SceneKind3[]).map((kind) => <React.Fragment key={kind}><Composition id={`H25Scene3-${kind}`} component={Scene3} width={1920} height={1080} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind }} /><Composition id={`H25Scene3-${kind}-9x16`} component={Scene3} width={1080} height={1920} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind, port: true }} /></React.Fragment>)}
