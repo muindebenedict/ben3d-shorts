@@ -291,6 +291,10 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 - **The cloud looks first, the laptop later:** every film run also makes the check strips and a small copy (`act<n>-strips`, `act<n>-light`); an older film gets them with tag `late-review-a<act>-<run id>`. Download those (16 MB), repair, patch, and fetch the
   full film only when it is final. Single shots: tag `late-stills-only-a5hug-a5tear` = three moments of each (start, middle, end), up to 13 shots per tag.
+- **After repairs:** `node scripts/late-changed.mjs <act> <commit of the old film>` lists the shots that differ and the film chunks that hold them (plus engine files that changed: add the shots that use those by hand).
+  `py tools/late_parts.py get <act> <run>` fetches only the rendered parts (ready before the cloud has joined them), `join` puts them together with the parts already here and compares every frame.
+- **Several acts, one film:** `py tools/late_full.py format | sound | join | frames | decode | seams | sync | loud`. The picture is copied; the sound is built once from the act mixes (joined AAC files leave a gap at every seam) and the low background
+  runs on through the seams (every act mix fades its own background out at the end). The finished mix is about 6 dB louder than its separate tracks: scale anything taken from a stem.
 - **What the strips of Acts 2-5 found** (look for these first): labels or `?` marks on hair or behind a hat (use an expression without the mark on lying or tight heads), a bedpost or a duck across a mouth, a hand that hangs out under a box on the lap (pin both hands),
   a face cut in half by the frame edge while the camera moves in, somebody who stood there in the last shot and is missing in this one, elbows that stick out over a blanket, sun rays in front of the hair.
 
