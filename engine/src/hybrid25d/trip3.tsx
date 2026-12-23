@@ -1,5 +1,5 @@
 // The way to the train (kit 3, fourth box of things): "train3" (coaches with one sliding door each, a real inside: somebody can stand in the door), "present3"
-// (a big flat present; Haul3), "lace3" (macro: a foot comes down on the loose lace of the other shoe). Motion is a pure function of t.
+// (a big flat present; Haul3), "panel3" (what was in it: a wooden door panel full of shoe marks), "unwrap3" (the present torn open), "lace3" (macro: a foot comes down on the loose lace of the other shoe). Motion is a pure function of t.
 import React from "react";
 import * as THREE from "three";
 import { registerItem, ItemProps } from "./registry";
@@ -7,7 +7,7 @@ import { SetBatch } from "./sets/kit3d";
 import { SetMeshes } from "./sets/SetMeshes";
 import * as K from "./sets/v3/blocks";
 import { Haul3, Moved, keyed3 } from "./haul3";
-import { cloth } from "./home3";
+import { buildPanel, cloth, DOOR3 } from "./home3";
 import { shoe3 } from "./ride3";
 import { pathAt } from "./performance";
 import { smooth, lerp } from "./motion";
@@ -58,6 +58,23 @@ const buildPresent = () => { const b = new SetBatch(), { w, h, d } = PRESENT3, p
 const Present: React.FC<ItemProps> = ({ it, t }) => { const o = it as Haul3; return <Moved o={o} t={t} w={PRESENT3.w} d={it.flat ? PRESENT3.h : 0.16}><group rotation={[it.flat ? -PI / 2 : -(it.lean ?? 0), 0, 0]} position={it.flat ? [0, PRESENT3.d / 2, PRESENT3.h / 2] : Y0}><SetMeshes make={buildPresent} mode="decal" id="item:present3" /></group></Moved>; };
 registerItem("present3", Present);
 
+// ---------- what was in it: the bottom panel of a bedroom door ----------
+const N_STRIP = 7;
+/** jagged strips of wrapping paper, left to right: outline in metres (origin = bottom middle of the present) */
+const strips = Array.from({ length: N_STRIP }, (_, i) => { const { w, h } = PRESENT3, x = (k: number) => -w / 2 + (k / N_STRIP) * w, edge = (k: number): [number, number][] => Array.from({ length: 9 }, (_, j) => [x(k) + (k === 0 || k === N_STRIP ? 0 : Math.sin(k * 7.3 + j * 2.4) * 0.022 + (j % 2 ? 0.012 : -0.01)), (j / 8) * h]); return [...edge(i), ...edge(i + 1).reverse()]; });
+const stripGeo = (i: number) => { const { w, h } = PRESENT3, s = new THREE.Shape(); strips[i].forEach(([x, y], k) => (k ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); const g = new THREE.ShapeGeometry(s), P = g.attributes.position as THREE.BufferAttribute, U = g.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < P.count; k++) U.setXY(k, P.getX(k) / w + 0.5, P.getY(k) / h); return g; };
+let sg: THREE.BufferGeometry[] | null = null, paperM: THREE.Material | null = null, backM: THREE.Material | null = null;
+const buildPanel3 = (rest: boolean) => () => { const b = buildPanel(11)(), { panelW: pw, panelH: ph } = DOOR3, saw = mat("#E9C48E"); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) b.geo(saw, rbox(0.035 + 0.03 * ((i * 37) % 5) / 5, 0.006, 0.02, 0.002), [(-pw / 2 + 0.05) + i * (pw - 0.1) / 6, (s * ph) / 2, 0], [0, 0, 0.1 * (((i * 13) % 3) - 1)]);
+  if (rest) { const pap = mat("#3FB0A6"), wh = mat("#EAFBF6"); for (const [x, y, r, q] of [[-pw / 2 + 0.06, -ph / 2 + 0.05, 0.4, 0.17], [pw / 2 - 0.05, -ph / 2 + 0.04, -0.5, 0.13]] as const) { b.geo(pap, rbox(q, 0.1, 0.006, 0.002), [x, y, 0.024], [0, 0, r]); b.geo(wh, rbox(q * 0.9, 0.018, 0.008, 0.002), [x, y + 0.05, 0.026], [0.3, 0, r + 0.12]); } } return b; };
+/** it: Haul3 (at | path = middle of the bottom edge) + lean, rest (two scraps of paper still stick to it) */
+const Panel: React.FC<ItemProps> = ({ it, t }) => { const o = it as Haul3; return <Moved o={o} t={t} w={DOOR3.panelW} d={0.14}><group rotation={[-(it.lean ?? 0), 0, (it.roll as number) ?? 0]}><group position={[0, DOOR3.panelH / 2, 0]}><SetMeshes make={buildPanel3(!!it.rest)} mode="decal" id={`item:panel3:${it.rest ? 1 : 0}`} /></group></group></Moved>; };
+registerItem("panel3", Panel);
+/** the present being torn open: tear = keys 0..1, the strips come off from left to right, swing out and fall */
+const Unwrap: React.FC<ItemProps> = ({ it, t }) => { const o = it as Haul3, u = keyed3(it.tear as never, t, 0); if (!sg) { sg = strips.map((_, i) => stripGeo(i)); paperM = (K.pic("trip3|wrap", 512, 448, wrapPic, { gloss: 30 }) as THREE.MeshLambertMaterial).clone(); paperM.side = THREE.FrontSide; backM = mat("#F4FBF8", { side: THREE.BackSide }); } const G = sg;
+  return <Moved o={o} t={t} w={PRESENT3.w} d={0.16}><group rotation={[-(it.lean ?? 0), 0, 0]}><group position={[0, PRESENT3.h / 2, 0]}><SetMeshes make={buildPanel3(true)} mode="decal" id="item:panel3:1" /></group>
+    {G.map((g, i) => { const s = Math.min(1, Math.max(0, (u - i * 0.115) / 0.31)); if (s >= 1) return null; const e = s * s, sd = i % 2 ? 1 : -1, x0 = -PRESENT3.w / 2 + ((i + 0.5) / N_STRIP) * PRESENT3.w; return <group key={i} position={[x0 + e * (0.16 * sd - 0.05), PRESENT3.h - e * 1.25 + 0.16 * Math.sin(Math.min(1, s * 2) * Math.PI) * 0.4, 0.03 + 0.3 * Math.sqrt(s)]} rotation={[-1.9 * s, 0.7 * sd * s, 0.9 * sd * e]}><group position={[-x0, -PRESENT3.h, 0]}><mesh geometry={g} material={paperM!} /><mesh geometry={g} material={backM!} /></group></group>; })}</group></Moved>; };
+registerItem("unwrap3", Unwrap);
+
 // ---------- the lace: two legs in jeans. The right shoe stands, its lace lies on the ground; the left foot comes down on it at t0, then the right one wants to go on ----------
 const denim = () => mat("#ffffff", { t: cloth("#2F4E86", "#46679F", "dots"), bump: 0.5 });
 const buildLeg = (loose: boolean) => () => { const b = new SetBatch(), m = denim(); shoe3(b, 0, 0, 1.1, 0, loose); b.geo(m, tube([[-0.085, 0.15, 0], [-0.08, 0.3, 0], [-0.06, 0.55, 0], [-0.01, 0.95, 0]], 0.082, 30, 22), Y0); b.geo(mat("#6E8CC0"), new THREE.TorusGeometry(0.083, 0.02, 10, 30), [-0.086, 0.165, 0], [PI / 2, 0.02, 0]); b.geo(mat("#FFFFFF"), cyl(0.05, 0.05, 0.08, 20), [-0.085, 0.125, 0]); return b; };
@@ -68,5 +85,5 @@ const Lace: React.FC<ItemProps> = ({ it, t }) => { const t0: number = it.t0 ?? 0
     <group position={[lerp(-0.62, 0.36, a), 0.004 + lift, 0.09]} rotation={[0, 0, 0.42 * (1 - a) * Math.sin(Math.min(1, a * 1.2 + 0.1) * PI) - 0.02]}><SetMeshes make={buildLeg(false)} mode="decal" id="item:lace3:left" /></group></group>; };
 registerItem("lace3", Lace);
 /** every builder of this file, for the smoke test */
-export const TRIP_PARTS3: Record<string, () => SetBatch> = { train_mid: buildCoach("#D9483A", 0), train_lead: buildCoach("#D9483A", 1), train_leaf: buildLeaf("#D9483A", 1), present: buildPresent, leg_loose: buildLeg(true), leg: buildLeg(false), lace_slack: buildLace(false), lace_taut: buildLace(true) };
+export const TRIP_PARTS3: Record<string, () => SetBatch> = { panel3: buildPanel3(false), panel3_rest: buildPanel3(true), train_mid: buildCoach("#D9483A", 0), train_lead: buildCoach("#D9483A", 1), train_leaf: buildLeaf("#D9483A", 1), present: buildPresent, leg_loose: buildLeg(true), leg: buildLeg(false), lace_slack: buildLace(false), lace_taut: buildLace(true) };
 void contact; void strut;

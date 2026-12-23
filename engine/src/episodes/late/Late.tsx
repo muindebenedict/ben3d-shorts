@@ -15,12 +15,14 @@ import { ACT1 } from "./act1";
 import { ACT2 } from "./act2";
 import { ACT3 } from "./act3";
 import { ACT4 } from "./act4";
+import { ACT5 } from "./act5";
 import { LATE_CAST } from "./cast";
 
 const useInter = () => { const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter")); useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]); return ready; };
 export const LateAct1: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT1} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
 
 export const LateAct4: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT4} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
+export const LateAct5: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT5} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
 export const LateAct3: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT3} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
 export const LateAct2: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT2} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
 

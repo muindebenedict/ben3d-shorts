@@ -9,6 +9,7 @@ export * from "./sets/v3/late3";
 export * from "./sets/v3/late3b";
 export * from "./sets/v3/late3c";
 export * from "./sets/v3/late3d";
+export * from "./sets/v3/late3e";
 export * from "./home3";
 export * from "./haul3";
 export * from "./ride3";

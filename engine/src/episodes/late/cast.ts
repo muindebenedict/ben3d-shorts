@@ -20,6 +20,9 @@ export const LATE_CAST: CastDict = { ...castPresets, you: YOU_PAJAMAS, you_hoodi
   you_shirt: YOU_SHIRT, you_run: RUN, you_fall: FALL,
   /** woken up in the middle of the road: his cap is on backwards, her cushion stayed on */
   brick_run: { role: "brick", override: { hat: "peaked_back" } }, bean_run: { role: "bean", override: { outfit: { base: "uniform_shirt", overlays: ["clock_badge", "cushion_back"] } } },
+  /** Act 5: Brick at home in his own bed (duck pajamas like the hero, a soft night cap), and the bathtub man, who has found his trousers */
+  brick_pj: { role: "brick", override: { hat: "santa_hat", outfit: { base: "duck_pajamas", overlays: [] }, shoes: "barefoot", colors: { primary: "#8CC8E8", secondary: "#FFFFFF", pants: "#8CC8E8", shoes: "#F8F7F4", accent: "#FFD84A", hat: "#6FB2DC", tones: { primaryFold: "#68AAD0", primaryLight: "#B4DEF2", pantsFold: "#68AAD0", pantsCuff: "#FFFFFF", string: "#FFFFFF", sole: "#F8F7F4", hatTrim: "#FFFFFF" } } } },
+  bath_pants: { role: "bath_man", override: { outfit: { base: "bare_chest", overlays: ["suspenders"] }, legs: { shorts: false }, shoes: "loafer", colors: { pants: "#3F5E8C", shoes: "#7A4A2E", tones: { pantsFold: "#2F4870", suspenders: "#D9483A", sole: "#4A2E1E" } } } },
   nora_kid: { role: "nora", override: { archetype: "kid", heightScale: 1.0 } },
   cop_a: { role: "police", override: { archetype: "stocky", hair: "bald_sides" } },
   cop_b: { role: "police", override: { archetype: "lanky", hair: "bob", faceDetails: { glasses: "round" } } } } as CastDict;
