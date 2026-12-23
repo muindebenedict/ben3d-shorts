@@ -299,6 +299,9 @@ One device per shot, at most one new device per 20 s, and the same device return
   Replace only the chunks that changed. For an approved act, render its own old engine plus the one fix, so nothing else can change.
 - **Sun shadows (fixed 24 Dec 2026):** the canvas switched shadows off on every frame and only a new light box switched them on again, so a shot could keep the shadows of the shot before it in one tab. Now
   `keepShadows` holds the switch, `shotBox` gives every shot one steady box (no shade jump in the middle of a shot), and the film job stops when a map was missed. Both need `STYLE.hands`; Episode 1 keeps its pixels.
+- **Two surfaces at one height blink:** `node scripts/h25-same-depth.mjs [set ids]` builds the sets and lists surfaces that lie in one plane and overlap; run it for every new or changed place. Seen in Late Police: a light patch on a rug, a wall strip
+  that came through closed doors. Heights on a floor: carpet tiles 4 mm, rug 5, foot shadow 8, shadow of things 13, contact shadow and shine 14, pool 16, sun patch 18. Doors stand 4 mm in front of the wall strip. In a film: `py tools/film_blink.py <video> <folder>`.
+  Which shots and film chunks play in a changed place: `node scripts/late-places.mjs <act> <place ids>` (`late-changed.mjs` does not see sets).
 - **A doorway needs its door:** the hallway `home_hall3` has only the hole. Every shot that shows it needs the item `home_door3` (`door()` in `late/kit.ts`). Seen in five shots of Act 2 as a black hole above the panels.
 - **Several acts, one film:** `py tools/late_full.py format | sound | join | frames | decode | seams | sync | loud`. The picture is copied; the sound is built once from the act mixes (joined AAC files leave a gap at every seam) and the low background
   runs on through the seams (every act mix fades its own background out at the end). The finished mix is about 6 dB louder than its separate tracks: scale anything taken from a stem.

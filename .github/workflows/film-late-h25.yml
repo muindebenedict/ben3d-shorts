@@ -143,6 +143,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends python3-numpy python3-pil > /dev/null; mkdir -p compare; F="film/act${ACT}_silent.mp4"; OLD="oldfilm/act${ACT}_silent.mp4"
           python3 tools/film_flicker.py "$F" | tee compare/flicker.txt || true
+          python3 tools/film_blink.py "$F" compare/blink "act${ACT}" | tee compare/blink.txt || true
           (cd engine && npm ci --no-audit --no-fund > /dev/null && node scripts/late-frames.mjs "$ACT" ../compare/shots.json)
           if [ -f "$OLD" ]; then python3 tools/film_compare.py "$OLD" "$F" compare/shots.json "$CHUNKS" compare; fi
       - uses: actions/upload-artifact@v7
