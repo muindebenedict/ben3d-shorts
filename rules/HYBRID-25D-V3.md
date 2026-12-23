@@ -271,6 +271,9 @@ One device per shot, at most one new device per 20 s, and the same device return
    Quick form: `kit-h25-only-full-pages`.
 3. New part: add it to the matching module, to `Kit3Check.tsx` (grids fill themselves from the name lists), rerun the smoke test (it rewrites
    `scripts/h25-kit3-counts.json`), then look at the still. Never judge a part you have not seen.
+- **After every HD render, before the owner sees it:** `py tools/film_strips.py strips` (8 moments of every shot) and `zoom` on the fast ones. Stills miss what happens between them. Seen in Late Police Act 1 and fixed:
+  a stretching hand behind the headboard (arm looks cut off: use arms `yawn_up`), kneel to stand across a cut (start the next shot in the last pose of the shot before), an act that swings an arm holding a prop (give the act `arms:`),
+  a vehicle path that ends exactly on the cut (brake dip in the last frames: let the path run on after the cut). Then patch only the changed chunks (`rerender` + `old_run` in `film_a<act>.json`, tag `late-film-a<act>-<n>`).
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands4.ts` (natural hands) `hands3.ts` (older films)
