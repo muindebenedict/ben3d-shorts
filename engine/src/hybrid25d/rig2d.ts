@@ -8,7 +8,7 @@ import { clamp01, lerp } from "./motion";
 import { P2, ink, fillInk, tube, fillet, taperTube, headOf, ik2 } from "./draw";
 import { drawFaceFx, drawHeadFx3 } from "./face3";
 import { drawHand3, isHand3, HandShape3 } from "./hands3";
-import { drawHand4, handSide4, HandShape4, palmAt4 } from "./hands4";
+import { LIES_OVER4, TURNS4, drawHand4, handSide4, HandShape4, palmAt4 } from "./hands4";
 import { drawProp, PropKind } from "./parts/props";
 import { TWO_HAND3, WRAP3, OVER3 } from "./parts/props3";
 import { STYLE } from "./style";
@@ -186,7 +186,7 @@ export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const shY = -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0), s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j, e } = armIK(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, ap, k, out, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
-  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = ap.shape === "grab" || ap.shape === "drape" ? handSide4(ap.shape, a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
+  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = TURNS4.has(ap.shape) ? handSide4(ap.shape, a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
   return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** two bones whose elbow hangs toward `bias`. When the hand passes the line of the bias the elbow swings through the depth of the picture (both bones look shorter), so it never snaps from one side to the other */
@@ -199,7 +199,7 @@ export function aimPalm(cast: CastDef, pose: Pose2D, which: "near" | "far", T: P
   const X = pose.facing * T[0] - hip[0] - (pose.ox ?? 0) - (pose.hipX ?? 0), Y = -T[1] / pose.sy - hip[1]; let x = X * Math.cos(L) + Y * Math.sin(L), y = -X * Math.sin(L) + Y * Math.cos(L);
   if (b) { const SL = P.shoulderY - (pose.seatY ?? P.hipY), [sx, sy] = spinePt(b, SL, 1), dx = x - sx, dy = y - sy; x = dx * Math.cos(b) + dy * Math.sin(b); y = -dx * Math.sin(b) + dy * Math.cos(b) - SL; }
   const G: P2 = [hip[0] + x, hip[1] + y], span = P.upperArm + P.foreArm; let W: P2 = [...G], len = 1, miss = 9, best: [P2, number] = [W, 1], step = 0.8;
-  for (let i = 0; i < 40; i++) { const d = Math.hypot(W[0] - s[0], W[1] - s[1]) / span; len = Math.max(1, Math.min(max, d / 0.975)); const { j, e } = swing2(s, W, P.upperArm * len, P.foreArm * len, [ox * bias[0], bias[1]]), a = Math.atan2(e[1] - j[1], e[0] - j[0]), q = from.shape === "grab" || from.shape === "drape" ? handSide4(from.shape, a + L + b, from.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + L + b, s: 1 }, w = q.a - L - b, [u, v] = STYLE.hands ? palmAt4(from.shape) : [0.5, 0], n = v * q.s, off = STYLE.hands ? 0.008 : 0;
+  for (let i = 0; i < 40; i++) { const d = Math.hypot(W[0] - s[0], W[1] - s[1]) / span; len = Math.max(1, Math.min(max, d / 0.975)); const { j, e } = swing2(s, W, P.upperArm * len, P.foreArm * len, [ox * bias[0], bias[1]]), a = Math.atan2(e[1] - j[1], e[0] - j[0]), q = TURNS4.has(from.shape) ? handSide4(from.shape, a + L + b, from.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + L + b, s: 1 }, w = q.a - L - b, [u, v] = STYLE.hands ? palmAt4(from.shape) : [0.5, 0], n = v * q.s, off = STYLE.hands ? 0.008 : 0;
     const E: P2 = [G[0] - (W[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * off), G[1] - (W[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * off)]; const off1 = Math.hypot(...E); if (off1 < miss) { miss = off1; best = [W, len]; } else step *= 0.7; if (off1 < 1e-4) break; W = [W[0] + E[0] * step, W[1] + E[1] * step]; } [W, len] = best;
   return { ...from, hand: [ox * (W[0] - s[0]), -(W[1] - s[1])], len, bias, elbow: undefined, short: undefined };
 }
@@ -354,7 +354,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       c.save(); c.translate(px, py); c.rotate(rot); c.beginPath(); c.moveTo(L * 0.7 + w * 1.62, -sw); c.lineTo(x0 + sw, -sw); c.arc(x0 + sw, 0, sw, -Math.PI / 2, Math.PI / 2, true); c.lineTo(L * 0.7 + w * 1.62, sw); ink(c, lw * 0.7); c.restore();
     };
     pp("pre"); if (loopOn) drawTapeLoop(c, "back", j, H, lw, pose.tapeLoop);
-    if (pose.only) { if (ap.shape !== "drape" && ap.shape !== "grab") return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
+    if (pose.only) { if (!LIES_OVER4.has(ap.shape)) return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
     const aw = P.armW * H * ws, fl = !!STYLE.fluid, path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner

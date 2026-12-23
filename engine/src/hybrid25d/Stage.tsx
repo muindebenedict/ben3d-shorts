@@ -9,6 +9,7 @@ import { Beat, BallFlight, SHOWCASE } from "./showcase";
 import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir, setSun } from "./runtime";
 import { Puppet3D, CutoutMode } from "./Puppet3D";
 import { handPoint, partPoint } from "./rig2d";
+import { LIES_OVER4 } from "./hands4";
 import { resolveActor } from "./performance";
 import { fluidActor } from "./fluid3";
 import { holdWheel, SEAT_PULL } from "./seat3";
@@ -165,7 +166,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
           {fxMode === "gl" ? (beat.fx ?? []).map((sp, i) => sp.kind === "rain" && fxFade(sp, t) > 0 ? <RainGL key={"rg" + i} t={t} w={w} h={h} s={sp} fade={fxFade(sp, t)} /> : null) : null}
           {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} pull={a.pull ?? (s.grip ? SEAT_PULL : undefined)} />)}
-          {actors.map(({ a, s }) => a.pin?.over && !s.hide && (s.pose.armNear.shape === "drape" || s.pose.armFar.shape === "drape") ? <Puppet3D key={"hands_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "hands" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.over} renderOrder={1} /> : null)}
+          {actors.map(({ a, s }) => a.pin?.over && !s.hide && (LIES_OVER4.has(s.pose.armNear.shape) || LIES_OVER4.has(s.pose.armFar.shape)) ? <Puppet3D key={"hands_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "hands" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.over} renderOrder={1} /> : null)}
           {(beat.items ?? []).map((it, i) => { const C = ITEMS[it.kind]; return C ? <C key={it.kind + i} it={it} t={t} tint={band ? band.puppetTint : "#ffffff"} shadow={band ? band.shadow : 0.54} slope={slope} /> : null; })}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
