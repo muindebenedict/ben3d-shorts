@@ -86,11 +86,13 @@ export const PROPS3: Record<PropKind3, Item> = {
 export const PROP_KINDS3 = Object.keys(PROPS3) as PropKind3[];
 /** held between two hands: the rig tells the drawing where the far palm is */
 export const TWO_HAND3 = new Set<string>(["book", "flyer", "map"]);
+/** small things the NEAR hand closes over: its palm looks away from us, so we see the back of the fingers in front of the thing */
+export const OVER3 = new Set<string>(["shampoo", "juice_box", "soda", "apple", "toast", "burger", "envelope", "money", "wallet", "remote", "alarm_clock", "toothbrush"]);
 /** held by a hand that is behind them */
 export const WRAP3 = new Set<string>(Object.entries(PROPS3).filter(([, v]) => v.wrap).map(([k]) => k));
 export const isProp3 = (k?: string): k is PropKind3 => !!k && k in PROPS3;
 export const HOLD3: Record<string, string> = Object.fromEntries(PROP_KINDS3.map((k) => [k, PROPS3[k].hold]));
-export function drawProp3(c: C2, kind: PropKind3, x: number, y: number, H: number, lw: number, t: number, side: "pre" | "post", rot = 0, o: { far?: [number, number]; turn?: number; flip?: boolean } = {}) {
+export function drawProp3(c: C2, kind: PropKind3, x: number, y: number, H: number, lw: number, t: number, side: "pre" | "post", rot = 0, o: { far?: [number, number]; turn?: number; flip?: boolean; bare?: boolean } = {}) {
   const it = PROPS3[kind], fn = side === "pre" ? it.pre : it.post; if (!fn) return; const L = lw / H; c.save(); c.translate(x, y); c.rotate((it.rot ?? 0) + rot); c.scale(H, H);
   const txt: Kit["txt"] = (P, side, text, u0, u1, v, size, col) => { const [ua, ub] = (side < 0) !== !!o.flip ? [u1, u0] : [u0, u1], a = P(side, ua, v), b = P(side, ub, v), w = Math.hypot(b[0] - a[0], b[1] - a[1]), S = 1000; if (w < 0.02) return; c.save(); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.transform((b[0] - a[0]) / w / S, (b[1] - a[1]) / w / S, 0, 1 / S, 0, 0); c.font = `900 ${size * S}px Inter, "Arial Black", Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; const m = c.measureText(text).width || 1, fit = Math.min(1, (w * S) / m); c.scale(fit, 1); c.fillStyle = col; c.fillText(text, 0, 0); c.restore(); };
   const k: Kit = { far: o.far, turn: o.turn ?? -1, txt, f: (col, w = 0.95) => fillInk(c, col, L * w), i: (w = 1, col) => ink(c, L * w, col), b: () => c.beginPath(), m: (a, b) => c.moveTo(a, b), l: (a, b) => c.lineTo(a, b), q: (a, b, x1, y1) => c.quadraticCurveTo(a, b, x1, y1), z: () => c.closePath(),
@@ -98,5 +100,5 @@ export function drawProp3(c: C2, kind: PropKind3, x: number, y: number, H: numbe
     e: (a, b, rx, ry, col, w2 = 0.95, r = 0) => { c.beginPath(); c.ellipse(a, b, rx, ry, r, 0, 7); if (col) { if (w2 < 0.05) { c.fillStyle = col; c.fill(); } else fillInk(c, col, L * w2); } else ink(c, L * w2, "#F2C14E"); },
     rod: (x0, y0, x1, y1, w, col, w2 = 0.9) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); ink(c, w + 2 * L * w2); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); ink(c, w, col); },
     s: (x0, y0, x1, y1, w, col) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); ink(c, L * w, col); } };
-  fn(c, L, t, k); if (side === "post" && it.wrap) { const [a, b, q] = it.wrap, w = b - a; fingers3(k, b + 0.004, q, -1, 4, Math.min(0.03, w * 0.36)); k.rod(a - 0.008, q + 0.012, a + Math.min(0.03, w * 0.42), q - 0.012, 0.0165, SKIN, 0.62); } c.restore();
+  fn(c, L, t, k); if (side === "post" && it.wrap && !o.bare) { const [a, b, q] = it.wrap, w = b - a; fingers3(k, b + 0.004, q, -1, 4, Math.min(0.03, w * 0.36)); k.rod(a - 0.008, q + 0.012, a + Math.min(0.03, w * 0.42), q - 0.012, 0.0165, SKIN, 0.62); } c.restore();
 }

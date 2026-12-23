@@ -5,7 +5,8 @@
 //   hands   put on the rim of the real wheel for the camera of this frame (`holdWheel`): a flat figure turns with the camera, so a fixed hand position can never stay on a 3D wheel
 import type { ActorTrack, ActorState } from "./performance";
 import type { ArmPose, CastDef, LegPose, Pose2D } from "./rig2d";
-import { elbowPoint, handPoint } from "./rig2d";
+import { aimPalm, elbowPoint, handPoint } from "./rig2d";
+import { STYLE } from "./style";
 import { WORLD_FIG_H } from "./metrics";
 import { lerp, smooth } from "./motion";
 import { drift } from "./acting3";
@@ -27,9 +28,10 @@ const REACH = 0.94, STRETCH = 1.2, FOLD = 0.6; // an elbow stays a little bent; 
 /** metres off the cushion at time t for road bumps at `ts` */
 export const seatHop = (ts: number[] | undefined, t: number): number => (ts ?? []).reduce((m, q) => { const u = (t - q) / 0.24; return u > 0 && u < 1 ? Math.max(m, 0.05 * Math.sin(Math.PI * Math.pow(u, 0.8))) : m; }, 0);
 /** bends one arm of `p` until its palm lies on T (figure heights from the feet, x to screen right, y up); returns the arm. k = body turn (0 front .. 1 side) */
-export const reachTo = (def: CastDef, p: Pose2D, near: boolean, T: [number, number], k: number, fold = false /* a near point: bend the elbow sharply instead of drawing the arm short */, seek = false /* the step by step way can get stuck close to the shoulder: then look over all hand places (pinned hands) */): ArmPose => { const key = near ? "armNear" : "armFar", which = near ? "near" : "far", from = p[key], out = k < 0.2 && near ? -1 : 1, L = p.lean + (def.stoop ?? 0) + (p.bend ?? 0), c = Math.cos(L), sn = Math.sin(L), span = def.P.upperArm + def.P.foreArm;
+export const reachTo = (def: CastDef, p: Pose2D, near: boolean, T: [number, number], k: number, fold = false /* a near point: bend the elbow sharply instead of drawing the arm short */, seek = false /* the step by step way can get stuck close to the shoulder: then look over all hand places (pinned hands) */): ArmPose => { if (STYLE.hands) return aimPalm(def, p, near ? "near" : "far", T, k < 0.2 ? [0.9, 0.45] : [-1, 0.35], STRETCH); // natural arms: one smooth answer
+      const key = near ? "armNear" : "armFar", which = near ? "near" : "far", from = p[key], out = k < 0.2 && near ? -1 : 1, L = p.lean + (def.stoop ?? 0) + (p.bend ?? 0), c = Math.cos(L), sn = Math.sin(L), span = def.P.upperArm + def.P.foreArm;
       // the palm goes to the rim step by step; from the front both ways to bend the arm are tried: the elbow that hangs outside the body wins, never one that crosses it or sticks up
-      const rank = (e: number[]) => e[1] - lerp(1.4, 0.3, Math.min(1, k / 0.12)) * (near ? -1 : 1) * p.facing * e[0];
+      const rank = (e: number[]) => fold ? e[1] - 0.25 * (near ? -1 : 1) * p.facing * e[0] : e[1] - lerp(1.4, 0.3, Math.min(1, k / 0.12)) * (near ? -1 : 1) * p.facing * e[0];
       const solve = (elbow?: number) => { let hand: [number, number] = [...from.hand], len = 1, best = 9, hit: ArmPose = from; for (let i = 0; i < 40; i++) { p[key] = { ...from, hand, len, elbow, short: undefined }; const h = handPoint(def, p, which), dx = p.facing * (T[0] - h[0]), dy = -(T[1] - h[1]) / p.sy, e = Math.hypot(dx, dy), v = i < 8 ? 1 : 0.5; if (e < best) { best = e; hit = p[key]; } if (e < 2e-4) break;
           hand = [hand[0] + v * out * (dx * c + dy * sn), hand[1] - v * (dy * c - dx * sn)]; const r = Math.hypot(...hand) / span; len = lerp(len, r > REACH ? Math.min(STRETCH, r / REACH) : r < FOLD && !fold ? Math.max(0.32, r / FOLD) : 1, i < 4 ? 1 : 0.35); } p[key] = hit; return { hit, y: rank(elbowPoint(def, p, which)) + (best > 0.004 ? 9 + (seek ? best * 100 : 0) : 0) }; };
       // an arm that points straight at the camera is very short: look over all hand places around the shoulder, then close in

@@ -5,8 +5,8 @@ import { ink, C2, P2 } from "./draw";
 import { INK } from "./palette";
 
 /** grab = lies over a thing, fingers down the front, thumb on the near side, a gap where the thing is; drape = hangs over an edge, four fingers down the front (blanket, rail, table);
- *  backfist = a loose fist seen from its back (raised fists, the near hand on a rail); palm = only the back part, for things that bring their own fingers (props3: book, bottle) */
-export type HandShape4 = "grab" | "drape" | "backfist" | "palm";
+ *  backfist = a closed hand seen from its back: knuckles, no thumb (every near hand, raised fists); wrap = the fingers lie round a cup or a bottle, seen from their back; palm = only the back part, for things that bring their own fingers (props3: book, bottle) */
+export type HandShape4 = "grab" | "drape" | "backfist" | "wrap" | "palm";
 const U4 = 1.9;
 type Spec = { st?: [f: number, ang: number, len?: number, bend?: number][]; fold?: number[]; thumb?: P2[]; tw?: number; over?: boolean /* the thumb lies across the folded fingers */; web?: boolean /* fingers side by side: lines between them */; deep?: boolean /* those lines start on the back of the hand: bent knuckles */; lines?: P2[][]; flip?: boolean };
 /** folded fingers seen from the palm: [y, x from, x to, width], index to little finger */
@@ -17,7 +17,8 @@ const fan = (k: number, len = 1, bend = 0): Spec["st"] => [0, 1, 2, 3].map((i) =
 const SPEC: Record<string, Spec> = {
   fist: { fold: [0, 1, 2, 3], thumb: FIST, tw: 0.17, over: true },
   back: { st: [[0, 0.06, 0.66], [1, 0.05, 0.66], [2, 0.02, 0.64], [3, -0.03, 0.7]], web: true, thumb: [[0.08, -0.15], [0.29, -0.31], [0.49, -0.33]], tw: 0.145 },
-  backfist: { st: [[0, 0.1, 0.36], [1, 0.05, 0.38], [2, -0.02, 0.37], [3, -0.09, 0.42]], web: true, deep: true, thumb: [[0.12, -0.16], [0.31, -0.28], [0.5, -0.25]], tw: 0.15 },
+  backfist: { st: [[0, 0.1, 0.36], [1, 0.05, 0.38], [2, -0.02, 0.37], [3, -0.09, 0.42]], web: true, deep: true },
+  wrap: { st: [[0, 0.03, 0.72], [1, 0.02, 0.7], [2, 0, 0.7], [3, -0.03, 0.8]], web: true, deep: true },
   drape: { st: [[0, -0.05, 0.78], [1, 0, 0.76], [2, 0.03, 0.74], [3, 0.07, 0.8]], web: true, deep: true, thumb: [[0.08, -0.14], [0.27, -0.31], [0.43, -0.36]], tw: 0.145 },
   grab: {}, flat: {}, cup: {},
   open_talk: { st: fan(0.15), thumb: [[0.1, -0.13], [0.27, -0.36], [0.4, -0.51]], tw: 0.16, lines: [THENAR] },
@@ -36,7 +37,7 @@ const SPEC: Record<string, Spec> = {
   clasp: { thumb: [[0.12, 0.14], [0.36, 0.24], [0.56, 0.16]], tw: 0.16 },
   palm: {},
 };
-SPEC.relaxed = SPEC.grip_prop = SPEC.fist; SPEC.count1 = SPEC.point; SPEC.peace = SPEC.count2; SPEC.thumbs_down = { ...SPEC.thumbs_up, flip: true };
+SPEC.grip_prop = SPEC.fist; SPEC.relaxed = SPEC.back; // a hand at rest is open and softly curled, never a fist SPEC.count1 = SPEC.point; SPEC.peace = SPEC.count2; SPEC.thumbs_down = { ...SPEC.thumbs_up, flip: true };
 const smoothLine = (c: C2, p: P2[]) => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); const n = p.length; if (n === 2) { c.lineTo(p[1][0], p[1][1]); return; } for (let i = 1; i < n - 2; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); c.quadraticCurveTo(p[n - 2][0], p[n - 2][1], p[n - 1][0], p[n - 1][1]); };
 type Part = { p: P2[]; w: number } | { d: (c: C2) => void };
 const palmPath = (c: C2) => { c.beginPath(); c.moveTo(-0.03, -0.22); c.bezierCurveTo(0.1, -0.24, 0.2, -0.29, 0.34, -0.29); c.bezierCurveTo(0.45, -0.29, 0.5, -0.24, 0.5, -0.18); c.lineTo(0.5, 0.15); c.bezierCurveTo(0.5, 0.23, 0.44, 0.27, 0.36, 0.27); c.bezierCurveTo(0.22, 0.27, 0.1, 0.24, -0.03, 0.21); c.closePath(); };
@@ -46,7 +47,7 @@ const flatPath = (c: C2) => { c.beginPath(); c.moveTo(-0.03, -0.19); c.bezierCur
 const fingerPts = ([f, a, len = 1, bend = 0]: [number, number, number?, number?]): P2[] => { const b = BASE[f], l = LEN[f] * len; if (!bend) return [b, [b[0] + l * Math.cos(a), b[1] + l * Math.sin(a)]]; const m: P2 = [b[0] + l * 0.55 * Math.cos(a), b[1] + l * 0.55 * Math.sin(a)]; return [b, m, [m[0] + l * 0.52 * Math.cos(a + bend), m[1] + l * 0.52 * Math.sin(a + bend)]]; };
 
 export function drawHand4(c: C2, x: number, y: number, ang: number, L: number, shape: string, lw0: number, fill: string, s: 1 | -1 = 1, back = false) {
-  const U = U4 * L, lw = lw0 / U, S = SPEC[back && shape === "relaxed" ? "back" : back && shape === "fist" ? "backfist" : shape] ?? SPEC.fist; c.save(); c.translate(x, y); c.rotate(ang); c.scale(U, U * s * (S.flip ? -1 : 1));
+  const U = U4 * L, lw = lw0 / U, S = SPEC[back && (shape === "fist" || shape === "grip_prop") ? "backfist" : shape] ?? SPEC.fist; c.save(); c.translate(x, y); c.rotate(ang); c.scale(U, U * s * (S.flip ? -1 : 1));
   const all: Part[] = [], soft: Part[] = [], cols: Part[] = [], put = (q: Part, ...to: Part[][]) => { all.push(q); for (const t of to) t.push(q); };
   const paint = (q: Part, g: number, col: string) => { if ("d" in q) { q.d(c); c.fillStyle = col; c.fill(); if (g > 0) ink(c, g, col); } else { smoothLine(c, q.p); ink(c, q.w + g, col); } }, line = (p: P2[], k: number) => { smoothLine(c, p); ink(c, lw * k); };
   const thumb: Part | null = S.thumb ? { p: S.thumb, w: S.tw ?? 0.16 } : null;
@@ -71,12 +72,13 @@ export function drawHand4(c: C2, x: number, y: number, ang: number, L: number, s
   if (shape === "cup") line([[0.62, 0.17], [0.78, 0.1], [0.9, -0.03]], 0.45);
   c.restore(); }
 
-const TURN = new Set(["relaxed", "fist", "backfist", "grip_prop", "open_talk", "wave", "splay", "palm_stop", "palm"]);
+const TURN = new Set(["relaxed", "fist", "backfist", "wrap", "grip_prop", "open_talk", "wave", "splay", "palm_stop", "palm"]);
 /** angle and side of a hand as seen on screen (a figure that faces right): `a` = direction of the forearm, `inward` = which way the body is from this arm (front view), `left` = the hand is behind the middle of the head.
  *  The thumb points to the body or the head, up on a level arm, forward on a hanging one. A grab always opens downwards and the wrist bends towards level; draped fingers hang down. */
 export const handSide4 = (shape: string, a: number, rot: number, front: boolean, inward: 1 | -1, left: boolean): { a: number; s: 1 | -1 } => { let w = a + rot; const cs = Math.cos(w), sn = Math.sin(w);
   if (shape === "grab") { if (Math.abs(cs) > 0.2) { const lv = cs > 0 ? 0 : Math.PI, d = Math.atan2(Math.sin(lv - w), Math.cos(lv - w)); w += d * 0.5; return { a: w, s: cs > 0 ? 1 : -1 }; } return { a: w, s: sn > 0 ? -1 : 1 }; }
   if (shape === "drape") return { a: Math.PI / 2 - 0.28 * cs, s: front ? inward : -1 };
   if (!TURN.has(shape)) return { a: w, s: 1 }; if (front) return { a: w, s: Math.abs(sn) > 0.35 ? ((sn > 0 ? inward : -inward) as 1 | -1) : cs >= 0 ? 1 : -1 }; return { a: w, s: sn < -0.6 && left ? -1 : 1 }; };
-/** middle of the grip from the wrist, in L: along the hand, across it */
-export const palmAt4 = (shape: string): P2 => (shape === "grab" ? [0.585 * U4, 0.13 * U4] : [0.8, 0]);
+/** middle of the grip from the wrist, in L: along the hand, across it. Hands that close over a thing hold it under the knuckles, all others count from the middle of the palm */
+const KNUCKLE = new Set(["grip_prop", "drape", "backfist", "wrap"]);
+export const palmAt4 = (shape: string): P2 => (shape === "grab" ? [0.585 * U4, 0.13 * U4] : [KNUCKLE.has(shape) ? 0.8 : 0.5, 0]);

@@ -7,9 +7,10 @@
 // Nothing here runs without the flag, so older episodes keep every pixel.
 import type { ActorTrack, ActorState, ResolveOpts } from "./performance";
 import { resolveActor } from "./performance";
-import { CastDef, Pose2D, ArmPose, armIK } from "./rig2d";
+import { CastDef, Pose2D, ArmPose, armIK, elbowSwing } from "./rig2d";
 import { viewK, WORLD_FIG_H } from "./metrics";
 import { lerp, smooth } from "./motion";
+import { STYLE } from "./style";
 import { balance, blinks, breath, drift, glance } from "./acting3";
 import { keyWord, restAt } from "./speech3";
 
@@ -107,7 +108,7 @@ export function fluidActor(tr: ActorTrack, t: number, o: ResolveOpts, def: CastD
     p.face = { ...raw.face, look: [lim(lim(two("lx"), 1) * (p.headFlip ? 0.4 : 1) + go * e + g[0] * mic, 1), lim(two("ly") + g[1] * mic, 1)], blink: Math.round(bl * 20) / 20 }; }
   const e0 = [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3].map((i) => n + i).find((i) => i > 0 && at(i).eyes !== at(i - 1).eyes); if (e0 !== undefined && !raw.headSq && !at(n).sq && !at(Math.max(0, n - 3)).sq && !at(n + 3).sq) { const s = moodPop(n + fr - e0); if (s !== 1) p.headSq = [1 + (1 - s) * 0.75, s]; }
   // hands: arcs, drag in the wrist, and a hold that keeps breathing
-  const U = def.P.upperArm, V = def.P.foreArm, bend = (h: [number, number], near: boolean, ap: ArmPose) => { const o = k < 0.2 ? (near ? -1 : 1) : 1; return armIK([0, 0], [o * h[0], -h[1]], U, V, ap, k, o, k < 0.2 ? [o, 0.35] : [-1, 0.35]); }, elbowAt = (q: "a" | "b") => { const w = bump(0.1, 0, fr); let v = 0; for (let i = 0; i < w.w.length; i++) if (w.w[i]) v += w.w[i] * elbowSide(at, def, n - (i + w.n0), q); return v; }, trail = lim(0.09 * (f("turn", "turn", 0.06) - turn), 0.035), held = !!raw.prop, same = held || raw.facing === facing;
+  const U = def.P.upperArm, V = def.P.foreArm, bend = (h: [number, number], near: boolean, ap: ArmPose) => { const o = k < 0.2 ? (near ? -1 : 1) : 1; return armIK([0, 0], [o * h[0], -h[1]], U, V, ap, k, o, k < 0.2 ? [o, 0.35] : [-1, 0.35]); }, elbowAt = (q: "a" | "b") => { const w = bump(STYLE.hands ? 0.15 : 0.1, 0, fr); let v = 0; for (let i = 0; i < w.w.length; i++) if (w.w[i]) { const m = n - (i + w.n0); v += w.w[i] * (STYLE.hands ? elbowSwing((q === "a" ? -1 : 1) * at(m)[`${q}x`], -at(m)[`${q}y`], k, (q === "a") === (facing === 1) ? -1 : 1) : elbowSide(at, def, m, q)); } return v; }, trail = lim(0.09 * (f("turn", "turn", 0.06) - turn), 0.035), held = !!raw.prop, same = held || raw.facing === facing;
   const arm = (cur0: ArmPose, near: boolean): ArmPose => { if (cur0.shape === "pocket") return cur0; const e = near ? 0 : 0.03, q = near === (facing === 1) ? "a" : "b", X: Num = held ? (near ? "nx" : "fx") : `${q}x`, Y: Num = held ? (near ? "ny" : "fy") : `${q}y`, sh = facing * shoulders(def, k)[near ? 0 : 1], reach = (d: number) => (held ? f(X, "handX", d) * flip : sh + f(X, "handX", d) + trail);
     const cur: ArmPose = k < 0.2 ? { ...cur0, elbow: elbowAt(q), short: run(bump(0.1, 0, fr), `${q}d`) } : cur0, x = reach(e), y = f(Y, "handY", e), hold = (raw.prop ? 0.65 : 1) * quiet, hang = cur.shape === "relaxed" && y < -0.17, up = smooth((y + 0.2) / 0.09);
     let hx = toArm(def, k, facing, x, near), hy = y; const x1 = reach(e + 0.05), y1 = f(Y, "handY", e + 0.05);
