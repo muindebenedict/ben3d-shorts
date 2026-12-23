@@ -57,17 +57,19 @@ export const crowd = (list: [string, CrowdPose, V3 | P, number?, boolean?][], q 
 export type Grip = { near: V3; far: V3; shape?: K.Pin3["shape"]; over?: number };
 /** pin of one carrier: both palms are points of the thing (x, y, z from the middle of its floor) */
 export const gripOn = (o: K.Haul3, d: number, g: Grip, on?: On): K.Pin3 => ({ near: K.spotOn(o, d, g.near), far: K.spotOn(o, d, g.far), on, shape: g.shape ?? { near: "round", far: "backfist" }, over: g.over ?? 0.6 });
-export type Load = { dx: number; dz?: number; L: Grip; R: Grip };
+export type Load = { dx: number; dxR?: number; dz?: number; L: Grip; R: Grip };
 /** where hands go on every big thing. L = the carrier on the left (Brick), R = on the right (Bean, shorter) */
 export const LOADS: Record<string, Load> = {
   fridge: { dx: 0.84, dz: 0.2, L: { near: [-0.42, 0.62, 0.3], far: [-0.34, 0.8, -0.1] }, R: { near: [0.42, 0.42, 0.3], far: [0.34, 0.56, -0.1] } },
   toilet: { dx: 0.6, dz: -0.12, L: { near: [-0.235, 0.7, -0.24], far: [-0.2, 0.76, -0.42] }, R: { near: [0.14, 0.33, 0.27], far: [0.2, 0.28, 0.02] } },
+  sofa: { dx: 1.42, dxR: 1.34, dz: 0.2, L: { near: [-1.06, 0.54, 0.32], far: [-1.02, 0.44, -0.06] }, R: { near: [1.06, 0.46, 0.32], far: [1.02, 0.38, -0.06] } },
+  tub: { dx: 1.12, dxR: 1.06, dz: 0.12, L: { near: [-0.74, 0.68, 0.26], far: [-0.66, 0.57, 0], shape: { near: "drape", far: "backfist" } }, R: { near: [0.75, 0.6, 0.2], far: [0.64, 0.52, 0] } },
   chair: { dx: 0.58, dz: 0.12, L: { near: [-0.24, 0.46, 0.16], far: [-0.18, 0.5, -0.1] }, R: { near: [0.24, 0.4, 0.16], far: [0.18, 0.44, -0.1] } } };
 const speed = (path: P | undefined, dir: 1 | -1) => (path && path.length > 1 && Math.sign(path[1].p[0] - path[0].p[0]) === dir ? { backstep: true } : {});
 /** Brick on the left, Bean on the right of the thing, both walking with it. keysB / keysE add keys (landing, breathing) */
-export const crew = (load: Load, o: K.Haul3, d: number, x: { brick?: Tr; bean?: Tr; keysB?: Key[]; keysE?: Key[]; on?: On; gait?: ActorTrack["gait"]; walk?: boolean; still?: boolean } = {}): ActorTrack[] => { const path: P = (o.path as P) ?? [{ t: 0, p: o.at ?? [0, 0, 0] }], mv = !x.still && path.length > 1 && (x.walk ?? true), dz = load.dz ?? 0.12, m = mv ? { mode: "walk" as const, gait: x.gait ?? "march", armsRun: true } : {};
+export const crew = (load: Load, o: K.Haul3, d: number, x: { brick?: Tr; bean?: Tr; keysB?: Key[]; keysE?: Key[]; on?: On; gait?: ActorTrack["gait"]; /** the short one needs more steps */ gaitE?: ActorTrack["gait"]; walk?: boolean; still?: boolean } = {}): ActorTrack[] => { const path: P = (o.path as P) ?? [{ t: 0, p: o.at ?? [0, 0, 0] }], mv = !x.still && path.length > 1 && (x.walk ?? true), dz = load.dz ?? 0.12, m = mv ? { mode: "walk" as const, gait: x.gait ?? "march", armsRun: true } : {};
   return [act("brick", ground(path, -load.dx, dz), {}, { ...m, ...speed(mv ? path : undefined, -1), pin: gripOn(o, d, load.L, x.on), keys: [{ t: 0, facing: 1, expr: "pained", arms: "carry_two" }, ...((x.keysB ?? []) as ActorKey[])], ...x.brick }),
-    act("bean", ground(path, load.dx, dz), {}, { ...m, ...speed(mv ? path : undefined, 1), pin: gripOn(o, d, load.R, x.on), keys: [{ t: 0, facing: -1, expr: "determined", arms: "carry_two" }, ...((x.keysE ?? []) as ActorKey[])], ...x.bean })]; };
+    act("bean", ground(path, load.dxR ?? load.dx, dz), {}, { ...m, ...(mv && x.gaitE ? { gait: x.gaitE } : {}), ...speed(mv ? path : undefined, 1), pin: gripOn(o, d, load.R, x.on), keys: [{ t: 0, facing: -1, expr: "determined", arms: "carry_two" }, ...((x.keysE ?? []) as ActorKey[])], ...x.bean })]; };
 /** a thing coming down: carried at height h until t, on the floor at t + 0.22 */
 export const drop = (p: V3, h: number, t: number): P => [{ t: 0, p: [p[0], p[1] + h, p[2]] }, { t, p: [p[0], p[1] + h, p[2]], ease: "in" }, { t: t + 0.22, p }];
 /** hands let go once it stands */

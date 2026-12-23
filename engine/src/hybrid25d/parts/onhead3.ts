@@ -2,7 +2,7 @@
 // The rig draws them last in head space (centre = middle of the head, a = half width, b = half height), so they can never drift off
 // the face when the head nods, turns or shakes. Track field: onHead: [{ kind, t0?, t1? }].
 import { ink, fillInk } from "../draw";
-export type OnHead3 = "pizza" | "spider" | "leaf" | "toast_bite";
+export type OnHead3 = "pizza" | "spider" | "leaf" | "toast_bite" | "crisp";
 type C = CanvasRenderingContext2D;
 export const drawOnHead3 = (c: C, a: number, b: number, k: number, mouth: { x: number; y: number }, kind: OnHead3, lw: number, t: number) => { c.save(); c.lineCap = c.lineJoin = "round";
   const f = (col: string, w = 0.9) => fillInk(c, col, lw * w), dot = (x: number, y: number, rx: number, ry: number, col: string, w = 0.6, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); if (w) f(col, w); else { c.fillStyle = col; c.fill(); } };
@@ -15,5 +15,6 @@ export const drawOnHead3 = (c: C, a: number, b: number, k: number, mouth: { x: n
     c.rotate(-(0.42 - 0.2 * k)); c.beginPath(); c.moveTo(-0.17 * a, 0.03 * b); c.quadraticCurveTo(-0.03 * a, -0.1 * b, 0.14 * a, -0.015 * b); ink(c, lw * 1.05); }
   if (kind === "spider") { const wob = 0.02 * a * Math.sin(t * 5), S = a * 0.34; c.translate(0.12 * a + wob, -b * 1.12); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const q = 0.35 + i * 0.42, l = S * (1.02 + 0.1 * Math.sin(t * 9 + i * 2 + s)); c.beginPath(); c.moveTo(s * S * 0.3, 0.05 * S); c.quadraticCurveTo(s * l * (0.7 + 0.1 * i), -S * (0.85 - 0.28 * i), s * l * (1.0 + 0.05 * i), S * (-0.1 + 0.28 * i + 0.1 * q)); ink(c, lw * 1.05); } dot(0, -0.12 * S, S * 0.5, S * 0.44, "#5A4A78", 0.9); dot(-0.16 * S, -0.26 * S, 0.12 * S, 0.08 * S, "rgba(255,255,255,0.4)", 0); dot(0, 0.24 * S, S * 0.36, S * 0.3, "#6E5C92", 0.85); for (const s of [-1, 1]) { dot(s * 0.14 * S, 0.2 * S, 0.13 * S, 0.15 * S, "#FFFFFF", 0.5); dot(s * 0.14 * S + 0.03 * S, 0.23 * S, 0.06 * S, 0.075 * S, "#16223B", 0); } }
   if (kind === "leaf") { c.translate(-0.42 * a, -b * 0.98); c.rotate(-0.5); c.beginPath(); c.moveTo(-0.26 * a, 0); c.quadraticCurveTo(0, -0.22 * a, 0.26 * a, 0); c.quadraticCurveTo(0, 0.2 * a, -0.26 * a, 0); c.closePath(); f("#7CB85A"); c.beginPath(); c.moveTo(-0.34 * a, 0.02 * a); c.lineTo(0.2 * a, 0); ink(c, lw * 0.6); }
+  if (kind === "crisp") { c.translate(mouth.x + 0.1 * a, mouth.y + 0.02 * b); c.rotate(-0.25); c.beginPath(); c.moveTo(-0.13 * a, 0.02 * a); c.quadraticCurveTo(0.02 * a, -0.22 * a, 0.24 * a, -0.08 * a); c.quadraticCurveTo(0.3 * a, 0.06 * a, 0.12 * a, 0.12 * a); c.quadraticCurveTo(-0.02 * a, 0.14 * a, -0.13 * a, 0.02 * a); c.closePath(); f("#F6C64B", 0.75); c.beginPath(); c.moveTo(0.02 * a, 0.0); c.quadraticCurveTo(0.1 * a, -0.08 * a, 0.2 * a, -0.04 * a); ink(c, lw * 0.5, "rgba(160,100,20,0.55)"); }
   if (kind === "toast_bite") { c.translate(mouth.x + 0.06 * a, mouth.y + 0.02 * b); c.rotate(0.16); c.beginPath(); c.roundRect(-0.06 * a, -0.3 * a, 0.62 * a, 0.6 * a, 0.12 * a); f("#C98645"); c.beginPath(); c.roundRect(0.02 * a, -0.21 * a, 0.45 * a, 0.42 * a, 0.08 * a); f("#F3CF8C", 0.5); }
   c.restore(); };
