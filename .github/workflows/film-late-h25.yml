@@ -139,3 +139,8 @@ jobs:
           sha256sum "$F" | tee film/sha256.txt; cp got.txt film/frames.md5.txt
       - uses: actions/upload-artifact@v7
         with: { name: "act${{ needs.plan.outputs.act }}-silent", path: film, retention-days: 30, if-no-files-found: error }
+
+  review:
+    needs: [plan, stitch]
+    uses: ./.github/workflows/review-late-h25.yml
+    with: { act: "${{ needs.plan.outputs.act }}", run_id: "${{ github.run_id }}" }
