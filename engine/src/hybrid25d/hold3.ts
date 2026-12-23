@@ -10,7 +10,7 @@ import { reachTo } from "./seat3";
 import { lerp, smooth } from "./motion";
 type V3 = [number, number, number];
 /** near / far: world point or path of the palm; on: keys 0..1 (hand on the thing or in the pose of the arm preset); shape: the hand (default fist); fold: the point is close to the shoulder, so the elbow hangs down sharply bent (a blanket held at the chin) */
-export type Pin3 = { near?: V3 | PathKey[]; far?: V3 | PathKey[]; on?: { t: number; v: number }[]; shape?: HandShape; fold?: boolean };
+export type Pin3 = { near?: V3 | PathKey[]; far?: V3 | PathKey[]; on?: { t: number; v: number }[]; shape?: HandShape; fold?: boolean; over?: number /* draped hands lie IN FRONT of the thing: metres it reaches past the body (a blanket: 0.6) */ };
 const spot = (p: V3 | PathKey[], t: number): V3 => (typeof p[0] === "number" ? (p as V3) : pathAt(p as PathKey[], t)), keyed = (k: { t: number; v: number }[] | undefined, t: number) => { if (!k?.length) return 1; let v = k[0].v; for (let i = 0; i < k.length - 1; i++) if (t >= k[i].t) v = lerp(k[i].v, k[i + 1].v, smooth((t - k[i].t) / Math.max(1e-3, k[i + 1].t - k[i].t))); return v; };
 /** a world point on the plane of the figure, as this camera sees it: figure heights from the feet, x to screen right, y up */
 export const onFigure = (W: V3, A: V3, C: V3, Hm: number): [number, number] => { const q = Math.atan2(C[0] - A[0], C[2] - A[2]), n: V3 = [Math.sin(q), 0, Math.cos(q)], D = (C[0] - A[0]) * n[0] + (C[2] - A[2]) * n[2], z = (W[0] - A[0]) * n[0] + (W[2] - A[2]) * n[2], u = D / Math.max(0.05, D - z), Q = [0, 1, 2].map((i) => C[i] + (W[i] - C[i]) * u); return [((Q[0] - A[0]) * Math.cos(q) - (Q[2] - A[2]) * Math.sin(q)) / Hm, (Q[1] - A[1]) / Hm]; };

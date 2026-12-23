@@ -39,6 +39,7 @@ export type Pose2D = {
   armNear: ArmPose; armFar: ArmPose; legNear: LegPose; legFar: LegPose;
   face: FaceState; prop?: PropState; follow: { hair: number; tail: number };
   sneakerGlow?: number; gloves?: boolean;
+  only?: "hands"; // an extra card with nothing but the draped / grabbing hands: it lies in front of the thing they hold (Stage, pin.over)
   armsOver?: boolean; // hands in front of the face (rubbing eyes)
   packOff?: boolean; packDy?: number; // worn backpack: detached / bounce offset (figure heights, + up)
   ox?: number; // draws the whole figure shifted by ox (H units, along facing) on its canvas; the actor position compensates, so the feet stay put
@@ -180,7 +181,7 @@ export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const shY = -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0), s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j, e } = armIK(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, ap, k, out, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
-  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = ap.shape === "grab" ? handSide4("grab", a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
+  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = ap.shape === "grab" || ap.shape === "drape" ? handSide4(ap.shape, a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
   return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** where the rig puts an elbow (same units as handPoint): contact checks for knocks and jabs */
@@ -331,6 +332,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       c.save(); c.translate(px, py); c.rotate(rot); c.beginPath(); c.moveTo(L * 0.7 + w * 1.62, -sw); c.lineTo(x0 + sw, -sw); c.arc(x0 + sw, 0, sw, -Math.PI / 2, Math.PI / 2, true); c.lineTo(L * 0.7 + w * 1.62, sw); ink(c, lw * 0.7); c.restore();
     };
     pp("pre"); if (loopOn) drawTapeLoop(c, "back", j, H, lw, pose.tapeLoop);
+    if (pose.only) { if (ap.shape !== "drape" && ap.shape !== "grab") return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
     const aw = P.armW * H * ws, fl = !!STYLE.fluid, path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
@@ -353,7 +355,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (gripUnder) pp("post");
     if (ap.flat) { c.save(); c.translate(hx + outward * 0.024 * H, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
     else if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), both = pose.prop && !pose.prop.free && TWO_HAND3.has(pose.prop.kind), sh = (both || (pr && WRAP3.has(pr.kind))) && (ap.shape === "fist" || ap.shape === "grip_prop") ? "palm" : ap.shape;
-      const q = handSide4(sh, ang + Lr, (ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, P.hand * H, sh, lw * 0.9, hand, q.s, isNear && k >= 0.2); }
+      const up = sh === "fist" && Math.sin(ang + Lr + (ap.rot ?? 0)) < -0.3; // raised fists show their back
+      const q = handSide4(sh, ang + Lr, (ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, P.hand * H, sh, lw * 0.9, hand, q.s, up || (isNear && k >= 0.2)); }
     else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
     if (gripUnder || cradled) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head
@@ -362,8 +365,9 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const late: (() => void)[] = [], post: (() => void)[] = [];
 
   // ---- draw order: far leg, far arm (profile), back layers, near leg, torso, arms, head, props/fx ----
-  if (k >= 0.2) drawLeg(pose.legFar, hipFar);
   const upper = () => { c.translate(hip[0] + hipX, hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]); };
+  if (pose.only) { c.save(); upper(); toChest(); drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); c.restore(); return; }
+  if (k >= 0.2) drawLeg(pose.legFar, hipFar);
   c.save(); upper();
   if (k >= 0.2 && !(pose.armFar.over && !pose.armsOver)) { c.save(); toChest(); drawArm(pose.armFar, shFar, 1, false); c.restore(); }
   const back = !!pose.back && k < 0.2;
