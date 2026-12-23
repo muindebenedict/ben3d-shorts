@@ -31,6 +31,7 @@ export type ActorTrack = {
   propOff?: number; // the held prop is gone from this time (knocked away, handed over)
   calm?: boolean; // background extra: slow sparse blinks, no eye-darts (fewer canvas redraws)
   dribble?: [number, number]; // run/walk with a basketball: bounce it once per stride between t0 and t1 (ball back in hand at t1)
+  bump?: number[];            // in a car seat: the road bumps at these times (same list as the set's setOpts.bump): the body hops off the cushion, the hands stay on the wheel
   blinks?: number[];          // extra crisp 4-5 frame blinks (e.g. on a head turn), on top of the automatic ones
   wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1

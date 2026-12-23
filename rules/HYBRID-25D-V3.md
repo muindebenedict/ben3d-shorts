@@ -198,7 +198,7 @@ actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, fac
   (terminal, radio), work (clipboard), plain. Default by type: only `taxi` has a fare meter. Change it with `inside: "beater"` or `inside: K.kitOf("family", { cup: false })` on the item. Seats, belt, wheel, lit
   dials and the passing street stay in all of them. Inside sets: `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3`; another one = `K.cabinSet(id, kit, look)`.
 - **Inside a driving car:** `set: "taxi_cabin3"`, camera `K.SPOT3.taxi_cabin3.wide`, `setOpts: { speed: 5.4, bump: [0.6], brake: 1.2 }`; the street rolls past, the hanging star swings.
-  Driver at `[0, 0, 0]` with the overlay `seat_belt`; on a bump lift the driver 6 cm for 4 frames. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
+  Driver at `[0, 0, 0]` with the overlay `seat_belt`; give everybody inside the same `bump: [0.6]` on the actor: the body hops off the seat, the hands stay on the wheel. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
 - Keep shots readable: focus haze (`dof`) 0.2-0.3, never more on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
 
 Seats: 0 = driver, near side. In a seat everybody's hips are on the cushion; on two wheels pass `rideTrack(v, seat, { who: "toddler" })` so the size fits the saddle: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
