@@ -75,9 +75,9 @@ export type CastDef = {
   shape?: { n: number; chin: number };
   // modular cast (optional for hand-written defs): face/hand colour, width scale, glove colour, canvas layout
   skin?: string; ws?: number; glove?: string; stoop?: number; // stoop: extra forward lean (elder archetype)
-  canvasH?: number; footY?: number; top?: number; // canvas rows (default 1024) / feet row / visual top incl. hat + fx (H units)
+  canvasW?: number; canvasH?: number; footY?: number; top?: number; // canvas rows (default 1024) / feet row / visual top incl. hat + fx (H units)
 };
-export const canvasOf = (d: CastDef) => ({ h: d.canvasH ?? CANVAS_H, foot: d.footY ?? FOOT_Y });
+export const canvasOf = (d: CastDef) => ({ w: d.canvasW ?? CANVAS_W, h: d.canvasH ?? CANVAS_H, foot: d.footY ?? FOOT_Y });
 
 // ---------- hands (outlined union silhouette: all ink first, then all fill) ----------
 // relaxed = gentle tapered palm with the fingers loosely together; fist = rounded mass with curled finger grooves + thumb wrap.
@@ -218,7 +218,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const H = FIG_PX * cast.scale, P = cast.P, k = pose.bodyK ?? viewK(pose.view), lw = Math.max(3, 0.0066 * FIG_PX * (0.9 + 0.1 * cast.scale)) * (STYLE.polish ? 1.15 : 1);
   const SK = cast.skin ?? SKIN, ws = cast.ws ?? 1;
   c.save();
-  c.translate(CANVAS_W / 2, canvasOf(cast).foot);
+  c.translate(canvasOf(cast).w / 2, canvasOf(cast).foot);
   c.scale(pose.facing, 1); if (pose.ox) c.translate(pose.ox * H, 0);
   const sx = 1 / Math.sqrt(pose.sy); c.scale(sx, pose.sy); // volume-preserving squash/stretch about the feet
   const Y = (v: number) => -v * H;

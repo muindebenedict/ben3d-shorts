@@ -12,6 +12,7 @@ import { handPoint, partPoint } from "./rig2d";
 import { resolveActor } from "./performance";
 import { fluidActor } from "./fluid3";
 import { holdWheel, SEAT_PULL } from "./seat3";
+import { pinHands } from "./hold3";
 import { SetMeshes } from "./sets/SetMeshes";
 import { makeCourt, COURT } from "./sets/Court";
 import { makeBalcony } from "./sets/Balcony";
@@ -126,7 +127,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     const ro = { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] as [number, number] : undefined };
-    const s = STYLE.fluid ? fluidActor(a, tc, ro, d) : resolveActor(a, tc, ro); return { a, s: s.grip ? holdWheel(d, a, s, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : s }; }), [beat, fluid, tc, defs, ck?.pos[0], ck?.pos[1], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    const s = STYLE.fluid ? fluidActor(a, tc, ro, d) : resolveActor(a, tc, ro); const g = s.grip ? holdWheel(d, a, s, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : s; return { a, s: a.pin ? pinHands(d, a, g, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : g }; }), [beat, fluid, tc, defs, ck?.pos[0], ck?.pos[1], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
   const metre = (p: V3) => { const a = proj(p), b = proj([p[0], p[1] + 1, p[2]]); return Math.abs(a.y - b.y); };
   const ball0 = beat.ball ? ballAt(beat.ball, t) : null, gnd = S ? S.ground ?? 0 : 0;
@@ -156,7 +157,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         <ThreeCanvas width={w} height={h} frameloop="never" flat gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
           <SkyDome colors={band?.sky} />
           <Haze {...hazeOf()} />
-          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
+          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} fit={beat.shadowFit} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
           {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t, o: beat.setOpts }) : null}
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}

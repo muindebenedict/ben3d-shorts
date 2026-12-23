@@ -9,7 +9,6 @@ import "../../hybrid25d/kit3";
 import { castOf } from "../../hybrid25d/roles";
 import { drawCharacter, canvasOf } from "../../hybrid25d/rig2d";
 import { resolveActor, ActorKey, ActorTrack } from "../../hybrid25d/performance";
-import { CANVAS_W } from "../../hybrid25d/metrics";
 import { setH25Style } from "../../hybrid25d/style";
 import { ACT1 } from "./act1";
 import { LATE_CAST } from "./cast";
@@ -19,11 +18,11 @@ export const LateAct1: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DSta
 
 // ---------- the lineup: everybody on one floor line, true sizes next to each other ----------
 type Cell = { id: string; name: string; sub: string; key?: Partial<ActorKey>; tr?: Partial<ActorTrack> };
-const Figure: React.FC<{ cell: Cell; k: number; w: number; h: number; small?: boolean }> = ({ cell, k, w, h, small }) => { const ref = useRef<HTMLCanvasElement>(null), def = castOf(cell.id, LATE_CAST), cv = canvasOf(def), W = CANVAS_W * k;
-  useLayoutEffect(() => { const c = ref.current!.getContext("2d")!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CANVAS_W, cv.h);
+const Figure: React.FC<{ cell: Cell; k: number; w: number; h: number; small?: boolean }> = ({ cell, k, w, h, small }) => { const ref = useRef<HTMLCanvasElement>(null), def = castOf(cell.id, LATE_CAST), cv = canvasOf(def), W = cv.w * k;
+  useLayoutEffect(() => { const c = ref.current!.getContext("2d")!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.w, cv.h);
     const tr: ActorTrack = { id: cell.id, mode: "stand", breathe: false, path: [{ t: 0, p: [0, 0, 0] }], keys: [{ t: 0, view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed", ...cell.key }], ...cell.tr }, st = resolveActor(tr, 1.2, { scale: def.scale, hipY: def.P.hipY, leg: def.P.thigh + def.P.shin });
-    c.fillStyle = "rgba(60,48,90,0.18)"; c.beginPath(); c.ellipse(CANVAS_W / 2 + 14, cv.foot, 165 * def.scale, 22, 0, 0, 7); c.fill(); drawCharacter(c, def, st.pose); });
-  return <div style={{ width: w, display: "flex", flexDirection: "column", alignItems: "center" }}><div style={{ width: w, height: h, position: "relative" }}><canvas ref={ref} width={CANVAS_W} height={cv.h} style={{ position: "absolute", left: (w - W) / 2, bottom: 0, width: W, height: cv.h * k }} /></div>
+    c.fillStyle = "rgba(60,48,90,0.18)"; c.beginPath(); c.ellipse(cv.w / 2 + 14, cv.foot, 165 * def.scale, 22, 0, 0, 7); c.fill(); drawCharacter(c, def, st.pose); });
+  return <div style={{ width: w, display: "flex", flexDirection: "column", alignItems: "center" }}><div style={{ width: w, height: h, position: "relative" }}><canvas ref={ref} width={cv.w} height={cv.h} style={{ position: "absolute", left: (w - W) / 2, bottom: 0, width: W, height: cv.h * k }} /></div>
     <div style={{ font: `900 ${small ? 21 : 32}px Inter`, color: "#16223B", whiteSpace: "nowrap" }}>{cell.name}</div><div style={{ font: `800 ${small ? 15 : 19}px Inter`, color: "#6E6590", whiteSpace: "nowrap" }}>{cell.sub}</div></div>; };
 export const LEADS: Cell[] = [
   { id: "you", name: "You", sub: "duck pajamas", key: { expr: "sheepish", arms: "relaxed" } },

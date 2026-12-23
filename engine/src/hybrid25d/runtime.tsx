@@ -103,9 +103,9 @@ const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // n
 		` + s.slice(j); THREE.ShaderChunk[k] = s; };
 // v2: optional band colours (lighting.ts); every default is the v1 value
 export type LightCols = { sun?: string; sunI?: number; hemiSky?: string; hemiGround?: string; hemiI?: number; amb?: string; ambI?: number };
-export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number } }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view }) => {
+export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number }; fit?: number }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view, fit }) => {
   const crisp = mode === "crisp", reach = view && look ? (Math.hypot(view.pos[0] - look[0], view.pos[1] - look[1], view.pos[2] - look[2]) + 2.5) * Math.tan((view.fov * Math.PI) / 360) * 1.78 + 2 : 13;
-  const bounds = crisp ? Math.min(bounds0, interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
+  const bounds = crisp ? Math.min(bounds0, fit ? fit : interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
   const center: V3 = crisp && look ? [cell(look[0]), cell(look[1]), bounds > 11 ? center0[2] - 2 : cell(look[2]) - 0.8] : center0;
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   const light = useMemo(() => { const l = new THREE.DirectionalLight(cols.sun ?? WORLD.sun, (cols.sunI ?? 2.3) * intensity); return l; }, [intensity, cols.sun, cols.sunI]);

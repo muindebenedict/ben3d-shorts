@@ -5,7 +5,7 @@ import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { drawCharacter, Pose2D, CastDef, canvasOf } from "./rig2d";
-import { CANVAS_W, FIG_PX, WORLD_FIG_H } from "./metrics";
+import { FIG_PX, WORLD_FIG_H } from "./metrics";
 import { sunShadowDir, V3 } from "./runtime";
 import { fxLive } from "./face3";
 
@@ -30,13 +30,13 @@ const silVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projecti
 const silFrag = `uniform sampler2D map; uniform float opacity; uniform float footV; uniform vec3 color; varying vec2 vUv;
 void main(){ float a = texture2D(map, vUv).a; float fade = 1.0 - 0.5 * clamp((vUv.y - footV) / 0.9, 0.0, 1.0); a = smoothstep(0.32, 0.52, a); gl_FragColor = vec4(color, a * opacity * fade); }`;
 // plane size per cast: same px -> metre scale for everyone; a cast with a tall hat just gets more canvas rows on top
-export const planeOf = (def: CastDef) => { const { h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { h, foot, H, W: (H * CANVAS_W) / h, footV: (h - foot) / h }; };
+export const planeOf = (def: CastDef) => { const { w, h, foot } = canvasOf(def), H = (h / FIG_PX) * WORLD_FIG_H; return { w, h, foot, H, W: (H * w) / h, footV: (h - foot) / h }; };
 
 export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: number; mode?: CutoutMode; shadow?: boolean; shadowOpacity?: number; tint?: string; renderOrder?: number; floor?: number; roll?: number; hide?: boolean; slope?: number; tilt?: number; pull?: number }> =
   ({ def, pose, p, dpr = 1.5, mode = "blend", shadow = true, shadowOpacity = 0.54, tint = "#ffffff", renderOrder = 0, floor = 0, roll = 0, hide = false, slope = 0, tilt = 0, pull = 0 }) => { // tilt: a seated body lying along a slope (its contact blob stays under it, unlike a roll)
   const pl = planeOf(def), PLANE_H = pl.H, PLANE_W = pl.W, FOOT_V = pl.footV, cast = def.id + "#" + uidOf(def);
   const st = useMemo(() => {
-    const cv = document.createElement("canvas"); cv.width = Math.round(CANVAS_W * dpr); cv.height = Math.round(pl.h * dpr);
+    const cv = document.createElement("canvas"); cv.width = Math.round(pl.w * dpr); cv.height = Math.round(pl.h * dpr);
     // no mipmaps: the Stage picks dpr per shot so the texture is never minified more than ~1.6x, and a per-frame
     // mipmap rebuild of a 1.7-megapixel canvas is the single biggest software-GL cost of a moving puppet
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
@@ -45,7 +45,7 @@ export const Puppet3D: React.FC<{ def: CastDef; pose: Pose2D; p: V3; dpr?: numbe
     const smat = new THREE.ShaderMaterial({ vertexShader: silVert, fragmentShader: silFrag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
       uniforms: { map: { value: tex }, opacity: { value: shadowOpacity }, footV: { value: FOOT_V }, color: { value: new THREE.Color("#25180F") } } });
     return { cv, ctx: cv.getContext("2d")!, tex, geo, sgeo, smat, key: "" };
-  }, [dpr, shadowOpacity, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dpr, shadowOpacity, pl.w, pl.h, PLANE_W, PLANE_H, FOOT_V]); // eslint-disable-line react-hooks/exhaustive-deps
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: st.tex, transparent: mode === "blend", alphaTest: mode === "alphaTest" ? 0.5 : mode === "a2c" ? 0.04 : 0.003,
     alphaToCoverage: mode === "a2c", depthWrite: mode !== "blend", side: THREE.DoubleSide, toneMapped: false, fog: false, color: new THREE.Color(tint) }), [st, mode, tint]);
   // pull: the flat figure is depth-tested as if it stood `pull` metres closer (same place and size on screen): hands lie over a steering wheel, legs over a seat

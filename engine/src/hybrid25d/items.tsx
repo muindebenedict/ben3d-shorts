@@ -96,7 +96,7 @@ const silTex = (s: Sil, ph: number, col: string) => {
     const tr: ActorTrack = { id: `extra_${s.seed}`, mode: run ? "run" : "stand", path: run ? [{ t: 0, p: [0, 0, 0] }, { t: 9, p: [27, 0, 0] }] : [{ t: 0, p: [0, 0, 0] }], breathe: false,
       keys: [{ t: 0, view: "three_quarter", facing: 1, expr: s.pose === "scared" || run ? "shock" : "calm", arms: s.pose === "scared" ? "head_grab" : s.pose === "wave" ? "wave" : "relaxed" }] };
     const st = resolveActor(tr, 1 + ph * (14 / 30 / 4), { scale: def.scale, hipY: def.P.hipY, leg: def.P.thigh + def.P.shin });
-    c.scale(q, q); drawCharacter(c, def, st.pose); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.88; c.fillStyle = col; c.fillRect(0, 0, CANVAS_W, h); });
+    c.scale(q, q); drawCharacter(c, def.canvasW ? { ...def, canvasW: undefined } : def, st.pose); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.88; c.fillStyle = col; c.fillRect(0, 0, CANVAS_W, h); });
 };
 // coloured crowd people (characters.ts presets): every person + pose + phase is drawn ONCE into a texture, then it is one quad
 // and one floor shadow per frame. it: list (CrowdEntry[]), q (texture scale), soft (blur in canvas px, default for the list),
@@ -107,7 +107,7 @@ const crowdTex = (e: CrowdEntry, ph: number, flip: boolean, blink: boolean, q: n
     const go = mode === "run" ? 3 : 1.35, tr: ActorTrack = { id: e.who, mode, breathe: false, calm: true, back: P.back, prop: v.prop, blinks: blink ? [0.9333] : [], path: mode === "stand" ? [{ t: 0, p: [0, 0, 0] }] : [{ t: 0, p: [0, 0, 0] }, { t: 9, p: [go * (flip ? -9 : 9), 0, 0] }],
       keys: [{ t: 0, view: v.view ?? "three_quarter", facing: flip ? -1 : 1, expr: v.expr, arms: v.arms, stance: P.stance, look: v.look, tilt: v.tilt }] };
     const st = resolveActor(tr, 1 + (mode === "stand" ? 0 : (ph * STRIDE_F[mode]) / 30 / P.frames), { scale: def.scale, hipY: def.P.hipY, leg: def.P.thigh + def.P.shin });
-    const cv = document.createElement("canvas"); cv.width = out.canvas.width; cv.height = out.canvas.height; const c = cv.getContext("2d")!; c.scale(q, q); drawCharacter(c, def, st.pose);
+    const cv = document.createElement("canvas"); cv.width = out.canvas.width; cv.height = out.canvas.height; const c = cv.getContext("2d")!; c.scale(q, q); drawCharacter(c, def.canvasW ? { ...def, canvasW: undefined } : def, st.pose);
     if (soft > 0) out.filter = `blur(${soft * q}px)`; out.drawImage(cv, 0, 0); out.filter = "none"; if (haze > 0) { out.globalCompositeOperation = "source-atop"; out.globalAlpha = haze; out.fillStyle = "#EADFC8"; out.fillRect(0, 0, cv.width, cv.height); } });
 };
 const Person: React.FC<{ e: CrowdEntry; i: number; it: ItemProps["it"]; t: number; shadow: number; tint: string }> = ({ e, i, it, t, shadow, tint }) => {

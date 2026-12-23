@@ -16,6 +16,7 @@ export type Archetype = "kid" | "teen" | "adult" | "broad" | "elder" | Archetype
 export type Mark = "freckles" | "cheek_blush" | "forehead_lines" | "crow_feet";
 export type CharacterSpec = {
   id: string; name?: string; archetype: Archetype;
+  cardW?: number;                                         // canvas width in px (default 768): only for bodies so wide that a bend would pass the edge of the card
   heightScale?: number; widthScale?: number;               // x archetype height / build width (1 = archetype default)
   colors: {
     face?: string; iris?: string; irisGlow?: string;      // face default #F8F7F4 (ivory)
