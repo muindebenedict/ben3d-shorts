@@ -53,7 +53,6 @@ export type ActorTrack = {
   acts?: Act[];               // kit 3: timed body acts layered on the keys (moves3.ts ACTS3): take, dodge, slip, push, laugh, ...
   speech?: Speech3;           // kit 3: word times drive mouth, brows, blinks, nods and gestures (speech3.ts); replaces `talk`
   carYaw?: number;            // stance "drive": the way the car points (rad, as the item's yaw); default along +x, or -x with facing -1
-  plane?: number;             // the picture plane of this figure keeps this angle (0 = square to +z) instead of turning to the camera: a long lying body turns about its feet, so close cameras would swing its head away
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
   pin?: import("./hold3").Pin3; // kit 3: palms that stay on a point of the 3D world (hold3.ts): a bed post, a rail, the edge of a blanket
   pageTurns?: number[];       // kit 3 book: a page goes over at these times
@@ -200,7 +199,7 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = { ...ARMS_FRO
 const armsOf = (p: ArmPreset, front: boolean) => (STYLE.hands && (front ? NATURAL_FRONT : NATURAL_SIDE)[p]) || (front && ARMS_FRONT[p]) || ARMS[p];
 export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsOf(p, front);
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
-const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, aim: a.aim !== undefined && b.aim !== undefined ? lerp(a.aim, b.aim, easeBy(e, u)) : (u < 0.5 ? a : b).aim, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
+const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
 
 const keyedIndex = (keys: { t: number }[], t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
 // world path (eased between keys; linear in the middle of long locomotion segments so gait speed stays constant)
