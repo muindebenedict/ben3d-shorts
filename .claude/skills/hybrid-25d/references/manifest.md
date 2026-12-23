@@ -9,6 +9,7 @@ type Beat = {
   captions?: { t0; t1; text }[]; badges?: { t; actor; name; role; color }[];
   insert?: { kind: "sneaker_macro" | "cross_section"; t0; t1 }[]; title?: { t; text; sub };
   cast?: Record<string, CastRef>;                    // optional: actor id -> who that is (see below)
+  live?: number | false;                             // fluid videos: drift of a held camera (1 normal, 0.5 half, false = locked, for charts)
 };
 type CamKey = { pos: [x, y, z]; look: [x, y, z]; fov: number };
 type Ease = "inout" | "linear" | "out" | "in";
@@ -24,7 +25,7 @@ type ActorTrack = { id: string; mode?: "stand" | "walk" | "run" | "seated";   //
   pour?: [t0, t1];      // watering can: gentle pouring wrist bob
   gait?: Gait3;         // kit 3: named walk / run while the path moves (mode "walk"), e.g. "sprint", "heavy", "sneak"
   acts?: Act[];         // kit 3: [{ do: "take" | "slip" | ..., t, d?, k?, dir?, keep?, expr?, arms? }] layered on the keys
-  speech?: Speech3;     // kit 3: { words, mood?, stress?, energy?, mouth?, gestures? }; replaces talk
+  speech?: Speech3;     // kit 3: { words, mood?, stress?, energy?, mouth?, gestures? }; replaces talk; the words choose brows, nods and hands
   propRot?: number; propHand?: "near" | "far" };  // kit 3 props
 type CastRef = string                                   // "son" | "chef" | "extra_7" ...
   | { role: string; override?: SpecOverride }          // preset + changes, e.g. { role: "chef", override: { facialHair: "none" } }

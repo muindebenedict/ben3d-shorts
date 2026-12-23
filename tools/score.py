@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""The sound under the voice of the Hybrid25D films: ONE low background sound for the whole video plus one family of soft effects (numpy / scipy + ffmpeg, deterministic).
+
+  py tools/score.py mix     --voice audio/v.mp3 --plan 02-videos/<name>/sound.json --out out/<name>/mix.wav [--stems out/<name>/stems]
+  py tools/score.py check   --stems out/<name>/stems --plan 02-videos/<name>/sound.json      (exit 1: dead silence, uneven or too loud background, sharp or repeated effects)
+  py tools/score.py preview --out out/score_preview.wav [--what bed|foley]
+  py tools/score.py audit                                                                      (every old effect: how sharp it is, before > after softening)
+
+The background is the same from the first to the last second: same instruments, same key, same level. No music per scene, no sound per room (owner, 2026-12-23).
+It is written bar by bar, so it never loops: low cellos, a soft plucked bass, a few marimba notes, a breath of air. Real CC0 recordings in assets/audio/low-bed.
+Plan JSON (engine/scripts/h25-sound-plan.mjs writes it from the Beat[] of an episode; add to it by hand):
+  total      seconds
+  bed        true (default), false, or {gain_db, seed}
+  music      {file, credit, licence, gain_db?, from?}   one licensed track for the whole video instead of the bed; the file stays out of Git (audio/music/)
+  drops      [{t, d}]                        rare: silence on purpose, 0.25-0.6 s right before the biggest punchline
+  cues       [{time_sec, sfx_type, gain_db?, dur?, pan?, raw?}]   the foley below or any effect of audio_mix.py (softened; raw: true keeps it as it was)
+Levels are dB against the spoken voice (0 = the average spoken level): see LEVEL. audio_mix.py stays as it is, Episode 1 can be mixed again exactly.
+"""
+import argparse, json, subprocess, sys
+from pathlib import Path
+import numpy as np
+from scipy.io import wavfile
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.signal import fftconvolve, resample
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audio_mix as A
+from audio_mix import SR, TAU, tt, noise, lp, hp, bp, fades, db
+
+# ---------- the balance (change it here, nowhere else) ----------
+LEVEL = dict(bed_talk=-25.0, bed_pause=-20.0,                         # one background: under words, and in a pause of 0.45 s and more. The step is small on purpose: it must feel like one sound
+             cue=-19.0, cue_talk=-3.0,                              # effects: default level, and how much quieter while somebody speaks
+             attack=0.13, release=0.6, hold=0.45,                   # the background leaves 0.13 s before a word, comes back in 0.6 s, stays down in gaps under 0.45 s
+             lufs=-14.0, ceil=-1.0)
+R = lambda *k: np.random.default_rng([abs(hash_(x)) for x in k])
+def hash_(x): return int.from_bytes(__import__("hashlib").md5(str(x).encode()).digest()[:4], "little")
+def norm(x): return x / max(1e-9, A.short_rms(x if x.ndim == 1 else x.mean(0)))
+def pan(x, p):                                                       # -1 left .. 1 right, equal power
+    a = (np.clip(p, -1, 1) + 1) * np.pi / 4; return np.stack([x * np.cos(a), x * np.sin(a)]) * np.sqrt(2)
+def put(buf, x, t0, g=1.0):
+    i = int(round(t0 * SR)); j = max(0, -i); i = max(0, i); m = min(x.shape[-1] - j, buf.shape[-1] - i)
+    if m > 0: buf[..., i:i + m] += g * x[..., j:j + m]
+def drift(n, seed, every):                                            # -1..1, slow and uneven, never a loop
+    k = int(n / SR / every) + 4; v = np.random.default_rng(seed).uniform(-1, 1, k); x = np.linspace(0, k - 1.001, max(8, int(n / 480))); i = x.astype(int); u = x - i; u = u * u * (3 - 2 * u)
+    return np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(x)), v[i] + (v[np.minimum(i + 1, k - 1)] - v[i]) * u)
+_IR = {}
+def verb(x, rt=1.3, wet=0.25, tone=3200, seed=3):                     # stereo room: both sides different, low end dry
+    k = (rt, tone, seed)
+    if k not in _IR:
+        n = int((rt + 0.1) * SR); e = np.exp(-6.9 * np.arange(n) / (rt * SR)); h = np.stack([lp(hp(np.random.default_rng([seed, c]).standard_normal(n) * e, 170), tone) for c in (0, 1)]); h[:, :int(0.004 * SR)] = 0; _IR[k] = np.pad(h, ((0, 0), (int(0.016 * SR), 0))) / np.sqrt((h ** 2).sum(1).mean())
+    x = np.stack([x, x]) if x.ndim == 1 else x; w = np.stack([fftconvolve(x[c], _IR[k][c]) for c in (0, 1)]); w[:, :x.shape[1]] += 0; out = wet * w; out[:, :x.shape[1]] += x; return out
+
+# ---------- the one background sound ----------
+LIB = Path(__file__).resolve().parent.parent / "assets/audio/low-bed"
+_SMP, _NOTE = {}, {}
+def note(ins, m, k=0):                                                # the nearest recorded note, moved to pitch m; k picks between recordings
+    key = (ins, m, k % 2)
+    if key in _NOTE: return _NOTE[key]
+    L = sorted(json.loads((LIB / "index.json").read_text("utf8"))[ins], key=lambda q: abs(q["m"] - m)); q = L[1] if k % 2 and len(L) > 1 and abs(L[1]["m"] - m) < abs(L[0]["m"] - m) + 3.1 else L[0]
+    if q["f"] not in _SMP: _SMP[q["f"]] = load2(LIB / q["f"])
+    x = _SMP[q["f"]]; x = resample(x, int(x.shape[1] / 2 ** ((m - q["m"]) / 12)), axis=1); _NOTE[key] = (x / max(1e-9, A.short_rms(x.mean(0)))).astype(np.float32); return _NOTE[key]
+CHORDS = ((38, 45, 50), (43, 50, 55), (45, 52, 57), (43, 50, 53), (38, 45, 53), (36, 43, 52), (43, 50, 57), (45, 50, 52))   # slow, open, neither happy nor sad: fits any story
+def bed(dur, seed=0):
+    n = int((dur + 8) * SR); dry, send = np.zeros((2, n)), np.zeros((2, n)); b = 60 / 92; k = 0
+    def hit(ins, m, t, g, p=0.0, w=0.35):
+        nonlocal k; k += 1; r = R("hit", seed, k); t += r.normal(0, 0.009)
+        if 0 <= t < dur: x = note(ins, m, k); x = np.stack([lp(c, 2600 if ins == "mallet" else 1500, 1) for c in x]) * pan(np.ones(1), p) * db(g + r.normal(0, 1.1)); put(dry, x, t); put(send, x, t, w)
+    t, i = -2.0, 0
+    while t < dur:                                                    # cellos: long notes that melt into the next chord, every voice at its own moment
+        r = R("chord", seed, i); c = CHORDS[(i + int(r.integers(2))) % len(CHORDS)]
+        for j, m in enumerate(c):
+            x = note("cello", m, i + j); L = int(min(x.shape[1], 6.6 * SR)); e = np.sin(np.pi / 2 * np.minimum(1, np.minimum(np.arange(L) / (1.7 * SR), np.arange(L)[::-1] / (1.9 * SR)))) ** 1.5; y = np.stack([lp(q[:L] * e, 900) for q in x]) * db(-9.5 - 1.2 * j); q = t + r.uniform(-0.35, 0.35); put(dry, y, q); put(send, y, q, 0.5)
+        t += 4.7; i += 1
+    for q in range(int(dur / (4 * b)) + 1):                           # plucked bass and marimba: few notes, never the same bar twice, never on the grid
+        r = R("bar", seed, q); T = q * 4 * b; c = CHORDS[int(max(0, (T + 2.0) / 4.7)) % len(CHORDS)]; pick = lambda *o: o[int(r.integers(len(o)))]; hit("pizz", c[0] + (12 if c[0] < 38 else 0), T, -1.5, -0.1)
+        if r.random() < 0.75: hit("pizz", c[1], T + pick(1.5, 2, 2.5) * b, -3.5, -0.1)
+        if r.random() < 0.35: hit("pizz", c[pick(0, 1)] + (12 if c[0] < 38 else 0), T + pick(3, 3.5) * b, -5.0, -0.1)
+        if r.random() < 0.62:
+            s = pick(0.5, 1, 2, 2.5); ms = pick((62, 65), (65, 62, 60), (57, 60), (60, 62, 57), (62,), (64, 62)); [hit("mallet", m, T + (s + z * pick(0.5, 0.5, 1)) * b, -4.5 - 1.2 * z, 0.28, 0.6) for z, m in enumerate(ms)]
+    x = dry[:, :n] + verb(send, 1.3, 0.22)[:, :n] - send; m = int(dur * SR); x = np.stack([hp(c, 45) for c in x[:, :m]]); x = level(x); r = np.random.default_rng(7)
+    air = [lp(bp(r.standard_normal(m), 90, 600), 500, 1) for _ in (0, 1)]; air = np.stack(air); air /= np.sqrt(np.mean(A.weigh(air.mean(0)) ** 2)); return level(x + db(-21.0) * air)                     # the air keeps the floor alive between two notes
+def level(x):                                                         # same loudness from start to end (1.5 s window), no single note jumps out
+    w = A.weigh(x.mean(0)); n = SR // 20; e = w[:len(w) // n * n].reshape(-1, n) ** 2; e = np.sqrt(gaussian_filter1d(e.mean(1), 24, mode="nearest")); g = 1 / np.maximum(e, 0.15 * e.max()); return tame(x * np.interp(np.arange(x.shape[1]), (np.arange(len(g)) + 0.5) * n, g))
+def tame(x, top=2.4):
+    e = gaussian_filter1d(maximum_filter1d(np.abs(x).max(0)[::48], 9), 6); g = np.minimum(1, (top / np.maximum(e, 1e-9)) ** 0.7); return x * np.interp(np.arange(x.shape[1]), np.arange(len(g)) * 48, g)
+def saw(f, n, r): ph = np.cumsum(f * (1 + 0.0011 * drift(n, int(r.integers(1 << 30)), 0.7))) / SR + r.random(); return 2 * (ph - np.floor(ph)) - 1
+def boom(r): t = tt(1.2); f = 46 + 36 * np.exp(-t * 26); return fades(norm(np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t * 4) + 0.42 * np.sin(TAU * np.cumsum(f * 2.6) / SR) * np.exp(-t * 8) + 0.22 * lp(r.standard_normal(len(t)), 420) * np.exp(-t * 22)), 0.005, 0.3)
+hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+
+# ---------- soft foley: warm, short, never twice the same ----------
+def _body(r, d, modes, noise_hz, q=30, k=0.7):
+    t = tt(d); x = sum(a * np.sin(TAU * f * t * (1 + 0.03 * r.normal())) * np.exp(-t * c) for f, a, c in modes); return x + k * norm(lp(r.standard_normal(len(t)), noise_hz) * np.exp(-t * q)) * 0.6
+SURF = dict(pavement=dict(m=((92, 1, 34), (170, 0.35, 48)), lo=420, toe=(420, 2600), g=0.42), wood=dict(m=((108, 1, 26), (196, 0.7, 30), (342, 0.35, 42)), lo=620, toe=(260, 1700), g=0.36), tile=dict(m=((120, 0.8, 40), (260, 0.45, 46)), lo=800, toe=(600, 3000), g=0.4), carpet=dict(m=((80, 1, 36),), lo=260, toe=(150, 700), g=0.35), grass=dict(m=((74, 0.7, 40),), lo=300, toe=(700, 3400), g=0.6), sand=dict(m=((66, 0.6, 40),), lo=260, toe=(400, 2400), g=0.7), metal=dict(m=((132, 0.9, 20), (288, 0.6, 18), (521, 0.25, 26)), lo=900, toe=(400, 2200), g=0.3))
+def step(surface="pavement", r=None, heavy=0.0):                      # heel, then the toe 50-80 ms later, with a little grit
+    S = SURF[surface]; x = np.zeros(int(0.42 * SR)); A.add(x, fades(_body(r, 0.24, S["m"], S["lo"]), 0.004, 0.06), 0, 1 + 0.5 * heavy); t = tt(r.uniform(0.07, 0.12)); toe = bp(r.standard_normal(len(t)), *S["toe"]) * np.sin(np.pi * np.minimum(1, t / t[-1])).clip(0) ** 1.4; A.add(x, norm(toe) * S["g"] * r.uniform(0.7, 1.2), r.uniform(0.045, 0.08)); return x
+def _cloth(r, d=None): d = d or r.uniform(0.18, 0.34); t = tt(d); g = np.clip(0.6 + 0.5 * drift(len(t), int(r.integers(1 << 30)), 0.04), 0, 2); return bp(r.standard_normal(len(t)), 350, 2600) * g * np.sin(np.pi * (t / d) ** 0.7) ** 2
+def _creak(r, d=None):                                                # a seat under a moving person: slow stick-slip in leather and springs
+    d = d or r.uniform(0.28, 0.5); x = np.zeros(int(d * SR)); t = 0.0; f = r.uniform(210, 300)
+    while t < d - 0.03: s = tt(0.03); A.add(x, np.sin(TAU * f * r.uniform(0.94, 1.06) * s) * np.exp(-s * 130), t, r.uniform(0.4, 1)); t += r.uniform(0.012, 0.03) * (1 + 0.8 * t / d)
+    return lp(x, 1100) * np.sin(np.pi * np.linspace(0, 1, len(x))) ** 0.8 + 0.25 * norm(_cloth(r, d))[:len(x)] * np.std(x)
+def _air(r, d=None): d = d or r.uniform(0.28, 0.4); n = int(d * SR); return A.swept(r.standard_normal(n), 240, 900 * r.uniform(0.85, 1.2)) * A.bump(n, 0.55)
+def _swell(r, d=None):                                                # a muted breath of low strings and air that opens into a cut
+    d = d or 0.9; n = int((d + 0.35) * SR); u = np.arange(n) / SR; e = np.where(u < d, (u / d) ** 2.6, np.exp(-(u - d) * 11)); return (0.8 * lp(sum(saw(hz(m), n, r) for m in (38, 45, 50)), 620) / 3 + 0.5 * lp(r.standard_normal(n), 700)) * e
+FOLEY = {
+    "cloth": _cloth, "seat_creak": _creak, "air_soft": _air, "swell": _swell,
+    "pat": lambda r, d=None: _body(r, 0.16, ((150, 0.8, 40), (240, 0.3, 50)), 900, 45) , "thud_soft": lambda r, d=None: _body(r, 0.5, ((58, 1, 11), (104, 0.6, 16), (171, 0.2, 24)), 380, 20),
+    "body_fall": lambda r, d=None: _sum(0.8, (_body(r, 0.5, ((62, 1, 12), (118, 0.6, 18)), 420, 18), 0, 1), (_body(r, 0.3, ((88, 1, 20),), 420, 24), r.uniform(0.09, 0.15), 0.55), (norm(_cloth(r, 0.4)), 0.04, 0.3)),
+    "scuff": lambda r, d=None: bp(r.standard_normal(int(0.22 * SR)), 260, 1900) * A.bump(int(0.22 * SR), 0.25), "hand_soft": lambda r, d=None: _body(r, 0.12, ((210, 0.6, 60),), 1200, 60),
+    "tick_soft": lambda r, d=None: _body(r, 0.09, ((620, 0.7, 75), (1130, 0.25, 95)), 1400, 90, 0.4), "pop_soft": lambda r, d=None: (lambda t: np.sin(TAU * np.cumsum(260 + 260 * (1 - np.exp(-t * 45))) / SR) * np.exp(-t * 34) * (1 - np.exp(-t * 400)))(tt(0.16)),
+    "door_soft": lambda r, d=None: _sum(0.6, (_body(r, 0.4, ((86, 1, 16), (152, 0.6, 22), (303, 0.2, 34)), 520, 22), 0.02, 1), (_body(r, 0.08, ((480, 0.6, 90),), 1500, 90), 0.0, 0.25)),
+    "breath_in": lambda r, d=None: _air(r, 0.3), "impact_low": lambda r, d=None: _sum(1.3, (boom(r), 0, 1), (_body(r, 0.3, ((140, 0.7, 30),), 800, 30), 0, 0.5)),
+    **{f"step_{s}": (lambda s: lambda r, d=None: step(s, r))(s) for s in SURF}, **{f"land_{s}": (lambda s: lambda r, d=None: step(s, r, 1.0) + 0.6 * np.pad(_body(r, 0.3, ((60, 1, 16),), 300, 20), (0, int(0.42 * SR) - int(round(0.3 * SR)))))(s) for s in SURF},
+}
+def _sum(d, *p):
+    x = np.zeros(int(d * SR))
+    for y, t, g in p: A.add(x, y, t, g)
+    return x
+SWAP = {"impact_thud": "thud_soft", "click_soft": "tick_soft", "whoosh_fast": "air_soft", "whoosh_soft": "air_soft", "footsteps": None, "cloth_rustle": "cloth"}   # old names that have a warmer sound now
+def shelf(x, f=5200, g=-8.0): low = lp(x, f, 1); return low + db(g) * (x - low)
+def cue(kind, i, dur=None, raw=False):
+    """one take of an effect: warm, with its own pitch, length and level; i = running number, so no two are the same. All of them stand in the same small room"""
+    r = R("cue", kind, i); known = kind in FOLEY; name = SWAP.get(kind) or kind
+    if raw and not known: x = A.render(kind, dur); return np.stack([x, x])
+    x = FOLEY[name](r, dur) if name in FOLEY else A.render(kind, dur)
+    p = 2 ** (r.uniform(-0.6, 0.6) / 12) if name in FOLEY else 2 ** (r.uniform(-0.35, 0.35) / 12); x = resample(x, int(len(x) / p)); x = shelf(x) if name in FOLEY else lp(shelf(x, 3600, -9), 8200)
+    x = fades(x, 0.007 if name in FOLEY else 0.009, min(0.05, len(x) / SR / 4)); x = norm_w(x) * db(r.uniform(-1.5, 1.5)); y = verb(x, 0.5, 0.12, 2600, 5); return y[:, :int(len(x) + 0.5 * SR)]
+def norm_w(x): return x / max(1e-9, A.short_rms(A.weigh(x)))
+
+# ---------- levels ----------
+FR = 100                                                              # control rate of all gain curves (per second)
+def speech_mask(v, ref):                                              # 100 per second: is somebody speaking? holes under `hold` count as speech
+    w = bp(v, 150, 5000) if len(v) else v; n = SR // FR; f = np.sqrt(np.mean(w[:len(w) // n * n].reshape(-1, n) ** 2, 1)); on = gaussian_filter1d(f, 1.5) > ref * db(-27); return on
+def close(on, gap):
+    on = on.copy(); idx = np.flatnonzero(on)
+    for a, b in zip(idx[:-1], idx[1:]):
+        if b - a > 1 and (b - a) / FR < gap: on[a:b] = True
+    return on
+def ride(on, talk, pause):                                           # side-chain: down before the word, back up slowly
+    on = close(on, LEVEL["hold"]); k = int(LEVEL["attack"] * FR); early = on.copy()
+    for i in range(1, k + 1): early[:-i] |= on[i:]
+    tgt = np.where(early, talk, pause).astype(float); out = np.empty_like(tgt); y = tgt[0]; a, r = 1 - np.exp(-1 / (FR * 0.045)), 1 - np.exp(-1 / (FR * LEVEL["release"] / 2.3))
+    for i, x in enumerate(tgt): y += (x - y) * (a if x < y else r); out[i] = y
+    return gaussian_filter1d(out, 3)
+def curve(g, n): return np.interp(np.arange(n) / SR * FR, np.arange(len(g)), g)
+
+def load2(path, a=0.0, d=None):
+    x = np.frombuffer(A.ff("-v", "error", *(["-ss", str(a)] if a else []), *(["-t", str(d)] if d else []), "-i", str(path), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-").stdout, np.float32); return x.reshape(-1, 2).T.astype(np.float64)
+def save2(path, x):
+    Path(path).parent.mkdir(parents=True, exist_ok=True); d = np.random.default_rng(0).random((2, x.shape[1])); wavfile.write(str(path), SR, np.clip(np.round(x * 32767 + d[0] - d[1]), -32768, 32767).astype(np.int16).T)
+def limit2(x, ceil):
+    from scipy.ndimage import minimum_filter1d
+    n = int(0.005 * SR) | 1; g = np.minimum(1, ceil / np.maximum(1e-9, np.abs(x).max(0))); g = minimum_filter1d(g, 2 * n + 1); w = np.hanning(n + 2)[1:-1]; return x * fftconvolve(np.pad(g, n, mode="edge"), w / w.sum(), "same")[n:-n]
+def master2(path, x, lufs, ceil):
+    x = x / max(1.0, np.abs(x).max()); save2(path, x); g = lufs - A.meter(path)[0]
+    for _ in range(4):
+        save2(path, limit2(x * db(g), db(ceil - 0.4))); i, pk = A.meter(path)
+        if abs(i - lufs) < 0.15: break
+        g += lufs - i
+    return i, pk
+
+# ---------- commands ----------
+def build(v, plan):
+    total = float(plan.get("total") or len(v) / SR); n = int(round(total * SR)); v = np.pad(v, (0, max(0, n - len(v))))[:n]; has = np.abs(v).max() > 1e-6; ref = A.voice_level(v) if has else 0.1; on = speech_mask(v, ref) if has else np.zeros(int(total * FR), bool); low, fx = np.zeros((2, n)), np.zeros((2, n)); B, m = plan.get("bed", True), plan.get("music")
+    if m:
+        if not (m.get("credit") and m.get("licence")): sys.exit(f"music {m.get('file')}: needs 'credit' and 'licence' (who made it, under which licence)")
+        x = load2(m["file"], m.get("from", 0), total); reps = [x] if x.shape[1] >= n else [x] * (n // x.shape[1] + 1); x = np.concatenate(reps, 1)[:, :n]; low = level(np.stack([hp(c, 40) for c in x])) * db(m.get("gain_db", 0))
+    elif B: o = B if isinstance(B, dict) else {}; low = bed(total, o.get("seed", 0)) * db(o.get("gain_db", 0))
+    low = low[:, :n]; t = np.arange(n) / SR; low = low * np.clip(t / 0.25, 0, 1) * np.clip((total - t) / 1.2, 0, 1)
+    talk, count = close(on, 0.12), {}
+    for c in sorted(plan.get("cues", []), key=lambda c: c["time_sec"]):
+        k = c["sfx_type"]; count[k] = count.get(k, 0) + 1; x = cue(k, count[k], c.get("dur"), c.get("raw", False)); at = c["time_sec"] - (c.get("dur", 0.9) if k == "swell" else 0.006); q = talk[int(max(0, at) * FR):int((at + 0.15) * FR) + 1]; g = c.get("gain_db", LEVEL["cue"]) + (LEVEL["cue_talk"] if len(q) and q.mean() > 0.5 and k != "swell" else 0); put(fx, x * pan(np.ones(1), c.get("pan", 0.0)), at, db(g))
+    gm = ride(on, LEVEL["bed_talk"], LEVEL["bed_pause"]); hole = np.zeros(len(gm))
+    for d in plan.get("drops", []): hole[max(0, int(d["t"] * FR)):int((d["t"] + d["d"]) * FR)] = 1
+    w = np.hanning(9)[1:-1]; hs = np.convolve(np.pad(hole, 6, mode="edge"), w / w.sum(), "same")[6:-6]; low *= db(curve(gm, n)) * (1 - curve(hs, n)); return dict(voice=np.stack([v, v]), bed=low * ref, fx=fx * ref), ref, on
+def mix(a):
+    plan = json.loads(Path(a.plan).read_text("utf8")); v = A.load(a.voice) if a.voice else np.zeros(int(plan["total"] * SR)); st, ref, on = build(v, plan); x = sum(st.values()); i, pk = master2(a.out, x, a.lufs, a.ceil)
+    if a.stems:
+        k = db(-3) / max(1.0, np.abs(x).max())
+        for q, y in st.items(): save2(Path(a.stems) / f"{q}.wav", y * k)
+    m = plan.get("music"); print(f"{a.out}: {x.shape[1] / SR:.2f}s, one background{' (' + m['file'] + ')' if m else ''}, {len(plan.get('cues', []))} effects, {len(plan.get('drops', []))} silences, {i:.1f} LUFS, true peak {pk:.1f} dBTP" + (f"\n  credit: {m['credit']} ({m['licence']})" if m else ""))
+def check(a):
+    plan = json.loads(Path(a.plan).read_text("utf8")); S = {k: load2(Path(a.stems) / f"{k}.wav") for k in ("voice", "bed", "fx")}; v = S["voice"].mean(0); has = np.abs(v).max() > 1e-5; ref = A.voice_level(v) if has else 0.1; n = SR // 20; F = lambda x: 20 * np.log10(np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1)) / ref + 1e-9); W = lambda k: F(A.weigh(S[k].mean(0))); bad = []
+    all_ = F(A.weigh(sum(S.values()).mean(0))); drops = plan.get("drops", []); T = np.arange(len(all_)) / 20 + 0.025; inn = np.zeros(len(T), bool)
+    for d in drops: inn |= (T > d["t"] - 0.08) & (T < d["t"] + d["d"] + 0.15)
+    q = run = 0
+    for x, i in zip(all_, inn): run = run + 1 if x < -42 and not i else 0; q = max(q, run)
+    if q * 0.05 >= 0.25: bad.append(f"dead silence of {q * 0.05:.2f} s")
+    on = speech_mask(v, ref) if has else np.zeros(int(len(v) / SR * FR), bool); tk = close(on, 0.45); tk = tk[:len(T) * 5].reshape(-1, 5).mean(1) > 0.9 if len(tk) >= len(T) * 5 else np.zeros(len(T), bool); mean = lambda x: float(10 * np.log10(np.mean(10 ** (x / 10)))) if len(x) else float("nan")
+    bed_, fx_ = W("bed"), W("fx"); ok = ~inn & (T > 0.5) & (T < T[-1] - 1); under, gaps = mean(bed_[tk & ok]), mean(bed_[~tk & ok]); clear = mean(F(bp(S["bed"].mean(0), 1000, 4000))[tk & ok]) - mean(F(bp(v, 1000, 4000))[tk & ok]) if has else float("nan")
+    if has and not -30 < under < -20: bad.append(f"background under the words at {under:.1f} dB, wanted -20 .. -30")
+    if has and clear > -22: bad.append(f"the background covers the consonants (1-4 kHz only {-clear:.1f} dB under the voice)")
+    p10 = lambda k: [mean(bed_[i:i + 60][(k == tk)[i:i + 60] & ok[i:i + 60]]) for i in range(0, len(bed_) - 59, 20) if ((k == tk)[i:i + 60] & ok[i:i + 60]).sum() > 25]; even = max([max(z) - min(z) for z in (p10(True), p10(False)) if len(z) > 1] or [0.0])
+    if even > 4: bad.append(f"the background is not one sound: its level moves {even:.1f} dB along the film")
+    if mean(fx_[fx_ > -60]) > -12: bad.append("effects too loud")
+    for d in drops:
+        b = mean(all_[(T > d["t"] - 0.6) & (T < d["t"])]); h = all_[(T > d["t"] + 0.08) & (T < d["t"] + d["d"])]
+        if len(h) and b - mean(h) < 8: bad.append(f"the silence at {d['t']:.2f} s is not one ({b - mean(h):.1f} dB)")
+        if d["d"] > 0.7: bad.append(f"silence at {d['t']:.2f} s longer than 0.7 s")
+    c = {}; [c.setdefault(k["sfx_type"], []).append(k["time_sec"]) for k in plan.get("cues", [])]
+    for k, t in c.items():
+        if len(t) > 1 and not any(z.get("raw") for z in plan["cues"] if z["sfx_type"] == k):
+            x, y = cue(k, 1)[0], cue(k, 2)[0]; m = min(len(x), len(y)); r = abs(np.dot(x[:m], y[:m])) / (np.linalg.norm(x[:m]) * np.linalg.norm(y[:m]) + 1e-9)
+            if r > 0.97: bad.append(f"{k}: two takes are the same recording")
+    hi = lambda x: 100 * np.sum(hp(x, 6000) ** 2) / (np.sum(x ** 2) + 1e-12); sharp = hi(S["fx"].mean(0))
+    if sharp > 4: bad.append(f"effects too sharp ({sharp:.1f} % above 6 kHz)")
+    print(f"background {under:.1f} dB under words, {gaps:.1f} dB in pauses, moves {even:.1f} dB along the film; in the speech band {clear:.1f} dB; effects above 6 kHz {sharp:.2f} %; quietest 0.25 s outside planned silences {np.min(np.convolve(all_[~inn], np.ones(5) / 5, 'valid')):.1f} dB"); [print("x", b) for b in bad]; print(f"{len(bad)} findings"); sys.exit(1 if bad else 0)
+def preview(a):
+    out, t = [], 0.0; silence = lambda d: np.zeros((2, int(d * SR)))
+    items = [("bed", lambda: bed(30.0))] if a.what == "bed" else [(k, lambda k=k: np.concatenate([np.pad(cue(k, i), ((0, 0), (0, int(0.12 * SR)))) for i in (1, 2, 3)], 1)) for k in FOLEY]
+    for k, f in items: x = f(); print(f"  {t:6.2f}s  {k}"); out += [x, silence(0.35)]; t += x.shape[1] / SR + 0.35
+    i, pk = master2(a.out, np.concatenate(out, 1) * 0.1, -20.0, -1.0); print(f"{a.out}: {t:.1f}s, {i:.1f} LUFS, true peak {pk:.1f} dBTP")
+def facts(x):                                                         # attack (ms to the top of the first hit), centre of the tone (Hz), share above 6 kHz (%)
+    x = x if x.ndim == 1 else x.mean(0); e = gaussian_filter1d(np.abs(x), 40); p = int(np.argmax(e > 0.7 * e.max())); s = int(np.argmax(e > 0.1 * e.max())); X = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); return (p - s) / SR * 1000, float((X * f).sum() / X.sum()), 100 * float(X[f > 6000].sum() / X.sum())
+def audit(a):
+    print(f"{'effect':18s} {'attack ms':>16s} {'tone centre Hz':>18s} {'above 6 kHz %':>18s}")
+    for k in A.KIT:
+        if k == "footsteps": print(f"{k:18s} replaced: one step_<surface> per real footfall"); continue
+        b, c = facts(A.render(k)), facts(cue(k, 1)); print(f"{k:18s} {b[0]:7.1f} > {c[0]:6.1f} {b[1]:8.0f} > {c[1]:7.0f} {b[2]:8.2f} > {c[2]:7.2f}  {'(' + SWAP[k] + ')' if SWAP.get(k) else ''}")
+if __name__ == "__main__":
+    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest="cmd", required=True)
+    p = S.add_parser("mix"); p.add_argument("--voice"); p.add_argument("--plan", required=True); p.add_argument("--out", required=True); p.add_argument("--stems"); p.add_argument("--lufs", type=float, default=LEVEL["lufs"]); p.add_argument("--ceil", type=float, default=LEVEL["ceil"]); p.set_defaults(fn=mix)
+    p = S.add_parser("check"); p.add_argument("--stems", required=True); p.add_argument("--plan", required=True); p.set_defaults(fn=check)
+    p = S.add_parser("preview"); p.add_argument("--out", required=True); p.add_argument("--what", default="bed", choices=["bed", "foley"]); p.set_defaults(fn=preview)
+    p = S.add_parser("audit"); p.set_defaults(fn=audit)
+    a = P.parse_args(); a.fn(a)

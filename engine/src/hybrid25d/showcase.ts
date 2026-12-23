@@ -26,6 +26,7 @@ export type Beat = {
   title?: { t: number; text: string; sub: string };
   cast?: CastDict; // optional per-beat cast: actor id -> preset name | { role, override } | { extra: true, seed } | CharacterSpec
   // ---- v2 (all optional; a beat without them renders exactly like v1.5) ----
+  live?: number | false; // fluid videos: how much the held camera breathes (1 = normal, 0.5 for charts, false = locked)
   setOpts?: Record<string, unknown>; // options of a live set (taxi_cabin3: { speed, bump, brake })
   light?: BandId | LightBand;        // lighting band (lighting.ts)
   fx?: AmbientSpec[];                // ambient layers (ambient.tsx)

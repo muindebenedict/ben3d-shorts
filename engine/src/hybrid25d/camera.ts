@@ -90,6 +90,8 @@ export const dutch = (k: CamKey, deg: number): CamKey => ({ ...k, roll: (deg * M
 export const handheld = (amp = 0.012, freq = 0.7, seed = 1): CamShake => ({ kind: "handheld", amp, freq, seed });
 export const impactShake = (t0: number, amp = 0.05, freq = 17): CamShake => ({ kind: "impact", t0, amp, freq });
 export const withShake = (c: CamTrack, ...s: CamShake[]): CamTrack => ({ ...c, shake: [...(c.shake ?? []), ...s] });
+/** the living camera of fluid videos: a held shot breathes at half a percent of the picture, a moving one at a third of that. A shot with its own handheld shake keeps that one */
+export const livingCam = (c: CamTrack, k: number | false = 1, seed = 1): CamTrack => { if (!k || c.shake?.some((s) => s.kind !== "impact")) return c; const ks = [c.a, ...(c.keys ?? []).map((x) => x.k), c.b], go = Math.max(...ks.map((q) => Math.hypot(q.pos[0] - c.a.pos[0], q.pos[1] - c.a.pos[1], q.pos[2] - c.a.pos[2]))) / (Math.hypot(c.a.look[0] - c.a.pos[0], c.a.look[1] - c.a.pos[1], c.a.look[2] - c.a.pos[2]) || 1); return { ...c, shake: [...(c.shake ?? []), { kind: "living", amp: (0.0052 - 0.0034 * Math.max(0, Math.min(1, (go - 0.12) / 0.4))) * k, seed: 1 + (seed % 97) }] }; };
 /** match cut: the next shot starts with the subject at the same screen spot (same look-relative offset, new subject point) */
 export const matchFrom = (prevEnd: CamKey, prevSubject: V3, nextSubject: V3): CamKey => {
   const d = sub(nextSubject, prevSubject); return { ...prevEnd, pos: add(prevEnd.pos, d), look: add(prevEnd.look, d) };

@@ -9,9 +9,11 @@ import { WORLD_FIG_H } from "./metrics";
 import { breathe } from "./motion";
 import { STYLE } from "./style";
 import { GROUNDS } from "./registry";
-import { ARMS3, ARMS_FRONT3, FAR_ARM3, STANCES3, ArmPreset3, Stance3 } from "./poses3";
+import { ARMS3, ARMS_FRONT3, FAR_ARM3, LAP3, STANCES3, ArmPreset3, Stance3 } from "./poses3";
+import { gripOf, SEAT3, seatLegs } from "./seat3";
 import { applyActs, applyGait3, Act, Gait3 } from "./moves3";
 import { applySpeech, Speech3 } from "./speech3";
+import { FREE_ARMS, stepVary, twoHands } from "./acting3";
 import { HOLD3, isProp3 } from "./parts/props3";
 
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick" | "bow" | "crouch" | "heels_out"
@@ -29,6 +31,7 @@ export type ActorTrack = {
   propOff?: number; // the held prop is gone from this time (knocked away, handed over)
   calm?: boolean; // background extra: slow sparse blinks, no eye-darts (fewer canvas redraws)
   dribble?: [number, number]; // run/walk with a basketball: bounce it once per stride between t0 and t1 (ball back in hand at t1)
+  bump?: number[];            // in a car seat: the road bumps at these times (same list as the set's setOpts.bump): the body hops off the cushion, the hands stay on the wheel
   blinks?: number[];          // extra crisp 4-5 frame blinks (e.g. on a head turn), on top of the automatic ones
   wrist?: [number, number];   // wrench / tool: wrist-turning ratchet motion between t0 and t1
   pour?: [number, number];    // watering can: gentle pouring wrist bob between t0 and t1
@@ -48,11 +51,12 @@ export type ActorTrack = {
   gait?: Gait3;               // kit 3: a named walk / run (moves3.ts GAITS3) replaces the two standard ones while the path moves
   acts?: Act[];               // kit 3: timed body acts layered on the keys (moves3.ts ACTS3): take, dodge, slip, push, laugh, ...
   speech?: Speech3;           // kit 3: word times drive mouth, brows, blinks, nods and gestures (speech3.ts); replaces `talk`
+  carYaw?: number;            // stance "drive": the way the car points (rad, as the item's yaw); default along +x, or -x with facing -1
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
-export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number] }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
+export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number]; acting?: boolean /* set by fluid3.ts: eyes jump instead of glide, hands take turns, steps differ (acting3.ts) */ }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
 
 const ARMS: Record<ArmPreset, [ArmPose, ArmPose]> = { ...ARMS3,
   relaxed: [{ hand: [0.05, -0.235], shape: "relaxed" }, { hand: [0.05, -0.235], shape: "relaxed" }],
@@ -188,8 +192,8 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = { ...ARMS_FRO
   rub_eyes: [{ hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }, { hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
-const armsFor = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
-export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsFor(p, front);
+const armsOf = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
+export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsOf(p, front);
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
 const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
 
@@ -219,7 +223,7 @@ export const gaitPh = (path: PathKey[], t: number, m: "walk" | "run", Hm: number
 export const syllable = (t: number, seed: number) => { let t0 = 0, k = 0; while (k < 4000) { const d = (3 + Math.floor(hash(seed + k * 1.7) * 4)) / 30; if (t < t0 + d) break; t0 += d; k++; }
   const h = hash(seed * 3.1 + k); return h < 0.22 ? 0.05 : 0.35 + 0.65 * hash(seed + k * 9.3); };
 
-export type ActorState = { pose: Pose2D; pos: [number, number, number]; floor: number; roll?: number; hide?: boolean;
+export type ActorState = { pose: Pose2D; pos: [number, number, number]; floor: number; roll?: number; hide?: boolean; grip?: [number, number]; // in a car seat: how far the near / far hand is on the wheel (seat3.ts)
   tilt?: number; gslope?: number }; // on a `ground` surface: body tilt (rad, a seated body lies along the slope) and the local slope (m down per m of +x) for its shadow
 export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): ActorState {
   const seed = tr.seed ?? (tr.id === "son" ? 3 : tr.id === "mother" ? 11 : tr.id === "father" ? 23 : 31 + Math.floor(hash(tr.id.split("").reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7) % 9973) * 97));
@@ -238,11 +242,11 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   fs.blush = Math.max(fs.blush, ramp("blush")); // preset blush (e.g. flustered ticks) is a floor; keyed ramps can go above it
   if (k.lid !== undefined) fs.lid = k.lid;
   // gaze + head tilt glide to their new key (eased over the key's tr) instead of snapping
-  const lk = sticky("look") as P2 | undefined, lkP = sticky("look", Math.max(0, i - 1)) as P2 | undefined, lu = k.look !== undefined ? easeBy(k.ease, u) : 1;
+  const lk = sticky("look") as P2 | undefined, lkP = sticky("look", Math.max(0, i - 1)) as P2 | undefined, lu = k.look !== undefined && !o.acting ? easeBy(k.ease, u) : 1;
   if (lk) fs.look = lkP && lu < 1 ? [lerp(lkP[0], lk[0], lu), lerp(lkP[1], lk[1], lu)] : lk;
   const tiltNow = (sticky("tilt") as number | undefined) ?? 0, tiltPrev = (sticky("tilt", Math.max(0, i - 1)) as number | undefined) ?? 0, headTilt = lerp(tiltPrev, tiltNow, k.tilt !== undefined ? easeBy(k.ease, u) : 1);
   // eye-dart: 4 frames before a facing/view change the pupils already move toward the new side
-  const nxt = keys[i + 1]; if (!tr.calm && nxt && (nxt.facing !== undefined && nxt.facing !== facing || nxt.view !== undefined && nxt.view !== view) && t > nxt.t - F(4)) fs.look = [nxt.facing !== undefined && nxt.facing !== facing ? -0.9 : 0.6, 0];
+  const nxt = keys[i + 1]; if (o.acting) { if (nxt?.look && t >= nxt.t - F(3) - 1e-6) fs.look = nxt.look; } /* eyes leave 3 frames early and jump; the turn itself is in fluid3.ts */ else if (!tr.calm && nxt && (nxt.facing !== undefined && nxt.facing !== facing || nxt.view !== undefined && nxt.view !== view) && t > nxt.t - F(4)) fs.look = [nxt.facing !== undefined && nxt.facing !== facing ? -0.9 : 0.6, 0];
   // talk syllables
   const talking = (tr.talk ?? []).some(([a, b]) => t >= a && t < b);
   // lip-sync drives the MOUTH ONLY: vowels never pull surprise brows or wide eyes mid-sentence (brows held level, lids relaxed)
@@ -252,12 +256,18 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     if (fs.eyes === "wide_glossy") fs = { ...fs, eyes: "half_lid", lid: 0.4 }; else if (fs.eyes === "half_lid") fs = { ...fs, lid: Math.max(fs.lid, 0.4) }; }
   // blinks (skip when eyes are closed arcs or wide shock)
   if (fs.eyes === "half_lid" || fs.eyes === "skeptical_skew") {
-    fs.blink = tr.calm ? blinkAt(t / 2.6, seed) : blinkAt(t, seed); // extras: ~1 blink / 8-12 s
+    fs.blink = o.acting ? 0 : tr.calm ? blinkAt(t / 2.6, seed) : blinkAt(t, seed); // extras: ~1 blink / 8-12 s
     for (const b0 of tr.blinks ?? []) { const v = (t - b0) / F(5); if (v >= 0 && v <= 1) fs.blink = Math.max(fs.blink, v < 0.4 ? v / 0.4 : 1 - (v - 0.4) / 0.6); } // crisp keyed blink
   }
   // arms (curved arc transition between presets)
-  const front = view === "front", viewPrev = (sticky("view", Math.max(0, i - 1)) ?? "three_quarter") === "front";
-  let [an, af] = armsFor(armsNow, front); if (u < 1 && (armsPrev !== armsNow || viewPrev !== front)) { const [pn, pf] = armsFor(armsPrev, viewPrev); an = lerpArm(pn, an, u, k.ease); af = lerpArm(pf, af, u, k.ease); }
+  const inCar = sticky("stance") === "drive" && (tr.mode ?? "stand") === "stand"; // the body faces the road, the view key turns the head only
+  const front = view === "front" && !inCar, viewPrev = (sticky("view", Math.max(0, i - 1)) ?? "three_quarter") === "front" && !inCar, armsFor = (name: ArmPreset, fr: boolean) => (inCar && name === "relaxed" ? LAP3 : armsOf(name, fr));
+  let [an, af] = armsFor(armsNow, front);
+  if (o.acting) { // one hand leads, the other follows later and a little smaller
+    const small = (a: ArmPose, z: number): ArmPose => (z === 1 ? a : { ...a, hand: [a.hand[0] * z, -0.235 + (a.hand[1] + 0.235) * z] }), pair = (name: ArmPreset, fr: boolean, i0: number): [ArmPose, ArmPose] => { const [n, f] = armsFor(name, fr), w = twoHands(seed + i0 * 3.1, FREE_ARMS.has(name)); return [n.shape === "relaxed" ? n : small(n, w.near.size), f.shape === "relaxed" ? f : small(f, w.far.size)]; };
+    const from = (name: "arms", upto: number) => { for (let j = upto; j >= 0; j--) if (keys[j][name] !== undefined) return j; return 0; }, iNow = from("arms", i), W = twoHands(seed + iNow * 3.1, FREE_ARMS.has(armsNow)); [an, af] = pair(armsNow, front, iNow);
+    const uh = (lag: number) => (i === 0 ? 1 : clamp01((t - k.t - lag) / trn)); if (armsPrev !== armsNow || viewPrev !== front) { const [pn, pf] = pair(armsPrev, viewPrev, from("arms", Math.max(0, i - 1))), un = uh(W.near.lag), uf = uh(W.far.lag); if (un < 1) an = lerpArm(pn, an, un, k.ease); if (uf < 1) af = lerpArm(pf, af, uf, k.ease); }
+  } else if (u < 1 && (armsPrev !== armsNow || viewPrev !== front)) { const [pn, pf] = armsFor(armsPrev, viewPrev); an = lerpArm(pn, an, u, k.ease); af = lerpArm(pf, af, u, k.ease); }
   // locomotion: planted feet. Stride amplitude from the path speed projected on the billboard (the stance foot slides back
   // exactly as fast as the ground under the plane), phase locked to travel distance, hip height = designed bob
   // (contact -> down -> passing -> up) but never higher than the stance legs reach (straight leg at heel contact).
@@ -295,7 +305,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     const sw = (f: LegPose) => -(f.foot[0] / Math.max(1e-3, g.A));
     // a keyed hold on the ball (gather) while still running wins over the run fists: no free hand floating by the ribs
     const heldBall = run && tr.prop === "basketball" && armsNow !== "relaxed" && (!tr.ballRelease || t < tr.ballRelease);
-    const swingArm = (cur: ArmPose, f: LegPose): ArmPose => { const w = sw(f);
+    const swingArm = (cur: ArmPose, f: LegPose): ArmPose => { const w = sw(f) * (o.acting ? stepVary(g.ph, seed, f === legFar) : 1);
       if (run && !tr.armsRun) return { hand: [0.05 + 0.12 * w, -0.145 + 0.045 * w], shape: "fist" };
       if (cur.shape === "relaxed" && cur.hand[1] < -0.19) return { hand: [cur.hand[0] - 0.01 + 0.085 * w, -0.226 + 0.018 * Math.max(0, w)], shape: "relaxed", soft: 0.35 + 0.65 * Math.max(0, w) };
       if (cur.shape === "relaxed") return { ...cur, hand: [cur.hand[0] + 0.03 * w, cur.hand[1] + 0.008 * Math.abs(w)] };
@@ -325,7 +335,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (wristOn) an = { ...an, hand: [an.hand[0] + 0.012 * wristW, an.hand[1] + 0.008 * Math.abs(wristW)] };
   const stNow = sticky("stance") as Stance | undefined; let seatW = mode === "seated" ? 1 : 0; // seatW: how much of the pose rests on the seat (1) instead of the soles (0)
   if (stNow && !mov) { // eased blend from the previous stance (8 frames unless the key says otherwise) + balance wobble
-    const A = STANCES[(sticky("stance", Math.max(0, i - 1)) as Stance | undefined) ?? stNow], B = STANCES[stNow], e = k.stance !== undefined ? easeBy(k.ease, u) : 1; seatW = lerp(A.seatY === undefined ? 0 : 1, B.seatY === undefined ? 0 : 1, e);
+    const st = (q: Stance) => (q === "drive" ? { ...STANCES.drive, ...seatLegs(Hm, legL, ank), seatY: SEAT3.hip / Hm } : STANCES[q]), A = st((sticky("stance", Math.max(0, i - 1)) as Stance | undefined) ?? stNow), B = st(stNow), e = k.stance !== undefined ? easeBy(k.ease, u) : 1; seatW = lerp(A.seatY === undefined ? 0 : 1, B.seatY === undefined ? 0 : 1, e);
     const w = (B.wob ?? 0) * e, s1 = Math.sin(2 * Math.PI * 1.7 * t + seed), s2 = Math.sin(2 * Math.PI * 2.3 * t + seed * 1.7);
     legNear = mixLeg(A.near, B.near, e); legFar = mixLeg(A.far, B.far, e); lean = lerp(A.lean, B.lean, e) + 0.07 * w * s1; hipDrop = lerp(A.drop, B.drop, e) + 0.008 * w * s2;
     ox = lerp(A.ox ?? 0, B.ox ?? 0, e);
@@ -390,11 +400,13 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   // frames, features slide across the head on ones) while the body holds its discrete view
   const vPrev = (sticky("view", Math.max(0, i - 1)) ?? "three_quarter") as View;
   const headK = STYLE.name === "v2" && k.view !== undefined && vPrev !== view && u < 1 ? lerp(viewK(vPrev), viewK(view), easeInOutCubic(u)) : undefined;
-  const br = STYLE.name === "v2" && (tr.breathe ?? (mode === "stand" || mode === "seated")) && !tr.jump ? breathe(t, seed) : 0;
+  const br = STYLE.name === "v2" && (tr.breathe ?? (mode === "stand" || mode === "seated")) && !tr.jump && !o.acting ? breathe(t, seed) : 0;
   if (br) sy *= 1 + br;
   const pose: Pose2D = { ...POSE_DEFAULT, view, facing, t, lean, sy, hipDrop, seatY, head: { tilt: headTilt + airTilt, dy: br * 0.35 }, headK,
     armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves, ox: ox || undefined };
+  if (inCar) { pose.headK = headK ?? viewK(view); pose.view = "side_profile"; }
   if (armsNow === "rub_eyes") pose.armsOver = true;
+  if (inCar && !tr.pack) pose.packOff = true; // nobody drives with a backpack on
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
@@ -403,10 +415,11 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.loopAt !== undefined && t >= tr.loopAt) pose.tapeLoop = Math.round(8 * 0.16 * Math.sin(t * 5.2)) / 8; if (tr.socksAt !== undefined && t >= tr.socksAt) pose.socks = "#FFFFFF";
   if (tr.mark) pose.mark = { kind: tr.mark.kind, k: Math.round(keyed(tr.mark.keys, t) * 20) / 20 }; if (tr.headTint) pose.headTint = { col: tr.headTint.col, k: Math.round(keyed(tr.headTint.keys, t) * 20) / 20 };
   const out: ActorState = { pose, pos, floor: tr.floorY ?? base[1] };
+  if (inCar) { const a = gripOf(armsPrev), b = gripOf(armsNow), e = k.arms !== undefined ? easeBy(k.ease, u) : 1; out.grip = [lerp(a[0], b[0], e), lerp(a[1], b[1], e)]; }
   if (G) { out.floor = gfloor; out.tilt = tilt || undefined; out.gslope = gslope; }
   if (tr.roll) out.roll = keyed(tr.roll, t); if (out.roll !== undefined && stNow === "plank") { pose.legNear = { ...pose.legNear, pitch: -out.roll }; pose.legFar = { ...pose.legFar, pitch: -out.roll }; } // a falling plank: the soles stay flat on the floor if (tr.hide) out.hide = t >= tr.hide[0] && t < tr.hide[1];
   if (tr.gait) applyGait3(tr, t, o, out);
-  if (tr.speech) applySpeech(tr, t, out, armsNow === "relaxed" && !mov && !(tr.prop && tr.prop !== "none"));
+  if (tr.speech) applySpeech(tr, t, out, armsNow === "relaxed" && !mov && !(tr.prop && tr.prop !== "none"), o.acting);
   if (tr.acts) applyActs(tr, t, o, out);
   return out;
 }
