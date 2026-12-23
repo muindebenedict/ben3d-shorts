@@ -68,7 +68,8 @@ jobs:
           mkdir -p out/chunk; t0=$(date +%s)
           npx remotion render "${{ needs.plan.outputs.comp }}" "out/chunk/chunk-${{ matrix.n }}.mp4" --frames="${{ matrix.range }}" --gl=swangle --concurrency=2 \
             --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=verbose > out/render.log 2>&1 || { tail -80 out/render.log; exit 1; }
-          grep -aoE "\[h25 shadow\].*" out/render.log > "out/chunk/shadow-${{ matrix.n }}.txt" || true; echo "sun shadow maps: $(grep -c ' ok ' "out/chunk/shadow-${{ matrix.n }}.txt") good, $(grep -c EMPTY "out/chunk/shadow-${{ matrix.n }}.txt") empty (baked again)"; grep -a EMPTY "out/chunk/shadow-${{ matrix.n }}.txt" || true
+          S="out/chunk/shadow-${{ matrix.n }}.txt"; grep -aoE "\[h25 shadow\].*" out/render.log > "$S" || true; echo "sun shadow maps: $(grep -c ' ok' "$S") drawn, $(grep -c MISSED "$S") missed"
+          if grep -q MISSED "$S"; then echo "::error::a shot kept an old shadow map"; exit 1; fi
           t1=$(date +%s); f="out/chunk/chunk-${{ matrix.n }}.mp4"
           n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$f" | tr -dc 0-9)
           [ "$n" = "${{ matrix.count }}" ] || { echo "::error::chunk ${{ matrix.n }} has $n frames, expected ${{ matrix.count }}"; exit 1; }
@@ -91,7 +92,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { pattern: "new-chunk-*", path: new, merge-multiple: true }
       - name: The verified film this patch starts from
-        if: needs.plan.outputs.partial == 'true'
+        if: needs.plan.outputs.old_run != ''
         uses: actions/download-artifact@v8
         with: { name: "act${{ needs.plan.outputs.act }}-silent", path: oldfilm, run-id: "${{ needs.plan.outputs.old_run }}", github-token: "${{ github.token }}" }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
@@ -138,6 +139,14 @@ jobs:
           ffmpeg -hide_banner -i "$F" -vf "blackdetect=d=0.1:pix_th=0.06,freezedetect=n=-60dB:d=0.5" -an -f null - 2>&1 | grep -E 'black_start|freeze_(start|duration)' > scan.txt || true
           { echo "### Act $ACT silent film: VERIFIED"; echo; echo "commit $GITHUB_SHA, tag $GITHUB_REF_NAME, run $GITHUB_RUN_ID"; echo; echo "| chunk | range | source |"; echo "|---|---|---|"; cat src.md; echo; cat seams.md; echo; echo "| chunk | frames | count | render s | ms/frame | cpu |"; echo "|---|---|---|---|---|---|"; cat $(ls chunks/time-*.md | sort -V); echo; echo '```'; cat probe.txt; echo '```'; echo; echo "black / freeze scan: $(wc -l < scan.txt) lines"; echo '```'; cat scan.txt; echo '```'; } | tee film/report.md >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$F" | tee film/sha256.txt; cp got.txt film/frames.md5.txt
+      - name: Flicker check, and what changed against the old film (reported, judged by eye)
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-numpy python3-pil > /dev/null; mkdir -p compare; F="film/act${ACT}_silent.mp4"; OLD="oldfilm/act${ACT}_silent.mp4"
+          python3 tools/film_flicker.py "$F" | tee compare/flicker.txt || true
+          (cd engine && npm ci --no-audit --no-fund > /dev/null && node scripts/late-frames.mjs "$ACT" ../compare/shots.json)
+          if [ -f "$OLD" ]; then python3 tools/film_compare.py "$OLD" "$F" compare/shots.json "$CHUNKS" compare; fi
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ needs.plan.outputs.act }}-compare", path: compare, retention-days: 30, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { name: "act${{ needs.plan.outputs.act }}-silent", path: film, retention-days: 30, if-no-files-found: error }
 

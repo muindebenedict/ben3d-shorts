@@ -6,7 +6,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame } from "@react-three/fiber";
 import { Beat, BallFlight, SHOWCASE } from "./showcase";
-import { RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir, setSun } from "./runtime";
+import { keepShadows, shotBox, RenderOnce, ShotCamera, SkyDome, Daylight, Haze, ShadowMode, projectPoint, V3, CamTrack, camAt, sunShadowDir, setSun } from "./runtime";
 import { Puppet3D, CutoutMode } from "./Puppet3D";
 import { handPoint, partPoint } from "./rig2d";
 import { LIES_OVER4 } from "./hands4";
@@ -125,6 +125,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
   const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] ?? EXTRA_SETS[beat.set] : null;
   const cam0 = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, cam = useMemo(() => (cam0 && fluid && style === "v2" ? livingCam(cam0, beat.live, beat.from) : cam0), [cam0, fluid, style, beat]), D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
+  const box = useMemo(() => (cam && S && STYLE.hands && shadowMode === "crisp" ? shotBox(cam, beat.play?.t0 ?? 0, D, S, beat.shadowFit) : undefined), [cam, S, shadowMode, beat, D]);
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     const ro = { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] as [number, number] : undefined };
@@ -155,10 +156,10 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   return (
     <AbsoluteFill style={{ background: "#EADCC4" }}>
       {is3D && S && ck ? (
-        <ThreeCanvas width={w} height={h} frameloop="never" flat gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
+        <ThreeCanvas width={w} height={h} frameloop="never" flat shadows={keepShadows(shadowMode)} gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
           <SkyDome colors={band?.sky} />
           <Haze {...hazeOf()} />
-          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} fit={beat.shadowFit} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
+          <Daylight mode={shadowMode} shotId={beat.id} bounds={S.bounds} center={S.center} interior={S.interior} intensity={S.light} cols={band ?? undefined} look={shadowMode === "crisp" ? ck.look : undefined} fit={beat.shadowFit} box={box} view={shadowMode === "crisp" ? { pos: ck.pos, fov: ck.fov } : undefined} />
           <SetMeshes make={S.make} mode={shadowMode} id={beat.set} />
           {EXTRA_SETS[beat.set]?.Extra ? React.createElement(EXTRA_SETS[beat.set].Extra!, { t, o: beat.setOpts }) : null}
           {STYLE.name === "v2" && beat.set === "court" && (band?.shadow ?? 0.54) >= 0.45 ? <GroundShade occ={COURT_OCCLUDERS} y={(S.ground ?? 0) + 0.004} opacity={0.36 * ((band?.shadow ?? 0.54) / 0.62)} /> : null}

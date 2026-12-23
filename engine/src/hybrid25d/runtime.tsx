@@ -10,27 +10,16 @@ import { STYLE } from "./style";
 
 /* Own copy of the render-once pattern (keeps the two engines independent): put it LAST inside
    <ThreeCanvas frameloop="never">. One render on the next animation frame, held with delayRender. */
-/** The sun shadow map is baked once per shot and per render tab. Now and then a tab got an empty map (a film is drawn by two tabs in turn, so the
- *  ground flickered between shade and sun on every other frame). New videos (STYLE.hands) read a few rows of each fresh map and bake again when it is empty. */
-const shadowIsEmpty = (gl: THREE.WebGLRenderer, scene: THREE.Scene, f: number, n: number) => {
-  let light: THREE.DirectionalLight | undefined, casters = 0; scene.traverseVisible((o) => { if ((o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) light = o as THREE.DirectionalLight; else if ((o as THREE.Mesh).isMesh && o.castShadow) casters++; });
-  if (!light || !casters) return false;
-  const map = light.shadow.map, S = map?.width ?? 0, rows = 48, buf = new Uint8Array(Math.max(4, S * 4)); let hit = 0;
-  if (map) for (let i = 0; i < rows; i++) { buf.fill(255); gl.readRenderTargetPixels(map, 0, Math.floor(((i + 0.5) / rows) * S), S, 1, buf); for (let k = 0; k < buf.length; k += 16) if ((buf[k] !== 255 || buf[k + 1] !== 255 || buf[k + 2] !== 255) && (buf[k] || buf[k + 1] || buf[k + 2] || buf[k + 3])) hit++; }
-  console.log(`[h25 shadow] frame ${f} try ${n}: ${hit ? "ok" : "EMPTY"} ${((hit / ((rows * S) / 4)) * 100).toFixed(1)}% casters ${casters} map ${S} gl error ${gl.getContext().getError()} lost ${gl.getContext().isContextLost()}`);
-  if (!hit && n > 0) { light.shadow.map?.dispose(); light.shadow.map = null; }
-  return !hit;
-};
 export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
-  const advance = useThree((s) => s.advance), size = useThree((s) => s.size), gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
+  const advance = useThree((s) => s.advance), size = useThree((s) => s.size), gl = useThree((s) => s.gl);
   useLayoutEffect(() => {
     const h = delayRender(`H25 render ${f}`);
     const id = requestAnimationFrame(() => {
-      const fresh = !!STYLE.hands && gl.shadowMap.enabled && gl.shadowMap.needsUpdate; advance(performance.now());
-      if (fresh) for (let n = 0; n < 4 && shadowIsEmpty(gl, scene, f, n); n++) { gl.shadowMap.needsUpdate = true; advance(performance.now()); }
+      const bake = !!STYLE.hands && gl.shadowMap.needsUpdate; advance(performance.now());
+      if (bake) console.log(`[h25 shadow] frame ${f} ${gl.shadowMap.needsUpdate ? "MISSED" : "ok"}`); // the cloud film log is searched for MISSED
       continueRender(h); });
     return () => { cancelAnimationFrame(id); continueRender(h); };
-  }, [f, advance, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [f, advance, size.width, size.height]);
   return null;
 };
 
@@ -109,6 +98,10 @@ export const sunShadowDir = (): [number, number] => [-SUN.x / SUN.y, -SUN.z / SU
 // "crisp" (opt-in, toy look): one static 4096 map fitted to the shot, re-baked on a cut or when the camera leaves the cell,
 // read with a cheap 4-tap bilinear compare (three's PCF costs 17 taps on a software rasteriser). Decals stay on as contact AO.
 export type ShadowMode = "decal" | "baked" | "crisp";
+/** <ThreeCanvas shadows={keepShadows(mode)}>: the canvas sets the shadow switch again on every frame. Without this prop it switched the shadows OFF each time and only
+ *  a new light box (Daylight below) switched them on again: a shot could keep the map of the shot before it, or have no shadows, in one of the two render tabs, so
+ *  the shade flickered on every other frame. New videos only (STYLE.hands): finished films keep their pixels. */
+export const keepShadows = (mode: ShadowMode) => (STYLE.hands && mode !== "decal" ? { enabled: true, autoUpdate: false, type: mode === "crisp" ? THREE.BasicShadowMap : THREE.PCFShadowMap } : undefined);
 const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // no percentage-closer filtering:"; let s = THREE.ShaderChunk[k]; if (s.includes("h25 crisp")) return;
   const i = s.indexOf(a), j = s.indexOf("#endif", i); if (i < 0) return;
   s = s.slice(0, i) + `#else // h25 crisp: 4-tap bilinear (only BasicShadowMap reaches this branch)
@@ -116,12 +109,20 @@ const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // n
 			shadow = mix( mix( texture2DCompare( shadowMap, hb, shadowCoord.z ), texture2DCompare( shadowMap, hb + vec2( hx.x, 0.0 ), shadowCoord.z ), hf.x ),
 				mix( texture2DCompare( shadowMap, hb + vec2( 0.0, hx.y ), shadowCoord.z ), texture2DCompare( shadowMap, hb + hx, shadowCoord.z ), hf.x ), hf.y );
 		` + s.slice(j); THREE.ShaderChunk[k] = s; };
+const boxOf = (view: V3, look: V3, fov: number, interior?: boolean, more = 0) => { const reach = (Math.hypot(view[0] - look[0], view[1] - look[1], view[2] - look[2]) + 2.5) * Math.tan((fov * Math.PI) / 360) * 1.78 + 2 + more; return interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13; };
+/** one shadow box for a whole shot (new videos): the box used to follow the camera, so the shade could jump once in the middle of a shot. undefined = the camera travels too far, the box follows it */
+export const shotBox = (c: CamTrack, t0: number, t1: number, set: { bounds?: number; center?: V3; interior?: boolean }, fit?: number): { bounds: number; center: V3 } | undefined => {
+  const ks = Array.from({ length: 33 }, (_, i) => camAt(c, t0 + ((t1 - t0) * i) / 32, t1)), lo = [0, 1, 2].map((a) => Math.min(...ks.map((k) => k.look[a]))), hi = [0, 1, 2].map((a) => Math.max(...ks.map((k) => k.look[a]))), T = Math.max(...hi.map((h, a) => h - lo[a]));
+  if (T > (set.interior ? 9 : 5)) return undefined;
+  const b0 = set.bounds ?? 16, more = T > 0.6 ? T / 2 : 0, bounds = Math.min(b0, fit ? fit + (T > 0.4 * fit ? T / 2 : 0) : Math.max(...ks.map((k) => boxOf(k.pos, k.look, k.fov, set.interior, more)))), q = bounds > 11 ? 5 : bounds * 0.36, m = lo.map((l, a) => (l + hi[a]) / 2), cell = (v: number) => Math.round(v / q) * q;
+  return { bounds, center: [cell(m[0]), cell(m[1]), bounds > 11 ? (set.center ?? [0, 0, 0])[2] - 2 : cell(m[2]) - 0.8] };
+};
 // v2: optional band colours (lighting.ts); every default is the v1 value
 export type LightCols = { sun?: string; sunI?: number; hemiSky?: string; hemiGround?: string; hemiI?: number; amb?: string; ambI?: number };
-export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number }; fit?: number }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view, fit }) => {
+export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number }; fit?: number; box?: { bounds: number; center: V3 } }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view, fit, box }) => {
   const crisp = mode === "crisp", reach = view && look ? (Math.hypot(view.pos[0] - look[0], view.pos[1] - look[1], view.pos[2] - look[2]) + 2.5) * Math.tan((view.fov * Math.PI) / 360) * 1.78 + 2 : 13;
-  const bounds = crisp ? Math.min(bounds0, fit ? fit : interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
-  const center: V3 = crisp && look ? [cell(look[0]), cell(look[1]), bounds > 11 ? center0[2] - 2 : cell(look[2]) - 0.8] : center0;
+  const bounds = crisp && box ? box.bounds : crisp ? Math.min(bounds0, fit ? fit : interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
+  const center: V3 = crisp && box ? box.center : crisp && look ? [cell(look[0]), cell(look[1]), bounds > 11 ? center0[2] - 2 : cell(look[2]) - 0.8] : center0;
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   const light = useMemo(() => { const l = new THREE.DirectionalLight(cols.sun ?? WORLD.sun, (cols.sunI ?? 2.3) * intensity); return l; }, [intensity, cols.sun, cols.sunI]);
   useLayoutEffect(() => {
