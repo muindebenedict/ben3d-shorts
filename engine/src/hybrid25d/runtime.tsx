@@ -6,16 +6,31 @@ import { continueRender, delayRender } from "remotion";
 import { WORLD } from "./palette";
 import { easeInOutCubic, lerp } from "./motion";
 import { breath, drift } from "./acting3";
+import { STYLE } from "./style";
 
 /* Own copy of the render-once pattern (keeps the two engines independent): put it LAST inside
    <ThreeCanvas frameloop="never">. One render on the next animation frame, held with delayRender. */
+/** The sun shadow map is baked once per shot and per render tab. Now and then a tab got an empty map (a film is drawn by two tabs in turn, so the
+ *  ground flickered between shade and sun on every other frame). New videos (STYLE.hands) read a few rows of each fresh map and bake again when it is empty. */
+const shadowIsEmpty = (gl: THREE.WebGLRenderer, scene: THREE.Scene, f: number, n: number) => {
+  let light: THREE.DirectionalLight | undefined, casters = 0; scene.traverseVisible((o) => { if ((o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) light = o as THREE.DirectionalLight; else if ((o as THREE.Mesh).isMesh && o.castShadow) casters++; });
+  if (!light || !casters) return false;
+  const map = light.shadow.map, S = map?.width ?? 0, rows = 48, buf = new Uint8Array(Math.max(4, S * 4)); let hit = 0;
+  if (map) for (let i = 0; i < rows; i++) { buf.fill(255); gl.readRenderTargetPixels(map, 0, Math.floor(((i + 0.5) / rows) * S), S, 1, buf); for (let k = 0; k < buf.length; k += 16) if ((buf[k] !== 255 || buf[k + 1] !== 255 || buf[k + 2] !== 255) && (buf[k] || buf[k + 1] || buf[k + 2] || buf[k + 3])) hit++; }
+  console.log(`[h25 shadow] frame ${f} try ${n}: ${hit ? "ok" : "EMPTY"} ${((hit / ((rows * S) / 4)) * 100).toFixed(1)}% casters ${casters} map ${S} gl error ${gl.getContext().getError()} lost ${gl.getContext().isContextLost()}`);
+  if (!hit && n > 0) { light.shadow.map?.dispose(); light.shadow.map = null; }
+  return !hit;
+};
 export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
-  const advance = useThree((s) => s.advance), size = useThree((s) => s.size);
+  const advance = useThree((s) => s.advance), size = useThree((s) => s.size), gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
     const h = delayRender(`H25 render ${f}`);
-    const id = requestAnimationFrame(() => { advance(performance.now()); continueRender(h); });
+    const id = requestAnimationFrame(() => {
+      const fresh = !!STYLE.hands && gl.shadowMap.enabled && gl.shadowMap.needsUpdate; advance(performance.now());
+      if (fresh) for (let n = 0; n < 4 && shadowIsEmpty(gl, scene, f, n); n++) { gl.shadowMap.needsUpdate = true; advance(performance.now()); }
+      continueRender(h); });
     return () => { cancelAnimationFrame(id); continueRender(h); };
-  }, [f, advance, size.width, size.height]);
+  }, [f, advance, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 };
 
@@ -119,6 +134,7 @@ export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: num
     scene.add(light.target); light.target.updateMatrixWorld();
     return () => { scene.remove(light.target); };
   }, [gl, light, mode, bounds, center[0], center[1], center[2], scene, SUN.x, SUN.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => () => { if (STYLE.hands) { light.shadow.map?.dispose(); light.shadow.map = null; } }, [light]); // a new light brings its own map: free the old 128 MB
   useLayoutEffect(() => { if (mode !== "decal") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl, center[0], center[1], center[2], bounds]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />

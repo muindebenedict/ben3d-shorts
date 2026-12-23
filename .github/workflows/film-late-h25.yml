@@ -67,7 +67,8 @@ jobs:
         run: |
           mkdir -p out/chunk; t0=$(date +%s)
           npx remotion render "${{ needs.plan.outputs.comp }}" "out/chunk/chunk-${{ matrix.n }}.mp4" --frames="${{ matrix.range }}" --gl=swangle --concurrency=2 \
-            --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info
+            --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=verbose > out/render.log 2>&1 || { tail -80 out/render.log; exit 1; }
+          grep -aoE "\[h25 shadow\].*" out/render.log > "out/chunk/shadow-${{ matrix.n }}.txt" || true; echo "sun shadow maps: $(grep -c ' ok ' "out/chunk/shadow-${{ matrix.n }}.txt") good, $(grep -c EMPTY "out/chunk/shadow-${{ matrix.n }}.txt") empty (baked again)"; grep -a EMPTY "out/chunk/shadow-${{ matrix.n }}.txt" || true
           t1=$(date +%s); f="out/chunk/chunk-${{ matrix.n }}.mp4"
           n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$f" | tr -dc 0-9)
           [ "$n" = "${{ matrix.count }}" ] || { echo "::error::chunk ${{ matrix.n }} has $n frames, expected ${{ matrix.count }}"; exit 1; }
