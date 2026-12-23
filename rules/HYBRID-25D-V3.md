@@ -304,7 +304,7 @@ One device per shot, at most one new device per 20 s, and the same device return
   Which shots and film chunks play in a changed place: `node scripts/late-places.mjs <act> <place ids>` (`late-changed.mjs` does not see sets).
 - **A doorway needs its door:** the hallway `home_hall3` has only the hole. Every shot that shows it needs the item `home_door3` (`door()` in `late/kit.ts`). Seen in five shots of Act 2 as a black hole above the panels.
 - **Several acts, one film:** `py tools/late_full.py format | sound | join | frames | decode | seams | sync | loud`. The picture is copied; the sound is built once from the act mixes (joined AAC files leave a gap at every seam) and the low background
-  runs on through the seams (every act mix fades its own background out at the end). The finished mix is about 6 dB louder than its separate tracks: scale anything taken from a stem.
+  runs on through the seams (every act mix fades its own background out at the end). The finished mix is about 6 dB louder than its separate tracks: scale anything taken from a stem. A plain `concat` of films with AAC sound starts the picture 21 ms late (padding of the first sound packet); `join` measures that and takes it away, `frames` fails on it.
 - **What the strips of Acts 2-5 found** (look for these first): labels or `?` marks on hair or behind a hat (use an expression without the mark on lying or tight heads), a bedpost or a duck across a mouth, a hand that hangs out under a box on the lap (pin both hands),
   a face cut in half by the frame edge while the camera moves in, somebody who stood there in the last shot and is missing in this one, elbows that stick out over a blanket, sun rays in front of the hair.
 

@@ -12,7 +12,7 @@ import json, subprocess as sp, sys, wave
 from pathlib import Path
 import numpy as np
 R = Path(__file__).resolve().parent.parent; O = R / "out/forbidden-late"; F = O / "final"; FPS, SR = 30, 48000
-ACTS = {1: ("act1_v3.mp4", 3360), 2: ("act2_v4.mp4", 3366), 3: ("act3_v2.mp4", 4008), 4: ("act4_v1.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
+ACTS = {1: ("act1_v3.mp4", 3360), 2: ("act2_v5.mp4", 3366), 3: ("act3_v3.mp4", 4008), 4: ("act4_v2.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
 VOICE = {n: R / f"audio/late-police/0{n}_act{n}.mp3" for n in ACTS}; FULL = F / "forbidden-late_full_1080p.mp4"; WAV = F / "full_mix.wav"; TOTAL = sum(n for _, n in ACTS.values())
 film = lambda n: O / f"act{n}/final/{ACTS[n][0]}"
 start = lambda n: sum(ACTS[k][1] for k in ACTS if k < n)            # first frame of an act in the full film
@@ -54,13 +54,16 @@ def sound():
     w.close(); r = wave.open(str(WAV)); assert r.getnframes() == TOTAL * SR // FPS; print(f"{WAV.name}: {r.getnframes()} samples = {r.getnframes() / SR:.3f} s, {TOTAL} frames")
 def join():
     L = F / "list.txt"; L.write_text("".join(f"file '{film(n).as_posix()}'\nduration {ACTS[n][1] / FPS:.6f}\n" for n in ACTS), "utf8")
-    q = run("ffmpeg", "-y", "-v", "warning", "-f", "concat", "-safe", "0", "-i", L, "-i", WAV, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", SR, "-video_track_timescale", "15360", "-movflags", "+faststart", FULL); print(q.stderr.decode()[-900:] or "no warnings"); print(run("ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames,duration,bit_rate", "-of", "compact", FULL).stdout.decode())
+    def put(out, off, *more): return run("ffmpeg", "-y", "-v", "warning", "-itsoffset", f"{off:.6f}", "-f", "concat", "-safe", "0", "-i", L, "-i", WAV, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", SR, "-video_track_timescale", "15360", *more, "-movflags", "+faststart", out)
+    first = lambda f: float(run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=start_time", "-of", "csv=p=0", f).stdout.decode().strip().strip(","))
+    T = F / "trial.mp4"; put(T, 0, "-t", "1"); off = first(T); T.unlink(); print(f"padding of the first sound packet would shift the picture by {off * 1000:.2f} ms: taken away")
+    q = put(FULL, -off); print(q.stderr.decode()[-900:] or "no warnings"); print(f"picture starts at {first(FULL):.6f} s"); print(run("ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames,start_time,duration,bit_rate", "-of", "compact", FULL).stdout.decode())
 def packets(f):
     q = run("ffmpeg", "-v", "error", "-i", f, "-map", "0:v:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb,filter_units=remove_types=6-9", "-f", "framehash", "-hash", "md5", "-").stdout.decode(); return [r.split(",")[-1].strip() for r in q.splitlines() if r and r[0] != "#"]
 def frames():
     full, at = packets(FULL), 0; assert len(full) == TOTAL, (len(full), TOTAL)
     for n in ACTS: p = packets(film(n)); same = sum(a == b for a, b in zip(p, full[at:at + len(p)])); print(f"act {n}: frames {at}-{at + len(p) - 1}, {same} of {len(p)} identical"); assert same == len(p) == ACTS[n][1]; at += len(p)
-    t = sorted(float(x.strip(",")) for x in run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", FULL).stdout.decode().split()); d = np.diff(t); print(f"{len(t)} time stamps, first {t[0]:.4f} s, step {d.min() * 1000:.2f} to {d.max() * 1000:.2f} ms"); assert abs(d - 1 / FPS).max() < 1e-3
+    t = sorted(float(x.strip(",")) for x in run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", FULL).stdout.decode().split()); d = np.diff(t); print(f"{len(t)} time stamps, first {t[0]:.4f} s, step {d.min() * 1000:.2f} to {d.max() * 1000:.2f} ms"); assert abs(d - 1 / FPS).max() < 1e-3 and abs(t[0]) < 1e-3, "the picture starts late"
 def decode():
     a, b = (sys.argv[2:4] + ["0", str(TOTAL / FPS)])[:2]; q = run("ffmpeg", "-hide_banner", "-nostats", "-ss", a, "-to", b, "-i", FULL, "-vf", "scale=480:-2,blackdetect=d=0.03:pic_th=0.98,freezedetect=n=-68dB:d=0.4", "-f", "null", "-").stderr.decode(); L = q.splitlines()
     n = [x for x in L if "frame=" in x]; bad = [x for x in L if "rror" in x or "orrupt" in x or "nvalid" in x]; print(f"{a}-{b} s:", n[-1].strip() if n else "no frame line"); print("errors:", bad or 0); print("black:", [x.split("]")[-1].strip() for x in L if "black_start" in x] or 0); print("frozen:", [x.split("]")[-1].strip() for x in L if "freeze_" in x] or 0)
