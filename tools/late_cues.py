@@ -79,7 +79,7 @@ ACT[4] = dict(total=203.867, seed=11, drops=[(92.55, 0.40), (145.45, 0.40), (146
     # exactly as he is
     C(184.98, "sip", -17, dur=0.8), C(185.95, "sip", -22, dur=0.35), C(186.9, "cloth", -28), C(190.2, "breath_in", -26), C(190.6, "cloth", -20), C(190.72, "hand_soft", -18), C(190.95, "air_soft", -22), C(191.1, "breath_in", -24), C(191.68, "pop_soft", -25), C(192.42, "fridge_hum", -30, dur=0.6), C(192.48, "pop_soft", -25), C(193.23, "pop_soft", -25), C(194.4, "hand_soft", -25), C(197.42, "scuff", -20), C(197.7, "cloth", -27), C(198.75, "chime", -24), C(200.6, "cloth", -24), C(200.68, "air_soft", -25), C(201.5, "swell", -17, dur=1.6), C(201.55, "chime", -22), C(202.5, "air_soft", -19, dur=1.2), C(203.0, "breath_out", -23),
     ])
-ACT[5] = dict(total=133.7, seed=11, drops=[(20.65, 0.40), (46.70, 0.38), (131.20, 0.42)],
+ACT[5] = dict(total=133.7, seed=11, drops=[(20.65, 0.40), (46.70, 0.38), (131.37, 0.22)],
     rooms=((0, 14.15, "station"), (14.15, 15.2, "street"), (15.2, 22.4, "station"), (22.4, 26.65, "home"), (26.65, 42.2, "station"), (42.2, 43.85, "night"), (43.85, 57.15, "station"), (57.15, 68.15, "home"), (68.15, 78.2, "street"), (78.2, 97.9, "class"), (97.9, 115.05, "home"), (115.05, 116.2, "class"), (116.2, 131.5, "home"), (131.5, 133.7, "beach")),
     skip=(("impact_low", 0, 134),), shades=[dict(t0=30.6, t1=57.0, db=0.6, warm=0.6), dict(t0=57.2, t1=67.8, db=-1.2, warm=0.8), dict(t0=100.0, t1=104.0, db=0.8)],
     hand=[
