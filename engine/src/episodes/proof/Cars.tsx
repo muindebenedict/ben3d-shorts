@@ -16,3 +16,14 @@ export const CARS: Beat[] = [out("sedan_out", "sedan", 0, [["you", 1, "wheel_sid
   out("family_out", "suv", 4, [["father", 0, "wheel_side"], ["mother", 1], ["son", 2]], { look: [0, 1.05, 2.6], yaw: 14, dist: 4.6, near: true }), out("glass", "sedan", 5, [["father", 1, "wheel_side"], ["mother", 0]], { glass: true }, "#3f7fb5"),
   out("bus_out", "bus", 6, [["driver", 0, "wheel_side"], ["mother", 1], ["son", 2], ["elder", 3]], { look: [2.2, 1.75, 2.6], yaw: 8, pitch: 4, dist: 8 }), out("pickup_out", "pickup", 7, [["father", 1, "wheel_side"]], { look: [0.1, 1.15, 2.6], yaw: 6, dist: 4.4 })];
 export const ProofCars: React.FC = () => <Hybrid25DStage beats={CARS} cast={CAST} style="v2" shadowMode="crisp" fluid />;
+
+/** six seconds of driving: past the camera, inside over a bump, through the windscreen */
+const go = (type: T, x0: number, v: number) => ({ type, path: [{ t: 0, p: [x0, P[1], P[2]] as [number, number, number] }, { t: 2, p: [x0 + v * 2, P[1], P[2]] as [number, number, number] }] });
+const V1 = go("taxi", -4, 3.4), V3 = go("sedan", -5, 3), at = (x: number, y: number, yaw: number, dist: number) => K.lookAt3([x, y, 2.6], { yaw, pitch: 7, dist, fov: 34 }), seatX = K.VEHICLES3.sedan.seats[1];
+const glassCam = (x: number) => K.cam3.windscreen([x + seatX[0], P[1] + seatX[1], P[2]]).a;
+export const DRIVE: Beat[] = [
+  { ...S, id: "drive_by", from: 0, dur: 60, cam: { a: at(-3.6, 1.0, 14, 4.2), b: at(2.9, 1.0, 4, 3.9), ease: "linear" }, items: [{ kind: "vehicle3", lhd: true, hops: [1.1], ...V1 }], actors: [{ id: "you", mode: "stand", path: K.rideTrack({ ...V1, hops: [1.1] } as never, 1, { who: "you", cast: CAST }), keys: [{ t: 0, facing: 1, expr: "calm", arms: "wheel_side", stance: "drive" }, { t: 1.15, expr: "surprised" }] }] },
+  { set: "taxi_cabin3", light: K.LIGHT3.day_rich, setOpts: { speed: 5.4, bump: [0.7], brake: 1.6 }, id: "inside", from: 60, dur: 60, cam: { a: K.SPOT3.taxi_cabin3.wide, b: K.SPOT3.taxi_cabin3.wide, ease: "linear" }, actors: [{ id: "you", mode: "stand", bump: [0.7], path: [{ t: 0, p: [0, 0, 0] }], keys: [{ t: 0, facing: 1, expr: "calm", arms: "wheel_side", stance: "drive" }, { t: 0.74, expr: "surprised" }, { t: 1.3, expr: "content", arms: "wheel_one" }] }] },
+  { ...S, id: "glass_drive", from: 120, dur: 60, cam: { a: glassCam(-5), b: glassCam(1), ease: "linear" }, items: [{ kind: "vehicle3", lhd: true, col: "#3f7fb5", ...V3 }], actors: [{ id: "father", mode: "stand", path: K.rideTrack(V3 as never, 1, { who: "father", cast: CAST }), keys: [{ t: 0, facing: 1, expr: "calm", arms: "wheel_side", stance: "drive" }] }, { id: "mother", mode: "stand", path: K.rideTrack(V3 as never, 0, { who: "mother", cast: CAST }), keys: [{ t: 0, facing: 1, expr: "calm", arms: "relaxed", stance: "drive" }, { t: 0.9, expr: "content" }] }] },
+] as unknown as Beat[];
+export const ProofDrive: React.FC = () => <Hybrid25DStage beats={DRIVE} cast={CAST} style="v2" shadowMode="crisp" fluid />;

@@ -49,6 +49,26 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: "proof-look-${{ matrix.ver }}", path: look, retention-days: 30, if-no-files-found: error }
 
+  drive:
+    if: ${{ contains(github.ref_name, 'drive') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - run: |
+          set -euo pipefail; cd engine; a=$(( ${{ matrix.part }} * 60 ))
+          npx remotion render ProofDrive ../parts/d${{ matrix.part }}.mp4 --frames=$a-$(( a + 59 )) --scale=0.6667 --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=info | tail -3
+      - uses: actions/upload-artifact@v7
+        with: { name: "proof-drive-${{ matrix.part }}", path: parts, retention-days: 30, if-no-files-found: error }
+
   render:
     if: ${{ contains(github.ref_name, 'film') }}
     runs-on: ubuntu-24.04
