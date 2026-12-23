@@ -1,7 +1,6 @@
 // Hybrid25D v1 articulated 2D canvas puppet: analytic 2-bone IK (constant bone lengths, never stretched), outlined
 // tube limbs with rounded caps/joins, swappable outlined hands, held props, and the per-character draw pipeline.
 // Everything is drawn facing +x; facing -1 mirrors the whole canvas. Units: figure height H (px), y up from the feet.
-import { drawOnHead3, OnHead3 } from "./parts/onhead3";
 import { INK, SKIN, WORLD } from "./palette";
 import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } from "./metrics";
 import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT, mix as mixSkin } from "./face2d";
@@ -22,7 +21,7 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket" | HandShape3 | HandShape4;
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean; elbow?: number; short?: number; bias?: P2 /* where the elbow of a reaching arm hangs: x forward (front view: outward), y down */; aim?: number /* where the fingers point, in the frame of a figure that faces right (0 = forward, PI = backward, y down): the wrist bends, whatever the forearm does */; none?: boolean /* not drawn: the arm is behind somebody else (a hug) */; len?: number /* arm drawn longer (seat3.ts: up to a fifth, to reach the wheel) */ }; // elbow / short: only the fluid layer sets them (front view): 0 = elbow out and up, 1 = down and in; how far the forearm reaches to the camera // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean; elbow?: number; short?: number; bias?: P2 /* where the elbow of a reaching arm hangs: x forward (front view: outward), y down */; len?: number /* arm drawn longer (seat3.ts: up to a fifth, to reach the wheel) */ }; // elbow / short: only the fluid layer sets them (front view): 0 = elbow out and up, 1 = down and in; how far the forearm reaches to the camera // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 // wall 0..1 (front view): sole planted on a vertical wall; foot = [wall distance from the body axis, height]
 export type LegPose = { foot: P2; pitch?: number; wall?: number };
@@ -40,7 +39,7 @@ export type Pose2D = {
   armNear: ArmPose; armFar: ArmPose; legNear: LegPose; legFar: LegPose;
   face: FaceState; prop?: PropState; follow: { hair: number; tail: number };
   sneakerGlow?: number; gloves?: boolean;
-  only?: "hands" | "arm"; // "arm": the whole near arm (it goes round somebody who stands in front) // an extra card with nothing but the draped / grabbing hands: it lies in front of the thing they hold (Stage, pin.over)
+  only?: "hands"; // an extra card with nothing but the draped / grabbing hands: it lies in front of the thing they hold (Stage, pin.over)
   armsOver?: boolean; // hands in front of the face (rubbing eyes)
   packOff?: boolean; packDy?: number; // worn backpack: detached / bounce offset (figure heights, + up)
   ox?: number; // draws the whole figure shifted by ox (H units, along facing) on its canvas; the actor position compensates, so the feet stay put
@@ -51,7 +50,6 @@ export type Pose2D = {
   bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
   sh?: [number, number];      // fluid: near and far shoulder raised (+) or dropped (-), in H: breath, shrug, weight on one leg
   hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
-  onHead?: OnHead3[]; // kit 3: things that ride on the head (parts/onhead3.ts): pizza between the teeth, a spider on the hair
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -71,7 +69,7 @@ export type HeadCtx = { c: CanvasRenderingContext2D; a: number; b: number; k: nu
 export type LimbMotif = (c: CanvasRenderingContext2D, path: P2[], w: number, lw: number, seed: number) => void;
 export type CastDef = {
   id: string; name: string; scale: number; P: Proportions; face: FaceSpec;
-  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string; motif?: LimbMotif; trim?: boolean; hole?: string /* torn at the near knee: colour of the scrape */ }; hemY: number;
+  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string; motif?: LimbMotif; trim?: boolean }; hemY: number;
   drawTorsoBack?: (b: BodyCtx) => void; headBack?: (h: HeadCtx) => void; // back view (pose.back)
   drawTorso: (b: BodyCtx) => void; drawTorsoFront?: (b: BodyCtx) => void; drawBack?: (b: BodyCtx) => void;
   drawShoe: (c: CanvasRenderingContext2D, x: number, y: number, L: number, h: number, k: number, lw: number, pose: Pose2D, pitch: number) => void;
@@ -188,7 +186,7 @@ export function handPoint(cast: CastDef, pose: Pose2D, which: "near" | "far" = "
   const P = cast.P, k = pose.bodyK ?? viewK(pose.view), ws = cast.ws ?? 1, shW = P.shoulderW * ws * (1 - 0.32 * k), near = which === "near", hip: P2 = [0, -(pose.seatY ?? P.hipY) + pose.hipDrop];
   const shY = -P.shoulderY + pose.hipDrop + 0.012 - (pose.sh?.[near ? 0 : 1] ?? 0), s: P2 = [near ? lerp(-shW, -0.55 * shW, k) - 0.004 : lerp(shW, 0.75 * shW, k) + 0.004, shY], ap = near ? pose.armNear : pose.armFar, out = near ? -1 : 1;
   const { j, e } = armIK(s, [s[0] + (k < 0.2 ? out : 1) * ap.hand[0], s[1] - ap.hand[1]], P.upperArm, P.foreArm, ap, k, out, k < 0.2 ? [out, 0.35] : ap.elbowFwd ? [1, 0.12] : [-1, 0.35]), a = Math.atan2(e[1] - j[1], e[0] - j[0]);
-  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = ap.aim !== undefined ? handSide4(ap.shape, a + Lr, ap.aim - a - Lr, k < 0.2, near ? 1 : -1, false) : TURNS4.has(ap.shape) ? handSide4(ap.shape, a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
+  if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = TURNS4.has(ap.shape) ? handSide4(ap.shape, a + Lr, ap.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + Lr, s: 1 }, w = q.a - Lr, [u, v] = palmAt4(ap.shape), n = v * q.s; return toFigure(pose, cast, hip, e[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * 0.008, e[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * 0.008); }
   return toFigure(pose, cast, hip, e[0] + Math.cos(a) * P.hand * 0.5, e[1] + Math.sin(a) * P.hand * 0.5);
 }
 /** two bones whose elbow hangs toward `bias`. When the hand passes the line of the bias the elbow swings through the depth of the picture (both bones look shorter), so it never snaps from one side to the other */
@@ -201,7 +199,7 @@ export function aimPalm(cast: CastDef, pose: Pose2D, which: "near" | "far", T: P
   const X = pose.facing * T[0] - hip[0] - (pose.ox ?? 0) - (pose.hipX ?? 0), Y = -T[1] / pose.sy - hip[1]; let x = X * Math.cos(L) + Y * Math.sin(L), y = -X * Math.sin(L) + Y * Math.cos(L);
   if (b) { const SL = P.shoulderY - (pose.seatY ?? P.hipY), [sx, sy] = spinePt(b, SL, 1), dx = x - sx, dy = y - sy; x = dx * Math.cos(b) + dy * Math.sin(b); y = -dx * Math.sin(b) + dy * Math.cos(b) - SL; }
   const G: P2 = [hip[0] + x, hip[1] + y], span = P.upperArm + P.foreArm; let W: P2 = [...G], len = 1, miss = 9, best: [P2, number] = [W, 1], step = 0.8;
-  for (let i = 0; i < 40; i++) { const d = Math.hypot(W[0] - s[0], W[1] - s[1]) / span; len = Math.max(1, Math.min(max, d / 0.975)); const { j, e } = swing2(s, W, P.upperArm * len, P.foreArm * len, [ox * bias[0], bias[1]]), a = Math.atan2(e[1] - j[1], e[0] - j[0]), q = from.aim !== undefined ? handSide4(from.shape, a + L + b, from.aim - a - L - b, k < 0.2, near ? 1 : -1, false) : TURNS4.has(from.shape) ? handSide4(from.shape, a + L + b, from.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + L + b, s: 1 }, w = q.a - L - b, [u, v] = STYLE.hands ? palmAt4(from.shape) : [0.5, 0], n = v * q.s, off = STYLE.hands ? 0.008 : 0;
+  for (let i = 0; i < 40; i++) { const d = Math.hypot(W[0] - s[0], W[1] - s[1]) / span; len = Math.max(1, Math.min(max, d / 0.975)); const { j, e } = swing2(s, W, P.upperArm * len, P.foreArm * len, [ox * bias[0], bias[1]]), a = Math.atan2(e[1] - j[1], e[0] - j[0]), q = TURNS4.has(from.shape) ? handSide4(from.shape, a + L + b, from.rot ?? 0, k < 0.2, near ? 1 : -1, false) : { a: a + L + b, s: 1 }, w = q.a - L - b, [u, v] = STYLE.hands ? palmAt4(from.shape) : [0.5, 0], n = v * q.s, off = STYLE.hands ? 0.008 : 0;
     const E: P2 = [G[0] - (W[0] + (Math.cos(w) * u - Math.sin(w) * n) * P.hand + Math.cos(a) * off), G[1] - (W[1] + (Math.sin(w) * u + Math.cos(w) * n) * P.hand + Math.sin(a) * off)]; const off1 = Math.hypot(...E); if (off1 < miss) { miss = off1; best = [W, len]; } else step *= 0.7; if (off1 < 1e-4) break; W = [W[0] + E[0] * step, W[1] + E[1] * step]; } [W, len] = best;
   return { ...from, hand: [ox * (W[0] - s[0]), -(W[1] - s[1])], len, bias, elbow: undefined, short: undefined };
 }
@@ -231,7 +229,7 @@ let LAYER: HTMLCanvasElement | null = null;
 function bentLayer(c: CanvasRenderingContext2D, body: BodyCtx, f: (b: BodyCtx) => void, bend: number, L: number, shW: number, hem = 0) {
   const m = c.getTransform(), q = Math.max(0.2, Math.hypot(m.c, m.d)), H = body.H, hw = Math.max(0.3 * H, shW * 2.4), up = L * 1.32, dn = Math.max(0.05 * H, body.hemY - body.hip[1] + 0.09 * H), W = Math.ceil(2 * hw * q), HH = Math.ceil((up + dn) * q);
   if (!LAYER) LAYER = document.createElement("canvas"); if (LAYER.width < W) LAYER.width = W; if (LAYER.height < HH) LAYER.height = HH;
-  const l = LAYER.getContext("2d")!; l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, LAYER.width, LAYER.height); l.save(); l.setTransform(q, 0, 0, q, hw * q, up * q); l.translate(0, -body.hip[1]); (l as { h25mir?: boolean }).h25mir = !!STYLE.hands && m.a * m.d - m.b * m.c < 0; f({ ...body, c: l }); l.restore();
+  const l = LAYER.getContext("2d")!; l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, LAYER.width, LAYER.height); l.save(); l.setTransform(q, 0, 0, q, hw * q, up * q); l.translate(0, -body.hip[1]); f({ ...body, c: l }); l.restore();
   const N = Math.max(12, Math.ceil(HH / 5)), rh = HH / N, lap = Math.max(1.5, STYLE.hands ? (1.3 * hw * q * (Math.abs(bend) * (rh / q / L) + Math.abs(hem) * 0.2)) : 0); // rows from the hem up; each overlaps the one below, more so on a wide body that bends (no gaps at the edge)
   for (let i = N - 1; i >= 0; i--) { const y0 = i * rh, y1 = Math.min(HH, y0 + rh + lap), mid = (y0 + rh / 2) / q - up, u = -mid / L, [x, y] = spinePt(bend, L, u), a = bend * Math.max(0, Math.min(1, u));
     const s = u < 0 && hem ? Math.min(1, mid / (0.07 * H)) : 0, q2 = hem * s * s * (3 - 2 * s); // below the hips the cloth hangs down (hem = angle back to the vertical)
@@ -285,9 +283,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;
       c.beginPath(); c.moveTo(cx - uy * w2 * 0.55, cy + ux * w2 * 0.55); c.lineTo(cx + uy * w2 * 0.55, cy - ux * w2 * 0.55); ink(c, 0.013 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.5, cy + ux * w2 * 0.5); c.lineTo(cx + uy * w2 * 0.5, cy - ux * w2 * 0.5); ink(c, 0.013 * H, cast.pants.cuff); }
     if (STYLE.polish) crease(c, p0, fl ? softJoint(p0, j, e, 0.5) : j, e, P.limbW * H * ws, lw);
-    cast.pants.motif?.(c, leg, lW, lw, lp === pose.legNear ? 1 : 2);
-    if (cast.pants.hole && lp === pose.legNear) { const q = fl ? softJoint(p0, j, e, 0.5) : j, an = Math.atan2(e[1] - p0[1], e[0] - p0[0]) - Math.PI / 2, u = lW * 0.5; c.save(); c.translate(q[0] + 0.1 * lW, q[1] + 0.1 * lW); c.rotate(an); c.beginPath(); for (let i = 0; i <= 14; i++) { const w = (i / 14) * 6.283, rr = i % 2 ? 0.74 : 1.02; c.lineTo(Math.cos(w) * u * 0.74 * rr, Math.sin(w) * u * 1.0 * rr); } c.closePath(); c.fillStyle = SK; c.fill(); ink(c, lw * 0.8); for (const s of [-0.34, 0, 0.32]) { c.beginPath(); c.moveTo(-u * 0.3, s * u + u * 0.1); c.lineTo(u * 0.28, s * u - u * 0.06); ink(c, lw * 0.75, cast.pants.hole); } c.restore(); }
-    if (cutLeg) c.restore();
+    cast.pants.motif?.(c, leg, lW, lw, lp === pose.legNear ? 1 : 2); if (cutLeg) c.restore();
     if (wl > 0) { const sd = hx < 0 ? -1 : 1; c.save(); c.translate(lerp(e[0], sd * lp.foot[0] * H, wl), Y(lp.foot[1])); c.scale(sd, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lerp(lp.pitch ?? 0, Math.PI / 2, wl)); c.restore(); }
     else if (k < 0.2) { c.save(); c.translate(e[0], Y(lp.foot[1])); c.scale(hx < 0 ? -1 : 1, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lp.pitch ?? 0); c.restore(); } // front: feet splay outward
     else drawShoe(c, e[0], Y(lp.foot[1]), L, h, k, lw, pose, lp.pitch ?? 0);
@@ -328,7 +324,6 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       const dip = x >= C ? (1 - hb) * travel : dipC * (1 - 0.8 * Math.sin(Math.PI * clamp01((dr0 < 0.5 ? dr0 - (1 - C) / 2 : dr0 - (1 - C) / 2) / C)));
       dribTop = Yr + r * 0.95; ap = { ...ap, hand: [ap.hand[0], ap.hand[1] - dip / H] };
     }
-    if (ap.none) return;
     const { j, e, ang } = armPts(ap, s, outward);
     const hp: [number, number] = [e[0], e[1]];
     const hand = pose.gloves ? cast.glove ?? "#F2C744" : SK;
@@ -359,7 +354,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       c.save(); c.translate(px, py); c.rotate(rot); c.beginPath(); c.moveTo(L * 0.7 + w * 1.62, -sw); c.lineTo(x0 + sw, -sw); c.arc(x0 + sw, 0, sw, -Math.PI / 2, Math.PI / 2, true); c.lineTo(L * 0.7 + w * 1.62, sw); ink(c, lw * 0.7); c.restore();
     };
     pp("pre"); if (loopOn) drawTapeLoop(c, "back", j, H, lw, pose.tapeLoop);
-    if (pose.only === "hands") { if (!LIES_OVER4.has(ap.shape)) return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.aim !== undefined ? ap.aim - ang - Lr : ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
+    if (pose.only) { if (!LIES_OVER4.has(ap.shape)) return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
     const aw = P.armW * H * ws, fl = !!STYLE.fluid, path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
@@ -384,7 +379,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (ap.flat) { c.save(); c.translate(hx + outward * 0.024 * H, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
     else if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), both = pose.prop && !pose.prop.free && TWO_HAND3.has(pose.prop.kind), held = ap.shape === "fist" || ap.shape === "grip_prop", sh = held && (both || (!overIt && pr && WRAP3.has(pr.kind))) ? "palm" : held && overIt ? "wrap" : ap.shape === "grip_prop" && !pr ? "relaxed" /* nothing in it: an open hand */ : ap.shape;
       const up = sh === "fist" && Math.sin(ang + Lr + (ap.rot ?? 0)) < -0.3; // raised fists show their back
-      const q = handSide4(sh, ang + Lr, (ap.aim !== undefined ? ap.aim - ang - Lr : ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, P.hand * H, sh, lw * 0.9, hand, q.s, up || seenBack); }
+      const q = handSide4(sh, ang + Lr, (ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, P.hand * H, sh, lw * 0.9, hand, q.s, up || seenBack); }
     else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
     if (gripUnder || cradled || overIt) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head
@@ -394,7 +389,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
 
   // ---- draw order: far leg, far arm (profile), back layers, near leg, torso, arms, head, props/fx ----
   const upper = () => { c.translate(hip[0] + hipX, hip[1]); c.rotate(pose.lean + (cast.stoop ?? 0)); c.translate(-hip[0], -hip[1]); };
-  if (pose.only) { c.save(); upper(); toChest(); if (pose.only === "hands") drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); c.restore(); return; }
+  if (pose.only) { c.save(); upper(); toChest(); drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); c.restore(); return; }
   if (k >= 0.2) drawLeg(pose.legFar, hipFar);
   c.save(); upper();
   const farOver = atFace(cast, pose, "far"), nearOver = atFace(cast, pose, "near");
@@ -459,7 +454,6 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   drawFace(c, g, pose.face, cast.face); if (pose.face.fx) drawFaceFx(c, g, pose.face, lw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
-  if (pose.onHead) { const m = pose.headFlip ? -1 : 1; c.save(); c.scale(m, 1); for (const q of pose.onHead) drawOnHead3(c, a, b, kh, { ...g.mouth, x: g.mouth.x * m }, q, lw, pose.t); c.restore(); } // a head that glances back is mirrored: what it holds stays on its side
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
   drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
   c.restore();
