@@ -8,7 +8,7 @@ export type ArmPreset3 = "straw" /* a small drink under the chin, straw in the m
 const A = (x: number, y: number, shape: ArmPose["shape"] = "relaxed", rot = 0, o: Partial<ArmPose> = {}): ArmPose => ({ hand: [x, y], shape, rot, ...o });
 const REST = A(0.05, -0.235), RF = A(0.05, -0.235);
 export const ARMS3: Record<ArmPreset3, [ArmPose, ArmPose]> = {
-  straw: [A(-0.042, -0.076, "grip_prop", 0, { over: true }), REST], brush: [A(0.12, 0.05, "grip_prop", 0, { over: true }), REST], hold_point: [A(0.1, -0.11, "grip_prop"), A(0.2, 0.05, "point", -0.1)],
+  straw: [A(0.133, -0.026, "grip_prop", 0, { over: true }), REST], brush: [A(0.12, 0.05, "grip_prop", 0, { over: true }), REST], hold_point: [A(0.1, -0.11, "grip_prop"), A(0.2, 0.05, "point", -0.1)],
   stretch_up: [A(-0.2, 0.235, "splay", 0, { len: 1.12 }), A(0.2, 0.17, "splay", 0, { len: 1.12 })] /* wide: both hands clear of the head */, on_hips: [A(0.0, -0.165, "relaxed", 0.25), A(0.045, -0.165, "relaxed", 0.3, { elbowFwd: true })],
   hold_up: [REST, A(0.15, -0.01, "grip_prop")], hold_high: [REST, A(0.15, 0.18, "grip_prop")], hold_mouth: [A(0.16, 0.05, "grip_prop", -0.3, { over: true }), REST], hold_front_one: [A(0.2, -0.07, "grip_prop"), REST],
   hold_face: [A(0.16, 0.13, "grip_prop", 0, { over: true }), A(0.11, 0.11, "grip_prop", 0, { over: true, elbowFwd: true })], carry_low: [A(0.03, -0.24, "fist"), REST], carry_two: [A(0.15, -0.12, "grip_prop"), A(0.11, -0.13, "grip_prop")], pole_two: [A(0.12, -0.1, "grip_prop"), A(-0.055, 0.0, "grip_prop", 0, { over: true, elbowFwd: true })],
