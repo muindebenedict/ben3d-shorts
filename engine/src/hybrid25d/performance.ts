@@ -405,6 +405,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     armNear: an, armFar: af, legNear, legFar, face: fs, prop, follow: { hair: -fh, tail: -fh * 1.25 }, sneakerGlow: ramp("glow"), gloves: tr.gloves, ox: ox || undefined };
   if (inCar) { pose.headK = headK ?? viewK(view); pose.view = "side_profile"; }
   if (armsNow === "rub_eyes") pose.armsOver = true;
+  if (inCar && !tr.pack) pose.packOff = true; // nobody drives with a backpack on
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs

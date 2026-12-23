@@ -69,8 +69,8 @@ export const cam3 = {
   freezeOrbit: (at: V3, deg = 50, dur = 1.6, o: O = {}): CamTrack => { const key = (u: number) => frame(at, { size: "mls", angle: "low", lens: "wide", ...o, yaw: (o.yaw ?? -deg / 2) + deg * u }); return { a: key(0), b: key(1), ease: "linear", keys: [0.2, 0.4, 0.6, 0.8].map((u) => ({ t: u * dur, k: key(u * u * (3 - 2 * u)), ease: "linear" as const })) }; },
   // ---- vehicles ----
   carNose: (p: V3, yaw = 0, o: { port?: boolean; len?: number } = {}) => staticCam(lookAt3(add(p, [0, 0.75, 0]), { yaw: yaw + 28, pitch: 4, dist: (o.len ?? 4.3) * (o.port ? 1.55 : 1.05), fov: o.port ? 60 : 42 })), carSide: (p: V3, o: { port?: boolean; len?: number } = {}) => staticCam(lookAt3(add(p, [0, 0.85, 0]), { pitch: 2, dist: (o.len ?? 4.3) * (o.port ? 2.0 : 1.12), fov: o.port ? 58 : 40 })),
-  /** driver and passenger through the windscreen (p = seat centre, nose along +x) */
-  windscreen: (p: V3, o: { port?: boolean } = {}) => staticCam({ pos: add(p, [2.3, 0.62, 0]), look: add(p, [0, 0.42, 0]), fov: o.port ? 50 : 36 }),
+  /** driver and passenger through the windscreen, over the dash onto the hands (p = seat point between the front seats, nose along +x) */
+  windscreen: (p: V3, o: { port?: boolean } = {}) => staticCam({ pos: add(p, [2.45, 1.2, 0]), look: add(p, [0, 0.74, 0]), fov: o.port ? 50 : 36 }),
   wheel: (p: V3, o: { port?: boolean } = {}) => staticCam(lookAt3(p, { yaw: 24, pitch: 1, dist: 1.25, fov: o.port ? 58 : 44 })),
   // ---- energy ----
   /** heavy step / landing: one shake per time in `ts` */
