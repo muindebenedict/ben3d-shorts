@@ -82,7 +82,7 @@ export function buildCast(spec: CharacterSpec): CastDef {
   const needPx = Math.max(top, fxTop) * FIG_PX * scale + 14, extra = needPx > FOOT_Y ? Math.ceil((needPx - FOOT_Y) / 64) * 64 : 0;
   const def: CastDef = {
     id: spec.id, name: spec.name ?? spec.id, scale, P: Pp, face, hemY: Pp.hipY + hem, shape: A.shape, skin, ws, stoop: A.stoop, glove: tn.glove,
-    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff, ...(spec.legs?.shorts ? { shorts: tn.sock ?? "#FFFFFF" } : {}), ...(spec.legs?.side ? { side: spec.legs.side } : {}), ...(tn.kneeHole ? { hole: tn.kneeHole } : {}), ...(base.legMotif ? { motif: base.legMotif } : {}), ...(Pp.limbW / Pp.shoeH > 1.75 ? { trim: true } : {}) },
+    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff, ...(spec.legs?.shorts ? { shorts: tn.sock ?? "#FFFFFF" } : {}), ...(spec.legs?.side ? { side: spec.legs.side } : {}), ...(base.legMotif ? { motif: base.legMotif } : {}), ...(Pp.limbW / Pp.shoeH > 1.75 ? { trim: true } : {}) },
     canvasH: CANVAS_H + extra, footY: FOOT_Y + extra, top, ...(spec.cardW ? { canvasW: spec.cardW } : {}),
     drawBack: (b: BodyCtx) => { for (const o of ovs) o.back?.(b, pal); base.back?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, tn.backpack); } },
     drawTorso: (b: BodyCtx) => { base.torso(b, pal, fit); for (const o of ovs) o.torso?.(b, pal, fit); },

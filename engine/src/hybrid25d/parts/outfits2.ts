@@ -11,7 +11,7 @@ const T = (p: Pal, key: string, d: string) => p.tones[key] ?? d;
 const bw = (b: BodyCtx, f: Fit) => f.bot * b.H * (1 - 0.25 * b.k);
 const px0 = (b: BodyCtx) => 0.03 * b.H * b.k;
 /** lettering reads correctly even when the whole figure is mirrored (facing -1) */
-export const unmirror = (c: C2) => { const m = c.getTransform(); if (m.a * m.d - m.b * m.c < 0 || (c as { h25mir?: boolean }).h25mir === true) c.scale(-1, 1); }; // h25mir: the side canvas of a bent body that is laid down mirrored
+export const unmirror = (c: C2) => { const m = c.getTransform(); if (m.a * m.d - m.b * m.c < 0) c.scale(-1, 1); };
 const line = (c: C2, x0: number, y0: number, x1: number, y1: number, w: number, col?: string) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); ink(c, w, col); };
 const rib = (b: BodyCtx, col: string, stripe?: string, hemY = b.hemY) => { const { c, H, lw } = b; c.fillStyle = col; c.fillRect(-0.4 * H, hemY - 0.03 * H, 0.8 * H, 0.05 * H); if (stripe) { c.fillStyle = stripe; c.fillRect(-0.4 * H, hemY - 0.019 * H, 0.8 * H, 0.008 * H); } line(c, -0.4 * H, hemY - 0.03 * H, 0.4 * H, hemY - 0.03 * H, lw * 0.6); };
 
