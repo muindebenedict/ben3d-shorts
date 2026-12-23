@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-from scipy.signal import fftconvolve, resample
+from scipy.signal import fftconvolve, oaconvolve, resample
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audio_mix as A
 from audio_mix import SR, TAU, tt, noise, lp, hp, bp, fades, db
@@ -64,7 +64,7 @@ def note(ins, m, k=0):                                                # the near
     x = _SMP[q["f"]]; x = resample(x, int(x.shape[1] / 2 ** ((m - q["m"]) / 12)), axis=1); _NOTE[key] = (x / max(1e-9, A.short_rms(x.mean(0)))).astype(np.float32); return _NOTE[key]
 CHORDS = ((38, 45, 50), (43, 50, 55), (45, 52, 57), (43, 50, 53), (38, 45, 53), (36, 43, 52), (43, 50, 57), (45, 50, 52))   # slow, open, neither happy nor sad: fits any story
 def bed(dur, seed=0):
-    n = int((dur + 8) * SR); dry, send = np.zeros((2, n)), np.zeros((2, n)); b = 60 / 92; k = 0
+    n = int((dur + 8) * SR); dry, send = np.zeros((2, n), np.float32), np.zeros((2, n), np.float32); b = 60 / 92; k = 0; verb(np.zeros(64), 1.3, 0.22)
     def hit(ins, m, t, g, p=0.0, w=0.35):
         nonlocal k; k += 1; r = R("hit", seed, k); t += r.normal(0, 0.009)
         if 0 <= t < dur: x = note(ins, m, k); x = np.stack([lp(c, 2600 if ins == "mallet" else 1500, 1) for c in x]) * pan(np.ones(1), p) * db(g + r.normal(0, 1.1)); put(dry, x, t); put(send, x, t, w)
@@ -80,12 +80,20 @@ def bed(dur, seed=0):
         if r.random() < 0.35: hit("pizz", c[pick(0, 1)] + (12 if c[0] < 38 else 0), T + pick(3, 3.5) * b, -5.0, -0.1)
         if r.random() < 0.62:
             s = pick(0.5, 1, 2, 2.5); ms = pick((62, 65), (65, 62, 60), (57, 60), (60, 62, 57), (62,), (64, 62)); [hit("mallet", m, T + (s + z * pick(0.5, 0.5, 1)) * b, -4.5 - 1.2 * z, 0.28, 0.6) for z, m in enumerate(ms)]
-    x = dry[:, :n] + verb(send, 1.3, 0.22)[:, :n] - send; m = int(dur * SR); x = np.stack([hp(c, 45) for c in x[:, :m]]); x = level(x); r = np.random.default_rng(7)
-    air = [lp(bp(r.standard_normal(m), 90, 600), 500, 1) for _ in (0, 1)]; air = np.stack(air); air /= np.sqrt(np.mean(A.weigh(air.mean(0)) ** 2)); return level(x + db(-21.0) * air)                     # the air keeps the floor alive between two notes
+    m = int(dur * SR); _SMP.clear(); _NOTE.clear(); x = np.empty((2, m), np.float32)
+    for c in (0, 1): q = oaconvolve(send[c].astype(np.float64), _IR[(1.3, 3200, 3)][c])[:n]; q *= 0.22; q += dry[c]; x[c] = hp(q, 45)[:m]; del q
+    dry = send = None; x = level(x); r = np.random.default_rng(7); air = np.empty((2, m), np.float32)
+    for c in (0, 1): air[c] = lp(bp(r.standard_normal(m), 90, 600), 500, 1)
+    air *= db(-21.0) / np.sqrt(np.mean(A.weigh(air.mean(0)) ** 2)); air += x; del x; return level(air)                     # the air keeps the floor alive between two notes
+# long films on a small computer: big arrays are 32 bit, worked on in place and let go as soon as they are used (the sound is the same to 16 bit)
 def level(x):                                                         # same loudness from start to end (1.5 s window), no single note jumps out
-    w = A.weigh(x.mean(0)); n = SR // 20; e = w[:len(w) // n * n].reshape(-1, n) ** 2; e = np.sqrt(gaussian_filter1d(e.mean(1), 24, mode="nearest")); g = 1 / np.maximum(e, 0.15 * e.max()); return tame(x * np.interp(np.arange(x.shape[1]), (np.arange(len(g)) + 0.5) * n, g))
+    w = A.weigh(x.mean(0)); n = SR // 20; e = w[:len(w) // n * n].reshape(-1, n) ** 2; e = np.sqrt(gaussian_filter1d(e.mean(1), 24, mode="nearest")); g = 1 / np.maximum(e, 0.15 * e.max()); del w; h = np.interp(np.arange(x.shape[1]), (np.arange(len(g)) + 0.5) * n, g).astype(np.float32)
+    for c in x: c *= h
+    return tame(x)
 def tame(x, top=2.4):
-    e = gaussian_filter1d(maximum_filter1d(np.abs(x).max(0)[::48], 9), 6); g = np.minimum(1, (top / np.maximum(e, 1e-9)) ** 0.7); return x * np.interp(np.arange(x.shape[1]), np.arange(len(g)) * 48, g)
+    e = gaussian_filter1d(maximum_filter1d(np.abs(x).max(0)[::48], 9), 6); g = np.minimum(1, (top / np.maximum(e, 1e-9)) ** 0.7); h = np.interp(np.arange(x.shape[1]), np.arange(len(g)) * 48, g).astype(np.float32)
+    for c in x: c *= h
+    return x
 def saw(f, n, r): ph = np.cumsum(f * (1 + 0.0011 * drift(n, int(r.integers(1 << 30)), 0.7))) / SR + r.random(); return 2 * (ph - np.floor(ph)) - 1
 def boom(r): t = tt(1.2); f = 46 + 36 * np.exp(-t * 26); return fades(norm(np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t * 4) + 0.42 * np.sin(TAU * np.cumsum(f * 2.6) / SR) * np.exp(-t * 8) + 0.22 * lp(r.standard_normal(len(t)), 420) * np.exp(-t * 22)), 0.005, 0.3)
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -209,10 +217,12 @@ def ride(on, talk, pause):                                           # side-chai
     return gaussian_filter1d(out, 3)
 def curve(g, n): return np.interp(np.arange(n) / SR * FR, np.arange(len(g)), g)
 
-def load2(path, a=0.0, d=None):
-    x = np.frombuffer(A.ff("-v", "error", *(["-ss", str(a)] if a else []), *(["-t", str(d)] if d else []), "-i", str(path), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-").stdout, np.float32); return x.reshape(-1, 2).T.astype(np.float64)
+def load2(path, a=0.0, d=None, kind=np.float64):
+    x = np.frombuffer(A.ff("-v", "error", *(["-ss", str(a)] if a else []), *(["-t", str(d)] if d else []), "-i", str(path), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-").stdout, np.float32); return x.reshape(-1, 2).T.astype(kind)
 def save2(path, x):
-    Path(path).parent.mkdir(parents=True, exist_ok=True); d = np.random.default_rng(0).random((2, x.shape[1])); wavfile.write(str(path), SR, np.clip(np.round(x * 32767 + d[0] - d[1]), -32768, 32767).astype(np.int16).T)
+    Path(path).parent.mkdir(parents=True, exist_ok=True); n = x.shape[1]; out = np.empty((n, 2), np.int16); a, b = np.random.default_rng(0), np.random.default_rng(0); b.bit_generator.advance(n)   # the same dither as one big draw
+    for i in range(0, n, SR * 10): y = x[:, i:i + SR * 10]; out[i:i + SR * 10] = np.clip(np.round(y * 32767.0 + a.random(y.shape[1]) - b.random(y.shape[1])), -32768, 32767).astype(np.int16).T
+    wavfile.write(str(path), SR, out)
 def limit2(x, ceil):
     from scipy.ndimage import minimum_filter1d
     n = int(0.005 * SR) | 1; g = np.minimum(1, ceil / np.maximum(1e-9, np.abs(x).max(0))); g = minimum_filter1d(g, 2 * n + 1); w = np.hanning(n + 2)[1:-1]; return x * fftconvolve(np.pad(g, n, mode="edge"), w / w.sum(), "same")[n:-n]
@@ -226,33 +236,35 @@ def master2(path, x, lufs, ceil):
 
 # ---------- commands ----------
 def build(v, plan):
-    total = float(plan.get("total") or len(v) / SR); n = int(round(total * SR)); v = np.pad(v, (0, max(0, n - len(v))))[:n]; has = np.abs(v).max() > 1e-6; ref = A.voice_level(v) if has else 0.1; on = speech_mask(v, ref) if has else np.zeros(int(total * FR), bool); low, fx = np.zeros((2, n)), np.zeros((2, n)); B, m = plan.get("bed", True), plan.get("music")
+    total = float(plan.get("total") or len(v) / SR); n = int(round(total * SR)); v = np.pad(v, (0, max(0, n - len(v))))[:n]; has = np.abs(v).max() > 1e-6; ref = A.voice_level(v) if has else 0.1; on = speech_mask(v, ref) if has else np.zeros(int(total * FR), bool); low, fx = None, np.zeros((2, n), np.float32); B, m = plan.get("bed", True), plan.get("music")
     if m:
         if not (m.get("credit") and m.get("licence")): sys.exit(f"music {m.get('file')}: needs 'credit' and 'licence' (who made it, under which licence)")
-        x = load2(m["file"], m.get("from", 0), total); reps = [x] if x.shape[1] >= n else [x] * (n // x.shape[1] + 1); x = np.concatenate(reps, 1)[:, :n]; low = level(np.stack([hp(c, 40) for c in x])) * db(m.get("gain_db", 0))
-    elif B: o = B if isinstance(B, dict) else {}; low = bed(total, o.get("seed", 0)) * db(o.get("gain_db", 0))
-    low = low[:, :n]; t = np.arange(n) / SR; low = low * np.clip(t / 0.25, 0, 1) * np.clip((total - t) / 1.2, 0, 1)
-    for s in plan.get("shades", []): u = np.clip(np.minimum((t - s["t0"]) / 1.2 + 0.5, (s["t1"] - t) / 1.2 + 0.5), 0, 1); u = u * u * (3 - 2 * u); w = u * s.get("warm", 0); low = (low * (1 - w) + w * 1.15 * np.stack([lp(c, 420, 1) for c in low])) * db(float(np.clip(s.get("db", 0), -3, 2)) * u)
+        x = load2(m["file"], m.get("from", 0), total); reps = [x] if x.shape[1] >= n else [x] * (n // x.shape[1] + 1); x = np.concatenate(reps, 1)[:, :n]; low = level(np.stack([hp(c, 40) for c in x]).astype(np.float32)) * np.float32(db(m.get("gain_db", 0)))
+    elif B: o = B if isinstance(B, dict) else {}; low = bed(total, o.get("seed", 0)); low *= db(o.get("gain_db", 0))
+    low = np.zeros((2, n), np.float32) if low is None else low[:, :n]; t = np.arange(n) / SR; low *= np.clip(t / 0.25, 0, 1).astype(np.float32); low *= np.clip((total - t) / 1.2, 0, 1).astype(np.float32)
+    for s in plan.get("shades", []):
+        u = np.clip(np.minimum((t - s["t0"]) / 1.2 + 0.5, (s["t1"] - t) / 1.2 + 0.5), 0, 1); u = u * u * (3 - 2 * u); w = u * s.get("warm", 0); f = db(float(np.clip(s.get("db", 0), -3, 2)) * u)
+        for c in low: y = lp(c, 420, 1); y *= w * 1.15; y += c * (1 - w); y *= f; c[:] = y; del y
     talk, count = close(on, 0.12), {}
     for c in sorted(plan.get("cues", []), key=lambda c: c["time_sec"]):
         k = c["sfx_type"]; count[k] = count.get(k, 0) + 1; x = cue(k, count[k], c.get("dur"), c.get("raw", False)); at = c["time_sec"] - (c.get("dur", 0.9) if k == "swell" else 0.006); q = talk[int(max(0, at) * FR):int((at + 0.15) * FR) + 1]; g = c.get("gain_db", LEVEL["cue"]) + (LEVEL["cue_talk"] if len(q) and q.mean() > 0.5 and k != "swell" else 0); put(fx, x * pan(np.ones(1), c.get("pan", 0.0)), at, db(g))
     gm = ride(on, LEVEL["bed_talk"], LEVEL["bed_pause"]); hole = np.zeros(len(gm))
     for d in plan.get("drops", []): hole[max(0, int(d["t"] * FR)):int((d["t"] + d["d"]) * FR)] = 1
-    w = np.hanning(9)[1:-1]; hs = np.convolve(np.pad(hole, 6, mode="edge"), w / w.sum(), "same")[6:-6]; low *= db(curve(gm, n)) * (1 - curve(hs, n)); st = dict(voice=np.stack([v, v]), bed=low * ref, fx=fx * ref)
+    w = np.hanning(9)[1:-1]; hs = np.convolve(np.pad(hole, 6, mode="edge"), w / w.sum(), "same")[6:-6]; low *= (db(curve(gm, n)) * (1 - curve(hs, n)) * ref).astype(np.float32); fx *= np.float32(ref); v = v.astype(np.float32); st = dict(voice=np.stack([v, v]), bed=low, fx=fx)
     if plan.get("rooms"):
-        am = np.zeros((2, n))
+        am = np.zeros((2, n), np.float32)
         for i, q in enumerate(plan["rooms"]):
             a, z = max(0.0, q["t0"] - 0.2), min(total, q["t1"] + 0.3); x = room(q["kind"], z - a, i); u = np.arange(x.shape[1]) / SR; e = np.sin(np.pi / 2 * np.clip(np.minimum((u + (0.5 if a == 0 else 0)) / 0.5, (z - a - u) / 0.5), 0, 1)); put(am, x * e, a, db(q.get("gain_db", 0)))
-        st["room"] = am * db(curve(ride(on, LEVEL["room_talk"], LEVEL["room_pause"]), n)) * (1 - curve(hs, n)) * ref
+        am *= (db(curve(ride(on, LEVEL["room_talk"], LEVEL["room_pause"]), n)) * (1 - curve(hs, n)) * ref).astype(np.float32); st["room"] = am
     return st, ref, on
 def mix(a):
-    plan = json.loads(Path(a.plan).read_text("utf8")); v = A.load(a.voice) if a.voice else np.zeros(int(plan["total"] * SR)); st, ref, on = build(v, plan); x = sum(st.values()); i, pk = master2(a.out, x, a.lufs, a.ceil)
+    plan = json.loads(Path(a.plan).read_text("utf8")); v = A.load(a.voice) if a.voice else np.zeros(int(plan["total"] * SR)); st, ref, on = build(v, plan); x = np.zeros_like(st["voice"]); [np.add(x, y, out=x) for y in st.values()]; top = max(1.0, float(np.abs(x).max()))
     if a.stems:
-        k = db(-3) / max(1.0, np.abs(x).max())
-        for q, y in st.items(): save2(Path(a.stems) / f"{q}.wav", y * k)
+        for q in list(st): y = st.pop(q); y *= np.float32(db(-3) / top); save2(Path(a.stems) / f"{q}.wav", y); del y
+    i, pk = master2(a.out, x, a.lufs, a.ceil)
     m = plan.get("music"); print(f"{a.out}: {x.shape[1] / SR:.2f}s, one background{' (' + m['file'] + ')' if m else ''}, {len(plan.get('cues', []))} effects, {len(plan.get('drops', []))} silences, {i:.1f} LUFS, true peak {pk:.1f} dBTP" + (f"\n  credit: {m['credit']} ({m['licence']})" if m else ""))
 def check(a):
-    plan = json.loads(Path(a.plan).read_text("utf8")); S = {k: load2(Path(a.stems) / f"{k}.wav") for k in ("voice", "bed", "fx", *(["room"] if plan.get("rooms") else []))}; v = S["voice"].mean(0); has = np.abs(v).max() > 1e-5; ref = A.voice_level(v) if has else 0.1; n = SR // 20; F = lambda x: 20 * np.log10(np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1)) / ref + 1e-9); W = lambda k: F(A.weigh(S[k].mean(0))); bad = []
+    plan = json.loads(Path(a.plan).read_text("utf8")); S = {k: load2(Path(a.stems) / f"{k}.wav", kind=np.float32) for k in ("voice", "bed", "fx", *(["room"] if plan.get("rooms") else []))}; v = S["voice"].mean(0); has = np.abs(v).max() > 1e-5; ref = A.voice_level(v) if has else 0.1; n = SR // 20; F = lambda x: 20 * np.log10(np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1)) / ref + 1e-9); W = lambda k: F(A.weigh(S[k].mean(0))); bad = []
     all_ = F(A.weigh(sum(S.values()).mean(0))); drops = plan.get("drops", []); T = np.arange(len(all_)) / 20 + 0.025; inn = np.zeros(len(T), bool)
     for d in drops: inn |= (T > d["t"] - 0.08) & (T < d["t"] + d["d"] + 0.15)
     q = run = 0
