@@ -461,7 +461,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   cast.headExtra?.(hctx);
   if (pose.onHead) { const m = pose.headFlip ? -1 : 1; c.save(); c.scale(m, 1); for (const q of pose.onHead) drawOnHead3(c, a, b, kh, { ...g.mouth, x: g.mouth.x * m }, q, lw, pose.t); c.restore(); } // a head that glances back is mirrored: what it holds stays on its side
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
-  drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
+  drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.headFlip ? -pose.facing : pose.facing);
   c.restore();
   if (pose.coat) drawFoamBody(c, neck as P2, shNear, shFar, H, lw, pose.coat.k);
   if (pose.armsOver) { drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); } else { if (nearOver) drawArm(pose.armNear, shNear, -1, true); if (farOver) drawArm(pose.armFar, shFar, 1, false); }
