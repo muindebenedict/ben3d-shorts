@@ -53,6 +53,7 @@ export type ActorTrack = {
   speech?: Speech3;           // kit 3: word times drive mouth, brows, blinks, nods and gestures (speech3.ts); replaces `talk`
   carYaw?: number;            // stance "drive": the way the car points (rad, as the item's yaw); default along +x, or -x with facing -1
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
+  pageTurns?: number[];       // kit 3 book: a page goes over at these times
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
@@ -383,7 +384,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.prop === "scrap" || tr.prop === "sam_notebook") prop = { kind: tr.prop, hand: "near" };
   if (tr.prop === "groceries") prop = { kind: "groceries", hand: "near" };
   if (tr.prop === "brick_bag") prop = { kind: "brick_bag", hand: "near", rot: 0.09 * Math.sin(2 * Math.PI * 0.8 * t) }; // heavy pendulum
-  if (isProp3(tr.prop)) prop = { kind: tr.prop, hand: tr.propHand ?? (FAR_ARM3.has(HOLD3[tr.prop]) ? "far" : "near"), rot: tr.propRot ?? 0 };
+  if (isProp3(tr.prop)) prop = { kind: tr.prop, hand: tr.propHand ?? (FAR_ARM3.has(HOLD3[tr.prop]) ? "far" : "near"), rot: tr.propRot ?? 0, ...(tr.pageTurns ? { turn: tr.pageTurns.reduce((a, q) => (t >= q && t <= q + 0.42 ? smooth((t - q) / 0.42) : a), -1) } : {}) };
   if (tr.propOff !== undefined && t >= tr.propOff) prop = undefined;
   // follow-through: hair tuft / scarf / ribbon / drawstrings respond to body travel + hip motion
   const drive = (s: number) => { const p = pathAt(tr.path, s); return (p[0] * 0.6 + p[2] * 0.4) * facing; };

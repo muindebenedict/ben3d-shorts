@@ -30,7 +30,7 @@ export const LEADS: Cell[] = [
   { id: "brick", name: "Officer Brick", sub: "big, heavy, tired", key: { expr: "exhausted", arms: "hips" } },
   { id: "bean", name: "Officer Bean", sub: "small, quick, juice box", key: { expr: "smug", arms: "hold_front_one" }, tr: { prop: "juice_box" } },
   { id: "nora", name: "Nora", sub: "big sister", key: { expr: "smug", arms: "hips" } },
-  { id: "okoro", name: "Mr. Okoro", sub: "geography", key: { expr: "deadpan", arms: "read_two", look: [0, 0.6] }, tr: { prop: "book" } },
+  { id: "okoro", name: "Mr. Okoro", sub: "geography", key: { expr: "deadpan", arms: "read_book", look: [0.2, 0.8] }, tr: { prop: "book" } },
   { id: "bath_man", name: "Bathtub man", sub: "still holding the shampoo", key: { expr: "content", arms: "hold_front_one" }, tr: { prop: "shampoo" } }];
 export const OTHERS: Cell[] = [
   { id: "half_groom", name: "Groom", sub: "half a haircut", key: { expr: "sheepish", view: "front" } }, { id: "bride", name: "Bride", sub: "left side only", key: { expr: "deadpan", arms: "hold_front_one" }, tr: { prop: "bouquet" } }, { id: "photographer", name: "Photographer", sub: "wedding", key: { expr: "calm", arms: "hold_face" }, tr: { prop: "camera" } },

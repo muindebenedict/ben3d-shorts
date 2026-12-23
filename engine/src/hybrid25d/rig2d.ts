@@ -9,6 +9,7 @@ import { P2, ink, fillInk, tube, fillet, taperTube, headOf, ik2 } from "./draw";
 import { drawFaceFx, drawHeadFx3 } from "./face3";
 import { drawHand3, isHand3, HandShape3 } from "./hands3";
 import { drawProp, PropKind } from "./parts/props";
+import { TWO_HAND3 } from "./parts/props3";
 import { STYLE } from "./style";
 import { drawStateMark, StateMark } from "./parts/face2";
 import { drawFoamBody, drawFoamHead, drawSock, drawTapeLoop } from "./parts/finale";
@@ -26,6 +27,9 @@ export type LegPose = { foot: P2; pitch?: number; wall?: number };
 export type PropState = { kind: PropKind; hand?: "near" | "far"; free?: P2; rot?: number; spin?: number; pour?: number;
   dribble?: number;   // basketball bounce phase 0..1 (0/1 = in the hand, 0.5 = floor contact)
   catchU?: number;   // basketball gather after a dribble: 1 = ball still under the palm (hand on top), 0 = held up in the hand
+  far?: P2;          // kit 3 things held with two hands: the far palm seen from the near one (H units, x forward, y down), set by the rig
+  turn?: number;     // kit 3 book: a page on its way over, 0..1
+  flip?: boolean;    // kit 3 book: the figure is mirrored (set by the rig), printed words are turned back
   toFar?: number };  // basketball: 0..1 hands the ball over to the far (forward) hand: a raised shot is released outside the face
 export type Pose2D = {
   view: View; facing: 1 | -1; t: number;
@@ -313,6 +317,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
       const tf = pr.kind === "basketball" ? clamp01(pr.toFar ?? 0) : 0;
       if (tf > 0 && isNear) { const f = armPts(pose.armFar, shFar, 1); px = lerp(px, f.e[0] + Math.cos(f.ang) * P.hand * H * 0.45, tf); py = lerp(py, f.e[1] + Math.sin(f.ang) * P.hand * H * 0.45 - up, tf); }
       if (cu > 0) { px = lerp(px, hp[0] + bR * 0.12, cu); py = lerp(py, hp[1] + bR * 0.95, cu); } // catch: the palm on top draws the ball up into the hold
+      if (isNear && TWO_HAND3.has(pr.kind)) { const f = armPts(pose.armFar, shFar, 1); drawProp(c, { ...pr, flip: pose.facing < 0, far: [(f.e[0] + Math.cos(f.ang) * P.hand * H * 0.45 - px) / H, (f.e[1] + Math.sin(f.ang) * P.hand * H * 0.45 - py) / H] }, px, py, H, lw, pose.t, side, ang); return; }
       if (pr.kind !== "wrench" || side !== "post") { drawProp(c, pr, px, py, H, lw, pose.t, side, ang); return; }
       // wrench: the open jaw is cut as a real U slot (no pale filler dot on the tip) and inked along the bite
       const L = 0.2 * H, w = 0.022 * H, rot = pr.rot ?? -1.2, x0 = L * 0.7 + w * 0.45, sw = w * 0.32;
