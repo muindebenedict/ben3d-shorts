@@ -1,1 +1,1 @@
-{ "act": 2, "comp": "LateAct2", "total": 3366, "chunks": 16 }
+{ "act": 2, "comp": "LateAct2", "total": 3366, "chunks": 16, "rerender": "all" }

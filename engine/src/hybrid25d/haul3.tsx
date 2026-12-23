@@ -71,16 +71,17 @@ const Alarm: React.FC<ItemProps> = ({ it, t }) => { const o = it as Haul3, col: 
 registerItem("alarm3", Alarm);
 
 // ---------- big pieces that travel with whoever sits on them ----------
-export type Piece4 = "toilet" | "kitchen_chair";
-const HAUL: Record<Piece4, { w: number; d: number; make: (b: B) => void }> = {
-  /** front = +z, seat 0.43 m high, the tank behind it, a bit of the bathroom floor still under it and the roll on the tank */
-  toilet: { w: 0.78, d: 0.95, make: (b) => { const w = mat("#FFFFFF", { gloss: 100, reflect: 0.1 }), sh = mat("#DDE8F0", { gloss: 80 }), ch = chrome(), wd = mat("#C98A50", { gloss: 60 });
+export type Piece4 = "toilet" | "toilet_home" | "kitchen_chair";
+const toilet = (b: B, torn: boolean) => { const w = mat("#FFFFFF", { gloss: 100, reflect: 0.1 }), sh = mat("#DDE8F0", { gloss: 80 }), ch = chrome(), wd = mat("#C98A50", { gloss: 60 });
     b.geo(w, lathe([[0.02, 0.05], [0.17, 0.05], [0.175, 0.09], [0.13, 0.16], [0.12, 0.22], [0.17, 0.32], [0.205, 0.385], [0.2, 0.4], [0.02, 0.4]]), [0, 0, 0.08], Y0, [1, 1, 1.22]); b.geo(w, rbox(0.26, 0.34, 0.3, 0.06, 5), [0, 0.22, -0.2]); b.geo(sh, cyl(0.15, 0.13, 0.02, 30), [0, 0.396, 0.09], Y0, [1, 1, 1.22]); b.geo(wd, new THREE.TorusGeometry(0.172, 0.036, 12, 44).rotateX(PI / 2), [0, 0.415, 0.09], Y0, [1, 0.62, 1.2]);
     b.geo(wd, rbox(0.38, 0.44, 0.03, 0.1, 6), [0, 0.66, -0.17], [-0.12, 0, 0]); b.geo(w, rbox(0.46, 0.4, 0.2, 0.045, 5), [0, 0.68, -0.33]); b.geo(w, rbox(0.5, 0.05, 0.24, 0.022, 4), [0, 0.9, -0.33]); strut(b, ch, [-0.17, 0.79, -0.22], [-0.17, 0.79, -0.2], 0.03); b.geo(ch, rbox(0.1, 0.02, 0.018, 0.007), [-0.135, 0.785, -0.2], [0, 0, -0.16]);
     // roll and a little plant on the tank
     b.geo(mat("#FFFDF6"), cyl(0.056, 0.056, 0.1, 26), [0.14, 0.975, -0.33]); b.geo(mat("#C9A98A"), cyl(0.02, 0.02, 0.103, 16), [0.14, 0.976, -0.33]); b.geo(paintM("#F2A33E"), cyl(0.04, 0.032, 0.06), [-0.13, 0.955, -0.33]); K.canopyRaw(b, [-0.13, 1.03, -0.33], [0.06, 0.055, 0.05], 9, 0.09, 5);
     // the bit of floor it was standing on, and the pipe
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { if ((i === 0 && j === 2) || (i === 2 && j === 0)) continue; b.geo(paintM((i + j) % 2 ? "#6FB9C4" : "#F4FAFA"), rbox(0.215, 0.036, 0.215, 0.006), [-0.22 + i * 0.22, 0.03, -0.22 + j * 0.22]); } b.geo(mat("#A89C90"), rbox(0.6, 0.02, 0.6, 0.008), [0, 0.008, 0.0]); b.geo(ch, tube([[0.12, 0.3, -0.36], [0.24, 0.28, -0.4], [0.33, 0.2, -0.38], [0.36, 0.12, -0.33]], 0.018, 22, 9), Y0); b.geo(mat("#5FB2D8", { gloss: 100 }), sph(0.014), [0.365, 0.09, -0.32], Y0, [0.8, 1.4, 0.8]); } },
+    if (torn) { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { if ((i === 0 && j === 2) || (i === 2 && j === 0)) continue; b.geo(paintM((i + j) % 2 ? "#6FB9C4" : "#F4FAFA"), rbox(0.215, 0.036, 0.215, 0.006), [-0.22 + i * 0.22, 0.03, -0.22 + j * 0.22]); } b.geo(mat("#A89C90"), rbox(0.6, 0.02, 0.6, 0.008), [0, 0.008, 0.0]); b.geo(ch, tube([[0.12, 0.3, -0.36], [0.24, 0.28, -0.4], [0.33, 0.2, -0.38], [0.36, 0.12, -0.33]], 0.018, 22, 9), Y0); b.geo(mat("#5FB2D8", { gloss: 100 }), sph(0.014), [0.365, 0.09, -0.32], Y0, [0.8, 1.4, 0.8]); } }
+const HAUL: Record<Piece4, { w: number; d: number; make: (b: B) => void }> = {
+  /** front = +z, seat 0.43 m high, the tank behind it, a bit of the bathroom floor still under it and the roll on the tank */
+  toilet: { w: 0.78, d: 0.95, make: (b) => toilet(b, true) }, /** still in its bathroom */ toilet_home: { w: 0.6, d: 0.95, make: (b) => toilet(b, false) },
   /** wooden kitchen chair, front = +z, seat 0.46 m */
   kitchen_chair: { w: 0.56, d: 0.56, make: (b) => { const g = paintM("#4FB37C", { gloss: 50 }), g2 = paintM("#6CC893", { gloss: 50 }); b.geo(g2, rbox(0.46, 0.05, 0.44, 0.022, 4), [0, 0.445, 0]); b.geo(mat("#E8604C"), rbox(0.4, 0.035, 0.38, 0.018, 4), [0, 0.483, 0.005]); for (const sx of [-1, 1]) { strut(b, g, [sx * 0.19, 0.43, 0.18], [sx * 0.21, 0.005, 0.21], 0.042, true); strut(b, g, [sx * 0.19, 0.43, -0.18], [sx * 0.21, 0.005, -0.23], 0.042, true); strut(b, g, [sx * 0.19, 0.44, -0.19], [sx * 0.2, 0.98, -0.25], 0.042, true); strut(b, g2, [sx * 0.2, 0.18, 0.19], [sx * 0.2, 0.18, -0.21], 0.024, true); } for (const [y, z] of [[0.66, -0.215], [0.8, -0.23]]) b.geo(g2, rbox(0.38, 0.05, 0.022, 0.01), [0, y, z]); b.geo(g2, rbox(0.46, 0.1, 0.034, 0.016, 4), [0, 0.95, -0.247]); } },
 };
