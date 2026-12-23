@@ -114,7 +114,7 @@ export function antiTwin(n: number, seed = 1, pool: string[] = CROWD, avoid: str
 }
 
 // ---------------------------------------------------------------- crowd poses ----------------------------------------------------------------
-export type CrowdPose = "stand_idle" | "stand_watch" | "sit_bleacher" | "scatter_react" | "scared" | "walk_pass" | "cheer_hands_up" | "back_view" | "back_cheer" | "judge_react" | "film" | "sit_desk" | "gossip" | "stare_desk" | "carry_walk" | "carry_pant" | "sit_ride" | "lounge";
+export type CrowdPose = "stand_idle" | "stand_watch" | "sit_bleacher" | "scatter_react" | "scared" | "walk_pass" | "cheer_hands_up" | "back_view" | "back_cheer" | "judge_react" | "film" | "sit_desk" | "gossip" | "stare_desk" | "carry_walk" | "carry_pant" | "sit_ride" | "lounge" | "sit_watch" | "lounge_watch";
 type PoseDef = { mode?: "stand" | "walk" | "run"; stance?: Stance; back?: boolean; frames: number; hop?: number; vars: { arms: ArmPreset; expr: string; prop?: PropKind; look?: [number, number]; view?: "front" | "three_quarter"; tilt?: number }[] };
 export const CROWD_POSES: Record<CrowdPose, PoseDef> = {
   stand_idle: { frames: 1, vars: [{ arms: "relaxed", expr: "calm" }, { arms: "phone", expr: "calm", prop: "phone", look: [0.3, 0.7] }, { arms: "hips", expr: "smirk" }, { arms: "hold_front", expr: "calm", prop: "book_notebook" }, { arms: "arms_crossed", expr: "deadpan" }] },
@@ -135,6 +135,9 @@ export const CROWD_POSES: Record<CrowdPose, PoseDef> = {
   carry_pant: { frames: 1, hop: 0.012, vars: [{ arms: "carry_two", expr: "exhausted" }, { arms: "carry_two", expr: "pained" }] },
   /** riding on a piece of furniture: upright, or legs along the seat */
   sit_ride: { stance: "sit_edge", frames: 1, hop: 0.01, vars: [{ arms: "relaxed", expr: "content" }, { arms: "arms_crossed", expr: "smug" }, { arms: "wave", expr: "happy" }, { arms: "read_two", expr: "calm", prop: "flyer" }, { arms: "hold_front_one", expr: "content", prop: "coffee_cup" }, { arms: "relaxed", expr: "deadpan", view: "front" }, { arms: "chin_think", expr: "bored" }] },
+  /** everybody looks at the time */
+  sit_watch: { stance: "sit_edge", frames: 1, hop: 0.01, vars: [{ arms: "watch_look", expr: "puzzled", prop: "wrist_watch", look: [0.3, 0.7] }, { arms: "watch_look", expr: "annoyed", prop: "wrist_watch", look: [0.3, 0.7] }, { arms: "phone", expr: "skeptical", prop: "phone", look: [0.3, 0.6] }, { arms: "watch_look", expr: "worried", prop: "wrist_watch", look: [0.3, 0.7] }] },
+  lounge_watch: { stance: "sit_floor", frames: 1, hop: 0.01, vars: [{ arms: "watch_look", expr: "puzzled", prop: "wrist_watch", look: [0.3, 0.7] }, { arms: "watch_look", expr: "worried", prop: "wrist_watch", look: [0.3, 0.7] }, { arms: "watch_look", expr: "annoyed", prop: "wrist_watch", look: [0.3, 0.7] }] },
   lounge: { stance: "sit_floor", frames: 1, hop: 0.01, vars: [{ arms: "relaxed", expr: "content" }, { arms: "read_two", expr: "calm", prop: "flyer" }, { arms: "arms_crossed", expr: "asleep" }, { arms: "wave", expr: "happy" }, { arms: "phone", expr: "amused", prop: "phone", look: [0.3, 0.6] }, { arms: "hold_front_one", expr: "smug", prop: "juice_box" }] },
   back_view: { back: true, frames: 1, vars: [{ arms: "relaxed", expr: "calm" }, { arms: "hips", expr: "calm" }, { arms: "relaxed", expr: "calm", tilt: 0.06 }] },
   back_cheer: { back: true, frames: 1, hop: 0.06, vars: [{ arms: "cheer", expr: "calm" }, { arms: "cheer_one", expr: "calm" }] },

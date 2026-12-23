@@ -13,21 +13,21 @@ const S3 = K.SOFA3, DEN = K.place3("den3"), DENN = K.place3("den3_night"), PARK 
 
 // ---------- the sofa and who is on it ----------
 const up = (p: V3, dy: number): V3 => [p[0], p[1] + dy, p[2]];
-const LH = 0.36, DS: V3 = [0, 0, -0.95], BS: V3 = [0.55, 0, -0.35];
-const sofa = (o: Record<string, unknown>): Item => ({ kind: "sofa_ride3", ...o });
+export const LH = 0.36, DS: V3 = [0, 0, -0.95], BS: V3 = [0.55, 0, -0.35];
+export const sofa = (o: Record<string, unknown>): Item => ({ kind: "sofa_ride3", ...o });
 type Ks = Key[];
 /** legs along the seat, back at the left arm */
-const lounge = (o: K.Haul3, d: number, keys: Ks, tr: Tr = {}, id = "you"): ActorTrack => { const path = K.spotOn(o, d, [S3.hip, lapY(S3.seat, id), S3.z]); return act(id, path, {}, { floorY: path[0].p[1], ...tr, keys: keys.map((k, i) => ({ t: 0, ...(i ? {} : { facing: 1 as const, stance: "sit_floor" as const }), ...k })) as ActorTrack["keys"] }); };
+export const lounge = (o: K.Haul3, d: number, keys: Ks, tr: Tr = {}, id = "you"): ActorTrack => { const path = K.spotOn(o, d, [S3.hip, lapY(S3.seat, id), S3.z]); return act(id, path, {}, { floorY: path[0].p[1], ...tr, keys: keys.map((k, i) => ({ t: 0, ...(i ? {} : { facing: 1 as const, stance: "sit_floor" as const }), ...k })) as ActorTrack["keys"] }); };
 /** framing point ("feet") of the one who lounges on a sofa standing at p */
-const LP = (p: V3, id = "you"): V3 => [p[0] + S3.hip - 0.03, p[1] + lapY(S3.seat, id) - 0.29 * FH * scaleOf(id), p[2] + S3.z];
+export const LP = (p: V3, id = "you"): V3 => [p[0] + S3.hip - 0.03, p[1] + lapY(S3.seat, id) - 0.29 * FH * scaleOf(id), p[2] + S3.z];
 /** the same on a seat without a blanket: the legs lie on the cushion, they do not sink into it */
-const UPB = 0.045 * FH, loungeB = (o: K.Haul3, d: number, keys: Ks, tr: Tr = {}, id = "you"): ActorTrack => { const q = lounge(o, d, keys, tr, id), u = UPB * scaleOf(id); return { ...q, path: shift(q.path as P, 0, u, 0), floorY: (q.floorY ?? 0) + u }; }, LPB = (p: V3, id = "you"): V3 => { const q = LP(p, id); return [q[0], q[1] + UPB * scaleOf(id), q[2]]; };
+export const UPB = 0.045 * FH, loungeB = (o: K.Haul3, d: number, keys: Ks, tr: Tr = {}, id = "you"): ActorTrack => { const q = lounge(o, d, keys, tr, id), u = UPB * scaleOf(id); return { ...q, path: shift(q.path as P, 0, u, 0), floorY: (q.floorY ?? 0) + u }; }, LPB = (p: V3, id = "you"): V3 => { const q = LP(p, id); return [q[0], q[1] + UPB * scaleOf(id), q[2]]; };
 /** on the bare floor or sand, legs out in front */
 const floorY = (id: string) => -0.028 * FH * scaleOf(id);
 /** a camera that travels with a path and creeps in while it does */
-const follow = (k: CamKey, path: P, creep = 0) => { const c = trackFollow(k, path); if (!creep) return c; const e = c.b, u = (q: number) => q * (1 - creep) + 0, f = (i: 0 | 1 | 2) => e.look[i] + u(e.pos[i] - e.look[i]); return { ...c, b: { ...e, pos: [f(0), f(1), f(2)] as V3 } }; };
+export const follow = (k: CamKey, path: P, creep = 0) => { const c = trackFollow(k, path); if (!creep) return c; const e = c.b, u = (q: number) => q * (1 - creep) + 0, f = (i: 0 | 1 | 2) => e.look[i] + u(e.pos[i] - e.look[i]); return { ...c, b: { ...e, pos: [f(0), f(1), f(2)] as V3 } }; };
 /** the sofa on its way: constant speed along x, carried by both */
-const ridePath = (x0: number, v: number, d: number, z = 0, h = LH): P => move([x0, h, z], v, d);
+export const ridePath = (x0: number, v: number, d: number, z = 0, h = LH): P => move([x0, h, z], v, d);
 
 // ---------- the stairwell ----------
 const wellY = (x: number) => K.onWell((x - K.WELL3.x0) / (K.WELL3.n * K.WELL3.run))[1];
@@ -42,7 +42,7 @@ const atlas = (feet: P, o: K.Haul3, d: number, keys: Ks, tr: Tr = {}): ActorTrac
 const TEAM: [string, number, number, string][] = [["player_1", -0.62, -0.12, "uneasy"], ["player_4", -0.06, -0.16, "proud"], ["player_3", 0.62, -0.12, "beam"], ["player_2", -0.32, 0.12, "stern"], ["player_5", 0.33, 0.14, "excited"]];
 const team = (o: K.Tub3, d: number, look = 0): ActorTrack[] => TEAM.map(([id, x, z, e], i) => { const path = K.spotOn(o as K.Haul3, d, [x, K.TUB3.floor + 0.02, z]); return act(id, path, { facing: x < 0 ? 1 : -1, view: i % 2 ? "front" : "three_quarter", expr: e as Key["expr"], arms: "relaxed", stance: i > 2 ? "squat" : "stand", look: [look * (x < 0 ? 1 : -1), 0] }, { floorY: path[0].p[1], blinks: [0.4 + i * 0.27] }); });
 
-const RIDE = (o: K.Haul3, extra: Record<string, unknown> = {}): Item => sofa({ ...o, ...extra });
+export const RIDE = (o: K.Haul3, extra: Record<string, unknown> = {}): Item => sofa({ ...o, ...extra });
 const DOOR_AT: V3 = [0.42, 0, -0.1], BEAN_AT: V3 = [DOOR_AT[0] + 0.76, 0, 0.12], KNOB: V3 = [DOOR_AT[0] + K.LOOSE3.knob[0], K.LOOSE3.knob[1], DOOR_AT[2] + K.LOOSE3.knob[2]];
 const beanDoor = (keys: Ks, tr: Tr = {}): ActorTrack => act("bean", BEAN_AT, {}, { pin: { near: KNOB, shape: "grab", over: 0.4 }, ...tr, keys: keys.map((k, i) => ({ t: 0, ...(i ? {} : { facing: -1 as const, arms: "relaxed" as const }), ...k })) as ActorTrack["keys"] });
 
