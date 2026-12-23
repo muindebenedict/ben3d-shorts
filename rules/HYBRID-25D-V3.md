@@ -76,6 +76,18 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   rub_hands fists_up cheeks cover_ears cover_eyes salute heart_chest knock push_wall pull_rope wheel handlebar typing hang_up fly
   arms_back victory claws_up zombie hug_self air_quotes present_side wide_open pinch_small point_up point_down point_back point_self
   scratch_head wipe_brow fists_down swim_fwd dab whisper.
+- **NATURAL HANDS AND ARMS (owner's standing rule, December 2026: every character, every still, the final render and every future video).** On by itself with `fluid` (`STYLE.hands`). Finished films keep their old hands.
+  Ask of every hand in every shot: would a normal person's arm and hand look like this while doing this?
+  1. *Human hands* (`hands4.ts`): a palm, four fingers with their own lengths and lines, a thumb with a root. Never a mitten, a ball or three sausages.
+  2. *No fist without a reason.* A fist is for a grip, a knock, anger or fear. A hand at rest, on the lap, on the chest or beside the leg is open and softly curled (`relaxed`); an empty grip is drawn open by itself.
+  3. *Knuckles outside, thumb inside.* The hand nearer to the camera shows its back: knuckles and fingers going round the thing, no thumb (`backfist`, `wrap`). Only the far hand shows curled fingers and a thumb.
+  4. *Elbows hang.* Low hand = elbow out (front view) or back (side view). Hand at the chest, the mouth or higher = elbow under it. Never an elbow up beside or behind the head while the fingers show in front of it.
+  5. *One arm, one layer.* A hand at the face lies in front of it with its whole arm (automatic, `atFace`). A hand is never split from its arm by the head. `over: false` only for a hand that is really behind the head.
+  6. *A body that does the job.* Putting something heavy down = kneel (`stance: "kneel"`) and leave the hands on it, open; lifting = bent knees; tired = hands resting on the thing or on the hips (`on_hips`, open hands).
+  7. *Grips:* `pin` with the default shape for a rail, `shape: "grab"` for a post or a knob, `shape: "drape"` + `over` + `elbow: "down"` for the edge of a blanket (fingers hang over it), `wrap` on a prop for cups and bottles,
+     two pins on the arms of a person who is carried. Carriers stand level with the corner of the thing at arm's length, never with the grip in front of their own belly.
+  8. *Check:* `h25-shot-check.mjs` reports impossible arms (`arms`: elbow over a low hand, hand behind the head, an elbow that jumps) and palms off their grip (`hands`). It cannot see taste: look at every still at full size as well,
+     and at the hand sheet (`LateHandSheet`, job word `hands`) after any change to `hands4.ts` or `rig2d.ts`.
 - **Hands and the head:** the near shoulder sits behind the middle of the head, so a raised near hand would land on the face. One-hand gestures and
   high holds therefore use the front arm (`FAR_ARM3`), and hands that touch the face carry `over: true` (drawn after the head). New arm presets follow this.
 - **Stances** (`stance:`): power horse squat push_hard pull_hard tiptoes proud slump hero_land cross_legs lean_back sneak_pose ready
@@ -259,6 +271,6 @@ One device per shot, at most one new device per 20 s, and the same device return
    `scripts/h25-kit3-counts.json`), then look at the still. Never judge a part you have not seen.
 
 ## 13. File map
-`kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands3.ts`
+`kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands4.ts` (natural hands) `hands3.ts` (older films)
 `poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
 `sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

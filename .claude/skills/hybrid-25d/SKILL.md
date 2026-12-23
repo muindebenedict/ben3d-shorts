@@ -68,6 +68,7 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
 - [ ] Posters keep their top edge; stacked arrows are clearly apart.
 - [ ] Micro-motion: drift on every hold, passerby wipes on motivated transitions, no frozen frames.
 - [ ] Prop contact: hands close on a real handle that moves or resists; PUSH / PULL arrows sit on hand and sole contact points (lint `contact`) and match the slide direction (Newton 3).
+- [ ] Natural hands and arms (V3 section 4): human hands, no fist without a reason, knuckles outside and thumb inside on near hands, elbows hang (never behind the head), heavy things go down with a kneel; `h25-shot-check.mjs` 0 findings, then every still by eye.
 - [ ] Prop state: worn / dropped props and tipped furniture stay as they were in every later shot until shown picked up or reset; slides have real clearance.
 - [ ] Ink and units: earlier strokes persist through every writing keyframe; every equation line carries its units.
 - [ ] Dialogue and pointers: bubbles next to their speaker, not over a silent neighbour (lint `bubble`); interior callouts aim at the empty space or prop centre.

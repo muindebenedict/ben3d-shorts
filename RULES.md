@@ -75,6 +75,9 @@ Checked before any still is shown. Items marked (lint) fail `node scripts/h25-la
   Force arrows start or end at the actual contact point (hand on handle, sole on floor or kick plate), never float above heads.
   Newton's third law is checked against the motion: the reaction arrow points the way the body actually slides.
   Stage it with `node scripts/h25-probe.mjs <beat> <t,...> --pt handle=x,y,z`, which prints hands, soles, pack and head on screen.
+- **Natural hands and arms (arms, hands: `h25-shot-check.mjs`), standing rule for every character, still, render and future video:** human hands with real fingers; no fist unless a person
+  would really make one; the near hand shows knuckles, its thumb is on the inside; elbows hang, never up behind the head with the fingers in front; people kneel or bend their knees to put heavy
+  things down and keep open hands on them. Full wording: `rules/HYBRID-25D-V3.md` section 4.
 - **Prop-state and tipped-furniture continuity:** track every worn or dropped prop (backpack) and every tipped piece of furniture (fallen
   chair) through each later shot of the same place until it is picked up or a reset beat puts it back. The pick-up is shown on screen.
   A body sliding under desks or through a doorway needs real clearance: if the rig cannot fit, the lane moves (the aisle in front of the
@@ -119,6 +122,7 @@ Tick every line on full-size stills before a film render, and again on frames ta
 5. No label, arrow, arc or pop over a face, a chest, a sign or another label. All HUD at least 60 px from the edge.
 6. Every named touch, knock, distance and stop is visible, with the measure on the real gap.
 7. Loose props near feet and hands do not read as worn or held by the wrong person.
+   Every hand and arm looks like a normal person's: no fist without a reason, no thumb on the outside of a near hand, no elbow behind the head, a kneel or bent knees for heavy things.
 8. Cameras that look back past the action see a finished set (no bare walls, no blank void).
 9. Holds drift, passerby wipes only at eye level (never in high-camera shots), no frozen frames.
 10. Sound: `score.py check` 0 findings, one even background, no synthetic voices (laughs, cheers, sneezes), final mix -14 LUFS, true peak under -1 dBTP.
