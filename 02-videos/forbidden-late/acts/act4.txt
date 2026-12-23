@@ -1,0 +1,78 @@
+[quietly] That night, Nora sits down next to you.
+[softly] She doesn't steal any of your chips.
+[serious] That's how you know it's serious.
+[softly] "I got the apartment," she says. "It's in another city. My train leaves on Saturday, at 5:00."
+[matter-of-fact] And here, 5:00 means 5:00. Not one second later.
+[hesitates] "You'll come and say goodbye, right?"
+[confident] "Of course I will."
+[softly] "By yourself, please. Not like a piece of furniture."
+[playful] "Nora, relax. I always arrive."
+[sad] She laughs, but a little less than usual.
+[quietly] Then she walks down the hallway, and she kicks your door. Once.
+[mysterious] But it's nighttime.
+[softly] You have no idea what one kick means at night.
+
+[matter-of-fact] Saturday. 4:30.
+The station is 2 miles away.
+You could walk.
+[dryly] You look at your shoes. The spider looks at you.
+You pick up the phone.
+[smug] "Hello, one appointment on platform 2, at 4:45."
+[confident] The train leaves at 5:00, so that gives you almost 15 minutes to say goodbye.
+It's a perfect plan.
+You put on a clean shirt. You put Nora's present on your knees. It's big, and flat, and Dad helped you with it.
+[calmly] You sit down on the sofa.
+4:45. You close your eyes, and you hold on tight.
+[short pause] [curious] 4:46.
+[quietly] Nothing.
+[tense] 4:47.
+[nervous] You check if you're late. You are. You're extremely late.
+[urgent] You go to the window.
+The whole street is full of people, sitting on sofas, in beds, in bathtubs, all looking at their watches.
+[short pause] [surprised] And in the middle of the road, back to back on the ground, are Brick and Bean.
+[quietly] Fast asleep.
+[softly] Bean is still holding an apple juice.
+[pause] [panicked] Nobody is coming to get you.
+[urgent] You have 12 minutes, 2 miles, and no taxi.
+You grab your shoes.
+[apologetic] "Sorry," you tell the spider. "You're coming with me."
+
+[urgent] You run.
+[amused] It's the first time you've used your legs all week, and your legs have questions.
+[groans] At the first corner, your left side hurts.
+At the second corner, your right side hurts.
+At the third corner, a grandma with a walking stick passes you.
+[warmly] "Are you all right, dear?"
+[panting] "I'm late!"
+[confused] "Then why is nobody carrying you?"
+[matter-of-fact] All along the street, people watch you from their sofas.
+[curious] "What is that kid doing?" asks the man in the bathtub.
+[deadpan] "I think it's called running," says his wife.
+[urgent] 4:56. You get to the bridge.
+[hopeful] You can see the station on the other side. You can even see the train.
+[gasps] Then your left foot steps on your right shoelace.
+You fall flat on your face.
+[tired] You get up, but your knee hurts, and now you can only walk.
+[short pause] [sad] 4:57.
+You're not going to make it.
+[regretful] And it's nobody's fault but yours.
+You had 2 days left with Nora, and you spent them on a sofa.
+
+[pause] [surprised] Then, behind you, you hear 2 people breathing very, very badly.
+You turn around.
+[amazed] Officer Brick. Officer Bean.
+[amused] His hat is on backwards. She has a cushion stuck to her back.
+[breathless] Brick opens his little notebook.
+[panting] "Platform 2. 4:45." He looks at his watch. "You are 12 minutes late."
+[surprised] "But you were asleep!"
+[breathless] "We were," says Bean. "Then we heard somebody running. Nobody runs in this city. We thought it was an emergency."
+[sincere] You look at the train.
+[softly] "It is."
+[calmly] Bean finishes her apple juice.
+[warmly] "Exactly as you are?" she asks.
+[sincere] "Exactly as I am."
+[excited] They pick you up.
+No bed. No fridge. No sofa. Just you, and one flat present.
+[short pause] [surprised] Officer Brick stops for a second.
+[amazed] "Oh," he says. "You're so light."
+[excited] He's so happy, he starts to sprint.
