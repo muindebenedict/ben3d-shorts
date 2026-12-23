@@ -188,7 +188,12 @@ items:  [{ kind: "vehicle3", ...v, night: true, siren: true, hops: [0.9] }],
 actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, facing: 1, expr: "panicked", arms: "wheel", stance: "drive" }] }]
 ```
 - **A car is a room.** Every passenger car shows its cabin through clear glass: seats, belts, dash, wheel, mirror (`cabinTop`). `lhd: true` = driver on the far side (seat 1), so
-  the wheel and dash are in view; give that driver `arms: "wheel_side"`, `stance: "drive"`, `pull: 0.2` (hands over the wheel, not behind it).
+  the wheel and dash are in view; give that driver `arms: "wheel_side"`, `stance: "drive"` and nothing else (no `pull`, no hand positions).
+- **People sit like people (`seat3.ts`, owner's rule).** Seat, wheel and pedals are built from the same numbers (`SEAT3`) the body is posed with. `stance: "drive"` = hips on the cushion for every height, knees bent,
+  soles on the pedals, body facing where the car points; only the head follows `view`. `arms: "wheel"` / `"wheel_side"` = BOTH palms on the rim, `"wheel_one"` = one, anything else = passenger, hands on the thighs.
+  The hands find the wheel for the camera of every frame, through the windscreen too: never place them by hand. A cab or cockpit of your own: put its seat and wheel at `SEAT3`, or the hands float.
+- **A car is hollow.** Between the windows one sees seats, wheel, dash and floor, never a flat lid of body colour (it reads as water and the driver "sinks"). New body = `openTop(...)` + `cabinTop(...)`; the window line
+  sits under the shoulders. Check: `node scripts/h25-seat-check.mjs` (hands, hips, feet, elbows, head room, empty space), then look at the car from outside, inside and through the windscreen.
 - **What lies in the car fits the car** (`KITS3` in `cabin3.tsx`): taxi (fare meter, map, coins), family (media screen, child seat), beater (worn, no screen), rideshare (phone on a holder), police
   (terminal, radio), work (clipboard), plain. Default by type: only `taxi` has a fare meter. Change it with `inside: "beater"` or `inside: K.kitOf("family", { cup: false })` on the item. Seats, belt, wheel, lit
   dials and the passing street stay in all of them. Inside sets: `taxi_cabin3 family_cabin3 beater_cabin3 rideshare_cabin3`; another one = `K.cabinSet(id, kit, look)`.
@@ -196,7 +201,7 @@ actors: [{ id: "you", mode: "stand", path: K.rideTrack(v, 0), keys: [{ t: 0, fac
   Driver at `[0, 0, 0]` with the overlay `seat_belt`; on a bump lift the driver 6 cm for 4 frames. Worked example: `engine/src/episodes/smoke/beats.ts` on branch `test/kit3-motion-smoke`.
 - Keep shots readable: focus haze (`dof`) 0.2-0.3, never more on a person who talks. Taxi under 6.5 m/s, faster and the wheels seem to turn backwards.
 
-Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, seat, { who: "toddler" })` so the head stays in the window. Two wheels: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
+Seats: 0 = driver, near side. In a seat everybody's hips are on the cushion; on two wheels pass `rideTrack(v, seat, { who: "toddler" })` so the size fits the saddle: stance `ride_seat` (or `scooter`) with arms `handlebar`. Cameras: carNose, carSide, windscreen, wheel, plan.
 
 ## 10. Effects (item `fx3`) and animals (item `animal3`)
 - `{ kind: "fx3", fx, at | path, t0, t1?, s?, dir?, col?, order? }`: super_speed speed_lines wind impact crack dust step_dust skid_dust shockwave
@@ -223,7 +228,7 @@ Seats: 0 = driver, near side. For children and tall people pass `rideTrack(v, se
 One device per shot, at most one new device per 20 s, and the same device returns as a running gag. 40 icons: `ICONS3`.
 
 ## 12. Checks (nothing renders on the owner's laptop)
-1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`
+1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`, `node scripts/h25-seat-check.mjs`
    (run together, under a minute). After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
