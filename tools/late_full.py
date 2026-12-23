@@ -1,0 +1,85 @@
+"""Joins the finished acts of "Forbidden to be late" into one film and rechecks it. Light on memory: the picture is copied, the sound is streamed.
+  py tools/late_full.py format                 the five act films have the same codec, size, rate, pixel format, time base, sound rate and channels
+  py tools/late_full.py sound                  one sound track from the five act mixes (WAV), exact to the sample; the low background runs on through every seam
+  py tools/late_full.py join                   picture: stream copy of the five films; sound: that one track, encoded once (joined AAC files would leave a gap of padding at every seam)
+  py tools/late_full.py frames                 every frame of the full film is byte for byte the frame of its act, in order; time stamps have no gap
+  py tools/late_full.py decode                 decodes picture and sound from start to end: errors, black, frozen stretches
+  py tools/late_full.py seams                  picture strips and level curves 3 s before and after each seam, clicks, dips
+  py tools/late_full.py sync                   the voice in the full film against the original voice files: offset in ms at many places from start to end
+  py tools/late_full.py loud                   LUFS, true peak, clipped samples
+Files: ACTS below; output out/forbidden-late/final/ (stays out of Git)."""
+import json, subprocess as sp, sys, wave
+from pathlib import Path
+import numpy as np
+R = Path(__file__).resolve().parent.parent; O = R / "out/forbidden-late"; F = O / "final"; FPS, SR = 30, 48000
+ACTS = {1: ("act1_v2.mp4", 3360), 2: ("act2_v3.mp4", 3366), 3: ("act3_v1.mp4", 4008), 4: ("act4_v1.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
+VOICE = {n: R / f"audio/late-police/0{n}_act{n}.mp3" for n in ACTS}; FULL = F / "forbidden-late_full_1080p.mp4"; WAV = F / "full_mix.wav"; TOTAL = sum(n for _, n in ACTS.values())
+film = lambda n: O / f"act{n}/final/{ACTS[n][0]}"
+start = lambda n: sum(ACTS[k][1] for k in ACTS if k < n)            # first frame of an act in the full film
+def run(*a, **k): return sp.run([str(x) for x in a], capture_output=True, **k)
+def pcm(f, at, d, ch=1):
+    q = run("ffmpeg", "-v", "error", "-ss", f"{at:.6f}", "-t", f"{d:.6f}", "-i", f, "-map", "0:a:0", "-f", "f32le", "-ac", ch, "-ar", SR, "-").stdout; x = np.frombuffer(q, "<f4"); return x if ch == 1 else x.reshape(-1, ch)
+dB = lambda x: 20 * np.log10(max(1e-7, float(np.sqrt(np.mean(np.square(x))))))
+def format_():
+    rows = []
+    for n in ACTS:
+        s = json.loads(run("ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", film(n)).stdout); v = next(x for x in s["streams"] if x["codec_type"] == "video"); a = next(x for x in s["streams"] if x["codec_type"] == "audio")
+        rows.append(tuple(str(v.get(k)) for k in ("codec_name", "profile", "level", "width", "height", "pix_fmt", "r_frame_rate", "time_base", "color_space", "color_range", "sample_aspect_ratio")) + tuple(str(a.get(k)) for k in ("codec_name", "profile", "sample_rate", "channels", "channel_layout")))
+        assert int(v["nb_frames"]) == ACTS[n][1], (n, v["nb_frames"]); print(n, film(n).name, v["nb_frames"], "frames", s["format"]["duration"], "s")
+    print(" | ".join(rows[0])); print("SAME FORMAT" if len(set(rows)) == 1 else f"DIFFERENT: {set(rows)}"); assert len(set(rows)) == 1
+def curve(x, w=0.12):                                                # smooth level curve, one value per sample
+    n = SR // 100; e = np.square(x[:len(x) // n * n]).reshape(-1, n).mean(1); k = np.hanning(int(w * 200) + 3)[1:-1]; e = np.sqrt(np.convolve(np.pad(e, len(k) // 2, mode="edge"), k / k.sum(), "valid")); return np.interp(np.arange(len(x)), (np.arange(len(e)) + 0.5) * n, e)
+def gain(n):                                                         # the finished mix is louder than its separate tracks: by how much
+    at = ACTS[n][1] / FPS / 2; m = pcm(O / f"act{n}/audio/act{n}_mix.wav", at, 8); t = sum(pcm(O / f"act{n}/audio/stems/{k}.wav", at, 8) for k in ("voice", "bed", "fx", "room")); q = np.abs(t) < 0.05; return float((m[q] * t[q]).sum() / (t[q] ** 2).sum())
+def bridge(n):                                                       # what the low background misses around the end of act n: (seconds before the seam, samples to add)
+    A, B = 1.4, 0.7; dur = ACTS[n][1] / FPS; bed = lambda k, at, d: pcm(O / f"act{k}/audio/stems/bed.wav", at, d, 2); e, s = bed(n, dur - A, A), bed(n + 1, 0, B); E = curve(np.concatenate([e, s]).mean(1)); L = np.mean([np.sqrt(np.mean(bed(n, dur - 4, 2.4).mean(1) ** 2)), np.sqrt(np.mean(bed(n + 1, 0.8, 2.4).mean(1) ** 2))])
+    best = None
+    for at in np.arange(20, dur - 20, 3.1):                          # a steady piece of the same background from the middle of the act (no pause of silence in it)
+        x = bed(n, at, A + B); q = [dB(x[i:i + SR // 4]) for i in range(0, len(x) - SR // 4 + 1, SR // 4)]; d = max(q) - min(q)
+        if best is None or d < best[0]: best = (d, at, x)
+    x = best[2][:len(E)]; g = np.sqrt(np.clip(1 - (E / L) ** 2, 0, 1)); g *= np.interp(np.arange(len(g)) / SR, [0, 0.25, A + B - 0.25, A + B], [0, 1, 1, 0]); print(f"seam {n}->{n + 1}: background {20 * np.log10(L):.1f} dB, lowest {20 * np.log10(max(1e-7, E.min())):.1f} dB, filled with {best[1]:.1f} s of act {n} (steady to {best[0]:.1f} dB)")
+    k = np.where(np.arange(len(g)) < A * SR, gain(n), gain(n + 1)); return A, x * (L / np.sqrt(np.mean(x.mean(1) ** 2))) * (g * k)[:, None]
+def sound():
+    F.mkdir(parents=True, exist_ok=True); w = wave.open(str(WAV), "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); br = {n: bridge(n) for n in ACTS if n < max(ACTS)}
+    for n in ACTS:
+        r = wave.open(str(O / f"act{n}/audio/act{n}_mix.wav")); assert (r.getframerate(), r.getnchannels(), r.getsampwidth()) == (SR, 2, 2); N = ACTS[n][1] * SR // FPS; assert abs(r.getnframes() - N) < 480, (n, r.getnframes(), N); at = 0
+        while at < N:
+            k = min(SR * 10, N - at); x = np.frombuffer(r.readframes(k), "<i2").reshape(-1, 2).astype(np.float64) / 32768; x = np.pad(x, ((0, k - len(x)), (0, 0)))
+            i = np.arange(at, at + k); x *= np.minimum(1, np.minimum((i + 1 if n > 1 else i + 1e9) / 240, (N - i if n < max(ACTS) else 1e9) / 480))[:, None]                      # 5 ms in, 10 ms out: no click at a seam
+            for m, off in ((n, N - int(br[n][0] * SR) if n in br else None), (n - 1, -int(br[n - 1][0] * SR) if n - 1 in br else None)):
+                if off is None: continue
+                y = br[m][1]; a, z = max(at, off), min(at + k, off + len(y))
+                if z > a: x[a - at:z - at] += y[a - off:z - off]
+            w.writeframes((np.clip(x, -1, 1) * 32767).round().astype("<i2").tobytes()); at += k
+    w.close(); r = wave.open(str(WAV)); assert r.getnframes() == TOTAL * SR // FPS; print(f"{WAV.name}: {r.getnframes()} samples = {r.getnframes() / SR:.3f} s, {TOTAL} frames")
+def join():
+    L = F / "list.txt"; L.write_text("".join(f"file '{film(n).as_posix()}'\nduration {ACTS[n][1] / FPS:.6f}\n" for n in ACTS), "utf8")
+    q = run("ffmpeg", "-y", "-v", "warning", "-f", "concat", "-safe", "0", "-i", L, "-i", WAV, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", SR, "-video_track_timescale", "15360", "-movflags", "+faststart", FULL); print(q.stderr.decode()[-900:] or "no warnings"); print(run("ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames,duration,bit_rate", "-of", "compact", FULL).stdout.decode())
+def packets(f):
+    q = run("ffmpeg", "-v", "error", "-i", f, "-map", "0:v:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb,filter_units=remove_types=6-9", "-f", "framehash", "-hash", "md5", "-").stdout.decode(); return [r.split(",")[-1].strip() for r in q.splitlines() if r and r[0] != "#"]
+def frames():
+    full, at = packets(FULL), 0; assert len(full) == TOTAL, (len(full), TOTAL)
+    for n in ACTS: p = packets(film(n)); same = sum(a == b for a, b in zip(p, full[at:at + len(p)])); print(f"act {n}: frames {at}-{at + len(p) - 1}, {same} of {len(p)} identical"); assert same == len(p) == ACTS[n][1]; at += len(p)
+    t = sorted(float(x.strip(",")) for x in run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", FULL).stdout.decode().split()); d = np.diff(t); print(f"{len(t)} time stamps, first {t[0]:.4f} s, step {d.min() * 1000:.2f} to {d.max() * 1000:.2f} ms"); assert abs(d - 1 / FPS).max() < 1e-3
+def decode():
+    a, b = (sys.argv[2:4] + ["0", str(TOTAL / FPS)])[:2]; q = run("ffmpeg", "-hide_banner", "-nostats", "-ss", a, "-to", b, "-i", FULL, "-vf", "scale=480:-2,blackdetect=d=0.03:pic_th=0.98,freezedetect=n=-68dB:d=0.4", "-f", "null", "-").stderr.decode(); L = q.splitlines()
+    n = [x for x in L if "frame=" in x]; bad = [x for x in L if "rror" in x or "orrupt" in x or "nvalid" in x]; print(f"{a}-{b} s:", n[-1].strip() if n else "no frame line"); print("errors:", bad or 0); print("black:", [x.split("]")[-1].strip() for x in L if "black_start" in x] or 0); print("frozen:", [x.split("]")[-1].strip() for x in L if "freeze_" in x] or 0)
+def seams():
+    from PIL import Image
+    import io
+    for n in list(ACTS)[1:]:
+        f0, T = start(n), start(n) / FPS; fr = [f0 - 90, f0 - 60, f0 - 30, f0 - 15, f0 - 6, f0 - 3, f0 - 2, f0 - 1, f0, f0 + 1, f0 + 2, f0 + 5, f0 + 15, f0 + 30, f0 + 60, f0 + 90]; sh = Image.new("RGB", (4 * 480, 4 * 270))
+        q = run("ffmpeg", "-v", "error", "-ss", f"{(f0 - 90) / FPS:.6f}", "-i", FULL, "-frames:v", 181, "-vf", "select='" + "+".join(f"eq(n,{x - f0 + 90})" for x in fr) + "',scale=480:270", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-").stdout; X = np.frombuffer(q, np.uint8).reshape(-1, 270, 480, 3)
+        for i, x in enumerate(X): sh.paste(Image.fromarray(x), (i % 4 * 480, i // 4 * 270))
+        sh.save(F / f"seam_{n - 1}_{n}.jpg", quality=88); y = pcm(FULL, T - 3, 6, 2); m = y.mean(1); lv = [dB(m[i:i + SR // 5]) for i in range(0, len(m) - SR // 5 + 1, SR // 5)]; hp = np.abs(np.diff(y, 2, axis=0)).max(1); c = 3 * SR; near = hp[c - 480:c + 480].max(); usual = np.percentile(hp, 99.9)
+        print(f"seam {n - 1}->{n} at {T:.3f} s: {len(X)} pictures, mean brightness {' '.join(str(int(x.mean())) for x in X)}\n   level before {' '.join(f'{v:.0f}' for v in lv[:15])} | after {' '.join(f'{v:.0f}' for v in lv[15:])}\n   sharpest jump at the seam {near:.4f}, usual in these 6 s {usual:.4f} {'OK' if near <= max(usual, 0.004) else 'CLICK?'}")
+def sync():
+    from scipy.signal import correlate
+    for n in ACTS:
+        T = start(n) / FPS; d = ACTS[n][1] / FPS; out = []
+        for at in np.linspace(3, d - 9, 6):
+            a, b = pcm(FULL, T + at, 5), pcm(VOICE[n], at, 5); k = min(len(a), len(b)); c = correlate(a[:k], b[:k], "same", "fft"); i = int(np.argmax(np.abs(c))) - k // 2; out.append((T + at, i / SR * 1000, abs(c).max() / (np.linalg.norm(a[:k]) * np.linalg.norm(b[:k]) + 1e-9)))
+        print(f"act {n}: " + "  ".join(f"{t:.0f}s {ms:+.2f}ms (match {q:.2f})" for t, ms, q in out))
+def loud():
+    q = run("ffmpeg", "-hide_banner", "-nostats", "-i", FULL, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-").stderr.decode(); s = q[q.rindex("Summary:"):]; print(" ".join(s.split())); q = run("ffmpeg", "-hide_banner", "-nostats", "-i", FULL, "-map", "0:a:0", "-af", "astats=measure_perchannel=none", "-f", "null", "-").stderr.decode(); print([x.split("] ")[-1] for x in q.splitlines() if any(k in x for k in ("Peak level", "Peak count", "Flat factor", "Number of samples", "Number of NaNs"))])
+if __name__ == "__main__": {"format": format_, "sound": sound, "join": join, "frames": frames, "decode": decode, "seams": seams, "sync": sync, "loud": loud}[sys.argv[1]]()
