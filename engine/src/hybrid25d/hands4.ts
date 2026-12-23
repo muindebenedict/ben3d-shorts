@@ -37,7 +37,7 @@ const SPEC: Record<string, Spec> = {
   clasp: { thumb: [[0.12, 0.14], [0.36, 0.24], [0.56, 0.16]], tw: 0.16 },
   palm: {},
 };
-SPEC.grip_prop = SPEC.fist; SPEC.relaxed = SPEC.back; // a hand at rest is open and softly curled, never a fist SPEC.count1 = SPEC.point; SPEC.peace = SPEC.count2; SPEC.thumbs_down = { ...SPEC.thumbs_up, flip: true };
+SPEC.grip_prop = SPEC.fist; SPEC.relaxed = SPEC.back; /* a hand at rest is open and softly curled, never a fist */ SPEC.count1 = SPEC.point; SPEC.peace = SPEC.count2; SPEC.thumbs_down = { ...SPEC.thumbs_up, flip: true };
 const smoothLine = (c: C2, p: P2[]) => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); const n = p.length; if (n === 2) { c.lineTo(p[1][0], p[1][1]); return; } for (let i = 1; i < n - 2; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); c.quadraticCurveTo(p[n - 2][0], p[n - 2][1], p[n - 1][0], p[n - 1][1]); };
 type Part = { p: P2[]; w: number } | { d: (c: C2) => void };
 const palmPath = (c: C2) => { c.beginPath(); c.moveTo(-0.03, -0.22); c.bezierCurveTo(0.1, -0.24, 0.2, -0.29, 0.34, -0.29); c.bezierCurveTo(0.45, -0.29, 0.5, -0.24, 0.5, -0.18); c.lineTo(0.5, 0.15); c.bezierCurveTo(0.5, 0.23, 0.44, 0.27, 0.36, 0.27); c.bezierCurveTo(0.22, 0.27, 0.1, 0.24, -0.03, 0.21); c.closePath(); };
