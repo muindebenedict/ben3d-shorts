@@ -63,7 +63,7 @@ export type HeadCtx = { c: CanvasRenderingContext2D; a: number; b: number; k: nu
 export type LimbMotif = (c: CanvasRenderingContext2D, path: P2[], w: number, lw: number, seed: number) => void;
 export type CastDef = {
   id: string; name: string; scale: number; P: Proportions; face: FaceSpec;
-  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string; motif?: LimbMotif }; hemY: number;
+  sleeve: { fill: string; fold: string; cuff?: string; short?: boolean; side?: string; bands?: string; bandN?: number; motif?: LimbMotif }; pants: { fill: string; fold: string; cuff?: string; shorts?: string; side?: string; motif?: LimbMotif; trim?: boolean }; hemY: number;
   drawTorsoBack?: (b: BodyCtx) => void; headBack?: (h: HeadCtx) => void; // back view (pose.back)
   drawTorso: (b: BodyCtx) => void; drawTorsoFront?: (b: BodyCtx) => void; drawBack?: (b: BodyCtx) => void;
   drawShoe: (c: CanvasRenderingContext2D, x: number, y: number, L: number, h: number, k: number, lw: number, pose: Pose2D, pitch: number) => void;
@@ -244,7 +244,8 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   const drawLeg = (lp: LegPose, hx: number) => {
     const { p0, j, e } = legPts(lp, hx);
     const L = P.shoeL * H * lerp(0.8, 1, k), h = P.shoeH * H, wl = k < 0.2 ? lp.wall ?? 0 : 0;
-    const fl = !!STYLE.fluid, leg = fl ? softLimb(p0, j, e, 0.5) : fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws;
+    const fl = !!STYLE.fluid, leg = fl ? softLimb(p0, j, e, 0.5) : fillet(p0, j, e, P.limbW * H * 0.9), lW = P.limbW * H * ws, cutLeg = !!cast.pants.trim && e[1] - j[1] > 0.7 * Math.hypot(e[0] - j[0], e[1] - j[1]);
+    if (cutLeg) { c.save(); c.beginPath(); c.rect(-9e3, -9e3, 18e3, 9e3 + Y(lp.foot[1]) - 0.25 * h); c.clip(); }
     if (cast.pants.shorts) { tube(c, leg, lW * 0.8, SK, lw); const sock = headOf([...leg].reverse(), P.shin * H * 0.42).reverse(); tube(c, sock, lW * 0.86, cast.pants.shorts, lw, "#D9DCE8", -1); const sho = headOf(leg, P.thigh * H * 1.04), run = (l: P2[]) => { c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); }; // wide leg with a straight open hem
       c.save(); run(sho); ink(c, 0.01); c.lineCap = "butt"; c.lineJoin = "round"; run(sho); c.lineWidth = lW * 1.24 + 2 * lw; c.strokeStyle = INK; c.stroke(); const inn = headOf(leg, P.thigh * H * 1.04 - lw); run(inn); c.lineWidth = lW * 1.24; c.strokeStyle = cast.pants.fill; c.stroke(); run(inn.map(([x, y]) => [x - lW * 0.3, y] as P2)); c.lineWidth = lW * 0.5; c.strokeStyle = cast.pants.fold; c.stroke(); c.restore(); c.beginPath(); c.arc(sho[0][0], sho[0][1], lW * 0.62, 0, 7); c.fillStyle = cast.pants.fill; c.fill(); }
     else (fl ? taperTube : tube)(c, leg, lW, cast.pants.fill, lw, cast.pants.fold, -1);
@@ -252,7 +253,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (cast.pants.cuff) { const dx = e[0] - j[0], dy = e[1] - j[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, cx = e[0] - ux * 0.012 * H, cy = e[1] - uy * 0.012 * H, w2 = P.limbW * H * ws;
       c.beginPath(); c.moveTo(cx - uy * w2 * 0.55, cy + ux * w2 * 0.55); c.lineTo(cx + uy * w2 * 0.55, cy - ux * w2 * 0.55); ink(c, 0.013 * H + 2 * lw); c.beginPath(); c.moveTo(cx - uy * w2 * 0.5, cy + ux * w2 * 0.5); c.lineTo(cx + uy * w2 * 0.5, cy - ux * w2 * 0.5); ink(c, 0.013 * H, cast.pants.cuff); }
     if (STYLE.polish) crease(c, p0, fl ? softJoint(p0, j, e, 0.5) : j, e, P.limbW * H * ws, lw);
-    cast.pants.motif?.(c, leg, lW, lw, lp === pose.legNear ? 1 : 2);
+    cast.pants.motif?.(c, leg, lW, lw, lp === pose.legNear ? 1 : 2); if (cutLeg) c.restore();
     if (wl > 0) { const sd = hx < 0 ? -1 : 1; c.save(); c.translate(lerp(e[0], sd * lp.foot[0] * H, wl), Y(lp.foot[1])); c.scale(sd, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lerp(lp.pitch ?? 0, Math.PI / 2, wl)); c.restore(); }
     else if (k < 0.2) { c.save(); c.translate(e[0], Y(lp.foot[1])); c.scale(hx < 0 ? -1 : 1, 1); drawShoe(c, 0, 0, L, h, k, lw, pose, lp.pitch ?? 0); c.restore(); } // front: feet splay outward
     else drawShoe(c, e[0], Y(lp.foot[1]), L, h, k, lw, pose, lp.pitch ?? 0);

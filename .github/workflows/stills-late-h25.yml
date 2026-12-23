@@ -3,7 +3,7 @@ name: Stills "Forbidden to be late" (cast lineup + Act 1)
 # Stills only: no video render, no audio, no Release. Tags:
 #   late-stills-<name>                 the cast lineup + every shot of Act 1 at two moments (half size) + the proof stills (full size)
 #   late-stills-only-<a>-<b>...        a quick look: cast, proof, all, or shot names without underscores (wake, tubdown, onekick)
-# Download the artifact "late-act1-stills" (JPEG).
+# Artifacts (JPEG): late-act1-proof (cast_lineup + proof stills, full size), late-act1-sheets (contact sheets), late-act1-stills (everything).
 on:
   workflow_dispatch:
   push:
@@ -60,3 +60,7 @@ jobs:
           python3 tools/late_sheets.py parts view; ls -l view | head -160
       - uses: actions/upload-artifact@v7
         with: { name: late-act1-stills, path: view, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: late-act1-sheets, path: "view/sheet_*.jpg", retention-days: 30, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: late-act1-proof, path: "view/[cp]*.jpg", retention-days: 30, if-no-files-found: ignore }

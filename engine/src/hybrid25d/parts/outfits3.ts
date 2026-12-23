@@ -8,7 +8,7 @@ import { Base, Overlay, Pal, Fit, ShoeFn, garment, torsoPath, collarPoints, crew
 import { stripes, unmirror } from "./outfits2";
 
 export type OutfitBase3 = "scrubs" | "pajamas" | "puffer" | "leather_jacket" | "hawaiian" | "tank_top" | "turtleneck" | "gi" | "bare_chest" | "raincoat" | "uniform_shirt" | "fire_coat" | "robe" | "gown" | "pinafore" | "suit_tie" | "skirt_set" | "wetsuit" | "space_suit" | "tuxedo" | "duck_pajamas";
-export type OutfitOverlay3 = "hi_vis" | "bow_tie" | "bib_number" | "towel_neck" | "medal" | "fanny_pack" | "sash" | "cape" | "name_tag" | "suspenders" | "life_jacket" | "belt" | "seat_belt" | "clock_badge";
+export type OutfitOverlay3 = "hi_vis" | "bow_tie" | "bib_number" | "towel_neck" | "medal" | "fanny_pack" | "sash" | "cape" | "name_tag" | "suspenders" | "life_jacket" | "belt" | "seat_belt" | "clock_badge" | "towel_waist";
 export type ShoeKind3 = "rain_boot" | "sandal" | "slipper" | "heel" | "barefoot" | "high_top" | "roller_skate" | "clog" | "dress_shoe" | "moon_boot";
 
 const T = (p: Pal, key: string, d: string) => p.tones[key] ?? d;
@@ -69,6 +69,8 @@ const strapOver = (b: BodyCtx, col: string, w: number, y1 = 0) => { const { c, H
 export const OVERLAYS3: Record<OutfitOverlay3, Overlay> = {
   // worn car belt: from the far shoulder across the chest to a buckle at the near hip, plus the lap strap
   seat_belt: { torso: (b, p) => { const { c, H, sh, hip, lw, k } = b, w = b.shW, col = T(p, "strap", "#4F4A6E"), hx = -w * lerp(0.9, 0.62, k), hy = hip[1] - 0.012 * H, run = () => { c.beginPath(); c.moveTo(w * lerp(0.8, 0.62, k), sh[1] - 0.004 * H); c.quadraticCurveTo(0.012 * H, sh[1] + 0.11 * H, hx, hy); }; band(c, () => { c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(0, hy + 0.014 * H, w * 1.0, hy - 0.004 * H); }, 0.024 * H, col, lw * 0.75); band(c, run, 0.032 * H, col, lw * 0.8); run(); ink(c, 0.003 * H, "#8C86B4"); for (const s of [1]) { c.save(); c.translate(hx + 0.006 * H, hy); c.rotate(-0.5); c.beginPath(); c.roundRect(-0.021 * H * s, -0.017 * H, 0.042 * H, 0.034 * H, 0.007 * H); fillInk(c, "#D6DCE6", lw * 0.8); c.beginPath(); c.roundRect(-0.011 * H, -0.009 * H, 0.022 * H, 0.016 * H, 0.004 * H); fillInk(c, "#E8483C", lw * 0.45); c.restore(); } } },
+  /** bath towel around the hips, tucked in at the side */
+  towel_waist: { hem: -0.15, front: (b, p) => { const { c, H, hip, hemY, lw, k } = b, x = px(b), F = T(p, "towel", "#FFFFFF"), w0 = b.hipW * 1.5 + 0.045 * H * (1 - 0.2 * k), w1 = w0 * 1.1, y0 = hip[1] - 0.035 * H, y1 = hemY, path = () => { c.beginPath(); c.moveTo(x - w0, y0); c.quadraticCurveTo(x, y0 + 0.016 * H, x + w0, y0); c.lineTo(x + w1, y1); c.quadraticCurveTo(x, y1 + 0.02 * H, x - w1, y1); c.closePath(); }; path(); fillInk(c, F, lw); c.save(); path(); c.clip(); c.fillStyle = T(p, "towelStripe", "#F07CA6"); c.fillRect(x - 0.4 * H, y1 - 0.05 * H, 0.8 * H, 0.018 * H); c.fillStyle = "rgba(60,44,110,0.12)"; c.fillRect(x - w1, y0 - 0.02 * H, w1 * 0.5, 0.3 * H); c.restore(); path(); ink(c, lw); ln(c, x + w0 * 0.42, y0 + 0.012 * H, x + w1 * 0.5, y1 + 0.006 * H, lw * 0.8); } },
   hi_vis: vest("#F5E13C", "#DDE3EA", false),
   life_jacket: vest("#F27A2A", null, true),
   bow_tie: { front: (b, p) => bowTieAt(b, T(p, "bow", "#D93A3A")) },

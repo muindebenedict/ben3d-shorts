@@ -6,13 +6,15 @@
   py tools/score.py preview --out out/score_preview.wav [--what bed|foley]
   py tools/score.py audit                                                                      (every old effect: how sharp it is, before > after softening)
 
-The background is the same from the first to the last second: same instruments, same key, same level. No music per scene, no sound per room (owner, 2026-12-23).
+The background is the same from the first to the last second: same instruments, same key, same level. No music per scene, no sound per room (owner, 2026-12-23), unless a brief asks for it (see `rooms`).
 It is written bar by bar, so it never loops: low cellos, a soft plucked bass, a few marimba notes, a breath of air. Real CC0 recordings in assets/audio/low-bed.
 Plan JSON (engine/scripts/h25-sound-plan.mjs writes it from the Beat[] of an episode; add to it by hand):
   total      seconds
   bed        true (default), false, or {gain_db, seed}
   music      {file, credit, licence, gain_db?, from?}   one licensed track for the whole video instead of the bed; the file stays out of Git (audio/music/)
   drops      [{t, d}]                        rare: silence on purpose, 0.25-0.6 s right before the biggest punchline
+  rooms      [{t0, t1, kind, gain_db?}]          only when the owner asks for it (Late Police video, 2026-12-23): a hardly heard air of the place on its own stem,
+                                              ROOMS: home class street bus garden night. Fades over 0.5 s and starts 0.2 s before the cut. The background sound stays the same under it
   cues       [{time_sec, sfx_type, gain_db?, dur?, pan?, raw?}]   the foley below or any effect of audio_mix.py (softened; raw: true keeps it as it was)
 Levels are dB against the spoken voice (0 = the average spoken level): see LEVEL. audio_mix.py stays as it is, Episode 1 can be mixed again exactly.
 """
@@ -28,6 +30,7 @@ from audio_mix import SR, TAU, tt, noise, lp, hp, bp, fades, db
 
 # ---------- the balance (change it here, nowhere else) ----------
 LEVEL = dict(bed_talk=-25.0, bed_pause=-20.0,                         # one background: under words, and in a pause of 0.45 s and more. The step is small on purpose: it must feel like one sound
+             room_talk=-37.0, room_pause=-31.0,                     # the optional air of a place: felt, not heard
              cue=-19.0, cue_talk=-3.0,                              # effects: default level, and how much quieter while somebody speaks
              attack=0.13, release=0.6, hold=0.45,                   # the background leaves 0.13 s before a word, comes back in 0.6 s, stays down in gaps under 0.45 s
              lufs=-14.0, ceil=-1.0)
@@ -110,6 +113,33 @@ FOLEY = {
     "breath_in": lambda r, d=None: _air(r, 0.3), "impact_low": lambda r, d=None: _sum(1.3, (boom(r), 0, 1), (_body(r, 0.3, ((140, 0.7, 30),), 800, 30), 0, 0.5)),
     **{f"step_{s}": (lambda s: lambda r, d=None: step(s, r))(s) for s in SURF}, **{f"land_{s}": (lambda s: lambda r, d=None: step(s, r, 1.0) + 0.6 * np.pad(_body(r, 0.3, ((60, 1, 16),), 300, 20), (0, int(0.42 * SR) - int(round(0.3 * SR)))))(s) for s in SURF},
 }
+def _drag(r, d=None):                                                 # something heavy pulled over the pavement: grit that catches and lets go, wood humming under it
+    d = d or 1.2; n = int(d * SR); q = r.standard_normal(n); g = np.clip(0.55 + 0.6 * drift(n, int(r.integers(1 << 30)), 0.11), 0.05, 1.4); return norm(bp(q, 110, 420)) * g + 0.42 * norm(bp(r.standard_normal(n), 500, 1700)) * g ** 2 + 0.25 * norm(lp(saw(74 + 9 * drift(n, 5, 0.3), n, r), 300)) * g
+def _slosh(r, d=None):                                                # water in a bathtub: two slow waves and a few drops
+    d = d or 0.9; n = int(d * SR); x = A.swept(r.standard_normal(n), 380, 1300 * r.uniform(0.9, 1.15)) * A.bump(n, 0.3) + 0.6 * A.swept(r.standard_normal(n), 900, 420) * A.bump(n, 0.68); x = norm(x)
+    for z in range(3):
+        t = tt(0.09); A.add(x, np.sin(TAU * np.cumsum(620 + 420 * t / 0.09 + 90 * z) / SR) * np.exp(-t * 46) * (1 - np.exp(-t * 500)), r.uniform(0.35, 0.8) * d, 0.5)
+    return x
+FOLEY.update(drag=_drag, slosh=_slosh)
+# ---------- the air of a place (optional, on its own stem) ----------
+def _babble(n, r):                                                    # many people far away: vowels without words
+    x = np.zeros(n)
+    for z in range(7): f = r.uniform(105, 230); v = saw(f * (1 + 0.07 * drift(n, int(r.integers(1 << 30)), 0.35)), n, r); g = np.clip(drift(n, int(r.integers(1 << 30)), 0.17), 0, 1) * np.clip(0.4 + drift(n, int(r.integers(1 << 30)), 2.4), 0, 1); x += (bp(v, 280, 620) + 0.5 * bp(v, 850, 1500)) * g
+    return lp(norm(x), 1500)
+def _birds(n, r):
+    x = np.zeros(n); t0 = r.uniform(0.4, 2)
+    while t0 < n / SR - 0.6:
+        f = r.uniform(2300, 3100)
+        for z in range(int(r.integers(2, 5))): t = tt(0.075); A.add(x, np.sin(TAU * np.cumsum(f * (1 + 0.16 * np.sin(np.pi * t / 0.075 + z))) / SR) * np.sin(np.pi * t / 0.075) ** 2, t0 + z * r.uniform(0.1, 0.16), r.uniform(0.35, 0.8))
+        t0 += r.uniform(2.2, 5)
+    return x
+_wind = lambda n, r, a=90, b=480: norm(lp(bp(r.standard_normal(n), a, b), b, 1)) * np.clip(1 + 0.28 * drift(n, int(r.integers(1 << 30)), 1.9), 0.4, 1.6)
+ROOMS = {
+    "home": lambda n, r: _wind(n, r, 80, 300), "night": lambda n, r: _wind(n, r, 70, 240), "class": lambda n, r: 0.8 * _wind(n, r, 100, 420) + 0.62 * _babble(n, r),
+    "street": lambda n, r: _wind(n, r, 60, 380) + 0.22 * _birds(n, r), "garden": lambda n, r: 0.8 * _wind(n, r, 120, 620) + 0.3 * _birds(n, r) + 0.3 * _babble(n, r),
+    "bus": lambda n, r: 0.7 * _wind(n, r, 60, 380) + 0.7 * norm(lp(saw(41 * (1 + 0.012 * drift(n, 3, 0.5)), n, r) + 0.6 * saw(82.5 * (1 + 0.01 * drift(n, 4, 0.4)), n, r), 260)) + 0.16 * _birds(n, r)}
+def room(kind, d, i):
+    n = int(d * SR); x = np.stack([ROOMS[kind](n, R("room", kind, i, c)) for c in (0, 1)]); x = np.stack([lp(hp(q, 55), 3400, 1) for q in x]); return x / max(1e-9, A.short_rms(A.weigh(x.mean(0))))
 def _sum(d, *p):
     x = np.zeros(int(d * SR))
     for y, t, g in p: A.add(x, y, t, g)
@@ -170,7 +200,13 @@ def build(v, plan):
         k = c["sfx_type"]; count[k] = count.get(k, 0) + 1; x = cue(k, count[k], c.get("dur"), c.get("raw", False)); at = c["time_sec"] - (c.get("dur", 0.9) if k == "swell" else 0.006); q = talk[int(max(0, at) * FR):int((at + 0.15) * FR) + 1]; g = c.get("gain_db", LEVEL["cue"]) + (LEVEL["cue_talk"] if len(q) and q.mean() > 0.5 and k != "swell" else 0); put(fx, x * pan(np.ones(1), c.get("pan", 0.0)), at, db(g))
     gm = ride(on, LEVEL["bed_talk"], LEVEL["bed_pause"]); hole = np.zeros(len(gm))
     for d in plan.get("drops", []): hole[max(0, int(d["t"] * FR)):int((d["t"] + d["d"]) * FR)] = 1
-    w = np.hanning(9)[1:-1]; hs = np.convolve(np.pad(hole, 6, mode="edge"), w / w.sum(), "same")[6:-6]; low *= db(curve(gm, n)) * (1 - curve(hs, n)); return dict(voice=np.stack([v, v]), bed=low * ref, fx=fx * ref), ref, on
+    w = np.hanning(9)[1:-1]; hs = np.convolve(np.pad(hole, 6, mode="edge"), w / w.sum(), "same")[6:-6]; low *= db(curve(gm, n)) * (1 - curve(hs, n)); st = dict(voice=np.stack([v, v]), bed=low * ref, fx=fx * ref)
+    if plan.get("rooms"):
+        am = np.zeros((2, n))
+        for i, q in enumerate(plan["rooms"]):
+            a, z = max(0.0, q["t0"] - 0.2), min(total, q["t1"] + 0.3); x = room(q["kind"], z - a, i); u = np.arange(x.shape[1]) / SR; e = np.sin(np.pi / 2 * np.clip(np.minimum((u + (0.5 if a == 0 else 0)) / 0.5, (z - a - u) / 0.5), 0, 1)); put(am, x * e, a, db(q.get("gain_db", 0)))
+        st["room"] = am * db(curve(ride(on, LEVEL["room_talk"], LEVEL["room_pause"]), n)) * (1 - curve(hs, n)) * ref
+    return st, ref, on
 def mix(a):
     plan = json.loads(Path(a.plan).read_text("utf8")); v = A.load(a.voice) if a.voice else np.zeros(int(plan["total"] * SR)); st, ref, on = build(v, plan); x = sum(st.values()); i, pk = master2(a.out, x, a.lufs, a.ceil)
     if a.stems:
@@ -178,7 +214,7 @@ def mix(a):
         for q, y in st.items(): save2(Path(a.stems) / f"{q}.wav", y * k)
     m = plan.get("music"); print(f"{a.out}: {x.shape[1] / SR:.2f}s, one background{' (' + m['file'] + ')' if m else ''}, {len(plan.get('cues', []))} effects, {len(plan.get('drops', []))} silences, {i:.1f} LUFS, true peak {pk:.1f} dBTP" + (f"\n  credit: {m['credit']} ({m['licence']})" if m else ""))
 def check(a):
-    plan = json.loads(Path(a.plan).read_text("utf8")); S = {k: load2(Path(a.stems) / f"{k}.wav") for k in ("voice", "bed", "fx")}; v = S["voice"].mean(0); has = np.abs(v).max() > 1e-5; ref = A.voice_level(v) if has else 0.1; n = SR // 20; F = lambda x: 20 * np.log10(np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1)) / ref + 1e-9); W = lambda k: F(A.weigh(S[k].mean(0))); bad = []
+    plan = json.loads(Path(a.plan).read_text("utf8")); S = {k: load2(Path(a.stems) / f"{k}.wav") for k in ("voice", "bed", "fx", *(["room"] if plan.get("rooms") else []))}; v = S["voice"].mean(0); has = np.abs(v).max() > 1e-5; ref = A.voice_level(v) if has else 0.1; n = SR // 20; F = lambda x: 20 * np.log10(np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1)) / ref + 1e-9); W = lambda k: F(A.weigh(S[k].mean(0))); bad = []
     all_ = F(A.weigh(sum(S.values()).mean(0))); drops = plan.get("drops", []); T = np.arange(len(all_)) / 20 + 0.025; inn = np.zeros(len(T), bool)
     for d in drops: inn |= (T > d["t"] - 0.08) & (T < d["t"] + d["d"] + 0.15)
     q = run = 0
@@ -191,6 +227,7 @@ def check(a):
     p10 = lambda k: [mean(bed_[i:i + 60][(k == tk)[i:i + 60] & ok[i:i + 60]]) for i in range(0, len(bed_) - 59, 20) if ((k == tk)[i:i + 60] & ok[i:i + 60]).sum() > 25]; even = max([max(z) - min(z) for z in (p10(True), p10(False)) if len(z) > 1] or [0.0])
     if even > 4: bad.append(f"the background is not one sound: its level moves {even:.1f} dB along the film")
     if mean(fx_[fx_ > -60]) > -12: bad.append("effects too loud")
+    if "room" in S and mean(W("room")[ok]) > -29: bad.append(f"the air of the places is too loud ({mean(W('room')[ok]):.1f} dB, wanted -29 or less)")
     for d in drops:
         b = mean(all_[(T > d["t"] - 0.6) & (T < d["t"])]); h = all_[(T > d["t"] + 0.08) & (T < d["t"] + d["d"])]
         if len(h) and b - mean(h) < 8: bad.append(f"the silence at {d['t']:.2f} s is not one ({b - mean(h):.1f} dB)")

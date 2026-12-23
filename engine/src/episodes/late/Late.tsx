@@ -27,8 +27,8 @@ const Figure: React.FC<{ cell: Cell; k: number; w: number; h: number; small?: bo
     <div style={{ font: `900 ${small ? 21 : 32}px Inter`, color: "#16223B", whiteSpace: "nowrap" }}>{cell.name}</div><div style={{ font: `800 ${small ? 15 : 19}px Inter`, color: "#6E6590", whiteSpace: "nowrap" }}>{cell.sub}</div></div>; };
 export const LEADS: Cell[] = [
   { id: "you", name: "You", sub: "duck pajamas", key: { expr: "sheepish", arms: "relaxed" } },
-  { id: "brick", name: "Officer Brick", sub: "big, heavy, tired", key: { expr: "exhausted", arms: "wipe_brow" } },
-  { id: "bean", name: "Officer Bean", sub: "small, quick, juice box", key: { expr: "innocent", arms: "hold_front_one" }, tr: { prop: "juice_box" } },
+  { id: "brick", name: "Officer Brick", sub: "big, heavy, tired", key: { expr: "exhausted", arms: "hips" } },
+  { id: "bean", name: "Officer Bean", sub: "small, quick, juice box", key: { expr: "smug", arms: "hold_front_one" }, tr: { prop: "juice_box" } },
   { id: "nora", name: "Nora", sub: "big sister", key: { expr: "smug", arms: "hips" } },
   { id: "okoro", name: "Mr. Okoro", sub: "geography", key: { expr: "deadpan", arms: "read_two", look: [0, 0.6] }, tr: { prop: "book" } },
   { id: "bath_man", name: "Bathtub man", sub: "still holding the shampoo", key: { expr: "content", arms: "hold_front_one" }, tr: { prop: "shampoo" } }];
@@ -36,6 +36,6 @@ export const OTHERS: Cell[] = [
   { id: "half_groom", name: "Groom", sub: "half a haircut", key: { expr: "sheepish", view: "front" } }, { id: "bride", name: "Bride", sub: "left side only", key: { expr: "deadpan", arms: "hold_front_one" }, tr: { prop: "bouquet" } }, { id: "photographer", name: "Photographer", sub: "wedding", key: { expr: "calm", arms: "hold_face" }, tr: { prop: "camera" } },
   { id: "bus_driver", name: "Bus driver", sub: "seen it all", key: { expr: "content", arms: "relaxed" } }, { id: "cop_a", name: "Late Police", sub: "team two", key: { expr: "stern", arms: "hips" } }, { id: "cop_b", name: "Late Police", sub: "team two", key: { expr: "calm", arms: "relaxed" } }, { id: "nora_kid", name: "Little Nora", sub: "year 1", key: { expr: "determined", arms: "hips" } }, { id: "you_hoodie", name: "You", sub: "everyday look, later acts", key: { expr: "smirk", arms: "relaxed" } }];
 export const LateCastLineup: React.FC = () => { setH25Style("v2", true, true); return useInter() ? <AbsoluteFill style={{ background: "linear-gradient(#FBEFD6 0 58%, #F0DDB4 58% 100%)" }}>
-  <div style={{ display: "flex", justifyContent: "center", paddingTop: 24 }}>{LEADS.map((c) => <Figure key={c.id} cell={c} k={0.565} w={306} h={590} />)}</div>
+  <div style={{ display: "flex", justifyContent: "center", paddingTop: 34 }}>{LEADS.map((c) => <Figure key={c.id} cell={c} k={0.53} w={306} h={580} />)}</div>
   <div style={{ height: 3, background: "#D9C08C", margin: "16px 60px 0" }} />
   <div style={{ display: "flex", justifyContent: "center" }}>{OTHERS.map((c) => <Figure key={c.id} cell={c} k={0.275} w={228} h={318} small />)}</div></AbsoluteFill> : null; };
