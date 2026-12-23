@@ -293,6 +293,13 @@ One device per shot, at most one new device per 20 s, and the same device return
   full film only when it is final. Single shots: tag `late-stills-only-a5hug-a5tear` = three moments of each (start, middle, end), up to 13 shots per tag.
 - **After repairs:** `node scripts/late-changed.mjs <act> <commit of the old film>` lists the shots that differ and the film chunks that hold them (plus engine files that changed: add the shots that use those by hand).
   `py tools/late_parts.py get <act> <run>` fetches only the rendered parts (ready before the cloud has joined them), `join` puts them together with the parts already here and compares every frame.
+- **Flicker check on every film and film part:** `py tools/film_flicker.py <video> [first frame]`. A film is drawn by two browser tabs in turn, so anything one tab remembers wrongly shows on
+  every other frame, and no contact sheet can show it. `ALTERNATE` is always a real fault (unless a prop shivers there); `POP` lines are often camera shakes: look at the frames. The film job runs it too (`act<n>-compare`).
+- **After an engine fix:** give the plan `"rerender": "all"` and the `old_run`: the job compares old and new film shot by shot (`tools/film_compare.py`, `act<n>-compare`: list, chunks, sheets old | new | difference).
+  Replace only the chunks that changed. For an approved act, render its own old engine plus the one fix, so nothing else can change.
+- **Sun shadows (fixed 24 Dec 2026):** the canvas switched shadows off on every frame and only a new light box switched them on again, so a shot could keep the shadows of the shot before it in one tab. Now
+  `keepShadows` holds the switch, `shotBox` gives every shot one steady box (no shade jump in the middle of a shot), and the film job stops when a map was missed. Both need `STYLE.hands`; Episode 1 keeps its pixels.
+- **A doorway needs its door:** the hallway `home_hall3` has only the hole. Every shot that shows it needs the item `home_door3` (`door()` in `late/kit.ts`). Seen in five shots of Act 2 as a black hole above the panels.
 - **Several acts, one film:** `py tools/late_full.py format | sound | join | frames | decode | seams | sync | loud`. The picture is copied; the sound is built once from the act mixes (joined AAC files leave a gap at every seam) and the low background
   runs on through the seams (every act mix fades its own background out at the end). The finished mix is about 6 dB louder than its separate tracks: scale anything taken from a stem.
 - **What the strips of Acts 2-5 found** (look for these first): labels or `?` marks on hair or behind a hat (use an expression without the mark on lying or tight heads), a bedpost or a duck across a mouth, a hand that hangs out under a box on the lap (pin both hands),
