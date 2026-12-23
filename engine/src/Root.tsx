@@ -32,7 +32,7 @@ import { FrictionAct5 } from "./videos/FrictionAct5";
 import { ACT3_FRAMES } from "./episodes/friction/act3";
 import { ACT4_FRAMES } from "./episodes/friction/act4";
 import { ACT5_FRAMES } from "./episodes/friction/act5";
-import { LateAct1, LateCastLineup } from "./episodes/late/Late";
+import { LateAct1, LateCastLineup, LateHandSheet } from "./episodes/late/Late";
 import { ACT1_FRAMES as LATE1_FRAMES } from "./episodes/late/act1";
 import { SHOWCASE_V2_FRAMES } from "./hybrid25d/showcaseV2";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
@@ -82,6 +82,7 @@ export const Root: React.FC = () => <>
   <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
   {/* "In This CITY, It's FORBIDDEN to Be LATE" (engine/src/episodes/late) */}
   <Composition id="LateAct1" component={LateAct1} width={1920} height={1080} fps={30} durationInFrames={LATE1_FRAMES} />
+  <Composition id="LateHandSheet" component={LateHandSheet} width={1920} height={1200} fps={30} durationInFrames={1} />
   <Composition id="LateCastLineup" component={LateCastLineup} width={1920} height={1080} fps={30} durationInFrames={1} />
   {/* Hybrid25D kit 3 check sheets (rules/HYBRID-25D-V3.md) */}
   {Array.from({ length: SHEET_PAGES3 }, (_, page) => <Composition key={page} id={`H25Sheet3-${page}`} component={Sheet3} width={2600} height={1800} fps={30} durationInFrames={1} defaultProps={{ page }} />)}

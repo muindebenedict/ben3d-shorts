@@ -10,6 +10,7 @@ import { castOf } from "../../hybrid25d/roles";
 import { drawCharacter, canvasOf } from "../../hybrid25d/rig2d";
 import { resolveActor, ActorKey, ActorTrack } from "../../hybrid25d/performance";
 import { setH25Style } from "../../hybrid25d/style";
+import { drawHand, HandShape } from "../../hybrid25d/rig2d";
 import { ACT1 } from "./act1";
 import { LATE_CAST } from "./cast";
 
@@ -34,6 +35,15 @@ export const LEADS: Cell[] = [
 export const OTHERS: Cell[] = [
   { id: "half_groom", name: "Groom", sub: "half a haircut", key: { expr: "sheepish", view: "front" } }, { id: "bride", name: "Bride", sub: "left side only", key: { expr: "deadpan", arms: "hold_front_one" }, tr: { prop: "bouquet" } }, { id: "photographer", name: "Photographer", sub: "wedding", key: { expr: "calm", arms: "hold_face" }, tr: { prop: "camera" } },
   { id: "bus_driver", name: "Bus driver", sub: "seen it all", key: { expr: "content", arms: "relaxed" } }, { id: "cop_a", name: "Late Police", sub: "team two", key: { expr: "stern", arms: "hips" } }, { id: "cop_b", name: "Late Police", sub: "team two", key: { expr: "calm", arms: "relaxed" } }, { id: "nora_kid", name: "Little Nora", sub: "year 1", key: { expr: "determined", arms: "hips" } }, { id: "you_hoodie", name: "You", sub: "everyday look, later acts", key: { expr: "smirk", arms: "relaxed" } }];
+// ---------- the hands: every shape big (both sides), then hands at work ----------
+const SHAPES: HandShape[] = ["relaxed", "fist", "grab", "grip_prop", "open_talk", "wave", "splay", "palm_stop", "point", "count2", "count3", "thumbs_up", "thumbs_down", "ok", "pinch", "claw", "flat", "cup", "clasp", "crossed", "rock"];
+const Hand: React.FC<{ shape: HandShape; back?: boolean; ang?: number; w: number }> = ({ shape, back, ang = -0.35, w }) => { const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => { const c = ref.current!.getContext("2d")!, L = w * 0.36; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, w); c.translate(w * 0.5 - Math.cos(ang) * w * 0.26, w * 0.52 - Math.sin(ang) * w * 0.26); c.rotate(ang); for (const [g, col] of [[0.42 * L * 2.6 + 0.26 * L, "#271B52"], [0.42 * L * 2.6, "#8CC8E8"]] as const) { c.beginPath(); c.moveTo(-w, 0); c.lineTo(-0.05 * L, 0); c.lineWidth = g; c.strokeStyle = col; c.stroke(); } c.rotate(-ang); drawHand(c, 0, 0, ang, L, shape, 0.13 * L, undefined, 1, back); });
+  return <div style={{ width: w, textAlign: "center", font: "800 15px Inter", color: "#16223B" }}><canvas ref={ref} width={w} height={w} />{shape}{back ? " (back)" : ""}</div>; };
+const AT_WORK: Cell[] = [{ id: "you", name: "", sub: "relaxed", key: { arms: "relaxed" } }, { id: "nora", name: "", sub: "front", key: { arms: "relaxed", view: "front" } }, { id: "okoro", name: "", sub: "book", key: { arms: "read_book" }, tr: { prop: "book" } }, { id: "bean", name: "", sub: "juice", key: { arms: "hold_front_one" }, tr: { prop: "juice_box" } }, { id: "bath_man", name: "", sub: "shampoo", key: { arms: "hold_front_one" }, tr: { prop: "shampoo" } },
+  { id: "you", name: "", sub: "wave", key: { arms: "wave" } }, { id: "nora", name: "", sub: "thumbs up", key: { arms: "thumbs_up" } }, { id: "brick", name: "", sub: "stop", key: { arms: "stop_palm" } }, { id: "nora", name: "", sub: "flyer", key: { arms: "read_two" }, tr: { prop: "flyer" } }, { id: "you", name: "", sub: "facepalm", key: { arms: "facepalm" } }, { id: "bride", name: "", sub: "bouquet", key: { arms: "hold_front_one" }, tr: { prop: "bouquet" } }, { id: "you", name: "", sub: "hips", key: { arms: "hips" } }, { id: "nora", name: "", sub: "shrug", key: { arms: "shrug", view: "front" } }, { id: "you", name: "", sub: "fists up", key: { arms: "fists_up" } }];
+export const LateHandSheet: React.FC = () => { setH25Style("v2", true, true); return useInter() ? <AbsoluteFill style={{ background: "#F6E6C4" }}><div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", paddingTop: 10 }}><Hand shape="relaxed" back w={168} />{SHAPES.map((s) => <Hand key={s} shape={s} w={168} />)}<Hand shape="grab" ang={2.8} w={168} /><Hand shape="fist" ang={1.4} w={168} /></div>
+  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>{AT_WORK.map((c, i) => <Figure key={i} cell={c} k={0.33} w={262} h={282} small />)}</div></AbsoluteFill> : null; };
 export const LateCastLineup: React.FC = () => { setH25Style("v2", true, true); return useInter() ? <AbsoluteFill style={{ background: "linear-gradient(#FBEFD6 0 58%, #F0DDB4 58% 100%)" }}>
   <div style={{ display: "flex", justifyContent: "center", paddingTop: 34 }}>{LEADS.map((c) => <Figure key={c.id} cell={c} k={0.53} w={306} h={580} />)}</div>
   <div style={{ height: 3, background: "#D9C08C", margin: "16px 60px 0" }} />

@@ -84,6 +84,13 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   skateboard camera megaphone map trophy broom mop hammer book envelope money burger apple soda popcorn flower bouquet game_pad cane
   briefcase box pizza_box toy_plane remote magnifier gift fishing_rod torch candle lollipop spoon alarm_clock pail plant_pot paint_roller
   baton wallet plunger. `HOLD3[prop]` is the arm preset that fits it. `propRot`, `propHand` fine-tune.
+- **Things people read face the reader** (owner, December 2026): `book`, `map`, `flyer` are drawn from outside. The camera sees the cover and the edge of the pages, never the written side.
+  Both palms hold them (arms `read_book` / `read_two`), start shut with `book_shut` and change to `read_book` = the hands really open it; `pageTurns: [t, ...]` on the actor turns pages.
+  True size: a school textbook is about as wide as the shoulders when open, thick, with its title in big letters on the cover (the one place where a prop carries words).
+- **Hands on real things: `pin`** (`hold3.ts`) on the actor: `pin: { near: [x, y, z] | path, far: ..., on: [{ t, v }] }` keeps a palm on a point of the 3D world for every camera: a bed post, a rail, the edge
+  of a blanket (`K.blanketGrip`). Use it whenever somebody lifts, pulls or holds a set thing; a fixed arm preset only points near it. Stand the figure so that the arm keeps its normal length
+  (`h25-shot-check.mjs` reports a palm more than 3 cm off). An arm squeezed to a third of its length looks broken: put that hand somewhere else or under the blanket.
+- `cardW` in a character spec = a wider canvas for very wide bodies (Brick 1088), otherwise a bend is cut off at the card's edge.
 
 ## 5. Motion
 - **Gaits** (`gait:` while the path moves, `mode: "walk"`): stroll jog sprint super_run heavy sneak march tiptoe stagger tired waddle.
@@ -184,8 +191,10 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
   night_room hospital office_cold elevator ring cinema dream future memory danger gloom power sea deep_green space. `mixLight(a, b, k)`.
 - `chair3` has its back at local -z: yaw 0 = the person looks towards +z (the camera). A wrong yaw puts the back in front of the face.
 - **Things that travel** (`home3.tsx`, items): `bed3` (modes sit / sleep / flat, blanket `cover`), `bathtub3`, `home_door3` (kicks, years of shoe marks, loose bottom panel), `piece3` (armchair, barber chair ...),
-  `win_frame3` (looking out of a window), `scrape3` (drag marks). People: `K.bedSpot` sits, `K.bedLie` lies (head on the pillow, body under the duvet), `K.tubSpot` in the tub, `K.bedEnds` for the carriers.
+  `win_frame3` (looking out of a window), `scrape3` (drag marks). **Cloth is one piece** (`blanket3.ts`): one draped sheet over the body with a turned-back edge, `cover` 0 = lap, 1 = chin (keys = it is pulled up); never several shapes laid side by side.
+  People: `K.bedSpot` sits, `K.bedLie` lies (head on the pillow, body under the duvet), `K.tubSpot` in the tub, `K.bedEnds` for the carriers.
   Carriers use arms `carry_two` and stand about 0.25 m from the edge of the thing; never the act `shiver` (it folds the arms).
+- `shadowFit: 2.4` on a beat = a finer shadow map for close-ups of a door, lock or table (saw-toothed shadow edges otherwise).
 - `montage3({ sets, actors })`: same pose on 3-6 backdrops, 0.4-0.8 s each, a white frame between.
 
 ## 9. Vehicles (item `vehicle3`)
@@ -238,7 +247,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 12. Checks (nothing renders on the owner's laptop)
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`, `node scripts/h25-seat-check.mjs`
-   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
+   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins, pinned hands. After a change of the blanket `node scripts/h25-blanket-check.mjs`. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
@@ -251,5 +260,5 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands3.ts`
-`poses3.ts` · props `parts/props3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
+`poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
 `sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

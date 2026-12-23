@@ -9,7 +9,8 @@ hand = [
     *[C(t, "seat_creak", g) for t, g in ((0.95, -31), (2.35, -30), (3.75, -29), (5.1, -28), (8.95, -29), (11.1, -28))], C(0.6, "cloth", -27), C(1.75, "cloth", -25), C(4.25, "cloth", -23), C(7.1, "swell", -23, dur=0.5), C(7.36, "air_soft", -22), C(10.02, "air_soft", -27), C(11.72, "pop_soft", -26),
     # the bed lands
     C(14.52, "thud_soft", -11), C(14.56, "body_fall", -16), C(14.66, "seat_creak", -22), C(14.86, "seat_creak", -28), *[C(t, "breath_in", g, pan=q) for t, g, q in ((15.15, -24, -0.35), (15.42, -27, 0.35), (15.85, -25, -0.35), (16.1, -28, 0.35))], C(17.07, "pop_soft", -25),
-    C(20.95, "cloth", -31), C(23.74, "pop_soft", -25), C(25.62, "cloth", -21), C(25.95, "cloth", -24), C(26.2, "seat_creak", -30),
+    C(20.62, "cloth", -26, pan=0.1), C(20.86, "hand_soft", -28), *[C(t, "cloth", g, pan=0.1) for t, g in ((21.2, -29), (21.65, -30), (22.5, -30), (23.58, -28))], # the book opens, pages turn
+    C(23.74, "pop_soft", -25), C(25.62, "cloth", -21), C(25.95, "cloth", -24), C(26.2, "seat_creak", -30),
     # the city runs on a clock
     *[C(t, "tick_soft", -26) for t in (27.4, 28.4, 29.4, 30.4, 31.4)], C(32.05, "air_soft", -25), *[C(t, "tick_soft", g) for t, g in ((34.0, -24), (34.33, -23), (34.66, -22))], C(34.93, "thud_soft", -18),
     C(36.67, "hand_soft", -16, pan=-0.2), C(36.71, "pat", -17, pan=0.2), C(36.98, "cloth", -22), C(41.15, "thud_soft", -20), C(42.5, "seat_creak", -26), C(43.35, "seat_creak", -28),
