@@ -1,11 +1,11 @@
 # "In This CITY, It's FORBIDDEN to Be LATE": status
 
-Last checkpoint: 23 Dec 2026, stopped at a usage limit. Branch `feat/forbidden-late`.
+Last checkpoint: 23 Dec 2026. Branch `feat/forbidden-late`.
 
 | Act | State | Next step |
 |---|---|---|
 | 1 | APPROVED, `out/forbidden-late/act1/final/act1_v2.mp4` (3360 frames, 112.00 s, -14.0 LUFS, -1.2 dBTP) | none |
-| 2 | Checks and sound done (61 shots, 32.6 cuts/min, median 1.80 s, -14.1 LUFS, -1.2 dBTP). Patched film rendered in run 51402903507 | verify film-4 (3366 frames), look at 13.0-14.5 s (bedpost), mux with act2_mix.wav to act2_v3.mp4 |
+| 2 | DONE, `out/forbidden-late/act2/final/act2_v3.mp4` (3366 frames, 112.20 s, 61 shots, 32.6 cuts/min, median 1.80 s, -14.1 LUFS, -1.2 dBTP, all checks 0 findings). Chunks 1, 2, 3, 5, 7, 9, 14, 15, 16 were rendered again, 2 and 3 three times (arm over the head, hand over the eyes, hidden slice, labels on hair, clipped question mark, bedpost over his face) | none |
 | 3 | Film run 51392105092 verified: 4008 frames, checksum ok, no black or frozen frames. Sound done (69 shots, 31.0 cuts/min, median 1.90 s, -14.1 LUFS, -1.3 dBTP) | repair the blemishes below, re-render only those chunks, mux |
 | 4 | Sound done (-14.0 LUFS, -1.2 dBTP). Film run 51402894020 was started BEFORE the slower walks and the platform clock repair | run the checks again, push tag late-review-a4-51402894020, review strips, re-render changed chunks |
 | 5 | Picture repairs coded, NOT yet seen as pictures. Sound has 1 finding | new stills, checks, film, third silence, mux |
