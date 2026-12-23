@@ -12,7 +12,7 @@ import json, subprocess as sp, sys, wave
 from pathlib import Path
 import numpy as np
 R = Path(__file__).resolve().parent.parent; O = R / "out/forbidden-late"; F = O / "final"; FPS, SR = 30, 48000
-ACTS = {1: ("act1_v3.mp4", 3360), 2: ("act2_v5.mp4", 3366), 3: ("act3_v3.mp4", 4008), 4: ("act4_v2.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
+ACTS = {1: ("act1_v4.mp4", 3360), 2: ("act2_v5.mp4", 3366), 3: ("act3_v3.mp4", 4008), 4: ("act4_v2.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
 VOICE = {n: R / f"audio/late-police/0{n}_act{n}.mp3" for n in ACTS}; FULL = F / "forbidden-late_full_1080p.mp4"; WAV = F / "full_mix.wav"; TOTAL = sum(n for _, n in ACTS.values())
 film = lambda n: O / f"act{n}/final/{ACTS[n][0]}"
 start = lambda n: sum(ACTS[k][1] for k in ACTS if k < n)            # first frame of an act in the full film
