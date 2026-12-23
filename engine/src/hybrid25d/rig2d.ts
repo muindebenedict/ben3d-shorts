@@ -456,7 +456,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   drawFace(c, g, pose.face, cast.face); if (pose.face.fx) drawFaceFx(c, g, pose.face, lw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
-  if (pose.onHead) for (const q of pose.onHead) drawOnHead3(c, a, b, kh, g.mouth, q, lw, pose.t);
+  if (pose.onHead) { const m = pose.headFlip ? -1 : 1; c.save(); c.scale(m, 1); for (const q of pose.onHead) drawOnHead3(c, a, b, kh, { ...g.mouth, x: g.mouth.x * m }, q, lw, pose.t); c.restore(); } // a head that glances back is mirrored: what it holds stays on its side
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
   drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
   c.restore();

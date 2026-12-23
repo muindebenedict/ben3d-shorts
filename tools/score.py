@@ -12,9 +12,10 @@ Plan JSON (engine/scripts/h25-sound-plan.mjs writes it from the Beat[] of an epi
   total      seconds
   bed        true (default), false, or {gain_db, seed}
   music      {file, credit, licence, gain_db?, from?}   one licensed track for the whole video instead of the bed; the file stays out of Git (audio/music/)
+  shades     [{t0, t1, db?, warm?}]              rare, on request: the same background a touch softer / louder (-3 .. +2 dB) or warmer (0-1: highs melt away) for one scene, 1.2 s in and out
   drops      [{t, d}]                        rare: silence on purpose, 0.25-0.6 s right before the biggest punchline
   rooms      [{t0, t1, kind, gain_db?}]          only when the owner asks for it (Late Police video, 2026-12-23): a hardly heard air of the place on its own stem,
-                                              ROOMS: home class street bus garden night. Fades over 0.5 s and starts 0.2 s before the cut. The background sound stays the same under it
+                                              ROOMS: home class street bus garden night wind beach cinema stadium station. Fades over 0.5 s and starts 0.2 s before the cut. The background sound stays the same under it
   cues       [{time_sec, sfx_type, gain_db?, dur?, pan?, raw?}]   the foley below or any effect of audio_mix.py (softened; raw: true keeps it as it was)
 Levels are dB against the spoken voice (0 = the average spoken level): see LEVEL. audio_mix.py stays as it is, Episode 1 can be mixed again exactly.
 """
@@ -121,6 +122,39 @@ def _slosh(r, d=None):                                                # water in
         t = tt(0.09); A.add(x, np.sin(TAU * np.cumsum(620 + 420 * t / 0.09 + 90 * z) / SR) * np.exp(-t * 46) * (1 - np.exp(-t * 500)), r.uniform(0.35, 0.8) * d, 0.5)
     return x
 FOLEY.update(drag=_drag, slosh=_slosh)
+# things of the Late Police video: clocks, kitchen, bathroom, beach, piano, station (all warm and short, like the rest)
+def _ring(f, rate, top):                                              # a wind-up alarm clock: one small hammer between two bells. Every clock has its own pitch, speed and muffling
+    def make(r, d=None):
+        d = d or 0.6; x = np.zeros(int((d + 0.35) * SR)); t, z = 0.0, 0; u = tt(0.3)
+        while t < d: q = f * (1 if z % 2 else 1.19); A.add(x, sum(a * np.sin(TAU * q * m * u) * np.exp(-u * c) for m, a, c in ((1, 1, 13), (2.01, 0.4, 20), (2.74, 0.3, 28))) * (1 - np.exp(-u * 900)), t, r.uniform(0.75, 1)); t += (1 / rate) * r.uniform(0.95, 1.05); z += 1
+        return lp(x, top)
+    return make
+def _hum(r, d=None): d = d or 1.5; n = int(d * SR); t = np.arange(n) / SR; w = 1 + 0.1 * drift(n, int(r.integers(1 << 30)), 0.8); return (np.sin(TAU * 50 * t) + 0.6 * np.sin(TAU * 100.3 * t + 1) + 0.3 * np.sin(TAU * 151 * t) + 0.18 * norm(bp(r.standard_normal(n), 120, 420))) * w * np.clip(np.minimum(t / 0.2, (d - t) / 0.3), 0, 1)
+def _fridge(r, d=None): s = np.zeros(int(0.7 * SR)); A.add(s, _body(r, 0.3, ((96, 1, 20), (180, 0.4, 28)), 480, 26), 0, 0.8); A.add(s, norm(A.swept(r.standard_normal(int(0.3 * SR)), 300, 1200) * A.bump(int(0.3 * SR), 0.3)), 0.03, 0.4); [A.add(s, np.sin(TAU * f * tt(0.16)) * np.exp(-tt(0.16) * 40) * (1 - np.exp(-tt(0.16) * 700)), 0.2 + 0.09 * i, 0.22) for i, f in enumerate((1310, 1090))]; return s
+def _gurgle(r, d=None):                                               # an empty stomach: slow bubbles in a big soft room
+    d = d or 0.9; x = np.zeros(int((d + 0.3) * SR)); t = 0.0
+    while t < d: q = r.uniform(0.09, 0.2); u = tt(q); f = r.uniform(85, 170); A.add(x, np.sin(TAU * np.cumsum(f * (1 + r.uniform(0.3, 1.1) * u / q) * (1 + 0.12 * np.sin(TAU * 23 * u))) / SR) * np.sin(np.pi * u / q) ** 1.3, t, r.uniform(0.45, 1) * (0.5 + np.sin(np.pi * min(1, t / d)))); t += q * r.uniform(0.45, 0.85)
+    return x + 0.4 * lp(norm(x) * norm(lp(r.standard_normal(len(x)), 60)), 700)
+def _sip(r, d=None): d = d or 0.5; n = int(d * SR); t = np.arange(n) / SR; g = np.clip(0.55 + 0.45 * np.sin(TAU * np.cumsum(19 + 9 * t / d + 3 * drift(n, int(r.integers(1 << 30)), 0.08)) / SR), 0, 1); return bp(r.standard_normal(n), 620, 1900) * g * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.6
+def _crunch(r, d=None):
+    d = d or 0.26; x = np.zeros(int((d + 0.08) * SR)); t = 0.0
+    while t < d: u = tt(0.022); A.add(x, bp(r.standard_normal(len(u)), 500, 2600) * np.exp(-u * r.uniform(150, 320)), t, r.uniform(0.2, 1) * (1 - 0.6 * t / d)); t += r.uniform(0.006, 0.03)
+    return x
+def _keys(ms, amp=(1, 0.45, 0.24, 0.12, 0.06)):                       # a piano far down the stairwell
+    def make(r, d=None):
+        d = d or 1.8; t = tt(d); x = np.zeros(len(t))
+        for i, m in enumerate(ms): f = hz(m + r.normal(0, 0.05)); A.add(x, sum(a * np.sin(TAU * f * k * (1 + 0.0004 * k * k) * t) * np.exp(-t * (1.5 + 0.9 * k)) for k, a in enumerate(amp, 1)) * (1 - np.exp(-t * 260)), 0.012 * i * r.uniform(0.4, 1.3), 1 - 0.08 * i)
+        return lp(x, 1900)
+    return make
+def _heart(r, d=None): s = np.zeros(int(0.6 * SR)); A.add(s, _body(r, 0.22, ((52, 1, 22), (84, 0.4, 30)), 180, 30, 0.3), 0, 1); A.add(s, _body(r, 0.2, ((60, 1, 26), (92, 0.3, 34)), 180, 34, 0.3), 0.2, 0.6); return s
+def _tear(r, d=None): d = d or 0.55; n = int(d * SR); g = np.clip(0.5 + 0.8 * drift(n, int(r.integers(1 << 30)), 0.018), 0.05, 1.5) * np.clip(0.6 + 0.5 * drift(n, int(r.integers(1 << 30)), 0.12), 0.1, 1.2); return A.swept(r.standard_normal(n), 700, 1700) * g * np.clip(np.minimum(np.linspace(0, 1, n) / 0.08, np.linspace(1, 0, n) / 0.2), 0, 1)
+def _roar(r, d=None): d = d or 1.6; n = int(d * SR); u = np.linspace(0, 1, n); return (norm(bp(r.standard_normal(n), 300, 900)) + 0.5 * norm(bp(r.standard_normal(n), 900, 1700)) + 0.7 * _babble(n, r)) * np.sin(np.pi * u ** 0.6) ** 1.2
+def _hiss(r, d=None): d = d or 0.8; n = int(d * SR); u = np.linspace(0, 1, n); return A.swept(r.standard_normal(n), 1500, 500) * np.clip(u / 0.06, 0, 1) * (1 - u) ** 1.6 + 0.3 * norm(lp(r.standard_normal(n), 200)) * (1 - u) ** 2
+def _chime(r, d=None): s = np.zeros(int(1.5 * SR)); u = tt(1.1); [A.add(s, (np.sin(TAU * f * u) + 0.25 * np.sin(TAU * 2 * f * u)) * np.exp(-u * 4.2) * (1 - np.exp(-u * 300)), 0.32 * i, 1) for i, f in enumerate((659.3, 523.3))]; return s
+def _tone(r, d=None): d = d or 0.4; t = tt(d); return (np.sin(TAU * 440 * t) + np.sin(TAU * 480 * t)) * np.clip(np.minimum(t / 0.03, (d - t) / 0.05), 0, 1)
+def _wave(r, d=None): d = d or 2.4; n = int(d * SR); u = np.linspace(0, 1, n); return A.swept(r.standard_normal(n), 320, 1100) * np.sin(np.pi * u ** 0.75) ** 1.6
+FOLEY.update(ring_a=_ring(1050, 17, 2900), ring_b=_ring(1420, 22, 3300), ring_c=_ring(830, 13, 900), fridge_hum=_hum, fridge_open=_fridge, gurgle=_gurgle, sip=_sip, crunch=_crunch, piano_chord=_keys((41, 48, 53, 57)), piano_bump=_keys((36, 37, 42, 47)), heart=_heart, tear=_tear, crowd_roar=_roar, train_hiss=_hiss, chime=_chime, phone_tone=_tone, wave=_wave,
+             knock_wood=lambda r, d=None: _body(r, 0.22, ((176, 1, 30), (305, 0.6, 38), (520, 0.3, 52)), 1100, 52), breath_out=lambda r, d=None: A.swept(r.standard_normal(int(0.36 * SR)), 760, 300) * A.bump(int(0.36 * SR), 0.3))
 # ---------- the air of a place (optional, on its own stem) ----------
 def _babble(n, r):                                                    # many people far away: vowels without words
     x = np.zeros(n)
@@ -137,6 +171,9 @@ _wind = lambda n, r, a=90, b=480: norm(lp(bp(r.standard_normal(n), a, b), b, 1))
 ROOMS = {
     "home": lambda n, r: _wind(n, r, 80, 300), "night": lambda n, r: _wind(n, r, 70, 240), "class": lambda n, r: 0.8 * _wind(n, r, 100, 420) + 0.62 * _babble(n, r),
     "street": lambda n, r: _wind(n, r, 60, 380) + 0.22 * _birds(n, r), "garden": lambda n, r: 0.8 * _wind(n, r, 120, 620) + 0.3 * _birds(n, r) + 0.3 * _babble(n, r),
+    "wind": lambda n, r: 1.1 * _wind(n, r, 110, 760), "cinema": lambda n, r: 0.55 * _wind(n, r, 50, 200) + 0.4 * lp(_babble(n, r), 620), "stadium": lambda n, r: 0.5 * _wind(n, r, 200, 800) + 0.8 * _babble(n, r),
+    "beach": lambda n, r: 0.35 * _wind(n, r, 120, 620) + 1.1 * norm(lp(bp(r.standard_normal(n), 180, 1300), 1300, 1)) * np.clip(0.42 + 0.6 * drift(n, int(r.integers(1 << 30)), 2.1), 0.06, 1.1),
+    "station": lambda n, r: 0.7 * _wind(n, r, 60, 340) + 0.55 * norm(lp(saw(49 * (1 + 0.004 * drift(n, 3, 0.8)), n, r), 210)) + 0.3 * _babble(n, r),
     "bus": lambda n, r: 0.7 * _wind(n, r, 60, 380) + 0.7 * norm(lp(saw(41 * (1 + 0.012 * drift(n, 3, 0.5)), n, r) + 0.6 * saw(82.5 * (1 + 0.01 * drift(n, 4, 0.4)), n, r), 260)) + 0.16 * _birds(n, r)}
 def room(kind, d, i):
     n = int(d * SR); x = np.stack([ROOMS[kind](n, R("room", kind, i, c)) for c in (0, 1)]); x = np.stack([lp(hp(q, 55), 3400, 1) for q in x]); return x / max(1e-9, A.short_rms(A.weigh(x.mean(0))))
@@ -195,6 +232,7 @@ def build(v, plan):
         x = load2(m["file"], m.get("from", 0), total); reps = [x] if x.shape[1] >= n else [x] * (n // x.shape[1] + 1); x = np.concatenate(reps, 1)[:, :n]; low = level(np.stack([hp(c, 40) for c in x])) * db(m.get("gain_db", 0))
     elif B: o = B if isinstance(B, dict) else {}; low = bed(total, o.get("seed", 0)) * db(o.get("gain_db", 0))
     low = low[:, :n]; t = np.arange(n) / SR; low = low * np.clip(t / 0.25, 0, 1) * np.clip((total - t) / 1.2, 0, 1)
+    for s in plan.get("shades", []): u = np.clip(np.minimum((t - s["t0"]) / 1.2 + 0.5, (s["t1"] - t) / 1.2 + 0.5), 0, 1); u = u * u * (3 - 2 * u); w = u * s.get("warm", 0); low = (low * (1 - w) + w * 1.15 * np.stack([lp(c, 420, 1) for c in low])) * db(float(np.clip(s.get("db", 0), -3, 2)) * u)
     talk, count = close(on, 0.12), {}
     for c in sorted(plan.get("cues", []), key=lambda c: c["time_sec"]):
         k = c["sfx_type"]; count[k] = count.get(k, 0) + 1; x = cue(k, count[k], c.get("dur"), c.get("raw", False)); at = c["time_sec"] - (c.get("dur", 0.9) if k == "swell" else 0.006); q = talk[int(max(0, at) * FR):int((at + 0.15) * FR) + 1]; g = c.get("gain_db", LEVEL["cue"]) + (LEVEL["cue_talk"] if len(q) and q.mean() > 0.5 and k != "swell" else 0); put(fx, x * pan(np.ones(1), c.get("pan", 0.0)), at, db(g))

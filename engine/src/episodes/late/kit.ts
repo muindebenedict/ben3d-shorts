@@ -61,7 +61,7 @@ export type Load = { dx: number; dz?: number; L: Grip; R: Grip };
 /** where hands go on every big thing. L = the carrier on the left (Brick), R = on the right (Bean, shorter) */
 export const LOADS: Record<string, Load> = {
   fridge: { dx: 0.84, dz: 0.2, L: { near: [-0.42, 0.62, 0.3], far: [-0.34, 0.8, -0.1] }, R: { near: [0.42, 0.42, 0.3], far: [0.34, 0.56, -0.1] } },
-  toilet: { dx: 0.66, dz: -0.12, L: { near: [-0.235, 0.7, -0.23], far: [-0.16, 0.74, -0.44] }, R: { near: [0.235, 0.58, -0.23], far: [0.16, 0.66, -0.44] } },
+  toilet: { dx: 0.6, dz: -0.12, L: { near: [-0.235, 0.7, -0.24], far: [-0.2, 0.76, -0.42] }, R: { near: [0.14, 0.33, 0.27], far: [0.2, 0.28, 0.02] } },
   chair: { dx: 0.58, dz: 0.12, L: { near: [-0.24, 0.46, 0.16], far: [-0.18, 0.5, -0.1] }, R: { near: [0.24, 0.4, 0.16], far: [0.18, 0.44, -0.1] } } };
 const speed = (path: P | undefined, dir: 1 | -1) => (path && path.length > 1 && Math.sign(path[1].p[0] - path[0].p[0]) === dir ? { backstep: true } : {});
 /** Brick on the left, Bean on the right of the thing, both walking with it. keysB / keysE add keys (landing, breathing) */
