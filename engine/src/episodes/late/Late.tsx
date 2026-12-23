@@ -12,10 +12,13 @@ import { resolveActor, ActorKey, ActorTrack } from "../../hybrid25d/performance"
 import { setH25Style } from "../../hybrid25d/style";
 import { drawHand, HandShape } from "../../hybrid25d/rig2d";
 import { ACT1 } from "./act1";
+import { ACT2 } from "./act2";
 import { LATE_CAST } from "./cast";
 
 const useInter = () => { const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter")); useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]); return ready; };
 export const LateAct1: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT1} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
+
+export const LateAct2: React.FC<StageProps> = (p) => (useInter() ? <Hybrid25DStage beats={ACT2} cast={LATE_CAST} style="v2" shadowMode="crisp" fluid {...p} /> : null);
 
 // ---------- the lineup: everybody on one floor line, true sizes next to each other ----------
 type Cell = { id: string; name: string; sub: string; key?: Partial<ActorKey>; tr?: Partial<ActorTrack> };

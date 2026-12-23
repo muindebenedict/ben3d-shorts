@@ -12,7 +12,7 @@ import { fxLive } from "./face3";
 export type CutoutMode = "a2c" | "alphaTest" | "blend";
 const round = (_k: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 export const poseKey = (cast: string, p: Pose2D) => {
-  const anim = p.face.sparkle > 0 || (p.prop?.pour ?? 0) < -0.25 || (p.sneakerGlow ?? 0) > 0 ? Math.round(p.t * 30) : fxLive(p.face.fx) ? Math.round(p.t * 15) : 0;
+  const anim = p.face.sparkle > 0 || (p.prop?.pour ?? 0) < -0.25 || (p.sneakerGlow ?? 0) > 0 ? Math.round(p.t * 30) : fxLive(p.face.fx) || p.onHead?.includes("spider") ? Math.round(p.t * 15) : 0;
   return cast + JSON.stringify({ ...p, t: anim }, round);
 };
 export const REDRAWS = { n: 0 }; // perf counter (benchmarks)

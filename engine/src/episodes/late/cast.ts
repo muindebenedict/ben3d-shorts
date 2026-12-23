@@ -8,7 +8,9 @@ const you = castPresets.you as CharacterSpec;
 export const YOU_PAJAMAS: CharacterSpec = { ...you, colors: { ...you.colors, primary: "#8CC8E8", secondary: "#FFFFFF", pants: "#8CC8E8", shoes: "#F8F7F4", accent: "#FFD84A", tones: { ...you.colors.tones, primaryFold: "#68AAD0", primaryLight: "#B4DEF2", pantsFold: "#68AAD0", pantsCuff: "#FFFFFF", string: "#FFFFFF", sole: "#F8F7F4" } }, outfit: { base: "duck_pajamas" }, shoes: "barefoot", defaultProp: "none" };
 /** everyday look (mustard hoodie #EFB23C, dark blue jeans) for the later acts */
 export const YOU_HOODIE: CharacterSpec = { ...you, defaultProp: "none" };
-export const LATE_CAST: CastDict = { ...castPresets, you: YOU_PAJAMAS, you_hoodie: { ...YOU_HOODIE, id: "you_hoodie" },
+/** Wednesday: he sleeps in everything. Mustard hoodie, blue jacket over it, sneakers, backpack */
+export const YOU_READY: CharacterSpec = { ...you, id: "you_ready", colors: { ...you.colors, secondary: "#3F74B0", tones: { ...you.colors.tones, secondaryFold: "#2F5A8E" } }, outfit: { base: "hoodie", overlays: ["cardigan"] } };
+export const LATE_CAST: CastDict = { ...castPresets, you: YOU_PAJAMAS, you_hoodie: { ...YOU_HOODIE, id: "you_hoodie" }, you_ready: YOU_READY,
   nora_kid: { role: "nora", override: { archetype: "kid", heightScale: 1.0 } },
   cop_a: { role: "police", override: { archetype: "stocky", hair: "bald_sides" } },
   cop_b: { role: "police", override: { archetype: "lanky", hair: "bob", faceDetails: { glasses: "round" } } } } as CastDict;

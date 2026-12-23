@@ -2,7 +2,8 @@ name: Stills "Forbidden to be late" (cast lineup + Act 1)
 
 # Stills only: no video render, no audio, no Release. Tags:
 #   late-stills-<name>                 the cast lineup + every shot of Act 1 at two moments (half size) + the proof stills (full size)
-#   late-stills-only-<a>-<b>...        a quick look: cast, proof, all, or shot names without underscores (wake, tubdown, onekick)
+#   late-stills-only-<a>-<b>...        a quick look: cast, proof, all, or shot names without underscores (wake, tubdown, onekick);
+#                                      acts 2 to 5: a2 = the whole act, a2land = one shot (add -v<n> for a second look at the same shots)
 # Artifacts (JPEG): late-act1-proof (cast_lineup + proof stills, full size), late-act1-sheets (contact sheets), late-act1-stills (everything).
 on:
   workflow_dispatch:

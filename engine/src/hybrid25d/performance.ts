@@ -15,6 +15,7 @@ import { applyActs, applyGait3, Act, Gait3 } from "./moves3";
 import { applySpeech, Speech3 } from "./speech3";
 import { FREE_ARMS, stepVary, twoHands } from "./acting3";
 import { HOLD3, isProp3 } from "./parts/props3";
+import type { OnHead3 } from "./parts/onhead3";
 
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick" | "bow" | "crouch" | "heels_out"
   | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge" | "kneel" | "dig" | "towed" | "stoop" | Stance3; // slope work and knocks (Act 3 patch)
@@ -55,6 +56,7 @@ export type ActorTrack = {
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
   pin?: import("./hold3").Pin3; // kit 3: palms that stay on a point of the 3D world (hold3.ts): a bed post, a rail, the edge of a blanket
   pageTurns?: number[];       // kit 3 book: a page goes over at these times
+  onHead?: { kind: OnHead3; t0?: number; t1?: number }[]; // kit 3: things that ride on the head
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
@@ -412,6 +414,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
+  if (tr.onHead) { const q = tr.onHead.filter((o) => t >= (o.t0 ?? -1) && t < (o.t1 ?? 1e9)).map((o) => o.kind); if (q.length) pose.onHead = q; }
   if (tr.back) { pose.back = true; pose.view = "front"; pose.headK = undefined; }
   if (tr.coat) pose.coat = { k: Math.round(keyed(tr.coat, t) * 20) / 20, drip: Math.round(keyed(tr.drip, t) * 40) / 40 };
   if (tr.loopAt !== undefined && t >= tr.loopAt) pose.tapeLoop = Math.round(8 * 0.16 * Math.sin(t * 5.2)) / 8; if (tr.socksAt !== undefined && t >= tr.socksAt) pose.socks = "#FFFFFF";

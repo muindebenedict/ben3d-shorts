@@ -1,6 +1,7 @@
 // Hybrid25D v1 articulated 2D canvas puppet: analytic 2-bone IK (constant bone lengths, never stretched), outlined
 // tube limbs with rounded caps/joins, swappable outlined hands, held props, and the per-character draw pipeline.
 // Everything is drawn facing +x; facing -1 mirrors the whole canvas. Units: figure height H (px), y up from the feet.
+import { drawOnHead3, OnHead3 } from "./parts/onhead3";
 import { INK, SKIN, WORLD } from "./palette";
 import { CANVAS_W, FOOT_Y, CANVAS_H, FIG_PX, Proportions, View, viewK, BALL_R } from "./metrics";
 import { FaceState, FaceSpec, faceGeo, drawFace, drawHeadFx, skinFor, FACE_DEFAULT, mix as mixSkin } from "./face2d";
@@ -50,6 +51,7 @@ export type Pose2D = {
   bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
   sh?: [number, number];      // fluid: near and far shoulder raised (+) or dropped (-), in H: breath, shrug, weight on one leg
   hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
+  onHead?: OnHead3[]; // kit 3: things that ride on the head (parts/onhead3.ts): pizza between the teeth, a spider on the hair
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
 };
 export const POSE_DEFAULT: Pose2D = {
@@ -454,6 +456,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   drawFace(c, g, pose.face, cast.face); if (pose.face.fx) drawFaceFx(c, g, pose.face, lw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
   cast.hairFront(hctx);
   cast.headExtra?.(hctx);
+  if (pose.onHead) for (const q of pose.onHead) drawOnHead3(c, a, b, kh, g.mouth, q, lw, pose.t);
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
   drawHeadFx(c, a, b, pose.face, lw, pose.t); if (pose.face.fx) drawHeadFx3(c, a, b, pose.face, lw, pose.t, pose.facing);
   c.restore();
