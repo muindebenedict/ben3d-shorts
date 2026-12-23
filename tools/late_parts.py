@@ -20,8 +20,10 @@ def get():
             time.sleep(30); continue
         i = ready[0]; f = P / f"chunk-{i}.mp4"
         if not f.exists():
-            tmp = P / f"tmp-{i}"; q = run("gh", "run", "download", rid, "-R", REPO, "-D", tmp, "-n", f"new-chunk-{i}")
-            if q.returncode: print(i, q.stderr[-200:], flush=True); time.sleep(20); continue
+            tmp = P / f"tmp-{i}"; tmp.mkdir(exist_ok=True); [x.unlink() for x in tmp.iterdir()]
+            try: q = sp.run(["gh", "run", "download", rid, "-R", REPO, "-D", str(tmp), "-n", f"new-chunk-{i}"], capture_output=True, text=True, timeout=300); bad = q.stderr[-200:] if q.returncode else ""      # a download can hang for ever: 5 minutes, then again
+            except sp.TimeoutExpired: bad = "hung for 5 minutes"
+            if bad: print(f"part {i}: {bad}, once more", flush=True); time.sleep(5); continue
             n = count(tmp / f"chunk-{i}.mp4"); assert n == rows[i][1], (i, n, rows[i]); os.replace(tmp / f"chunk-{i}.mp4", f); [x.unlink() for x in tmp.iterdir()]; tmp.rmdir()
         todo.remove(i); print(f"part {i}: {rows[i][1]} frames, {f.stat().st_size / 1e6:.1f} MB; left {todo}", flush=True)
 def join():
