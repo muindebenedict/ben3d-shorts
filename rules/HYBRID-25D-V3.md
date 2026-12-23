@@ -104,6 +104,12 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
 - **Hands on real things: `pin`** (`hold3.ts`) on the actor: `pin: { near: [x, y, z] | path, far: ..., on: [{ t, v }] }` keeps a palm on a point of the 3D world for every camera: a bed post, a rail, the edge
   of a blanket (`K.blanketGrip`). Use it whenever somebody lifts, pulls or holds a set thing; a fixed arm preset only points near it. Stand the figure so that the arm keeps its normal length
   (`h25-shot-check.mjs` reports a palm more than 3 cm off). An arm squeezed to a third of its length looks broken: put that hand somewhere else or under the blanket.
+- **More `pin` options (Late Police Acts 2-5):** `aim` = where the fingers point (degrees of freedom of the wrist; `{ near, far }`), `none: "near" | "far"` = this arm is out of sight behind the other person (hug, crowd),
+  `arm: 0.5` = the whole near arm lies in front of the person who stands before it (an embrace), `elbow: [x, y]` = where the elbows hang; for a panel held in front of the body `elbow: [1, -0.1]` keeps both sleeves in the picture.
+  `near` is the arm close to the camera: in front view with `facing: -1` that is the one on the RIGHT. Swapped sides cross both arms behind the panel and only two loose hands stay visible.
+  Pins also work on rolled bodies (lying, carried). `plane: 0` on the actor = the card keeps facing the front of the set (somebody in a bed, so that the blanket and the body stay together when the camera swings).
+- **New arm presets:** `hold_wide` (big flat thing) `watch_look` `lie_still` `lick` (ice cream under the mouth) `straw` `brush` `hold_point` `stretch_up` `snack_dip` / `snack` (fingers in the bag / chip at the mouth) `call` / `call_in` (phone at the ear).
+  A pose that raises a hand past the face for a few frames (act `flinch`, run into `belly`) covers the mouth: leave the act out and change the arms directly.
 - `cardW` in a character spec = a wider canvas for very wide bodies (Brick 1088), otherwise a bend is cut off at the card's edge.
 
 ## 5. Motion
@@ -208,6 +214,14 @@ Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.
   `win_frame3` (looking out of a window), `scrape3` (drag marks). **Cloth is one piece** (`blanket3.ts`): one draped sheet over the body with a turned-back edge, `cover` 0 = lap, 1 = chin (keys = it is pulled up); never several shapes laid side by side.
   People: `K.bedSpot` sits, `K.bedLie` lies (head on the pillow, body under the duvet), `K.tubSpot` in the tub, `K.bedEnds` for the carriers.
   Carriers use arms `carry_two` and stand about 0.25 m from the edge of the thing; never the act `shiver` (it folds the arms).
+- **Second box of things that travel** (Late Police Acts 2-5; `path | at, yaw, rock, floor`, hands on `K.spotOn(...)`):
+  `haul3.tsx`: `fridge_open3` (door on a hinge, light, food) `alarm3` (rings and jumps) `haul3` (toilet and other big pieces). `ride3.tsx`: `sofa_ride3` (folds out to a bed, throw over the legs) `piano3` `loose_door3` `shoes3` (gather dust)
+  `spider3` `jam3` (a street full of furniture; `watching: true` = everybody looks at the hero, `carriers: false` = everything stands still) `taxi_sign3`. `trip3.tsx`: `train3` (sliding doors, a real inside) `present3` (big and flat) `panel3` `unwrap3`
+  (paper torn off in strips) `lace3` (macro: a foot on the loose lace). `bathtub3` takes `duck: [x, z]`: keep the duck away from the mouth of whoever talks. `home_door3` `gone: "room" | "hall"` = bottom panel missing, with the right room behind the hole.
+- **Beds for big people:** `bed3` with `look` / `big`, blanket mode `"big"`, hands on the hem with `K.bigGrip`. `node scripts/h25-lying-outline.mjs` prints the outline of a lying body so that blanket and pillow can be fitted without a render.
+- **More sets** (`sets/v3/late3b.ts` to `late3e.ts`): home_kitchen3 bathroom3 bath_hall3 den3 den3_night cinema3 stadium3 stairs3 bingo3 well3 neighbor3 (one house front) bridge3 platform3 (add the time: `platform3_445` `platform3_500`) station3 (police)
+  station3_900 and class variants (`geo_class3_759` `geo_class3_open`). Clock faces inside a lit set need `glow`, otherwise the hands turn grey.
+- **Two shots of one fall:** the second shot starts in the pose and tilt the first one ended with (`roll: [{ t: 0, v: -0.3 }, { t: 0.42, v: 0 }]` under the act `fall_fwd`), never upright again. Somebody who is picked up tips into the hands first and rises after that.
 - `shadowFit: 2.4` on a beat = a finer shadow map for close-ups of a door, lock or table (saw-toothed shadow edges otherwise).
 - `montage3({ sets, actors })`: same pose on 3-6 backdrops, 0.4-0.8 s each, a white frame between.
 
@@ -274,6 +288,11 @@ One device per shot, at most one new device per 20 s, and the same device return
 - **After every HD render, before the owner sees it:** `py tools/film_strips.py strips` (8 moments of every shot) and `zoom` on the fast ones. Stills miss what happens between them. Seen in Late Police Act 1 and fixed:
   a stretching hand behind the headboard (arm looks cut off: use arms `yawn_up`), kneel to stand across a cut (start the next shot in the last pose of the shot before), an act that swings an arm holding a prop (give the act `arms:`),
   a vehicle path that ends exactly on the cut (brake dip in the last frames: let the path run on after the cut). Then patch only the changed chunks (`rerender` + `old_run` in `film_a<act>.json`, tag `late-film-a<act>-<n>`).
+
+- **The cloud looks first, the laptop later:** every film run also makes the check strips and a small copy (`act<n>-strips`, `act<n>-light`); an older film gets them with tag `late-review-a<act>-<run id>`. Download those (16 MB), repair, patch, and fetch the
+  full film only when it is final. Single shots: tag `late-stills-only-a5hug-a5tear` = three moments of each (start, middle, end), up to 13 shots per tag.
+- **What the strips of Acts 2-5 found** (look for these first): labels or `?` marks on hair or behind a hat (use an expression without the mark on lying or tight heads), a bedpost or a duck across a mouth, a hand that hangs out under a box on the lap (pin both hands),
+  a face cut in half by the frame edge while the camera moves in, somebody who stood there in the last shot and is missing in this one, elbows that stick out over a blanket, sun rays in front of the hair.
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands4.ts` (natural hands) `hands3.ts` (older films)
