@@ -1,1 +1,1 @@
-{ "act": 3, "comp": "LateAct3", "total": 4008, "chunks": 16, "rerender": "all", "old_run": "51423933325" }
+{ "act": 3, "comp": "LateAct3", "total": 4008, "chunks": 16, "rerender": [1, 2, 4, 5, 8, 9, 15, 16], "old_run": "51437199747" }
