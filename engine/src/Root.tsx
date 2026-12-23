@@ -32,12 +32,8 @@ import { FrictionAct5 } from "./videos/FrictionAct5";
 import { ACT3_FRAMES } from "./episodes/friction/act3";
 import { ACT4_FRAMES } from "./episodes/friction/act4";
 import { ACT5_FRAMES } from "./episodes/friction/act5";
-import { LateAct1, LateAct2, LateAct3, LateAct4, LateAct5, LateCastLineup, LateHandSheet } from "./episodes/late/Late";
+import { LateAct1, LateCastLineup, LateHandSheet } from "./episodes/late/Late";
 import { ACT1_FRAMES as LATE1_FRAMES } from "./episodes/late/act1";
-import { ACT2_FRAMES as LATE2_FRAMES } from "./episodes/late/act2";
-import { ACT3_FRAMES as LATE3_FRAMES } from "./episodes/late/act3";
-import { ACT4_FRAMES as LATE4_FRAMES } from "./episodes/late/act4";
-import { ACT5_FRAMES as LATE5_FRAMES } from "./episodes/late/act5";
 import { SHOWCASE_V2_FRAMES } from "./hybrid25d/showcaseV2";
 import { SHOWCASE_FRAMES } from "./hybrid25d/showcase";
 // DURATION: set durationInFrames = ceil(voiceover_seconds * 30). Use --props or edit per video.
@@ -86,10 +82,6 @@ export const Root: React.FC = () => <>
   <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
   {/* "In This CITY, It's FORBIDDEN to Be LATE" (engine/src/episodes/late) */}
   <Composition id="LateAct1" component={LateAct1} width={1920} height={1080} fps={30} durationInFrames={LATE1_FRAMES} />
-  <Composition id="LateAct2" component={LateAct2} width={1920} height={1080} fps={30} durationInFrames={LATE2_FRAMES} />
-  <Composition id="LateAct3" component={LateAct3} width={1920} height={1080} fps={30} durationInFrames={LATE3_FRAMES} />
-  <Composition id="LateAct4" component={LateAct4} width={1920} height={1080} fps={30} durationInFrames={LATE4_FRAMES} />
-  <Composition id="LateAct5" component={LateAct5} width={1920} height={1080} fps={30} durationInFrames={LATE5_FRAMES} />
   <Composition id="LateHandSheet" component={LateHandSheet} width={1920} height={1200} fps={30} durationInFrames={1} />
   <Composition id="LateCastLineup" component={LateCastLineup} width={1920} height={1080} fps={30} durationInFrames={1} />
   {/* Hybrid25D kit 3 check sheets (rules/HYBRID-25D-V3.md) */}
