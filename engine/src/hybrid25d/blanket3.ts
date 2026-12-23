@@ -6,7 +6,8 @@
 import * as THREE from "three";
 import { clamp01, lerp, smooth } from "./motion";
 type V3 = [number, number, number]; type P2 = [number, number];
-export type BlanketMode = "flat" | "sit" | "sleep";
+/** big = a sleeper as large as the bed (Brick): higher and longer hill, cover 0 = the edge lies at the belly, 1 = under the chin */
+export type BlanketMode = "flat" | "sit" | "sleep" | "big";
 /** half mattress, foot end of the cloth, how far it is laid out to each side, where the sitter's hips are, half axes of the opening round the body */
 export const BLANKET = { hw: 0.58, x1: 1.0, s1: 0.87, sit: -0.52, rx: 0.27, rz: 0.3, thick: 0.024 };
 const { hw, x1, s1, sit, rx, rz, thick } = BLANKET, gauss = (d: number) => Math.exp(-d * d);
@@ -16,12 +17,14 @@ const smax = (a: number, b: number, k: number) => { const q = k * smooth(Math.mi
 const FOLDS: Record<BlanketMode, number[][]> = {
   sit: [[0.4, 0.34, 0.55, 0.3, 0.034, 0.02], [-0.02, 0.44, 1.05, 0.2, 0.03, 0.019], [0.66, 0.08, -0.32, 0.32, 0.042, 0.02], [0.62, -0.3, 0.6, 0.28, 0.04, 0.018], [0.78, 0.36, 0.12, 0.22, 0.032, 0.015], [0.2, 0.5, 0.25, 0.24, 0.028, 0.014]],
   sleep: [[0.0, 0.42, 0.9, 0.24, 0.036, 0.022], [0.34, 0.44, 0.5, 0.28, 0.036, 0.022], [0.76, 0.14, -0.4, 0.26, 0.042, 0.022], [0.8, -0.26, 0.5, 0.22, 0.04, 0.018], [0.62, 0.42, 0.15, 0.26, 0.03, 0.016]],
+  big: [[-0.1, 0.42, 0.9, 0.24, 0.036, 0.022], [0.3, 0.44, 0.5, 0.28, 0.036, 0.022], [0.7, 0.2, -0.4, 0.26, 0.042, 0.022], [0.62, 0.42, 0.15, 0.26, 0.03, 0.016]],
   flat: [[-0.05, 0.12, 0.7, 0.4, 0.05, 0.034], [0.3, -0.12, -0.5, 0.42, 0.055, 0.03], [0.42, 0.36, 0.3, 0.36, 0.04, 0.026], [-0.12, -0.34, 1.0, 0.24, 0.045, 0.026], [0.78, 0.1, 1.2, 0.3, 0.045, 0.022], [0.12, 0.44, 0.9, 0.2, 0.034, 0.02], [0.7, -0.38, 0.2, 0.26, 0.04, 0.02]] };
 /** height of the top edge at the belly for a cover value */
 export const blanketEdge = (cover: number) => lerp(0.2, 0.58, clamp01(cover));
 
 /** what lies under the cloth: legs, a sleeper, the waist of a sitter */
 const under = (m: BlanketMode, c: number, breath: number, x: number, z: number) => { if (m === "flat") return 0.02 * gauss((x - 0.1) / 0.5) * gauss(z / 0.4);
+  if (m === "big") { const a = (0.555 + 0.012 * breath) * smooth((x + 0.72) / 0.2) * (1 - 0.2 * smooth((x - 0.42) / 0.18)) * (1 - smooth((x - 0.88) / 0.14)) + 0.055 * gauss((x - 0.18) / 0.3), toe = 0.06 * gauss((x - 0.87) / 0.08); return (a + toe) * Math.exp(-Math.pow(Math.abs(z) / (0.33 + 0.03 * smooth((x + 0.35) / 0.4) + 0.015 * Math.sin(x * 9)), 1.9)); } // measured with h25-lying-outline.mjs brick_bed
   if (m === "sleep") { // the measured outline of the lying figure plus two fingers of air: chest, the arm on the belly, legs, toes. The sides fall close to the body, so the edge lies on the chest and is no tunnel
     const a = (0.365 + 0.01 * breath) * smooth((x + 0.7) / 0.2) * (1 - 0.15 * smooth((x - 0.04) / 0.16)) * (1 - smooth((x - 0.54) / 0.2)) + 0.075 * gauss((x + 0.03) / 0.13), toe = 0.1 * gauss((x - 0.45) / 0.09); return (a + toe) * Math.exp(-Math.pow(Math.abs(z) / (0.265 + 0.045 * smooth((x + 0.35) / 0.4) + 0.015 * Math.sin(x * 9)), 1.75)); }
   const legs = (0.24 * smooth((x + 0.56) / 0.2) * (1 - 0.4 * smooth((x + 0.06) / 0.3)) * (1 - smooth((x - 0.22) / 0.2)) + 0.055 * gauss((x + 0.1) / 0.14) + 0.06 * gauss((x - 0.23) / 0.08)) * Math.exp(-Math.pow(Math.abs(z) / 0.29, 2.1));
@@ -37,22 +40,25 @@ export const drape = (m: BlanketMode, c: number, breath: number, x: number, s: n
 
 // ---------- the outline: top edge (inner) and hem (outer) of the flat cloth, point by point, with the number of steps between two points ----------
 type Row = [P2, P2, number]; const mirror = (r: Row[]): Row[] => r.slice(0, -1).reverse().map(([a, b], i, l) => [[a[0], -a[1]], [b[0], -b[1]], i === 0 ? r[r.length - 2][2] : r[r.length - 2 - i]?.[2] ?? l[0][2]] as Row);
-const HALF: Record<BlanketMode, Row[]> = {
+const HALF: Record<Exclude<BlanketMode, "big">, Row[]> = {
   sit: [[[-0.7, s1], [-0.6, s1], 14], [[-0.755, 0.7], [-0.55, s1], 14], [[-0.785, 0.55], [-0.49, s1], 12], [[-0.765, 0.42], [-0.42, s1], 14], [[-0.68, 0.325], [-0.3, s1], 16], [[-0.52, 0.3], [-0.04, s1], 18], [[-0.35, 0.262], [0.46, s1], 20], [[-0.262, 0.15], [x1, s1], 20], [[-0.236, 0], [x1, 0], 20]],
   sleep: [[[-0.2, s1], [x1, s1], 14], [[-0.225, 0.72], [x1, 0.72], 16], [[-0.27, 0.57], [x1, 0.57], 12], [[-0.335, 0.4], [x1, 0.4], 14], [[-0.375, 0.2], [x1, 0.2], 16], [[-0.36, 0], [x1, 0], 16]],
   flat: [[[-0.3, s1], [x1, s1], 14], [[-0.36, 0.72], [x1, 0.72], 16], [[-0.43, 0.57], [x1, 0.57], 12], [[-0.45, 0.36], [x1, 0.36], 14], [[-0.4, 0.16], [x1, 0.16], 14], [[-0.42, 0], [x1, 0], 14]] };
 const cat = (a: number, b: number, c: number, d: number, u: number) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
-const outline = (m: BlanketMode) => { const R = [...HALF[m], ...mirror(HALF[m])], inn: P2[] = [], out: P2[] = []; for (let i = 0; i < R.length - 1; i++) { const n = R[i][2], A = R[Math.max(0, i - 1)][0], B = R[i][0], C = R[i + 1][0], D = R[Math.min(R.length - 1, i + 2)][0]; for (let j = 0; j < n + (i === R.length - 2 ? 1 : 0); j++) { const u = j / n; inn.push([cat(A[0], B[0], C[0], D[0], u), cat(A[1], B[1], C[1], D[1], u)]); out.push([lerp(R[i][1][0], R[i + 1][1][0], u), lerp(R[i][1][1], R[i + 1][1][1], u)]); } }
+/** where the top edge of the big blanket lies: middle of the bed, along the bed */
+export const bigEdge = (cover: number) => lerp(0.16, -0.33, clamp01(cover));
+const bigHalf = (c: number): Row[] => { const e = bigEdge(c); return HALF.sleep.map(([[x, s], o, n]) => [[e + (x + 0.36) * 0.9, s], o, n] as Row); };
+const outline = (m: BlanketMode, c: number) => { const half = m === "big" ? bigHalf(c) : HALF[m], R = [...half, ...mirror(half)], inn: P2[] = [], out: P2[] = []; for (let i = 0; i < R.length - 1; i++) { const n = R[i][2], A = R[Math.max(0, i - 1)][0], B = R[i][0], C = R[i + 1][0], D = R[Math.min(R.length - 1, i + 2)][0]; for (let j = 0; j < n + (i === R.length - 2 ? 1 : 0); j++) { const u = j / n; inn.push([cat(A[0], B[0], C[0], D[0], u), cat(A[1], B[1], C[1], D[1], u)]); out.push([lerp(R[i][1][0], R[i + 1][1][0], u), lerp(R[i][1][1], R[i + 1][1][1], u)]); } }
   const hem = (p: P2): P2 => (Math.abs(p[1]) > s1 - 0.02 ? [p[0], p[1] + Math.sign(p[1]) * (0.014 * Math.sin(p[0] * 6 + 1) + 0.007 * Math.sin(p[0] * 15))] : p); return { inn: inn.map((p, i) => (i === 0 || i === inn.length - 1 ? hem(p) : p)), out: out.map(hem) }; };
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len3 = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 export type BlanketMesh = { pos: number[]; uv: number[]; col: number[]; idx: number[]; cols: number; rows: number };
 /** plain arrays (no three.js), so a check can read them */
-export const blanketMesh = (m: BlanketMode, cover = 0, breath = 0): { sheet: BlanketMesh; fold: BlanketMesh } => { const { inn, out } = outline(m), NW = inn.length, NV = 60, F = (x: number, s: number) => drape(m, cover, breath, x, s), E = 0.012;
+export const blanketMesh = (m: BlanketMode, cover = 0, breath = 0): { sheet: BlanketMesh; fold: BlanketMesh } => { const { inn, out } = outline(m, cover), NW = inn.length, NV = 60, F = (x: number, s: number) => drape(m, cover, breath, x, s), E = 0.012;
   const S: BlanketMesh = { pos: [], uv: [], col: [], idx: [], cols: NW, rows: NV + 1 }, T: BlanketMesh = { pos: [], uv: [], col: [], idx: [], cols: NW, rows: 0 };
   // direction from the edge into the cloth, in the flat cloth
   const nor = inn.map((_, i): P2 => { const a = inn[Math.max(0, i - 2)], b = inn[Math.min(NW - 1, i + 2)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
-  const width = inn.map((_, i) => (m === "flat" ? 0.17 : m === "sleep" ? 0.125 : 0.088) * (1 + 0.1 * Math.sin(i * 0.11 + 1) + 0.05 * Math.sin(i * 0.29)));
+  const width = inn.map((_, i) => (m === "flat" ? 0.17 : m === "sleep" || m === "big" ? 0.125 : 0.088) * (1 + 0.1 * Math.sin(i * 0.11 + 1) + 0.05 * Math.sin(i * 0.29)));
   for (let j = 0; j <= NV; j++) for (let i = 0; i < NW; i++) { const v = Math.pow(j / NV, m === "sit" ? 1.15 : 1), x = lerp(inn[i][0], out[i][0], v), s = lerp(inn[i][1], out[i][1], v), p = F(x, s); S.pos.push(...p);
     const top = Math.abs(s) < hw ? p[1] : 0; S.uv.push(x / 0.95, (s - Math.tanh(s / 0.35) * Math.max(0, top) * 0.45) / 0.95);
     // painted depth: valleys darker, ridges lighter, a soft shadow under the turned-back edge, darker towards the hem

@@ -53,6 +53,7 @@ export type ActorTrack = {
   acts?: Act[];               // kit 3: timed body acts layered on the keys (moves3.ts ACTS3): take, dodge, slip, push, laugh, ...
   speech?: Speech3;           // kit 3: word times drive mouth, brows, blinks, nods and gestures (speech3.ts); replaces `talk`
   carYaw?: number;            // stance "drive": the way the car points (rad, as the item's yaw); default along +x, or -x with facing -1
+  plane?: number;             // the picture plane of this figure keeps this angle (0 = square to +z) instead of turning to the camera: a long lying body turns about its feet, so close cameras would swing its head away
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
   pin?: import("./hold3").Pin3; // kit 3: palms that stay on a point of the 3D world (hold3.ts): a bed post, a rail, the edge of a blanket
   pageTurns?: number[];       // kit 3 book: a page goes over at these times

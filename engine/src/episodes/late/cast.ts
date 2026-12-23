@@ -3,6 +3,7 @@
 import { castPresets } from "../../hybrid25d/characters";
 import { castOf, CastDict } from "../../hybrid25d/roles";
 import type { CharacterSpec } from "../../hybrid25d/spec";
+import type { SpecOverride } from "../../hybrid25d/roles";
 const you = castPresets.you as CharacterSpec;
 /** Acts 1 and later mornings: duck pajamas, bare feet, no backpack */
 export const YOU_PAJAMAS: CharacterSpec = { ...you, colors: { ...you.colors, primary: "#8CC8E8", secondary: "#FFFFFF", pants: "#8CC8E8", shoes: "#F8F7F4", accent: "#FFD84A", tones: { ...you.colors.tones, primaryFold: "#68AAD0", primaryLight: "#B4DEF2", pantsFold: "#68AAD0", pantsCuff: "#FFFFFF", string: "#FFFFFF", sole: "#F8F7F4" } }, outfit: { base: "duck_pajamas" }, shoes: "barefoot", defaultProp: "none" };
@@ -13,6 +14,7 @@ export const YOU_READY: CharacterSpec = { ...you, id: "you_ready", colors: { ...
 /** for Nora: clean white shirt, a mustard bow tie, the blue jeans. Barefoot at home, then in the old sneakers */
 export const YOU_SHIRT: CharacterSpec = { ...you, id: "you_shirt", colors: { ...you.colors, primary: "#FDFDFB", secondary: "#FFFFFF", tones: { ...you.colors.tones, primaryFold: "#D3DAE8", bow: "#EFB23C" } }, outfit: { base: "shirt_collared", overlays: ["bow_tie"] }, shoes: "barefoot", defaultProp: "none" };
 const RUN: CharacterSpec = { ...YOU_SHIRT, id: "you_run", shoes: you.shoes }, FALL: CharacterSpec = { ...RUN, id: "you_fall", colors: { ...RUN.colors, tones: { ...RUN.colors.tones, kneeHole: "#E8788A" } } };
+const PJ: SpecOverride = { hat: "santa_hat", outfit: { base: "duck_pajamas", overlays: [] }, shoes: "barefoot", colors: { primary: "#8CC8E8", secondary: "#FFFFFF", pants: "#8CC8E8", shoes: "#F8F7F4", accent: "#FFD84A", hat: "#6FB2DC", tones: { primaryFold: "#68AAD0", primaryLight: "#B4DEF2", pantsFold: "#68AAD0", pantsCuff: "#FFFFFF", string: "#FFFFFF", sole: "#F8F7F4", hatTrim: "#FFFFFF" } } };
 export const LATE_CAST: CastDict = { ...castPresets, you: YOU_PAJAMAS, you_hoodie: { ...YOU_HOODIE, id: "you_hoodie" }, you_ready: YOU_READY,
   /** at the beach: swimming shorts, bare chest, a white towel stays in the bag */
   you_swim: { ...you, id: "you_swim", colors: { ...you.colors, primary: "#F8F7F4", secondary: "#F8F7F4", pants: "#EFB23C", shoes: "#F8F7F4", tones: { ...you.colors.tones, primaryFold: "#D9DCE6", pantsFold: "#CE9227", sole: "#F8F7F4", sock: "#F8F7F4" } }, outfit: { base: "bare_chest" }, legs: { shorts: true }, shoes: "barefoot", defaultProp: "none" },
@@ -21,7 +23,9 @@ export const LATE_CAST: CastDict = { ...castPresets, you: YOU_PAJAMAS, you_hoodi
   /** woken up in the middle of the road: his cap is on backwards, her cushion stayed on */
   brick_run: { role: "brick", override: { hat: "peaked_back" } }, bean_run: { role: "bean", override: { outfit: { base: "uniform_shirt", overlays: ["clock_badge", "cushion_back"] } } },
   /** Act 5: Brick at home in his own bed (duck pajamas like the hero, a soft night cap), and the bathtub man, who has found his trousers */
-  brick_pj: { role: "brick", override: { hat: "santa_hat", outfit: { base: "duck_pajamas", overlays: [] }, shoes: "barefoot", colors: { primary: "#8CC8E8", secondary: "#FFFFFF", pants: "#8CC8E8", shoes: "#F8F7F4", accent: "#FFD84A", hat: "#6FB2DC", tones: { primaryFold: "#68AAD0", primaryLight: "#B4DEF2", pantsFold: "#68AAD0", pantsCuff: "#FFFFFF", string: "#FFFFFF", sole: "#F8F7F4", hatTrim: "#FFFFFF" } } } },
+  brick_pj: { role: "brick", override: PJ },
+  /** the same man lying down: as long as his bed, not longer */
+  brick_bed: { role: "brick", override: { heightScale: 1.1, ...PJ } },
   bath_pants: { role: "bath_man", override: { outfit: { base: "bare_chest", overlays: ["suspenders"] }, legs: { shorts: false }, shoes: "loafer", colors: { pants: "#3F5E8C", shoes: "#7A4A2E", tones: { pantsFold: "#2F4870", suspenders: "#D9483A", sole: "#4A2E1E" } } } },
   nora_kid: { role: "nora", override: { archetype: "kid", heightScale: 1.0 } },
   cop_a: { role: "police", override: { archetype: "stocky", hair: "bald_sides" } },

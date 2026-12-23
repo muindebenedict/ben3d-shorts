@@ -241,7 +241,7 @@ def build(v, plan):
         if not (m.get("credit") and m.get("licence")): sys.exit(f"music {m.get('file')}: needs 'credit' and 'licence' (who made it, under which licence)")
         x = load2(m["file"], m.get("from", 0), total); reps = [x] if x.shape[1] >= n else [x] * (n // x.shape[1] + 1); x = np.concatenate(reps, 1)[:, :n]; low = level(np.stack([hp(c, 40) for c in x]).astype(np.float32)) * np.float32(db(m.get("gain_db", 0)))
     elif B: o = B if isinstance(B, dict) else {}; low = bed(total, o.get("seed", 0)); low *= db(o.get("gain_db", 0))
-    low = np.zeros((2, n), np.float32) if low is None else low[:, :n]; t = np.arange(n) / SR; low *= np.clip(t / 0.25, 0, 1).astype(np.float32); low *= np.clip((total - t) / 1.2, 0, 1).astype(np.float32)
+    low = np.zeros((2, n), np.float32) if low is None else np.pad(low, ((0, 0), (0, max(0, n - low.shape[1]))))[:, :n]; t = np.arange(n) / SR; low *= np.clip(t / 0.25, 0, 1).astype(np.float32); low *= np.clip((total - t) / 1.2, 0, 1).astype(np.float32)
     for s in plan.get("shades", []):
         u = np.clip(np.minimum((t - s["t0"]) / 1.2 + 0.5, (s["t1"] - t) / 1.2 + 0.5), 0, 1); u = u * u * (3 - 2 * u); w = u * s.get("warm", 0); f = db(float(np.clip(s.get("db", 0), -3, 2)) * u)
         for c in low: y = lp(c, 420, 1); y *= w * 1.15; y += c * (1 - w); y *= f; c[:] = y; del y
