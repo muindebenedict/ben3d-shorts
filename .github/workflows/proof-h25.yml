@@ -41,8 +41,8 @@ jobs:
       - run: |
           set -euo pipefail; mkdir -p look; cd engine
           if [ ${{ matrix.ver }} = cars ]; then
-            npx remotion render ProofCars out/look --sequence --gl=swangle --concurrency=2 --image-format=png --timeout=120000 --log=info | tail -3; cd ..; mv engine/out/look look/f; cd look; i=0; for l in "Family sedan" "Taxi" "Inside the family car" "Inside the taxi"; do f=$(ls f/*.png | sed -n $((i+1))p); ffmpeg -v error -y -i "$f" -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='$l':x=40:y=36:fontsize=52:fontcolor=white:box=1:boxcolor=0x16223B@0.85:boxborderw=18" c$i.png; i=$((i+1)); done
-            ffmpeg -v error -y -i c0.png -i c1.png -i c2.png -i c3.png -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack" cars.png; rm c?.png
+            npx remotion render ProofCars out/look --sequence --gl=swangle --concurrency=2 --image-format=png --timeout=120000 --log=info | tail -3; cd ..; mv engine/out/look look/f; cd look; i=0; for l in "Family sedan" "Taxi" "Inside the family car" "Inside the taxi" "Family in the SUV" "Through the windscreen" "Bus" "Pickup"; do f=$(ls f/*.png | sed -n $((i+1))p); ffmpeg -v error -y -i "$f" -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='$l':x=40:y=36:fontsize=52:fontcolor=white:box=1:boxcolor=0x16223B@0.85:boxborderw=18" c$i.png; i=$((i+1)); done
+            ffmpeg -v error -y -i c0.png -i c1.png -i c2.png -i c3.png -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack" cars.png; ffmpeg -v error -y -i c4.png -i c5.png -i c6.png -i c7.png -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack" more.png; rm c?.png
           else
             npx remotion render ProofFilm out/look --sequence --every-nth-frame=3 --scale=0.5 --gl=swangle --concurrency=2 --image-format=jpeg --jpeg-quality=85 --timeout=120000 --log=info | tail -3; cd ..; mv engine/out/look look/f; cd look; ffmpeg -v error -y -framerate 10 -pattern_type glob -i 'f/*.jpeg' -vf "scale=480:-2,tile=8x9:padding=3" -q:v 4 sheet-%d.jpg
           fi; ls -l

@@ -69,7 +69,7 @@ export const Root: React.FC = () => <>
   <Composition id="Hybrid25DV2-9x16" component={Hybrid25DV2} width={1080} height={1920} fps={30} durationInFrames={SHOWCASE_V2_FRAMES} defaultProps={{ shadowMode: "decal" as const, cutoutMode: "blend" as const }} />
   {/* Episode 1: "What If You Could Control Your Friction Every Morning?" (RULES.md, engine/src/episodes/friction) */}
   <Composition id="ProofFilm" component={ProofFilm} width={1920} height={1080} fps={30} durationInFrames={PROOF_FRAMES} />
-  <Composition id="ProofCars" component={ProofCars} width={1920} height={1080} fps={30} durationInFrames={4} />
+  <Composition id="ProofCars" component={ProofCars} width={1920} height={1080} fps={30} durationInFrames={8} />
   <Composition id="H25CastLineup" component={H25CastLineup} width={2880} height={2560} fps={30} durationInFrames={1} />
   <Composition id="H25KitCheck" component={KitCheck} width={1920} height={1080} fps={30} durationInFrames={90} />
   <Composition id="FrictionAct1" component={FrictionAct1} width={1920} height={1080} fps={30} durationInFrames={ACT1_FRAMES} />
