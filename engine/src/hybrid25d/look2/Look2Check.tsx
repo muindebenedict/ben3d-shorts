@@ -1,7 +1,7 @@
 // Check pictures for look v2 (workflow look2-h25.yml, jobs: scripts/h25-look2-jobs.mjs). Every shot takes `lookV2`, so the same frame can be drawn OLD (false) and NEW.
-//   Look2Shots <group>   beats of 30 frames, judged at n * 30 + 20: cast, vday, vnight, moods, shadow
+//   Look2Shots <group>   beats of 30 frames, judged at n * 30 + 20: cast, vday, vnight, glass, moods, shadow
 //   Look2Strip           flat figures side by side: Stick3D v8 and "You", the normal ink line against the opt-in cut-out edge
-//   Look2Legacy <shot>   Stick3D vehicles, the GLB sedan, the evening sky and the asphalt set, with the new picture step as an option
+//   Look2Legacy <shot>   Stick3D vehicles, the GLB sedan, the evening sky and the asphalt set, with the new picture step as an option; from frame 10 on their glass and plates from near
 //   Look2Acting          3 s: eyes lead, head 2 frames later, 2-frame blink, head pop, brows overshoot
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, useCurrentFrame } from "remotion";
@@ -32,6 +32,8 @@ import { drawPuppet, INK8, setPuppetStyle } from "../../style/puppet";
 import { ModelGLB, MoodLights, PBRSurface, SceneHDRI, setStyleV9, UNITS_PER_M } from "../../style/kit";
 import { Cam } from "../../style/extra";
 import { Box } from "../../style/toon";
+import * as THREE from "three";
+import type { CamTrack, V3 } from "../runtime";
 import { RaceCar, Sedan, TruckCab } from "../../style/vehicles";
 
 const useInter = () => { const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter")); useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]); return ready; };
@@ -54,6 +56,12 @@ const CAST: Shot[] = [
 /** every vehicle of the kit from the front quarter: windshield, side glass, lamps, paint, stickers */
 const vehicles = (night: boolean): Shot[] => VGROUP.map((g) => { const S = g.length > 1 ? 2.0 : 0, L = Math.max(...g.map((v) => K.VEHICLES3[v].L)), H = Math.max(1.5, ...g.map((v) => K.VEHICLES3[v].H)), R = g.map((v, i) => ride(v, (i - (g.length - 1) / 2) * S, 2.2, 0, i)), D = g.length > 1 ? 7.6 : L * 0.72 + H * 0.9 + 1.6;
   return { id: g.join("+"), ...K.place3(night ? "street3_night" : "street3"), cam: still({ pos: V(D * 0.62, 0.75 + H * 0.5, 2.2 + D * 0.8), look: V(L * 0.04, H * 0.46, 2.2), fov: 40 }), items: R.map((r) => ({ ...r.it, night })), actors: R.flatMap((r) => r.ac.slice(0, g.length > 1 ? 1 : 4)) }; });
+/** the same place through a longer lens, aimed at a point (u, v) of its picture: `zoom` 0.5 shows half of its height */
+const tele = (pos: V3, look: V3, fov: number, aspect: number, u: number, v: number, zoom: number): { pos: V3; look: V3; fov: number } => { const P = new THREE.Vector3(...pos), f = new THREE.Vector3(...look).sub(P), D = f.length(), t = Math.tan((fov * Math.PI) / 360); f.normalize(); const r = f.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), up = r.clone().cross(f), d = f.clone().addScaledVector(r, (2 * u - 1) * t * aspect).addScaledVector(up, (1 - 2 * v) * t).normalize().multiplyScalar(D).add(P);
+  return { pos, look: [d.x, d.y, d.z], fov: (Math.atan(t * zoom) * 360) / Math.PI }; };
+/** windshield, side glass, lamps and number plate of every closed vehicle: where they are in the picture of `vehicles` */
+const FRONT: [number, number][] = [[0.573, 0.5], [0.597, 0.513], [0.587, 0.504], [0.585, 0.504], [0.587, 0.513], [0.59, 0.52], [0.597, 0.543], [0.607, 0.51], [0.636, 0.53], [0.633, 0.53], [0.621, 0.517], [0.7, 0.496], [0.653, 0.526], [0.7, 0.483]];
+const GLASS: Shot[] = vehicles(false).slice(0, FRONT.length).map((s, i) => { const c = (s.cam as CamTrack).keys![0].k; return { ...s, id: `glass_${s.id}`, cam: still(tele(c.pos, c.look, c.fov ?? 40, 16 / 9, ...FRONT[i], 0.5)) }; });
 /** the same street in every named mood, plus two rooms at night. OLD has no moods: it shows the light of the set */
 const crowd = (z = 0): ActorTrack[] => [act("you", V(-1.1, 0, z), { expr: "curious", facing: 1 }), act("mother", V(0.2, 0, z), { expr: "calm", facing: -1, arms: "hips" }), act("extra3_4", V(1.6, 0, z - 0.4), { expr: "worried", facing: -1 })];
 const mood = (m: Mood2Id, set = "street3", more: Partial<Shot> = {}): Shot => ({ id: m === "roomNight" ? `${m}_${set}` : m, ...K.place3(set), look2: { mood: m }, actors: crowd(), ...(set.startsWith("street") ? { items: [{ ...ride("taxi", 2.9, -0.9).it, siren: false, night: set.endsWith("night") }] } : {}), ...more });
@@ -66,9 +74,9 @@ const SHADOW: Shot[] = [
   { id: "sh_room", ...K.place3("living3"), cam: low, actors: three }, { id: "sh_night", ...K.place3("street3_night"), cam: low, actors: three },
   { id: "sh_golden", ...day, look2: { mood: "golden" }, cam: low, actors: three }, { id: "sh_cityDay", ...day, look2: { mood: "cityDay" }, cam: low, actors: three },
 ];
-const GROUPS = { cast: CAST, vday: vehicles(false), vnight: vehicles(true), moods: MOOD, shadow: SHADOW } as const;
+const GROUPS = { cast: CAST, vday: vehicles(false), vnight: vehicles(true), glass: GLASS, moods: MOOD, shadow: SHADOW } as const;
 export type ShotGroup2 = keyof typeof GROUPS;
-export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 7, vday: 16, vnight: 16, moods: 8, shadow: 6 };
+export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 7, vday: 16, vnight: 16, glass: 14, moods: 8, shadow: 6 };
 for (const g of Object.keys(GROUPS) as ShotGroup2[]) if (GROUPS[g].length !== LOOK2_COUNT[g]) throw new Error(`LOOK2_COUNT.${g} should be ${GROUPS[g].length}`);
 export const Look2Shots: React.FC<{ group: ShotGroup2; lookV2?: LookV2 }> = ({ group, lookV2 }) => { const [B] = useState(() => chain(GROUPS[group] as Shot[])); return useInter() ? <Hybrid25DStage beats={B} cast={castPresets} style="v2" shadowMode="crisp" polish lookV2={lookV2} /> : null; };
 
@@ -97,9 +105,11 @@ const CARS: { cam: [[number, number, number], [number, number, number], number];
   { cam: [[-17, 9.5, 19], [-5.2, 2.6, 0], 44], el: () => <TruckCab p={[0, 0, 0]} yaw={0} color="#e5483f" body="flatbed" driver={-1} /> },
   { cam: [[11, 7.5, 17.5], [-4.6, 3.0, 0], 46], el: () => <TruckCab p={[0, 0, 0]} yaw={0} body="box" driver={-1} /> },
 ];
-/** frame = car, + 5 = the same at night */
-export const Look2Legacy: React.FC<{ lookV2?: LookV2 }> = ({ lookV2 }) => { setStyleV9(); const f = useCurrentFrame(), C = CARS[f % 5], night = f >= 5, L = lookOf(lookV2), m = MOODS2[night ? "street" : "golden"], band = { ...m.band, fogNear: 200, fogFar: 900 };
+/** glass and plates of the cars from near: [car, u, v, zoom] */
+const NEAR: [number, number, number, number][] = [[0, 0.488, 0.543, 0.42], [0, 0.644, 0.553, 0.24], [2, 0.519, 0.526, 0.36], [3, 0.637, 0.416, 0.4], [4, 0.619, 0.515, 0.45]];
+/** frame = car, + 5 = the same at night, 10 to 14 = from near, 15 to 19 = from near at night */
+export const Look2Legacy: React.FC<{ lookV2?: LookV2 }> = ({ lookV2 }) => { setStyleV9(); const f = useCurrentFrame(), near = f >= 10 ? NEAR[f % 5] : null, C = CARS[near ? near[0] : f % 5], lens = near ? tele(...C.cam, 16 / 9, near[1], near[2], near[3]) : { pos: C.cam[0], look: C.cam[1], fov: C.cam[2] }, night = f % 10 >= 5, L = lookOf(lookV2), m = MOODS2[night ? "street" : "golden"], band = { ...m.band, fogNear: 200, fogFar: 900 };
   return <AbsoluteFill style={{ background: night ? "#141a3a" : "#ffb46a" }}><ThreeCanvas width={1280} height={720} camera={{ fov: 46, position: [0, 2, 8], near: 0.1, far: 400 }} gl={{ antialias: true }}>
-    <Cam t={0} keys={[{ t: 0, pos: C.cam[0], look: C.cam[1], fov: C.cam[2] }]} /><MoodLights mood={night ? "nightMoon" : "golden"} key={0.8} /><SceneHDRI src="hdris/evening-road-01-puresky.hdr" background intensity={night ? 0.16 : 0.9} bgIntensity={night ? 0.08 : 0.85} rotation={1.2} />
-    {road()}{C.el()}{L ? <LookPost look={L} mood={{ ...m, band, fogLen: 400, sat: 1.05 }} own lookAt={C.cam[1]} w={1280} h={720} /> : null}
+    <Cam t={0} keys={[{ t: 0, ...lens }]} /><MoodLights mood={night ? "nightMoon" : "golden"} key={0.8} /><SceneHDRI src="hdris/evening-road-01-puresky.hdr" background intensity={night ? 0.16 : 0.9} bgIntensity={night ? 0.08 : 0.85} rotation={1.2} />
+    {road()}{C.el()}{L ? <LookPost look={L} mood={{ ...m, band, fogLen: 400, sat: 1.05 }} own lookAt={lens.look} w={1280} h={720} /> : null}
   </ThreeCanvas></AbsoluteFill>; };

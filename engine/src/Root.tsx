@@ -102,7 +102,7 @@ export const Root: React.FC = () => <>
   {/* look v2 check pictures (docs/look-v2-audit.md). lookV2 is off unless a job passes it */}
   {(Object.keys(LOOK2_COUNT) as ShotGroup2[]).map((group) => <React.Fragment key={group}><Composition id={`Look2Shots-${group}`} component={Look2Shots} width={1920} height={1080} fps={30} durationInFrames={LOOK2_COUNT[group] * 30} defaultProps={{ group, lookV2: false as LookV2 }} /></React.Fragment>)}
   <Composition id="Look2Strip" component={Look2Strip} width={2400} height={1900} fps={30} durationInFrames={1} />
-  <Composition id="Look2Legacy" component={Look2Legacy} width={1280} height={720} fps={30} durationInFrames={10} defaultProps={{ lookV2: false as LookV2 }} />
+  <Composition id="Look2Legacy" component={Look2Legacy} width={1280} height={720} fps={30} durationInFrames={20} defaultProps={{ lookV2: false as LookV2 }} />
   <Composition id="Look2Acting" component={Look2Acting} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ lookV2: true as LookV2 }} />
   <Composition id="Look2Acting-9x16" component={Look2Acting} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={{ lookV2: true as LookV2 }} />
   {(Object.keys(SCENE_COUNT3) as SceneKind3[]).map((kind) => <React.Fragment key={kind}><Composition id={`H25Scene3-${kind}`} component={Scene3} width={1920} height={1080} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind }} /><Composition id={`H25Scene3-${kind}-9x16`} component={Scene3} width={1080} height={1920} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind, port: true }} /></React.Fragment>)}

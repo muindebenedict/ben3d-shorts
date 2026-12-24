@@ -63,13 +63,16 @@ class Pipe {
   mAo = quadMat(AO, U({ dep: null, nf: new THREE.Vector2(), tan2: new THREE.Vector2(), px: new THREE.Vector2() })); mBlur = quadMat(BLUR, U({ src: null, dir: new THREE.Vector2() })); mBright = quadMat(BRIGHT, U({ src: null, mask: null, hid: 0, px: new THREE.Vector2(), cut: 1.05 })); mGauss = quadMat(GAUSS, U({ src: null, dir: new THREE.Vector2() }));
   mOut = quadMat(OUT, U({ src: null, ao: null, dep: null, nf: new THREE.Vector2(), px: new THREE.Vector2(), aoOn: 0, ssaa: 0, ink: 0, acesK: 1, expo: 0.8, sat: 1, lift: 0, fog0: 20, fogLen: 40, fogMax: 0.9, sunDir: new THREE.Vector2(), inkCol: new THREE.Vector3(0.17, 0.1, 0.07), aoCol: new THREE.Color("#8FA0D8"), b1: null, b2: null, b3: null, bloom: 0 }));
   mOver = quadMat(OVER, U({ b1: null, b2: null, b3: null, bloom: 0 }), { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
-  depthOnly = new Map<string, THREE.MeshBasicMaterial>(); hides = new Map<string, THREE.ShaderMaterial>(); mask: THREE.WebGLRenderTarget; cards = new THREE.Scene(); /* stand-ins of the figures for the mask */ clear = new THREE.Color();
+  depthOnly = new Map<string, THREE.MeshBasicMaterial>(); hides = new Map<string, THREE.ShaderMaterial>(); mask: THREE.WebGLRenderTarget; cards = new THREE.Scene(); /* stand-ins of the figures for the mask */
   constructor(W: number, H: number, readonly ssaa: boolean, ssao: boolean) { this.W = W; this.H = H; const k = ssaa ? 2 : 1; this.quad.frustumCulled = false; this.scene.add(this.quad);
     this.world = new THREE.WebGLRenderTarget(W * k, H * k, { type: THREE.HalfFloatType, samples: ssaa ? 0 : 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }); this.world.depthTexture = new THREE.DepthTexture(W * k, H * k, THREE.UnsignedIntType); this.world.depthTexture.minFilter = this.world.depthTexture.magFilter = THREE.NearestFilter;
     this.small = new THREE.WebGLRenderTarget(1, 1); const h = (n: number, i: number) => Math.ceil(n / 2 ** i); this.mask = half(h(W, 2), h(H, 2), THREE.UnsignedByteType); this.cards.matrixWorldAutoUpdate = false; if (ssao) this.ao = [half(h(W, 1), h(H, 1)), half(h(W, 1), h(H, 1))]; this.b = [2, 3, 4].map((i) => [half(h(W, i), h(H, i)), half(h(W, i), h(H, i))]); }
   pass(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }
   dispose() { this.world.depthTexture?.dispose(); [this.world, this.small, this.mask, ...this.ao, ...this.b.flat()].forEach((t) => t.dispose()); [this.mAo, this.mBlur, this.mBright, this.mGauss, this.mOut, this.mOver, ...this.depthOnly.values(), ...this.hides.values()].forEach((m) => m.dispose()); this.quad.geometry.dispose(); }
 }
+/** all that a pass may change on the renderer, the camera and the scene: noted first, put back whatever happens in between. A film draws hundreds of frames with the same three */
+const stateOf = (r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => { const auto = r.autoClear, to = r.getRenderTarget(), col = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(), sm = r.shadowMap.autoUpdate, layers = camera.layers.mask, over = scene.overrideMaterial, bg = scene.background;
+  return { col, a, back: () => { r.autoClear = auto; r.setRenderTarget(to); r.setClearColor(col, a); r.shadowMap.autoUpdate = sm; camera.layers.mask = layers; scene.overrideMaterial = over; scene.background = bg; } }; };
 type M = THREE.Mesh & { material: THREE.Material | THREE.Material[] };
 const shown = (o: THREE.Object3D | null): boolean => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 /** the same shape at the same place, for another scene */
@@ -86,40 +89,43 @@ const lampsOf = (glows: { p: V3; r: number; col: THREE.Color; floor: boolean }[]
 export const LookPost: React.FC<{ look: Look2On; mood: Mood2Def; own: boolean /* this owns the frame (no CCTV grade, no smear) */; lookAt: V3; w: number; h: number; shadowBox?: number }> = ({ look, mood, own, lookAt, w, h, shadowBox }) => {
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene), camera = useThree((s) => s.camera) as THREE.PerspectiveCamera, dbs = useMemo(() => gl.getDrawingBufferSize(new THREE.Vector2()), [gl, w, h]);
   const pipe = useMemo(() => new Pipe(dbs.x, dbs.y, look.ssaa, look.ssao), [dbs.x, dbs.y, look.ssaa, look.ssao]); useEffect(() => () => pipe.dispose(), [pipe]);
-  const draw = () => { const r = gl, P = pipe, near = camera.near, far = camera.far, meshes: { o: M; m: M["material"] }[] = [], cards: { o: M; m: THREE.MeshBasicMaterial }[] = [], glows: { p: V3; r: number; col: THREE.Color; floor: boolean }[] = [], keepAuto = r.autoClear, sun = new THREE.Vector3(), W = new THREE.Vector3();
+  const draw = () => { const r = gl, P = pipe, near = camera.near, far = camera.far, meshes: { o: M; m: M["material"] }[] = [], cards: { o: M; m: THREE.MeshBasicMaterial }[] = [], glows: { p: V3; r: number; col: THREE.Color; floor: boolean }[] = [], state = stateOf(r, scene, camera), sun = new THREE.Vector3(), W = new THREE.Vector3();
     scene.updateMatrixWorld(); camera.updateMatrixWorld();
     const wantLamps = !Array.isArray(look.lamps) && mood.lamps > 0;
-    scene.traverse((o) => { if ((o as unknown as THREE.Light).isLight) { o.layers.enable(1); if ((o as THREE.DirectionalLight).isDirectionalLight) sun.copy(SUN); return; } const q = o as M; if (!q.material) return; const late = second(q.material); q.layers.set(late ? 1 : 0); if (!late) meshes.push({ o: q, m: q.material });
+    scene.traverse((o) => { if ((o as unknown as THREE.Light).isLight) { o.layers.enable(1); if ((o as THREE.DirectionalLight).isDirectionalLight) { sun.copy(SUN); if (look.noShadows === "sun") o.castShadow = false; } return; } const q = o as M; if (!q.material) return; const late = second(q.material); q.layers.set(late ? 1 : 0); if (!late) meshes.push({ o: q, m: q.material });
       else if (!Array.isArray(q.material) && flatCard(q.material) && (q.material as THREE.MeshBasicMaterial).map) { if (shown(q)) cards.push({ o: q, m: q.material as THREE.MeshBasicMaterial }); }
       else if (wantLamps && q.isMesh && !Array.isArray(q.material) && q.material.blending === THREE.AdditiveBlending && /^v3add\|(halo|pool)/.test((q.material as THREE.MeshBasicMaterial).map?.name ?? "")) for (const g of glowsOf(q.geometry, q.material as THREE.MeshBasicMaterial)) { W.set(...g.p).applyMatrix4(q.matrixWorld); glows.push({ ...g, p: [W.x, W.y, W.z] }); } });
     // what the world shader needs this frame
     const B = mood.band, fog = scene.fog as THREE.Fog | null, lamps = Array.isArray(look.lamps) ? look.lamps : lampsOf(glows); W2.l2Env.value = mood.env; W2.l2Rim.value = mood.rim; W2.l2Sky.value.set(B.sky[1]); W2.l2Gnd.value.set(B.hemiGround); W2.l2RimCol.value.set(B.rim ?? B.hemiSky).multiplyScalar(2.2);
     const fog0 = mood.fogAt ? mood.fogAt * camera.position.distanceTo(W.set(...lookAt)) : fog?.near ?? 1e4; W2.l2Fog.value.set(mood.fogMax, mood.fogLen, fog0); setLamps(pickLamps(lamps, W.set(...lookAt)), Array.isArray(look.lamps) ? 1 : mood.lamps * (typeof look.lamps === "number" ? look.lamps : 1)); if (shadowBox) W2.l2Box.value.x = 2 * shadowBox;
     if (look.world) for (const q of meshes) q.o.material = Array.isArray(q.m) ? q.m.map((x) => worldMat(x, { soft: look.softShadows })) : worldMat(q.m, { soft: look.softShadows });
-    const bg = scene.background, back = () => { for (const q of meshes) q.o.material = q.m; };
+    const back = () => { for (const q of meshes) q.o.material = q.m; };
     try {
-      r.getClearColor(P.clear); const ca = r.getClearAlpha(); r.setClearColor(0x000000, 0);
+      r.setClearColor(0x000000, 0);
       if (r.shadowMap.enabled && r.shadowMap.needsUpdate) { camera.layers.enableAll(); r.setRenderTarget(P.small); r.render(scene, camera); } // the shadow map takes everything that casts, see-through or not: baked once, before the picture is split
       camera.layers.set(0); r.setRenderTarget(P.world); r.autoClear = true; r.render(scene, camera); back();
       const T = P.world.texture, dep = P.world.depthTexture, px = new THREE.Vector2(1 / P.W, 1 / P.H), ty = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
       if (look.ssao) { const u = P.mAo.uniforms, [a, b] = P.ao; u.dep.value = dep; u.nf.value.set(near, far); u.tan2.value.set(ty * camera.aspect, ty); u.px.value.set(2 / P.W, 2 / P.H); P.pass(r, P.mAo, a); P.mBlur.uniforms.src.value = a.texture; P.mBlur.uniforms.dir.value.set(2 / P.W, 0); P.pass(r, P.mBlur, b); P.mBlur.uniforms.src.value = b.texture; P.mBlur.uniforms.dir.value.set(0, 2 / P.H); P.pass(r, P.mBlur, a); }
       const bloom = look.bloom * mood.bloom; if (bloom > 0) {
-        if (cards.length) { P.cards.clear(); for (const q of cards) P.cards.add(standIn(q.o, maskMat(P, q.m, dep))); r.setRenderTarget(P.mask); r.render(P.cards, camera); } // its own scene: a pass of the real scene without its lights cost every later frame the sun shadows (h25-look2-frames.mjs)
+        if (cards.length) figureMask(r, P, camera, cards, dep);
         P.mBright.uniforms.mask.value = P.mask.texture; P.mBright.uniforms.hid.value = cards.length ? 1 : 0; P.mBright.uniforms.src.value = T; P.mBright.uniforms.px.value.set(1 / P.W, 1 / P.H); P.pass(r, P.mBright, P.b[0][0]); P.b.forEach(([a, b], i) => { const g = P.mGauss.uniforms; g.src.value = i ? P.b[i - 1][0].texture : a.texture; g.dir.value.set(1 / a.width, 0); P.pass(r, P.mGauss, b); g.src.value = b.texture; g.dir.value.set(0, 1 / a.height); P.pass(r, P.mGauss, a); }); }
       // the finished world goes on the canvas
       sun.transformDirection(camera.matrixWorldInverse); const u = P.mOut.uniforms, sl = Math.hypot(sun.x, sun.y) || 1; u.src.value = T; u.dep.value = dep; u.nf.value.set(near, far); u.px.value.copy(px).multiplyScalar(Math.max(1, Math.min(P.W, P.H) / 1080)); u.aoOn.value = look.ssao ? 1 : 0; if (look.ssao) u.ao.value = P.ao[0].texture; u.ssaa.value = look.ssaa ? 1 : 0;
-      u.ink.value = look.ink; u.acesK.value = look.aces; u.expo.value = mood.exposure; u.sat.value = mood.sat * look.sat; u.lift.value = mood.lift * look.lift; u.fog0.value = fog0; u.fogLen.value = mood.fogLen; u.fogMax.value = mood.fogMax; u.sunDir.value.set(sun.x / sl, sun.y / sl); u.bloom.value = bloom; P.b.forEach(([a], i) => { u[`b${i + 1}`].value = a.texture; P.mOver.uniforms[`b${i + 1}`].value = a.texture; });
+      u.ink.value = look.ink; u.acesK.value = look.aces * (mood.aces ?? 1); u.expo.value = mood.exposure; u.sat.value = mood.sat * look.sat; u.lift.value = mood.lift * look.lift; u.fog0.value = fog0; u.fogLen.value = mood.fogLen; u.fogMax.value = mood.fogMax; u.sunDir.value.set(sun.x / sl, sun.y / sl); u.bloom.value = bloom; P.b.forEach(([a], i) => { u[`b${i + 1}`].value = a.texture; P.mOver.uniforms[`b${i + 1}`].value = a.texture; });
       r.autoClear = true; P.pass(r, P.mOut, null); r.autoClear = false; scene.background = null; // the sky is in the picture already
       // depth of the world once more, straight into the canvas: figures behind a car door get the same smooth edge as before
       const own2: THREE.Material[] = [], dm = (x: THREE.Material) => { if (!ownShape(x)) return depthMat(P, x); if (x.colorWrite) { x.colorWrite = false; own2.push(x); } return x; };
       for (const q of meshes) q.o.material = Array.isArray(q.m) ? q.m.map(dm) : dm(q.m); try { r.render(scene, camera); } finally { own2.forEach((x) => { x.colorWrite = true; }); } back();
       camera.layers.set(1); r.render(scene, camera);
       if (bloom > 0) { P.mOver.uniforms.bloom.value = bloom; P.pass(r, P.mOver, null); }
-      r.setClearColor(P.clear, ca);
-    } finally { back(); scene.background = bg; camera.layers.set(0); r.autoClear = keepAuto; r.setRenderTarget(null); } };
+    } finally { back(); state.back(); } };
   scene.userData.look2 = draw; useEffect(() => () => { delete scene.userData.look2; }, [scene]);
   return own ? <Own /> : null;
 };
+/** where the figures are, for the glow. Its own scene (no lights, no sets) and the shadow map locked: a pass of the real scene without its lights once cost every later frame of a film the sun shadows (h25-look2-frames.mjs draws frames 0, 1, 2 in one tab to prove it stays away) */
+const figureMask = (r: THREE.WebGLRenderer, P: Pipe, camera: THREE.Camera, cards: { o: M; m: THREE.MeshBasicMaterial }[], dep: THREE.Texture | null) => { const state = stateOf(r, P.cards, camera), need = r.shadowMap.needsUpdate;
+  try { r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.autoClear = true; camera.layers.set(0); P.cards.clear(); for (const q of cards) P.cards.add(standIn(q.o, maskMat(P, q.m, dep))); r.setRenderTarget(P.mask); r.render(P.cards, camera); }
+  finally { P.cards.clear(); r.shadowMap.needsUpdate = need; state.back(); } };
 const maskMat = (P: Pipe, m: THREE.MeshBasicMaterial, dep: THREE.Texture | null) => { let q = P.hides.get(m.uuid); if (!q) { q = new THREE.ShaderMaterial({ vertexShader: MASKV, fragmentShader: MASK, uniforms: U({ map: null, dep: null, inv: new THREE.Vector2(1 / P.mask.width, 1 / P.mask.height), op: 1, uvm: new THREE.Matrix3(), pull: +(/h25pull([\d.]+)/.exec(m.customProgramCacheKey())?.[1] ?? 0) }), side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); P.hides.set(m.uuid, q); }
   const u = q.uniforms; u.map.value = m.map; u.dep.value = dep; u.op.value = m.transparent ? m.opacity : 1; if (m.map!.matrixAutoUpdate) m.map!.updateMatrix(); u.uvm.value.copy(m.map!.matrix); return q; };
 /** the shader moves the points itself (ink lines, hulls): only the material itself knows the shape */

@@ -1,0 +1,13 @@
+// Look v2: are the defaults still the agreed ones, and does no film or Short switch the slow parts on? No rendering.
+// usage: node scripts/h25-look2-defaults.mjs
+//   lookV2 off everywhere unless somebody asks; `true` = everyday look (SSAO on, SSAA off, soft shadows off); "full" = everything, for thumbnails and single hero stills only.
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { loadKit } from "./h25-node.mjs";
+const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), bad = [], ok = (t, what) => { if (!t) bad.push(what); };
+const { lookOf } = await loadKit('export { lookOf } from "./src/hybrid25d/look2/presets2";', "look2defaults"), is = (v, ssao, ssaa, soft, what) => { const L = lookOf(v); ok(L && L.ssao === ssao && L.ssaa === ssaa && L.softShadows === soft && !L.noShadows && L.sun === undefined && L.card.ground === undefined, what); };
+ok(lookOf(undefined) === null && lookOf(false) === null, "lookV2 must be off when nobody asks for it");
+is(true, true, false, false, "lookV2 true must be SSAO on, SSAA off, soft shadows off, original shadows"); is("full", true, true, true, 'lookV2 "full" must be SSAO, SSAA and soft shadows'); is({ mood: "golden" }, true, false, false, "a look with only a mood must keep the everyday parts");
+// files that make films: every composition, episode and video, and the workflows that render them. The look v2 check pictures and the tests are the only places that may switch it on
+const list = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(path.join(d, e.name)) : [path.join(d, e.name)])), TEST = /look2[\\/]|look2-h25\.yml$/, files = [...list(path.join(eng, "src")), ...list(path.resolve(eng, "../.github/workflows"))].filter((f) => /\.(tsx?|ya?ml)$/.test(f) && !TEST.test(f));
+const HEAVY = /\bssaa["']?\s*:\s*true|\bsoftShadows["']?\s*:\s*true|\blookV2["']?\s*(?:=|:)\s*\{?\s*["']full["']/, ON = /\blookV2["']?\s*(?:=|:)\s*\{?\s*(?:true\b|\{|["']full["'])/;
+for (const f of files) fs.readFileSync(f, "utf8").split(/\r?\n/).forEach((l, i) => { const at = `${path.relative(path.dirname(eng), f)}:${i + 1}`, own = /id="Look2Acting/.test(l); if (HEAVY.test(l)) bad.push(`${at} switches a slow part on (only for thumbnails and hero stills)`); else if (ON.test(l) && !own && !/lookV2\s*=\s*\{\s*(lookV2|props\.lookV2)\s*\}/.test(l)) bad.push(`${at} switches look v2 on`); });
+console.log(bad.length ? `FAIL\n${bad.join("\n")}` : `look v2 defaults: off by default; true = SSAO on, SSAA off, soft shadows off; "full" = all three; ${files.length} files read, none switches a slow part on`); process.exit(bad.length ? 1 : 0);

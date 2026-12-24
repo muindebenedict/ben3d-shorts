@@ -2,8 +2,8 @@ name: Look v2 preview (OLD against NEW stills, regression, benchmark, 3 s clip)
 
 # Pictures and numbers for the opt-in look v2 (docs/look-v2-audit.md). No film is rendered, nothing is released. Tags:
 #   look2-h25-full-<name>            everything: pairs, pixel regression against the code before look v2, all checks, benchmark at 810x1440, the 3 s clip
-#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods shadow legacy rooms outside episodes full (+ frames, clip, bench, regress, checks); the last word is only a name
-# Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, numbers.md, regression.md, frames.md, bench.md, the clip.
+#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight glass moods shadow legacy legacynear rooms outside episodes hair full ssaa (+ frames, clip, bench, regress, checks); the last word is only a name
+# Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, hair_closeup.jpg, golden_floor.jpg, ssaa_taxi.jpg, numbers.md, regression.md, frames.md, clip_shadows.md, bench.md, the clip.
 on:
   push:
     tags: ["look2-h25-*"]
@@ -89,6 +89,7 @@ jobs:
       matrix:
         include:
           - { name: types, run: "npx tsc --noEmit" }
+          - { name: look v2 defaults, run: "node scripts/h25-look2-defaults.mjs" }
           - { name: kit, run: "bad=0; for c in seat-check feet-check acting-check layout-check fluid-check blanket-check kit3-smoke; do node scripts/h25-$c.mjs > out.txt 2>&1; r=$?; echo \"[$r] $c: $(grep -v '^$' out.txt | tail -1 | cut -c1-240)\"; [ $r = 0 ] || { bad=1; tail -30 out.txt; }; done; git diff --exit-code scripts/h25-kit3-counts.json || bad=1; exit $bad" }
           - { name: camera moves 1, run: "node scripts/h25-camera-check.mjs --self 1/2 | tail -4" }
           - { name: camera moves 2, run: "node scripts/h25-camera-check.mjs --self 2/2 | tail -4" }
@@ -113,7 +114,7 @@ jobs:
   bench:
     if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'bench') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { shot: [taxi, chase, ward, close, taxi --parts, close --parts] } } # one shot per machine: off, on and full are always measured on the same one
     defaults: { run: { working-directory: engine } }
     steps:
@@ -144,16 +145,21 @@ jobs:
       - run: |
           mkdir -p out/clip
           for c in Look2Acting Look2Acting-9x16; do npx remotion render $c "out/clip/$c.mp4" --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=error; done
+          for c in Look2Acting Look2Acting-9x16; do # the same clip without sun shadows: the difference is the shadow, in every one of the 90 frames
+            npx remotion render $c "out/$c-nosun.mp4" --props='{"lookV2":{"noShadows":"sun"}}' --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=error; done
+          bad=0; for c in Look2Acting Look2Acting-9x16; do python3 ../tools/look2_frames.py --clip "out/clip/$c.mp4" "out/$c-nosun.mp4" "out/clip/shadows_$c.md" || bad=1; done; cat out/clip/shadows_*.md | tee out/clip/clip_shadows.md >> "$GITHUB_STEP_SUMMARY"; rm out/clip/shadows_*.md
           python3 ../tools/contact_sheets.py out/clip/Look2Acting.mp4 out/clip --fps 30 --cols 6 --rows 5 --start 0.4 --end 2.4 --w 420 --prefix clip_frames
-          ls -l out/clip
+          ls -l out/clip; exit $bad
       - uses: actions/upload-artifact@v7
+        if: always()
         with: { name: part-clip, path: engine/out/clip, retention-days: 30, if-no-files-found: error }
 
-  # a later frame of a film must look like the same frame drawn alone, and shadows must lie where the original look puts them. "known bad" = the commit that lost its shadows after one frame: the test has to fail there
+  # frames 0, 1 and 2 of one tab must keep their shadows and brightness, a later frame must look like the same frame drawn alone, and shadows must lie where the original look puts them.
+  # "known bad" = the commit that lost its sun shadows from the third frame on: the tests have to find it there
   frames:
     if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'frames') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy: { fail-fast: false, matrix: { side: [this branch, known bad] } }
     env: { BAD: e88d8d9 }
     name: "frames: ${{ matrix.side }}"
@@ -175,8 +181,10 @@ jobs:
       - if: ${{ matrix.side == 'known bad' }}
         run: |
           git worktree add ../bad "$BAD"; ln -s "$PWD/engine/node_modules" ../bad/engine/node_modules; cp engine/scripts/h25-look2-frames.mjs ../bad/engine/scripts/
-          (cd ../bad/engine && node scripts/h25-look2-frames.mjs "$GITHUB_WORKSPACE/frames")
-          if python3 tools/look2_frames.py frames frames/known_bad.md; then echo "the test does not see the old mistake"; exit 1; fi
+          C=figure_day,taxi_day,police_night
+          (cd ../bad/engine && node scripts/h25-look2-frames.mjs "$GITHUB_WORKSPACE/frames" --cases $C --spelled-out --part film)
+          (cd engine && node scripts/h25-look2-frames.mjs ../frames --cases $C --part off) # that commit cannot leave shadows out: the pictures without them come from this branch
+          python3 tools/look2_frames.py frames frames/known_bad.md --known-bad | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "part-frames-${{ strategy.job-index }}", path: frames, retention-days: 7, if-no-files-found: ignore }
@@ -193,10 +201,11 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-numpy fonts-dejavu-core
           mkdir -p all view; cp parts/part-pairs-*/*.png all/ 2>/dev/null || true
-          if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; python3 tools/look2_approval.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
           [ -f all/strip_ab.png ] && python3 -c 'from PIL import Image; Image.open("all/strip_ab.png").convert("RGB").save("view/strip_ab.jpg", quality=90)' || true
           cat parts/part-reg-*/*.md > view/regression.md 2>/dev/null || rm -f view/regression.md
           cat parts/part-frames-0/frames.md > view/frames.md 2>/dev/null || rm -f view/frames.md
+          cat parts/part-frames-1/known_bad.md > view/known_bad.md 2>/dev/null || rm -f view/known_bad.md
           cat parts/part-bench-*/bench.md > view/bench.md 2>/dev/null || rm -f view/bench.md
           for d in parts/part-bench-*; do cp "$d/bench.json" "view/bench_${d##*-}.json" 2>/dev/null || true; done
           cp parts/part-clip/* view/ 2>/dev/null || true
