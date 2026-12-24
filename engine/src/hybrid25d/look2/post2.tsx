@@ -43,13 +43,14 @@ float film(float x){ return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0
 vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
 void main(){ float c0 = iz(v), z = 1.0 / c0; vec4 s = texture2D(src, v);
   if (ssaa > 0.5) { vec2 r = px * mix(0.25, 0.62, smoothstep(20.0, 110.0, z)); s = 0.25 * (texture2D(src, v + r * vec2(0.92, 0.38)) + texture2D(src, v + r * vec2(-0.38, 0.92)) + texture2D(src, v + r * vec2(-0.92, -0.38)) + texture2D(src, v + r * vec2(0.38, -0.92))); }
-  float cover = step(0.02, s.a); vec3 c = s.rgb; if (aoOn > 0.5) { float a = texture2D(ao, v).x; c *= mix(aoCol, vec3(1.0), a) * mix(1.0, a, 0.6); }
+  // alpha = covered samples of 4 (a leaf counts 0.9). Where a crack or an edge shows the page behind the canvas the pixel stays that much see-through, as in the original look: counted as full it was mixed with black
+  float cover = ssaa > 0.5 ? min(1.0, s.a / 0.9) : max(0.0, ceil(s.a * 4.0 - 0.1) * 0.25); vec3 c = s.rgb / max(cover, 0.05); if (aoOn > 0.5) { float a = texture2D(ao, v).x; c *= mix(aoCol, vec3(1.0), a) * mix(1.0, a, 0.6); }
   c = max(c, vec3(0.0)); vec3 x = c * expo, f = vec3(film(x.r), film(x.g), film(x.b)) / film(2.0 * expo); float m = max(x.r, max(x.g, x.b)); f = mix(f, x / max(m, 1e-4) * film(m) / film(2.0 * expo), 0.6 * (1.0 - smoothstep(0.55, 1.8, m))); /* keeps the hue: a curve per channel turns blue sky into cyan. Very bright light still goes towards white */ c = mix(c, f, acesK); c = clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat), 0.0, 1.0); c = srgb(c); c += lift * pow(vec3(1.0) - c, vec3(7.0));
   if (ink > 0.0) { vec2 dx = vec2(px.x, 0.0), dy = vec2(0.0, px.y); float l = iz(v - dx), r = iz(v + dx), d = iz(v - dy), u = iz(v + dy), e = (l + r + d + u - 4.0 * c0) / c0; // > 0 only on the far side of an edge, 0 on every flat surface
     float l2 = iz(v - 2.5 * dx), r2 = iz(v + 2.5 * dx), d2 = iz(v - 2.5 * dy), u2 = iz(v + 2.5 * dy), e2 = (l2 + r2 + d2 + u2 - 4.0 * c0) / c0, k1 = smoothstep(0.06, 0.18, e), k2 = smoothstep(0.08, 0.24, e2);
     if (max(k1, k2) > 0.0) { float nz = 1.0 / max(max(max(l, r), max(d, u)), max(max(l2, r2), max(d2, u2))), leaf = min(min(texture2D(src, v - 2.5 * dx).a, texture2D(src, v + 2.5 * dx).a), min(texture2D(src, v - 2.5 * dy).a, texture2D(src, v + 2.5 * dy).a));
       vec2 g = vec2(r2 - l2, u2 - d2); float dark = smoothstep(-0.2, 0.35, dot(g / max(length(g), 1e-6), sunDir)); // the near thing lies towards the sun: this is its shadow side
-      float far = (1.0 - smoothstep(18.0, 60.0, nz)) * (1.0 - fogMax * (1.0 - exp(-max(nz - fog0, 0.0) / fogLen))); c = mix(c, inkCol, ink * far * step(0.8, min(leaf, s.a)) * max(k1 * mix(0.34, 1.0, dark), k2 * dark)); } }
+      float far = (1.0 - smoothstep(18.0, 60.0, nz)) * (1.0 - fogMax * (1.0 - exp(-max(nz - fog0, 0.0) / fogLen))); c = mix(c, inkCol, ink * far * step(0.96, min(leaf, s.a)) * max(k1 * mix(0.34, 1.0, dark), k2 * dark)); } }
   vec3 b = clamp(glow(v) * ${UNDER.toFixed(2)}, 0.0, 1.0); c = 1.0 - (1.0 - c) * (1.0 - b); gl_FragColor = vec4(c * cover, cover); }`;
 const OVER = `varying vec2 v; ${GLOW} void main(){ gl_FragColor = vec4(clamp(glow(v) * ${(1 - UNDER).toFixed(2)}, 0.0, 1.0), 0.0); }`;
 

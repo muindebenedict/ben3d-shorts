@@ -15,7 +15,7 @@ const PLAIN = { world: false, ink: 0, bloom: 0, aces: 0, lift: 0, lamps: [], ssa
 const EVERY = process.argv.includes("--spelled-out") ? { ssao: true } : true, parts = (v) => (v === true ? {} : v === "full" ? { ssaa: true, softShadows: true } : v);
 // [name, composition, first frame, lookV2, tests: s = shadows over three frames, p = place of the shadows against the original, P = the same at full size (1920x1080)]
 // figure_day starts at frame 8: on frame 2 the figure turns from three-quarter to front, and a new outline has a new shadow. From 8 to 11 it holds its view.
-// ground_day compares at full size: at half size a light seam between gutter and road is thinner than a pixel, and which pixels it hits is chance, not a shadow.
+// ground_day compares at full size and has a crack between gutter and road where the page behind the canvas shows: half-covered pixels were once mixed with black there (25 Dec 2026, OUT in post2.tsx).
 const CASES = [["figure_day", "Look2Acting", 8, EVERY, "sp"], ["ground_day", "Look2Shots-shadow", 0, EVERY, "sP"], ["ground_golden", "Look2Shots-shadow", 120, EVERY, "s"], ["taxi_day", "H25Scene3-story-9x16", 30, EVERY, "sp"], ["police_night", "H25Scene3-story-9x16", 0, EVERY, "sp"], ["ward", "H25Scene3-story-9x16", 120, EVERY, "sp"],
   ["ground_full", "Look2Shots-shadow", 0, "full", "s"], ["taxi_full", "H25Scene3-story-9x16", 30, "full", "s"], ["old_look", "Look2Acting", 0, false, ""]].filter((c) => !only.length || only.includes(c[0]));
 fs.mkdirSync(out, { recursive: true }); const t0 = Date.now(), log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${m}`);
