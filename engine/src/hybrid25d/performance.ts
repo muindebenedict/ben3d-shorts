@@ -9,12 +9,13 @@ import { WORLD_FIG_H } from "./metrics";
 import { breathe } from "./motion";
 import { STYLE } from "./style";
 import { GROUNDS } from "./registry";
-import { ARMS3, ARMS_FRONT3, FAR_ARM3, LAP3, STANCES3, ArmPreset3, Stance3 } from "./poses3";
+import { ARMS3, ARMS_FRONT3, NATURAL_FRONT, NATURAL_SIDE, FAR_ARM3, LAP3, STANCES3, ArmPreset3, Stance3 } from "./poses3";
 import { gripOf, SEAT3, seatLegs } from "./seat3";
 import { applyActs, applyGait3, Act, Gait3 } from "./moves3";
 import { applySpeech, Speech3 } from "./speech3";
 import { FREE_ARMS, stepVary, twoHands } from "./acting3";
 import { HOLD3, isProp3 } from "./parts/props3";
+import type { OnHead3 } from "./parts/onhead3";
 
 export type Stance = "stand" | "skate" | "surf" | "topple" | "wedge" | "wedge2" | "brace" | "sit_edge" | "sit_floor" | "step" | "plank" | "tug" | "lean_in" | "lock" | "strain" | "faceplant" | "heave" | "kick" | "bow" | "crouch" | "heels_out"
   | "sit_chamber" | "sit_kick" | "back_off" | "leap" | "lunge" | "kneel" | "dig" | "towed" | "stoop" | Stance3; // slope work and knocks (Act 3 patch)
@@ -52,7 +53,11 @@ export type ActorTrack = {
   acts?: Act[];               // kit 3: timed body acts layered on the keys (moves3.ts ACTS3): take, dodge, slip, push, laugh, ...
   speech?: Speech3;           // kit 3: word times drive mouth, brows, blinks, nods and gestures (speech3.ts); replaces `talk`
   carYaw?: number;            // stance "drive": the way the car points (rad, as the item's yaw); default along +x, or -x with facing -1
+  plane?: number;             // the picture plane of this figure keeps this angle (0 = square to +z) instead of turning to the camera: a long lying body turns about its feet, so close cameras would swing its head away
   pull?: number;              // depth-tested as if this much closer to the camera (m): seated in a car or at a table, the body lies over the seat and the wheel
+  pin?: import("./hold3").Pin3; // kit 3: palms that stay on a point of the 3D world (hold3.ts): a bed post, a rail, the edge of a blanket
+  pageTurns?: number[];       // kit 3 book: a page goes over at these times
+  onHead?: { kind: OnHead3; t0?: number; t1?: number }[]; // kit 3: things that ride on the head
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
@@ -192,10 +197,10 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = { ...ARMS_FRO
   rub_eyes: [{ hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }, { hand: [-0.045, 0.185], shape: "fist", rot: 0.3 }],
   hip_rest: [{ hand: [0.05, -0.215], shape: "relaxed", soft: 0.4 }, { hand: [0.04, -0.225], shape: "relaxed" }], // hands at the hip sides, slightly out
 };
-const armsOf = (p: ArmPreset, front: boolean) => (front && ARMS_FRONT[p]) || ARMS[p];
+const armsOf = (p: ArmPreset, front: boolean) => (STYLE.hands && (front ? NATURAL_FRONT : NATURAL_SIDE)[p]) || (front && ARMS_FRONT[p]) || ARMS[p];
 export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsOf(p, front);
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
-const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
+const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, aim: a.aim !== undefined && b.aim !== undefined ? lerp(a.aim, b.aim, easeBy(e, u)) : (u < 0.5 ? a : b).aim, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
 
 const keyedIndex = (keys: { t: number }[], t: number) => { let i = 0; for (let j = 0; j < keys.length; j++) if (t >= keys[j].t) i = j; return i; };
 // world path (eased between keys; linear in the middle of long locomotion segments so gait speed stays constant)
@@ -335,7 +340,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (wristOn) an = { ...an, hand: [an.hand[0] + 0.012 * wristW, an.hand[1] + 0.008 * Math.abs(wristW)] };
   const stNow = sticky("stance") as Stance | undefined; let seatW = mode === "seated" ? 1 : 0; // seatW: how much of the pose rests on the seat (1) instead of the soles (0)
   if (stNow && !mov) { // eased blend from the previous stance (8 frames unless the key says otherwise) + balance wobble
-    const st = (q: Stance) => (q === "drive" ? { ...STANCES.drive, ...seatLegs(Hm, legL, ank), seatY: SEAT3.hip / Hm } : STANCES[q]), A = st((sticky("stance", Math.max(0, i - 1)) as Stance | undefined) ?? stNow), B = st(stNow), e = k.stance !== undefined ? easeBy(k.ease, u) : 1; seatW = lerp(A.seatY === undefined ? 0 : 1, B.seatY === undefined ? 0 : 1, e);
+    const st = (q: Stance) => (q === "drive" ? { ...STANCES.drive, ...seatLegs(Hm, legL, ank), seatY: SEAT3.hip / Hm } : STANCES[q]), A = st((sticky("stance", Math.max(0, i - 1)) as Stance | undefined) ?? (STYLE.hands && i > 0 && mode === "stand" ? "stand" : stNow)), B = st(stNow), e = k.stance !== undefined ? easeBy(k.ease, u) : 1; seatW = lerp(A.seatY === undefined ? 0 : 1, B.seatY === undefined ? 0 : 1, e);
     const w = (B.wob ?? 0) * e, s1 = Math.sin(2 * Math.PI * 1.7 * t + seed), s2 = Math.sin(2 * Math.PI * 2.3 * t + seed * 1.7);
     legNear = mixLeg(A.near, B.near, e); legFar = mixLeg(A.far, B.far, e); lean = lerp(A.lean, B.lean, e) + 0.07 * w * s1; hipDrop = lerp(A.drop, B.drop, e) + 0.008 * w * s2;
     ox = lerp(A.ox ?? 0, B.ox ?? 0, e);
@@ -383,7 +388,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.prop === "scrap" || tr.prop === "sam_notebook") prop = { kind: tr.prop, hand: "near" };
   if (tr.prop === "groceries") prop = { kind: "groceries", hand: "near" };
   if (tr.prop === "brick_bag") prop = { kind: "brick_bag", hand: "near", rot: 0.09 * Math.sin(2 * Math.PI * 0.8 * t) }; // heavy pendulum
-  if (isProp3(tr.prop)) prop = { kind: tr.prop, hand: tr.propHand ?? (FAR_ARM3.has(HOLD3[tr.prop]) ? "far" : "near"), rot: tr.propRot ?? 0 };
+  if (isProp3(tr.prop)) prop = { kind: tr.prop, hand: tr.propHand ?? (FAR_ARM3.has(HOLD3[tr.prop]) ? "far" : "near"), rot: tr.propRot ?? 0, ...(tr.pageTurns ? { turn: tr.pageTurns.reduce((a, q) => (t >= q && t <= q + 0.42 ? smooth((t - q) / 0.42) : a), -1) } : {}) };
   if (tr.propOff !== undefined && t >= tr.propOff) prop = undefined;
   // follow-through: hair tuft / scarf / ribbon / drawstrings respond to body travel + hip motion
   const drive = (s: number) => { const p = pathAt(tr.path, s); return (p[0] * 0.6 + p[2] * 0.4) * facing; };
@@ -410,6 +415,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (tr.pack) { const off = tr.pack.off !== undefined && t >= tr.pack.off && !(tr.pack.on !== undefined && t >= tr.pack.on); pose.packOff = off; // strap bounce: lags the body, bigger while moving
     pose.packDy = off ? 0 : (stNow === "skate" || mov ? 0.009 : 0.003) * Math.sin(2 * Math.PI * (mov ? 2.5 : 1.7) * t + seed - 0.9);
     if (!off && tr.pack.slip !== undefined && t >= tr.pack.slip) { const q = t - tr.pack.slip; pose.packDy = (pose.packDy ?? 0) - 0.085 * (1 - Math.exp(-q * 16) * Math.cos(q * 22)); } } // drops, overshoots, hangs
+  if (tr.onHead) { const q = tr.onHead.filter((o) => t >= (o.t0 ?? -1) && t < (o.t1 ?? 1e9)).map((o) => o.kind); if (q.length) pose.onHead = q; }
   if (tr.back) { pose.back = true; pose.view = "front"; pose.headK = undefined; }
   if (tr.coat) pose.coat = { k: Math.round(keyed(tr.coat, t) * 20) / 20, drip: Math.round(keyed(tr.drip, t) * 40) / 40 };
   if (tr.loopAt !== undefined && t >= tr.loopAt) pose.tapeLoop = Math.round(8 * 0.16 * Math.sin(t * 5.2)) / 8; if (tr.socksAt !== undefined && t >= tr.socksAt) pose.socks = "#FFFFFF";

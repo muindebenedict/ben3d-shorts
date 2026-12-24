@@ -45,7 +45,7 @@ Never stage `refs/`, `ref/`, frames or sheets. ffmpeg sampling is fine on the la
 - Strong feelings tint the whole head and ramp over about a second (pale pink to coral to red), with hatch marks under the eyes. Never pop the colour on.
 - Consequences persist: a mark, spill or torn sleeve from one beat stays in the following beats and fades slowly.
 - Age: thin violet lines at the outer eye, under the eye and beside the mouth, heavy lids, paler thick brows, a pin or earring. 6-10 short lines are enough.
-- Hands act: four thick fingers, visible grips, a palm out for "stop", a scratch on the head, hands folded on the lap when idle.
+- Hands act like human hands (V3 section 4): palm, four real fingers, thumb on the inside, no fist without a reason, elbows that hang, visible grips, a palm out for "stop", a scratch on the head, hands folded on the lap when idle.
 - Two people in a shot never mirror each other: one acts, the other listens with a different face.
 - Group effort: whole line leans one way, each with a different face and clenched teeth, with dirt under the sliding feet.
 

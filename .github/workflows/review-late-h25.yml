@@ -1,0 +1,46 @@
+name: Review strips "Forbidden to be late"
+
+# Eight moments of every shot of a finished silent film as contact sheets, plus a light 960x540 copy: a slow line only has to fetch the
+# full film once, when it is final. Runs by itself at the end of film-late-h25.yml, or for an older film: tag `late-review-a<act>-<run id>`.
+on:
+  push:
+    tags: ["late-review-a*"]
+  workflow_call:
+    inputs:
+      act: { type: string, required: true }
+      run_id: { type: string, required: true }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  strips:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ACT: ${{ inputs.act }}
+      RUN: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: w
+        run: |
+          act="$ACT"; run="$RUN"
+          if [ -z "$act" ]; then act=$(echo "$GITHUB_REF_NAME" | sed -E 's/^late-review-a([0-9])-([0-9]+).*/\1/'); run=$(echo "$GITHUB_REF_NAME" | sed -E 's/^late-review-a([0-9])-([0-9]+).*/\2/'); fi
+          echo "act=$act" >> "$GITHUB_OUTPUT"; echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - uses: actions/download-artifact@v8
+        with: { name: "act${{ steps.w.outputs.act }}-silent", path: film, run-id: "${{ steps.w.outputs.run }}", github-token: "${{ github.token }}" }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg python3-pil python3-numpy
+      - run: |
+          set -euo pipefail; A="${{ steps.w.outputs.act }}"; F="film/act${A}_silent.mp4"; mkdir -p strips light
+          (cd engine && node scripts/late-frames.mjs "$A" ../shots.json); python3 tools/film_strips.py strips "$F" strips shots.json 8 | tee strips/info.txt
+          cp film/report.md film/sha256.txt shots.json strips/
+          ffmpeg -v error -y -i "$F" -vf scale=960:540:flags=area -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart "light/act${A}_light.mp4"; ls -l strips light
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ steps.w.outputs.act }}-strips", path: strips, retention-days: 10, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ steps.w.outputs.act }}-light", path: light, retention-days: 10, if-no-files-found: error }

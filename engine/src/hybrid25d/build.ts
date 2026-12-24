@@ -82,8 +82,8 @@ export function buildCast(spec: CharacterSpec): CastDef {
   const needPx = Math.max(top, fxTop) * FIG_PX * scale + 14, extra = needPx > FOOT_Y ? Math.ceil((needPx - FOOT_Y) / 64) * 64 : 0;
   const def: CastDef = {
     id: spec.id, name: spec.name ?? spec.id, scale, P: Pp, face, hemY: Pp.hipY + hem, shape: A.shape, skin, ws, stoop: A.stoop, glove: tn.glove,
-    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff, ...(spec.legs?.shorts ? { shorts: tn.sock ?? "#FFFFFF" } : {}), ...(spec.legs?.side ? { side: spec.legs.side } : {}) },
-    canvasH: CANVAS_H + extra, footY: FOOT_Y + extra, top,
+    sleeve, pants: { fill: C.pants, fold: pal.pantsFold, cuff: tn.pantsCuff, ...(spec.legs?.shorts ? { shorts: tn.sock ?? "#FFFFFF" } : {}), ...(spec.legs?.side ? { side: spec.legs.side } : {}), ...(tn.kneeHole ? { hole: tn.kneeHole } : {}), ...(base.legMotif ? { motif: base.legMotif } : {}), ...(Pp.limbW / Pp.shoeH > 1.75 ? { trim: true } : {}) },
+    canvasH: CANVAS_H + extra, footY: FOOT_Y + extra, top, ...(spec.cardW ? { canvasW: spec.cardW } : {}),
     drawBack: (b: BodyCtx) => { for (const o of ovs) o.back?.(b, pal); base.back?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "back", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, tn.backpack); } },
     drawTorso: (b: BodyCtx) => { base.torso(b, pal, fit); for (const o of ovs) o.torso?.(b, pal, fit); },
     drawTorsoFront: (b: BodyCtx) => { if (!ovs.some((o) => o.coversFront)) base.front?.(b, pal); for (const o of ovs) o.front?.(b, pal); if (wearPack && !b.pose.packOff) { if (tn.packStyle === "brick") drawBrickWorn(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw, b.pose.packDy ?? 0); else drawBackpack(b.c, "front", b.k, b.sh[1], b.shW, b.hemY, b.H, b.lw); } },
@@ -92,7 +92,7 @@ export function buildCast(spec: CharacterSpec): CastDef {
     hairFront: (h: HeadCtx) => { tucked(h, () => hair.front?.(h, hairCols)); if (acc.length) drawHairAccessories(h, hair, acc, { ribbon: tn.ribbon ?? C.accent, clip: tn.clip ?? C.accent, band: tn.headband ?? C.accent }); hat?.front(h, hatCol, hatTrim); },
     headExtra: fd.earrings || fd.glasses === "pushed_up" ? (h: HeadCtx) => { if (fd.earrings) drawEarrings(h, tn.earring ?? C.accent, tn.earringGold ?? "#E3B85A"); if (fd.glasses === "pushed_up") drawPushedUp(h, tn.glasses ?? "#1E242D"); } : undefined,
     // seen from behind (pose.back)
-    drawTorsoBack: (b: BodyCtx) => { drawTorsoBackView(b, spec.outfit.base === "bare_chest" ? { ...pal, primary: pal.skin, primaryFold: "#DDD6E4" } : pal, fit, { base: spec.outfit.base, overlays: spec.outfit.overlays ?? [], dress: base.dress, pack: wearPack && !b.pose.packOff ? tn.backpack ?? "#D6694A" : undefined }); if (spec.outfit.overlays?.includes("cape")) for (const o of ovs) o.back?.({ ...b, k: 0 }, pal); }, // a cape hangs over the back
+    drawTorsoBack: (b: BodyCtx) => { drawTorsoBackView(b, spec.outfit.base === "bare_chest" ? { ...pal, primary: pal.skin, primaryFold: "#DDD6E4" } : pal, fit, { base: spec.outfit.base, overlays: spec.outfit.overlays ?? [], dress: base.dress, pack: wearPack && !b.pose.packOff ? tn.backpack ?? "#D6694A" : undefined }); base.backMotif?.(b, pal); if (spec.outfit.overlays?.includes("cape")) for (const o of ovs) o.back?.({ ...b, k: 0 }, pal); }, // a cape hangs over the back
     headBack: (h: HeadCtx) => { tucked(h, () => { const bk = (BACK_AS3 as Record<string, string>)[spec.hair] ?? spec.hair; if (bk !== "none") drawHairBackView(h, bk, hairCols); }); if (hat) { if (hat.backView) hat.backView(h, hatCol, hatTrim); else { hat.back?.({ ...h, k: 0 }, hatCol, hatTrim); hat.front({ ...h, k: 0 }, hatCol, hatTrim); } } },
   };
   CACHE.set(key, def); return def;

@@ -1,0 +1,67 @@
+name: Stills "Forbidden to be late" (cast lineup + Act 1)
+
+# Stills only: no video render, no audio, no Release. Tags:
+#   late-stills-<name>                 the cast lineup + every shot of Act 1 at two moments (half size) + the proof stills (full size)
+#   late-stills-only-<a>-<b>...        a quick look: cast, proof, all, or shot names without underscores (wake, tubdown, onekick);
+#                                      acts 2 to 5: a2 = the whole act, a2land = one shot (add -v<n> for a second look at the same shots)
+# Artifacts (JPEG): late-act1-proof (cast_lineup + proof stills, full size), late-act1-sheets (contact sheets), late-act1-stills (everything).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["late-stills-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: late-stills-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APT: libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          ONLY="cast,proof,all"; case "$GITHUB_REF_NAME" in late-stills-only-*) ONLY=$(echo "${GITHUB_REF_NAME#late-stills-only-}" | tr '-' ',');; esac
+          mkdir -p out/late; node scripts/late-jobs.mjs out/late ${{ matrix.shard }} 8 "$ONLY" > jobs.json; echo "JOBS=$(node -p 'require("./jobs.json").length')" >> "$GITHUB_ENV"
+      - if: env.JOBS != '0'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT && npx remotion browser ensure
+      - if: env.JOBS != '0'
+        run: node scripts/h25-stills.mjs jobs.json swangle
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-late-${{ matrix.shard }}", path: engine/out/late, retention-days: 1, if-no-files-found: ignore }
+
+  collect:
+    needs: [stills]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "part-late-*", path: parts, merge-multiple: true }
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core
+          python3 tools/late_sheets.py parts view; ls -l view | head -160
+      - uses: actions/upload-artifact@v7
+        with: { name: late-act1-stills, path: view, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: late-act1-sheets, path: "view/sheet_*.jpg", retention-days: 30, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: late-act1-proof, path: "view/[cp]*.jpg", retention-days: 30, if-no-files-found: ignore }

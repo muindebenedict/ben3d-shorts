@@ -9,6 +9,7 @@ import { EXPR, face } from "./face2d";
 import type { FaceFx } from "./face3";
 import { WORLD_FIG_H } from "./metrics";
 import { stepVary } from "./acting3";
+import { STYLE } from "./style";
 
 export type Gait3 = "stroll" | "jog" | "sprint" | "super_run" | "heavy" | "sneak" | "march" | "tiptoe" | "stagger" | "tired" | "waddle";
 export type ActName = "take" | "flinch" | "dodge" | "push" | "pull" | "sudden_stop" | "slip" | "fall_back" | "fall_fwd" | "faint" | "trip" | "get_up" | "joy_jump" | "land" | "double_take" | "nod" | "shake_head" | "head_bob" | "laugh" | "sob" | "shiver" | "sneeze" | "yawn" | "gulp"
@@ -143,7 +144,7 @@ export const ACTS3: Record<ActName, (c: Cx) => void> = {
   lean_in: (c) => { const w = win(c, 9, 8); lean(c, 0.26 * c.k * c.dir * w); head(c, -0.1 * c.dir * w); },
   float: (c) => { const w = win(c, 10, 10); up(c, (0.05 + 0.035 * wave(c, 0.32, c.seed)) * w * c.k); roll(c, 0.07 * wave(c, 0.23, c.seed * 2) * w); legs(c, L(-0.1 + 0.03 * wave(c, 0.5), 0.05, -0.6), L(0.05 - 0.03 * wave(c, 0.5), 0.08, -0.5), w); arms(c, "balance", w); nud(c, 0, 0.04 * wave(c, 0.5) * w, 0, 0.04 * wave(c, 0.5, 1) * w); c.p.follow = { hair: 0.4 * wave(c, 0.4), tail: 0.6 * wave(c, 0.4, -0.6) }; },
   ride_bounce: (c) => { const w = win(c, 4, 6), b = wave(c, 3.1) * 0.6 + wave(c, 5.3) * 0.4; up(c, 0.006 * b * w * c.k); head(c, 0.02 * wave(c, 3.1, -0.9) * w, 0.004 * b * w); },
-  stretch: (c) => { const w = win(c, 12, 12); arms(c, "victory", w); c.p.sy *= 1 + 0.03 * w; legs(c, L(-0.012, 0.018, -0.6), L(0.03, 0.018, -0.6), w); c.p.hipDrop -= 0.014 * w; lean(c, -0.07 * w); head(c, -0.12 * w); expr(c, "content", 6, end(c)); },
+  stretch: (c) => { const w = win(c, 12, 12); arms(c, STYLE.hands ? "stretch_up" : "victory", w); c.p.sy *= 1 + 0.03 * w; legs(c, L(-0.012, 0.018, -0.6), L(0.03, 0.018, -0.6), w); c.p.hipDrop -= 0.014 * w; lean(c, -0.07 * w); head(c, -0.12 * w); expr(c, "content", 6, end(c)); },
   point_out: (c) => { const f = c.f, w = kf(f, [[0, 0], [3, -0.25], [7, 1.08], [10, 1], [end(c) - 6, 1], [end(c), c.keep ? 1 : 0]]); if (w < 0) nud(c, w * 0.12, 0); else arms(c, "point", Math.min(1.05, w)); lean(c, 0.08 * w); if (f > 1) look(c, 0.8, 0); },
   arms: (c) => arms(c, c.a.arms ?? "relaxed", easeOutBack(clamp01(c.f / 7), 1.1) * (c.keep ? 1 : smooth((fr(c.d) - c.f) / 7))),
 };

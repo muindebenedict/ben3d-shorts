@@ -6,14 +6,18 @@ import { continueRender, delayRender } from "remotion";
 import { WORLD } from "./palette";
 import { easeInOutCubic, lerp } from "./motion";
 import { breath, drift } from "./acting3";
+import { STYLE } from "./style";
 
 /* Own copy of the render-once pattern (keeps the two engines independent): put it LAST inside
    <ThreeCanvas frameloop="never">. One render on the next animation frame, held with delayRender. */
 export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
-  const advance = useThree((s) => s.advance), size = useThree((s) => s.size);
+  const advance = useThree((s) => s.advance), size = useThree((s) => s.size), gl = useThree((s) => s.gl);
   useLayoutEffect(() => {
     const h = delayRender(`H25 render ${f}`);
-    const id = requestAnimationFrame(() => { advance(performance.now()); continueRender(h); });
+    const id = requestAnimationFrame(() => {
+      const bake = !!STYLE.hands && gl.shadowMap.needsUpdate; advance(performance.now());
+      if (bake) console.log(`[h25 shadow] frame ${f} ${gl.shadowMap.needsUpdate ? "MISSED" : "ok"}`); // the cloud film log is searched for MISSED
+      continueRender(h); });
     return () => { cancelAnimationFrame(id); continueRender(h); };
   }, [f, advance, size.width, size.height]);
   return null;
@@ -94,6 +98,10 @@ export const sunShadowDir = (): [number, number] => [-SUN.x / SUN.y, -SUN.z / SU
 // "crisp" (opt-in, toy look): one static 4096 map fitted to the shot, re-baked on a cut or when the camera leaves the cell,
 // read with a cheap 4-tap bilinear compare (three's PCF costs 17 taps on a software rasteriser). Decals stay on as contact AO.
 export type ShadowMode = "decal" | "baked" | "crisp";
+/** <ThreeCanvas shadows={keepShadows(mode)}>: the canvas sets the shadow switch again on every frame. Without this prop it switched the shadows OFF each time and only
+ *  a new light box (Daylight below) switched them on again: a shot could keep the map of the shot before it, or have no shadows, in one of the two render tabs, so
+ *  the shade flickered on every other frame. New videos only (STYLE.hands): finished films keep their pixels. */
+export const keepShadows = (mode: ShadowMode) => (STYLE.hands && mode !== "decal" ? { enabled: true, autoUpdate: false, type: mode === "crisp" ? THREE.BasicShadowMap : THREE.PCFShadowMap } : undefined);
 const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // no percentage-closer filtering:"; let s = THREE.ShaderChunk[k]; if (s.includes("h25 crisp")) return;
   const i = s.indexOf(a), j = s.indexOf("#endif", i); if (i < 0) return;
   s = s.slice(0, i) + `#else // h25 crisp: 4-tap bilinear (only BasicShadowMap reaches this branch)
@@ -101,12 +109,20 @@ const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // n
 			shadow = mix( mix( texture2DCompare( shadowMap, hb, shadowCoord.z ), texture2DCompare( shadowMap, hb + vec2( hx.x, 0.0 ), shadowCoord.z ), hf.x ),
 				mix( texture2DCompare( shadowMap, hb + vec2( 0.0, hx.y ), shadowCoord.z ), texture2DCompare( shadowMap, hb + hx, shadowCoord.z ), hf.x ), hf.y );
 		` + s.slice(j); THREE.ShaderChunk[k] = s; };
+const boxOf = (view: V3, look: V3, fov: number, interior?: boolean, more = 0) => { const reach = (Math.hypot(view[0] - look[0], view[1] - look[1], view[2] - look[2]) + 2.5) * Math.tan((fov * Math.PI) / 360) * 1.78 + 2 + more; return interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13; };
+/** one shadow box for a whole shot (new videos): the box used to follow the camera, so the shade could jump once in the middle of a shot. undefined = the camera travels too far, the box follows it */
+export const shotBox = (c: CamTrack, t0: number, t1: number, set: { bounds?: number; center?: V3; interior?: boolean }, fit?: number): { bounds: number; center: V3 } | undefined => {
+  const ks = Array.from({ length: 33 }, (_, i) => camAt(c, t0 + ((t1 - t0) * i) / 32, t1)), lo = [0, 1, 2].map((a) => Math.min(...ks.map((k) => k.look[a]))), hi = [0, 1, 2].map((a) => Math.max(...ks.map((k) => k.look[a]))), T = Math.max(...hi.map((h, a) => h - lo[a]));
+  if (T > (set.interior ? 9 : 5)) return undefined;
+  const b0 = set.bounds ?? 16, more = T > 0.6 ? T / 2 : 0, bounds = Math.min(b0, fit ? fit + (T > 0.4 * fit ? T / 2 : 0) : Math.max(...ks.map((k) => boxOf(k.pos, k.look, k.fov, set.interior, more)))), q = bounds > 11 ? 5 : bounds * 0.36, m = lo.map((l, a) => (l + hi[a]) / 2), cell = (v: number) => Math.round(v / q) * q;
+  return { bounds, center: [cell(m[0]), cell(m[1]), bounds > 11 ? (set.center ?? [0, 0, 0])[2] - 2 : cell(m[2]) - 0.8] };
+};
 // v2: optional band colours (lighting.ts); every default is the v1 value
 export type LightCols = { sun?: string; sunI?: number; hemiSky?: string; hemiGround?: string; hemiI?: number; amb?: string; ambI?: number };
-export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number } }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view }) => {
+export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: number; center?: V3; intensity?: number; interior?: boolean; cols?: LightCols; look?: V3; view?: { pos: V3; fov: number }; fit?: number; box?: { bounds: number; center: V3 } }> = ({ mode, shotId, bounds: bounds0 = 16, center: center0 = [0, 0, 0], intensity = 1, interior, cols = {}, look, view, fit, box }) => {
   const crisp = mode === "crisp", reach = view && look ? (Math.hypot(view.pos[0] - look[0], view.pos[1] - look[1], view.pos[2] - look[2]) + 2.5) * Math.tan((view.fov * Math.PI) / 360) * 1.78 + 2 : 13;
-  const bounds = crisp ? Math.min(bounds0, interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
-  const center: V3 = crisp && look ? [cell(look[0]), cell(look[1]), bounds > 11 ? center0[2] - 2 : cell(look[2]) - 0.8] : center0;
+  const bounds = crisp && box ? box.bounds : crisp ? Math.min(bounds0, fit ? fit : interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13) : bounds0, q = bounds > 11 ? 5 : bounds * 0.36, cell = (v: number) => Math.round(v / q) * q; // the map fits the shot: texels stay a few mm wide
+  const center: V3 = crisp && box ? box.center : crisp && look ? [cell(look[0]), cell(look[1]), bounds > 11 ? center0[2] - 2 : cell(look[2]) - 0.8] : center0;
   const gl = useThree((s) => s.gl), scene = useThree((s) => s.scene);
   const light = useMemo(() => { const l = new THREE.DirectionalLight(cols.sun ?? WORLD.sun, (cols.sunI ?? 2.3) * intensity); return l; }, [intensity, cols.sun, cols.sunI]);
   useLayoutEffect(() => {
@@ -119,6 +135,7 @@ export const Daylight: React.FC<{ mode: ShadowMode; shotId: string; bounds?: num
     scene.add(light.target); light.target.updateMatrixWorld();
     return () => { scene.remove(light.target); };
   }, [gl, light, mode, bounds, center[0], center[1], center[2], scene, SUN.x, SUN.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => () => { if (STYLE.hands) { light.shadow.map?.dispose(); light.shadow.map = null; } }, [light]); // a new light brings its own map: free the old 128 MB
   useLayoutEffect(() => { if (mode !== "decal") gl.shadowMap.needsUpdate = true; }, [shotId, mode, gl, center[0], center[1], center[2], bounds]); // re-bake once per shot cut
   return (<>
     <primitive object={light} />

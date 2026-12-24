@@ -1,0 +1,15 @@
+// Which shots of an act changed since a film was rendered, and which film chunks hold them (for "rerender" in film_a<act>.json).
+// usage: node scripts/late-changed.mjs <act> <commit of the old film>      It compares the data of every shot; a change inside the engine
+// (a prop's drawing, a set) is not in that data: the changed engine files are listed so that shots using them can be added by hand.
+import path from "node:path"; import fs from "node:fs"; import { execSync } from "node:child_process"; import { build } from "esbuild"; import { createRequire } from "node:module"; import { fileURLToPath } from "node:url";
+const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), root = path.resolve(eng, ".."), [act, sha] = process.argv.slice(2), dir = path.join(eng, "node_modules/.cache/late-old");
+const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === "measureText" ? () => ({ width: 9 }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }), mk = () => ({ width: 9, height: 9, style: {}, getContext: ctx }); globalThis.document = { createElement: mk, createElementNS: mk, fonts: { load: async () => [] } }; globalThis.Path2D ??= class {};
+fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+execSync(`git -C "${root}" archive ${sha} engine/src 02-videos/forbidden-late/timing | tar -x`, { cwd: dir });
+const load = async (base, tag) => { const out = path.join(eng, `node_modules/.cache/late-changed-${tag}.cjs`); await build({ entryPoints: [path.join(base, `src/episodes/late/act${act}.ts`)], bundle: true, format: "cjs", platform: "node", outfile: out, logLevel: "error", loader: { ".css": "empty", ".woff": "empty", ".woff2": "empty" }, jsx: "automatic" }); return createRequire(import.meta.url)(out)[`ACT${act}`]; };
+const str = (b) => JSON.stringify(b, (k, v) => (typeof v === "function" ? String(v).replace(/\d+(?=\b)/g, (x) => x) : v));
+const old = Object.fromEntries((await load(path.join(dir, "engine"), "old")).map((b) => [b.id, str(b)])), now = await load(eng, "new"), plan = JSON.parse(fs.readFileSync(path.join(root, `02-videos/forbidden-late/film_a${act}.json`), "utf8"));
+const rows = []; for (let i = 0, at = 0; i < plan.chunks; i++) { const n = Math.floor(plan.total / plan.chunks) + (i < plan.total % plan.chunks ? 1 : 0); rows.push([at, at + n]); at += n; }
+const chunks = new Set(); for (const b of now) if (old[b.id] !== str(b)) { const c = rows.map(([a, z], i) => (b.from < z && b.from + b.dur > a ? i + 1 : 0)).filter(Boolean); c.forEach((x) => chunks.add(x)); console.log(`${b.id.padEnd(16)} ${b.from}-${b.from + b.dur - 1}  chunk ${c.join(" ")}`); }
+console.log(`chunks: [${[...chunks].sort((a, b) => a - b).join(", ")}] of ${plan.chunks}`);
+console.log("engine files changed since:\n" + (execSync(`git diff --name-only ${sha} -- engine/src`, { cwd: root }).toString().split("\n").filter((f) => f && !f.includes(`late/act`)).join("\n") || "none"));

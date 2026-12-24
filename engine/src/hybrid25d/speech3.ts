@@ -20,11 +20,14 @@ export type Speech3 = { words: SpeechWord[]; mood?: SpeechMood; energy?: number;
 
 type RawEleven = { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] };
 type RawWord = { w?: string; word?: string; text?: string; t0?: number; start?: number; t1?: number; end?: number; type?: string };
+/** a voice service sometimes gives a short word 0 s: borrow time from the pause after it, then from the word before (never moves another word's start) */
+const MIN_WORD = 0.07;
+export const solid = (ws: SpeechWord[]): SpeechWord[] => ws.map((x, i) => { if (x.t1 - x.t0 >= MIN_WORD) return x; const next = ws[i + 1]?.t0 ?? x.t0 + 0.2, prev = i ? Math.max(ws[i - 1].t0 + MIN_WORD, Math.min(ws[i - 1].t1, x.t0)) : 0, t1 = Math.max(x.t1, Math.min(next, x.t0 + 0.18)); return { ...x, t1, t0: t1 - x.t0 >= MIN_WORD ? x.t0 : Math.max(Math.min(prev, x.t0), t1 - MIN_WORD) }; });
 /** any of the three timing formats -> SpeechWord[]; `offset` is added to every time (negative = seconds from a beat start) */
 export function wordsOf(raw: unknown, offset = 0): SpeechWord[] {
   const r = raw as { alignment?: RawEleven; normalized_alignment?: RawEleven; words?: RawWord[] } & Partial<RawEleven>; const al = r?.characters ? (r as RawEleven) : r?.alignment ?? r?.normalized_alignment;
   if (al?.characters) { const out: SpeechWord[] = []; let cur: SpeechWord | null = null; al.characters.forEach((ch, i) => { if (/\s/.test(ch)) { cur = null; return; } const a = al.character_start_times_seconds[i] + offset, b = al.character_end_times_seconds[i] + offset; if (!cur) { cur = { w: ch, t0: a, t1: b }; out.push(cur); } else { cur.w += ch; cur.t1 = b; } }); return out; }
-  return ((Array.isArray(raw) ? raw : r?.words ?? []) as RawWord[]).filter((x) => x.type === undefined || x.type === "word").map((x) => ({ w: x.w ?? x.word ?? x.text ?? "", t0: (x.t0 ?? x.start ?? 0) + offset, t1: (x.t1 ?? x.end ?? 0) + offset })).filter((x) => x.w.trim());
+  return solid(((Array.isArray(raw) ? raw : r?.words ?? []) as RawWord[]).filter((x) => x.type === undefined || x.type === "word").map((x) => ({ w: x.w ?? x.word ?? x.text ?? "", t0: (x.t0 ?? x.start ?? 0) + offset, t1: (x.t1 ?? x.end ?? 0) + offset })).filter((x) => x.w.trim()));
 }
 /** the words between two times, shifted so the beat starts at 0 */
 export const cutSpeech = (words: SpeechWord[], from: number, to: number, zero = from): SpeechWord[] => words.filter((w) => w.t0 >= from - 0.02 && w.t0 < to).map((w) => ({ w: w.w, t0: w.t0 - zero, t1: w.t1 - zero }));

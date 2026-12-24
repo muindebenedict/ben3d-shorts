@@ -1,0 +1,157 @@
+name: Film "Forbidden to be late" (chunks, stitch, verify)
+
+# One workflow for every act: a full render or a selective patch. Silent H.264 1920x1080 30 fps; the voice and the sound mix are
+# git-ignored and local, so they are muxed on the laptop with `ffmpeg -c:v copy`. Result = the run artifact act<act>-silent, never a Release.
+# plan (tools/film_plan.py: ranges from 02-videos/forbidden-late/film_a<act>.json; the length is measured from the shots) -> render (matrix)
+# -> stitch (stream copy) -> verify (frame count, order, seams, timestamps, streams, black or frozen stretches).
+# Patch: only the chunks in "rerender" are made; the others are taken byte for byte from the film of "old_run" and proven frame-identical.
+# Start without touching main, and only after the owner approved the stills of the act: push a tag `late-film-a<act>-<anything>`.
+on:
+  push:
+    tags: ["late-film-a*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: late-film-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APT: ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 python3-pil python3-numpy
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      act: ${{ steps.p.outputs.act }}
+      matrix: ${{ steps.p.outputs.matrix }}
+      comp: ${{ steps.p.outputs.comp }}
+      total: ${{ steps.p.outputs.total }}
+      chunks: ${{ steps.p.outputs.chunks }}
+      old_run: ${{ steps.p.outputs.old_run }}
+      partial: ${{ steps.p.outputs.partial }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - id: p
+        run: |
+          set -euo pipefail; act=$(echo "$GITHUB_REF_NAME" | sed -E 's/^late-film-a([0-9]).*/\1/'); echo "act=$act" >> "$GITHUB_OUTPUT"
+          export FILM_PLAN="02-videos/forbidden-late/film_a$act.json" FILM_FRAMES; FILM_FRAMES=$(cd engine && node scripts/late-frames.mjs "$act"); echo "the shots of act $act: $FILM_FRAMES frames"
+          python3 tools/film_plan.py "$act" matrix | tee -a "$GITHUB_OUTPUT"; python3 tools/film_plan.py "$act" ranges
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: chunk ${{ matrix.n }} (${{ matrix.range }})
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - name: Render frames ${{ matrix.range }}
+        run: |
+          mkdir -p out/chunk; t0=$(date +%s)
+          npx remotion render "${{ needs.plan.outputs.comp }}" "out/chunk/chunk-${{ matrix.n }}.mp4" --frames="${{ matrix.range }}" --gl=swangle --concurrency=2 \
+            --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=verbose > out/render.log 2>&1 || { tail -80 out/render.log; exit 1; }
+          S="out/chunk/shadow-${{ matrix.n }}.txt"; grep -aoE "\[h25 shadow\].*" out/render.log > "$S" || true; echo "sun shadow maps: $(grep -c ' ok' "$S") drawn, $(grep -c MISSED "$S") missed"
+          if grep -q MISSED "$S"; then echo "::error::a shot kept an old shadow map"; exit 1; fi
+          t1=$(date +%s); f="out/chunk/chunk-${{ matrix.n }}.mp4"
+          n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$f" | tr -dc 0-9)
+          [ "$n" = "${{ matrix.count }}" ] || { echo "::error::chunk ${{ matrix.n }} has $n frames, expected ${{ matrix.count }}"; exit 1; }
+          echo "| ${{ matrix.n }} | ${{ matrix.range }} | $n | $((t1 - t0)) | $(( (t1 - t0) * 1000 / n )) | $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) |" | tee "out/chunk/time-${{ matrix.n }}.md"
+      - uses: actions/upload-artifact@v7
+        with: { name: "new-chunk-${{ matrix.n }}", path: engine/out/chunk, retention-days: 5, if-no-files-found: error }
+
+  stitch:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ACT: ${{ needs.plan.outputs.act }}
+      TOTAL: ${{ needs.plan.outputs.total }}
+      CHUNKS: ${{ needs.plan.outputs.chunks }}
+      FPS: "30"
+      FILM_PLAN: "02-videos/forbidden-late/film_a${{ needs.plan.outputs.act }}.json"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "new-chunk-*", path: new, merge-multiple: true }
+      - name: The verified film this patch starts from
+        if: needs.plan.outputs.old_run != ''
+        uses: actions/download-artifact@v8
+        with: { name: "act${{ needs.plan.outputs.act }}-silent", path: oldfilm, run-id: "${{ needs.plan.outputs.old_run }}", github-token: "${{ github.token }}" }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Assemble the chunks (new where rendered, old frames elsewhere) and stitch without re-encoding
+        run: |
+          set -euo pipefail; mkdir -p chunks film; : > src.md; OLD="oldfilm/act${ACT}_silent.mp4"
+          if [ -f "$OLD" ]; then [ "$(sha256sum "$OLD" | cut -d' ' -f1)" = "$(cut -d' ' -f1 oldfilm/sha256.txt)" ]; fi
+          python3 tools/film_plan.py "$ACT" ranges > ranges.txt
+          while read -r i a c src; do
+            if [ "$src" = new ]; then cp "new/chunk-$i.mp4" "new/time-$i.md" chunks/; echo "| $i | $a-$((a + c - 1)) | rendered |" >> src.md
+            else ffmpeg -nostdin -v error -y -ss "$(python3 -c "print($a/30)")" -i "$OLD" -map 0:v:0 -frames:v "$c" -c copy -an "chunks/chunk-$i.mp4"; echo "| $i | $a-$((a + c - 1)) | reused from run ${{ needs.plan.outputs.old_run }} |" >> src.md; fi
+            n=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "chunks/chunk-$i.mp4" | tr -dc 0-9)
+            [ "$n" = "$c" ] || { echo "::error::chunk $i has $n frames, expected $c"; exit 1; }
+            echo "file '$PWD/chunks/chunk-$i.mp4'" >> list.txt
+          done < ranges.txt
+          cat src.md; ffmpeg -v error -y -f concat -safe 0 -i list.txt -map 0:v:0 -c copy -an -video_track_timescale 15360 -movflags +faststart "film/act${ACT}_silent.mp4"; ls -l chunks film
+      - name: Verify (order, seams, reused ranges, timestamps, streams)
+        run: |
+          set -euo pipefail; F="film/act${ACT}_silent.mp4"
+          # 1. every decoded frame of the film is the matching frame of the matching chunk, in order (no skip, no repeat, no swap at any join)
+          for i in $(seq "$CHUNKS"); do ffmpeg -v error -i "chunks/chunk-$i.mp4" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}'; done > want.txt
+          ffmpeg -v error -i "$F" -map 0:v:0 -fps_mode passthrough -f framemd5 - | grep -v '^#' | awk -F', *' '{print $NF}' > got.txt
+          wc -l want.txt got.txt; cmp want.txt got.txt; [ "$(wc -l < got.txt)" = "$TOTAL" ]
+          # 2. per chunk: reused ranges identical to the old film; no repeated frame across a join
+          python3 - <<'PY' | tee seams.md
+          import os
+          got = open("got.txt").read().split(); p = "oldfilm/frames.md5.txt"; old = open(p).read().split() if os.path.exists(p) else None; bad = 0
+          print("| chunk | frames | source | frames differing from the old film | join into next chunk |\n|---|---|---|---|---|")
+          for l in open("ranges.txt"):
+              i, a, c, src = l.split(); a, c = int(a), int(c); e = a + c; d = sum(o != g for o, g in zip(old[a:e], got[a:e])) if old else "-"
+              join = "end" if e == len(got) else ("repeat!" if got[e - 1] == got[e] and not (old and old[e - 1] == old[e]) else "ok"); print(f"| {i} | {a}-{e - 1} | {src} | {d} | {join} |")
+              bad += (src == "old" and d != 0) or join == "repeat!"
+          rep = sum(x == y for x, y in zip(got, got[1:])); print(f"\nrepeated neighbouring frames in the whole film: {rep}")
+          raise SystemExit(int(bad))
+          PY
+          # 3. timestamps: exactly 0/30, 1/30, 2/30 ...
+          ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$F" | tr -d , | sort -n | awk -v f="$FPS" -v t="$TOTAL" '{d=$1-(NR-1)/f; if (d<0) d=-d; if (d>m) m=d; if (d>0.002) bad++} END{printf "timestamps: %d, worst error %.6f s, bad %d\n", NR, m, bad; exit !(NR==t && !bad)}'
+          # 4. streams
+          ffprobe -v error -show_entries stream=codec_type,codec_name,profile,level,pix_fmt,width,height,r_frame_rate,time_base,nb_frames,duration,color_space,color_transfer,color_primaries,color_range -show_entries format=duration,size -of default=nw=1 "$F" | tee probe.txt
+          for w in codec_name=h264 pix_fmt=yuv420p width=1920 height=1080 r_frame_rate=30/1 nb_frames=$TOTAL; do grep -qx "$w" probe.txt || { echo "::error::missing $w"; exit 1; }; done
+          if grep -q codec_type=audio probe.txt; then echo "::error::the film must be silent here"; exit 1; fi
+          python3 -c "import sys; b=open('$F','rb').read(1<<20); m=b.find(b'moov'); sys.exit(0 if 0 <= m < b.find(b'mdat') else 1)" || { echo "::error::moov is not before mdat (no faststart)"; exit 1; }
+          # 5. black or frozen stretches (reported, judged by eye)
+          ffmpeg -hide_banner -i "$F" -vf "blackdetect=d=0.1:pix_th=0.06,freezedetect=n=-60dB:d=0.5" -an -f null - 2>&1 | grep -E 'black_start|freeze_(start|duration)' > scan.txt || true
+          { echo "### Act $ACT silent film: VERIFIED"; echo; echo "commit $GITHUB_SHA, tag $GITHUB_REF_NAME, run $GITHUB_RUN_ID"; echo; echo "| chunk | range | source |"; echo "|---|---|---|"; cat src.md; echo; cat seams.md; echo; echo "| chunk | frames | count | render s | ms/frame | cpu |"; echo "|---|---|---|---|---|---|"; cat $(ls chunks/time-*.md | sort -V); echo; echo '```'; cat probe.txt; echo '```'; echo; echo "black / freeze scan: $(wc -l < scan.txt) lines"; echo '```'; cat scan.txt; echo '```'; } | tee film/report.md >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$F" | tee film/sha256.txt; cp got.txt film/frames.md5.txt
+      - name: Flicker check, and what changed against the old film (reported, judged by eye)
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-numpy python3-pil > /dev/null; mkdir -p compare; F="film/act${ACT}_silent.mp4"; OLD="oldfilm/act${ACT}_silent.mp4"
+          python3 tools/film_flicker.py "$F" | tee compare/flicker.txt || true
+          python3 tools/film_blink.py "$F" compare/blink "act${ACT}" | tee compare/blink.txt || true
+          (cd engine && npm ci --no-audit --no-fund > /dev/null && node scripts/late-frames.mjs "$ACT" ../compare/shots.json)
+          if [ -f "$OLD" ]; then python3 tools/film_compare.py "$OLD" "$F" compare/shots.json "$CHUNKS" compare; fi
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ needs.plan.outputs.act }}-compare", path: compare, retention-days: 30, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: "act${{ needs.plan.outputs.act }}-silent", path: film, retention-days: 30, if-no-files-found: error }
+
+  review:
+    needs: [plan, stitch]
+    uses: ./.github/workflows/review-late-h25.yml
+    with: { act: "${{ needs.plan.outputs.act }}", run_id: "${{ github.run_id }}" }

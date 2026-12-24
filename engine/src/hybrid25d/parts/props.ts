@@ -19,7 +19,7 @@ const X = { pan: "#3A3F47", panRim: "#5B626C", panHandle: "#2B2F35", egg: "#FFFD
   pack: "#D6694A", packShade: "#B5533A", strap: "#4A3A33" };
 
 export function drawProp(c: C2, pr: PropState, x: number, y: number, H: number, lw0: number, t: number, side: "pre" | "post", ang = 0) {
-  const lw = lw0; if (isProp3(pr.kind)) { drawProp3(c, pr.kind, x, y, H, lw, t, side, pr.rot ?? 0); return; } if (isProp2(pr.kind)) { drawProp2(c, pr.kind, x, y, H, lw, t, side); return; }
+  const lw = lw0; if (isProp3(pr.kind)) { drawProp3(c, pr.kind, x, y, H, lw, t, side, pr.rot ?? 0, pr); return; } if (isProp2(pr.kind)) { drawProp2(c, pr.kind, x, y, H, lw, t, side); return; }
   if (pr.kind === "groceries") { if (side === "pre") drawSchoolProp(c, pr.kind, x, y, H, lw, t, 0); return; } // behind the near arm: it is hugged
   if (pr.kind === "duct_tape" || pr.kind === "brick_bag") { if (side === "post") drawSchoolProp(c, pr.kind, x, y, H, lw, t, pr.rot ?? 0); return; }
   const r = 0.072 * H;

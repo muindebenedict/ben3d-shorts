@@ -6,6 +6,8 @@ const L = (base: LightBand, o: Partial<LightBand>): LightBand => ({ ...base, ...
 export const LIGHT3 = {
   // ---- outside, day ----
   day_rich: L(LIGHT.day2, { sky: ["#3F9BE8", "#9AD6F8", "#FFF3DA"], fog: "#D6E6EA", sun: "#FFEFC8", sunI: 3.2, hemiSky: "#DDF0FA", hemiGround: "#B08E6A", hemiI: 1.0, vignette: 0.26, shadow: 0.66 }),
+  day_blue: L(LIGHT.day2, { sky: ["#2F8CE4", "#74C3F6", "#D6EEFA"], fog: "#CFE5F2", sun: "#FFF3D8", sunI: 3.25, hemiSky: "#DCEEFF", hemiGround: "#BFA684", hemiI: 1.08, vignette: 0.2, shadow: 0.64 }), // clear morning: blue down to the roofs, white stays white
+  low_sun: L(LIGHT.day2, { sky: ["#4F86D0", "#F2B890", "#FFE3B4"], fog: "#F0D2B4", fogNear: 18, fogFar: 90, sun: "#FFC68A", sunI: 3.0, hemiSky: "#E4DCF0", hemiGround: "#A87C68", hemiI: 1.02, amb: "#FFF0E4", ambI: 0.26, vignette: 0.24, puppetTint: "#FFF6EC", shadow: 0.6, rim: "#FFD09A" }), // walk home: warm edges, colours keep their own hue
   morning: L(LIGHT.golden, { sky: ["#6FB4E8", "#FBD9B0", "#FFF0D2"], fog: "#F5DEC0", sun: "#FFD9A0", sunI: 2.9, hemiI: 1.05, grade: { color: "#FFEBD0", alpha: 0.08, blend: "multiply" }, puppetTint: "#FFF8EC" }),
   sunset: L(LIGHT.golden, { sky: ["#4A3A86", "#E8656A", "#FFC070"], fog: "#EE9A70", fogNear: 14, fogFar: 80, sun: "#FF9A58", sunI: 2.9, hemiSky: "#F7A8A0", hemiGround: "#6A3F66", hemiI: 0.95, amb: "#FFD0C0", ambI: 0.28, grade: { color: "#FFC3A0", alpha: 0.16, blend: "multiply" }, puppetTint: "#FFE6D2", shadow: 0.6, rim: "#FFB26A" }),
   rain_teal: L(LIGHT.overcast_rain, { sky: ["#3F6474", "#6F97A2", "#A9C4C4"], fog: "#7FA0A6", sun: "#D6ECEE", sunI: 1.25, hemiSky: "#B8D6DC", hemiGround: "#3F5454", hemiI: 1.15, grade: { color: "#93BCC2", alpha: 0.16, blend: "multiply" }, puppetTint: "#E6F0F2" }),
@@ -16,6 +18,7 @@ export const LIGHT3 = {
   dusk_market: L(LIGHT.golden, { sky: ["#1E2A62", "#6A4A8E", "#F09A6A"], fog: "#5A4478", fogNear: 12, fogFar: 60, sun: "#FFB46A", sunI: 1.9, hemiSky: "#8E8AD6", hemiGround: "#9A4F2E", hemiI: 1.05, amb: "#FFD6B0", ambI: 0.36, grade: { color: "#FFC890", alpha: 0.12, blend: "multiply" }, vignette: 0.42, puppetTint: "#FFEAD2", rim: "#FFBE7A" }),
   // ---- rooms ----
   day_room: L(LIGHT.day2, { sun: "#FFE9C4", sunI: 2.7, hemiSky: "#EAF2F6", hemiGround: "#C09A70", hemiI: 0.95, vignette: 0.32, shadow: 0.58 }),
+  day_bright: L(LIGHT.day2, { sun: "#FFF2D8", sunI: 3.0, hemiSky: "#F4F9FC", hemiGround: "#D8C3A6", hemiI: 1.3, amb: "#FFFDF8", ambI: 0.34, vignette: 0.2, shadow: 0.58 }), // bright room: walls stay light, never tan
   lamp_pool: L(LIGHT.warm_interior, { sky: ["#1A1838", "#2A2450", "#3A2E58"], fog: "#2A2346", sun: "#FFC078", sunI: 1.9, hemiSky: "#6A62A8", hemiGround: "#5A3226", hemiI: 0.8, amb: "#FFD8B0", ambI: 0.3, grade: { color: "#FFD0A0", alpha: 0.1, blend: "multiply" }, vignette: 0.52, puppetTint: "#FFE8CC", rim: "#FFC98A" }),
   night_room: L(LIGHT.night_blue, { sky: ["#0E1640", "#22306A", "#33447E"], sun: "#9FB6FF", sunI: 1.2, hemiSky: "#5F78C4", hemiGround: "#1E2348", hemiI: 1.05, vignette: 0.48, puppetTint: "#C9D4F8" }),
   hospital: L(LIGHT.day2, { sky: ["#A9DDE0", "#D9F2EE", "#F6FFFB"], fog: "#CFE9E6", sun: "#F4FFFC", sunI: 2.0, hemiSky: "#E2FAF6", hemiGround: "#8FBAB4", hemiI: 1.25, amb: "#EEFFFB", ambI: 0.34, grade: { color: "#D8F2EC", alpha: 0.14, blend: "multiply" }, vignette: 0.24, puppetTint: "#F6FFFD", shadow: 0.38 }),
