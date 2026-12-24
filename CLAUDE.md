@@ -1,13 +1,14 @@
 # CLAUDE.md (auto-read every chat)
-You are the director + animator + engineer of 9:16 stick-figure-in-3D videos. The user only gives a SCRIPT + VOICEOVER (+ optional assets).
+You are the director + animator + engineer of long-form 16:9 animated videos (stick figures in 3D, and flat 2D characters in a 3D world). The user only gives a SCRIPT + VOICEOVER (+ optional assets).
 Never ask the user technical questions (style, format, captions, fps, tools, file names, branches). Decide yourself, say the choice in one line, and keep going.
-Format is LOCKED: 9:16, 720x1280, 30 fps. Reply in English only (every reply, status update, prompt and rule is strictly English), short and direct. Code and comments in English.
+**Format is LOCKED (user, 25 Dec 2026): long-form 16:9, 1920x1080, 30 fps.** Every video is built, checked and timed at this size, not at 810x1440, unless the user asks for a Short (then 9:16, 1080x1920, 30 fps). It overrides every "9:16, 720x1280, locked" in `MASTER-PROMPT.md` and `rules/`; the 9:16 framing tips there are for Shorts only.
+Reply in English only (every reply, status update, prompt and rule is strictly English), short and direct. Code and comments in English.
 
 ## 0. Engine routing (pick the engine first)
 | Story type | Engine + skill | Compositions |
 |---|---|---|
-| Stickman stories (default) | Stick3D V10: this file + `MASTER-PROMPT.md` + `rules/` | `Longform16x9`, `Short9x16` |
-| Flat 2D-on-3D stories (channel YOU Animated: episodes and Shorts) | Hybrid25D: `.claude/skills/hybrid-25d/SKILL.md` + **`rules/HYBRID-25D-V3.md` (kit 3, default toolbox)** + `rules/HYBRID-25D-V1.md` | one comp per episode or act; demos `Hybrid25D16x9`, `Hybrid25D9x16` |
+| Stickman stories (default) | Stick3D V10: this file + `MASTER-PROMPT.md` + `rules/` | `Longform16x9` (default); `Short9x16` only for a Short |
+| Flat 2D-on-3D stories (channel YOU Animated: episodes and Shorts) | Hybrid25D: `.claude/skills/hybrid-25d/SKILL.md` + **`rules/HYBRID-25D-V3.md` (kit 3, default toolbox)** + `rules/HYBRID-25D-V1.md` | one 1920x1080 comp per episode or act; demos `Hybrid25D16x9`, `Hybrid25D9x16` |
 
 Hybrid25D quick rules: import `engine/src/hybrid25d/kit3.ts`, use its named parts before drawing anything new, keep Episode 1 (`engine/src/episodes/friction`)
 pixel-identical, never render on the laptop (stills: push a tag `kit-h25-*` or `stills-h25-*`).
@@ -16,13 +17,17 @@ pixel-identical, never render on the laptop (stills: push a tag `kit-h25-*` or `
   never a bare voice with sharp effects over dead silence. V3 section 6b.
 - **Camera:** calm inside a scene (`live3`), one fluid move (`flow3`, default `glide`) only where the SCENE changes, in the pause after a sentence, never while somebody talks; story pace, never rushed; `h25-camera-check.mjs --say` must pass. V3 section 7b.
 - **Movement:** `fluid` on; `h25-acting-check.mjs`, `h25-feet-check.mjs` and `h25-fluid-check.mjs` must pass. V3 section 5. People in cars: `h25-seat-check.mjs` (both hands on the wheel, hips on the seat, hollow car), V3 section 9.
-- **Look v2 (PREVIEW, opt-in, OFF by default; `docs/look-v2-audit.md`):** `lookV2` on `<Hybrid25DStage>` (or on any film comp that passes its props). Never switch it on for an existing episode, never make it the default without the user's go-ahead.
-  - `false` (default) = drawn exactly as before.
-  - **Everyday, Shorts and 16:9 films: `lookV2: true`** = new light on the world, thin depth ink, glow, film curve, `ssao` ON; `ssaa` OFF, `softShadows` OFF. The figures AND ALL SHADOWS are drawn as before. Render time 2.3 to 3.1 times the old look (810x1440, 4 shots, audit section 7).
-  - **Thumbnails and single hero stills only: `lookV2: "full"`** = the same + `ssaa` + `softShadows` (or one of them: `{ ssaa: true }`, `{ softShadows: true }`). Render time 6.7 to 9.8 times the old look. Never in a film or a Short: `h25-look2-defaults.mjs` fails when a composition, episode or workflow switches a slow part on.
+- **Production look is LOCKED (user, 25 Dec 2026): `lookV2: false` for every upcoming video** = the original lighting, full surface detail, no depth-ink outlines on the world. It is the default, so leave the prop out.
+  - Never switch an episode, film or Short to `lookV2: true`, and never enable `ssaa` or `softShadows`, unless the user explicitly asks for it. This also overrides the recommended switches in `docs/look-v2-audit.md` section 8.
+  - Not the same thing: `style="v2"` on `<Hybrid25DStage>` IS the original, approved look and stays on.
+  - **Keep `engine/src/hybrid25d/look2/` in the repo as it is:** never delete, move or clean it up. The user may want single helpers or hero stills from it later, and the engine imports parts of it (`card2`, `face2`, `ground2`) even when the look is off.
+  - Helpers, only when the user asks: `motion2.ts` (eases) and `flight2.ts` (camera with several stops) work without `lookV2`. `acting2.ts` (`act2` on an actor) is read only with `lookV2`; to get it with the original picture (within 0.05 % of the pixels), pass `lookV2: { world: false, ink: 0, bloom: 0, aces: 0, lift: 0, lamps: [], ssao: false }`.
+- **Look v2 reference (only for when the user asks for it; `docs/look-v2-audit.md`):** `lookV2` on `<Hybrid25DStage>` (or on any film comp that passes its props).
+  - `lookV2: true` = new light on the world, thin depth ink (`ink: 0.35`), glow, film curve, `ssao` ON; `ssaa` OFF, `softShadows` OFF. The figures AND ALL SHADOWS are drawn as before. Render time 2.3 to 3.1 times the original look.
+  - `lookV2: "full"` = the same + `ssaa` + `softShadows` (or one of them: `{ ssaa: true }`, `{ softShadows: true }`), for single hero stills. Render time 6.7 to 9.8 times. Never in a film or a Short: `h25-look2-defaults.mjs` fails when a composition, episode or workflow switches a slow part on.
   - An object sets single parts: `world, ink (0 = off), bloom, aces, sat, lift, vignette, ssao, ssaa, softShadows, lamps, sun, acting, feet, mood, card, cards`.
   - **Shadows stay as in the original look** (user's rule): the drawn silhouette of the figure, same direction, same place, never darker, also under a named mood. Never `card.ground: "capsule"` (reads as dark dots) or `sun: "mood"` unless the user asks. After any change to `look2/post2.tsx` run the tag group `frames`: `h25-look2-frames.mjs` draws frames 0, 1 and 2 in one tab and compares brightness and shadows; stills alone cannot see a shadow that vanishes later in a film.
-  - One shot: `look2: { mood: "cityDay" | "golden" | "street" | "roomNight" | "foggy" | "silhouette", ... }` on the beat; it is read only when the video passes `lookV2`. Without a mood the shot keeps its own light: the default choice. `golden` = that light, a little warmer, never brighter: a bright golden was rejected (it hid the tiles of the floor), so never raise the sun or the exposure over the original look.
+  - One shot: `look2: { mood: "cityDay" | "golden" | "street" | "roomNight" | "foggy" | "silhouette", ... }` on the beat; it is read only when the video passes `lookV2`. Without a mood the shot keeps its own light. `golden` = that light, a little warmer, never brighter: a bright golden was rejected (it hid the tiles of the floor), so never raise the sun or the exposure over the original look.
   - Figure options, all off for everybody including "You": `card: { edge, hairEdge, wall, rim, satin, hairShadow, lod, reach, face: "ellipsoid" }`; one person only: `cards: { id: {...} }`.
   - Acting: `act2: { keys, blinks, pop, dart, talk, scream, shake, idle }` on an actor (eyes first, head 2 frames later, brows overshoot). Camera with several stops: `flight2([...])` in `look2/flight2.ts`.
   - Pictures and numbers: push a tag `look2-h25-only-<groups>-<name>` or `look2-h25-full-<name>` (OLD | NEW pairs, pixel regression, checks, benchmark, 3 s clip).
