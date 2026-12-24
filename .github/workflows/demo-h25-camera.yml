@@ -57,7 +57,7 @@ jobs:
       - run: npx remotion browser ensure
       - run: |
           mkdir -p out/demo; t0=$(date +%s); p=${{ matrix.part }}
-          n=$(npx remotion compositions --gl=swangle --log=error | awk '$1 == "CamDemoStory" { for (i = 2; i <= NF; i++) if ($i ~ /^[0-9]+$/ && $i > 60) { print $i; exit } }'); test -n "$n"
+          n=$(node --input-type=module -e 'import { loadKit } from "./scripts/h25-node.mjs"; const M = await loadKit("export { STORY_FRAMES } from \"./src/episodes/camdemo/beats\";", "frames"); console.log(M.STORY_FRAMES);'); test -n "$n"
           a=$(( (p - 1) * n / 4 )); b=$(( p * n / 4 - 1 )); echo "frames $a to $b of $n"
           npx remotion render CamDemoStory "out/demo/part$p.mp4" --frames="$a-$b" --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=verbose > out/render.log 2>&1 || { tail -80 out/render.log; exit 1; }
           grep -aoE "\[h25 shadow\].*" out/render.log > "out/demo/part$p.shadow.txt" || true; echo "sun shadow maps: $(grep -c ' ok' "out/demo/part$p.shadow.txt") drawn, $(grep -c MISSED "out/demo/part$p.shadow.txt") missed, $(( $(date +%s) - t0 )) s"
