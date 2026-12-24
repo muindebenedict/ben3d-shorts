@@ -191,8 +191,54 @@ py tools/score.py check --stems out/<name>/stems --plan 02-videos/<name>/sound.j
 push breathe crash vertigo face eyes dutchFace react two group heads over crowdPeek ring worm heroLow highSmall god plan feet gap macro
 side lead chase passBy pullReveal tiltUp craneUp freezeOrbit carNose carSide windscreen wheel bumps tense meter.
 `over(from, to)`: set `back: true` on the actor `from`. `plan` looks straight down: people are flat there, so use it for cars, rooms and maps (for people take `god`).
-Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.land.face`; 9:16: faces in the upper 62 %, captions from
+16:9: faces inside `SAFE3.land.face`; 9:16: faces in the upper 62 %, captions from
 64 to 76 %, nothing important in the right 14 % (player buttons). In 9:16 show two people stacked in depth, not side by side.
+
+### 7b. Camera flow: a living camera, swift moves, joins (`flow3.ts`, default for new videos, opt-in per shot)
+Measured on RicksClips3000 (`docs/studies/ricksclips-2026-12.md`), fitted to our faster cutting. `cam3` picks the framing, `live3` moves it, `flow3` joins the shots. Demo: `engine/src/episodes/camdemo`.
+```ts
+const L = { dur: d, set: "living3" };                                  // set = keeps the picture inside the set; port: true for cam9
+{ id: "ask",   cam: K.live3.push(k1, L) }, { id: "answer", cam: K.live3.drift(k2, { ...L, dir: 1 }) }, ...
+export const ACT = K.flow3(beats, { answer: { by: "whip", dir: "right" }, street: { by: "through", at: WINDOW, near: 0.3 } });   // key = the shot AFTER the cut
+```
+| Calm shots `live3` | What it does | Use it for |
+|---|---|---|
+| `push` | creeps in 1.4 / 2.6 / 6 % a second (`energy` calm / normal / snappy) | the default of every talking or thinking shot. `stop` = lands when the person starts to talk |
+| `reveal` | pulls back and lands on `k` | what stands around the person is the joke or the news |
+| `drift` | slides past, the person stays, the room moves behind them | listeners, waiting, two people, mood |
+| `follow` | comes after a walker with a soft spring, room in front of them, glides to rest | every walk or run over 1 s. `at: K.pathOf3(actor.path)`; put posts, trees or people at z 0.6 to 1.5 |
+| `hold` | locked, not even breathing, 0.4 to 1.4 s | deadpan, a number, the second after bad news |
+
+| Swift moves inside one shot `swift3` | |
+|---|---|
+| `flight(a, b, { t })` | from framing to framing in 9 to 34 frames, longer way = longer: face to thing, person to person, detail to wide |
+| `snap(k, { t, at })` | punch-in in 8 frames, then rest: replaces the old five-frame punch |
+
+| Joins over a cut `flow3` | Camera | Use it for |
+|---|---|---|
+| `whip` (left right up down) | 6 frames out, 11 in, about 6 widths a second, smeared | same moment, other person or place: answer, contrast, "meanwhile". `dir` = where the other person really is |
+| `through` | flies at `at`, same factor every frame, six frames of blend | a door, window, screen, dark mouth or eye leads into the next world. The thing must be as wide as the picture at `near` (0.4 m at 0.3 m) |
+| `crash` | dives at a face, cut, lands closer | shock, being caught |
+| `motion` | the second shot starts at the speed and way of the first | somebody walks out of one place into the next, action over a cut |
+| `wipe` (pillar wall door person) | something dark passes the lens and hides the cut | change of place or time on the same walk |
+| `melt` | both shots move on while one turns into the other, 10 frames | time passes, home again, dream, memory |
+| `bleed` | a soft share of the motion goes over the cut | quiet dialogue where a hard stop would bump |
+
+**How often.** Most cuts stay hard: about one cut in four or five gets a join, `melt` and `through` at most once or twice a minute. Never the same join twice in a row. At most 14 swift moves a minute, with at least 0.5 s of calm after each.
+The join must mean something (she looks right, so we whip right). If you cannot say why it is there, cut.
+
+**When NOT to move**
+- while something must be read (label, number, sign, phone): `hold`, or `push` with `stop` before the text comes;
+- in the first 0.3 s of a line and on the punchline: the face must be sharp and in one place. Move before the line or after it, not on it;
+- on a deadpan look: the joke is that nothing moves;
+- in the shot after a swift move: calm for 0.5 s first;
+- when somebody does small work with the hands, or when two people already run through the picture: one mover at a time;
+- when the set is small: a clamp that leaves nothing of the move (elevator, cabins) says so. Take a hard cut there. Inside cars only `push`, `drift`, `hold`;
+- in Episode 1 and in finished films: never add it afterwards.
+
+**What the kit does by itself.** The set always fills the picture (`cambox3.ts`, shorter or slower move near an edge). The speed is the same on both sides of the cut. Smear only while the camera is fast, never on a rest. One shadow box per shot, fitted to the calm part.
+**What you must do.** Paths of people run on 0.5 s after a `melt` or `through` (the old shot is still seen for 6 to 10 frames). Labels start after the move has landed and end before the next one. A new set or a moved wall: `node scripts/h25-cam-bounds.mjs`.
+Do not put a join next to an `insert` or a shot with `play` (footage speed). `foregroundWipe` (a person who walks by in the world) is still there; `wipe` covers the picture for certain.
 
 ## 8. Places and light
 - **39 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
@@ -275,7 +321,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 12. Checks (nothing renders on the owner's laptop)
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`, `node scripts/h25-seat-check.mjs`
-   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins, pinned hands. After a change of the blanket `node scripts/h25-blanket-check.mjs`. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
+   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins, pinned hands. Camera of an act, both formats: `node scripts/h25-camera-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` (and `--port`) = empty stage in the picture, swift moves (length, speed, rest after them), speed over every join, faces and labels 60 px inside while the camera rests, no face cut by the picture edge, one shadow box per shot; after a change of `flow3.ts` also `--self 1/2` and `--self 2/2` (every move on every set); after a new set `node scripts/h25-cam-bounds.mjs`. After a change of the blanket `node scripts/h25-blanket-check.mjs`. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
@@ -294,7 +340,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 - **After repairs:** `node scripts/late-changed.mjs <act> <commit of the old film>` lists the shots that differ and the film chunks that hold them (plus engine files that changed: add the shots that use those by hand).
   `py tools/late_parts.py get <act> <run>` fetches only the rendered parts (ready before the cloud has joined them), `join` puts them together with the parts already here and compares every frame.
 - **Flicker check on every film and film part:** `py tools/film_flicker.py <video> [first frame]`. A film is drawn by two browser tabs in turn, so anything one tab remembers wrongly shows on
-  every other frame, and no contact sheet can show it. `ALTERNATE` is always a real fault (unless a prop shivers there); `POP` lines are often camera shakes: look at the frames. The film job runs it too (`act<n>-compare`).
+  every other frame, and no contact sheet can show it. `ALTERNATE` is always a real fault (unless a prop shivers there); `POP` lines are often camera shakes: look at the frames. Both flicker checks follow the camera (`tools/film_motion.py`): whips, zooms and follow shots give no lines, a real flicker in the middle of a move still does. After a change of these tools: `py tools/film_checks_test.py`. The film job runs it too (`act<n>-compare`).
 - **After an engine fix:** give the plan `"rerender": "all"` and the `old_run`: the job compares old and new film shot by shot (`tools/film_compare.py`, `act<n>-compare`: list, chunks, sheets old | new | difference).
   Replace only the chunks that changed. For an approved act, render its own old engine plus the one fix, so nothing else can change.
 - **Sun shadows (fixed 24 Dec 2026):** the canvas switched shadows off on every frame and only a new light box switched them on again, so a shot could keep the shadows of the shot before it in one tab. Now
@@ -310,5 +356,5 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands4.ts` (natural hands) `hands3.ts` (older films)
-`poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
+`poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` `flow3.ts` (moves and joins) `flowfx3.tsx` (smear, pass-by) `cambox3.ts` (made by a script) · light `lighting3.ts` · places
 `sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

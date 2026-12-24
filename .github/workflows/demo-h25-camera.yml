@@ -63,6 +63,8 @@ jobs:
           set -euo pipefail; cd demo; printf "file 'CamDemoBefore.mp4'\nfile 'CamDemoAfter.mp4'\n" > list.txt
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -map 0:v:0 -c copy -an -video_track_timescale 15360 -movflags +faststart camera-demo_before-after.mp4; rm list.txt
           for f in *.mp4; do echo "$f: $(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames,width,height -of csv=p=0 "$f") $(du -h "$f" | cut -f1)"; done | tee streams.txt
+      - name: Self test of the flicker checks
+        run: python3 tools/film_checks_test.py
       - name: Flicker and blink checks
         run: |
           bad=0; for f in CamDemoBefore CamDemoAfter CamDemoAfter9x16; do echo "== $f"; python3 tools/film_flicker.py "demo/$f.mp4" | tee "demo/$f.flicker.txt" || true; [ "${PIPESTATUS[0]}" = 0 ] || bad=1; python3 tools/film_blink.py "demo/$f.mp4" "demo/blink_$f" "$f" | tee "demo/$f.blink.txt" || true; done; [ $bad = 0 ] || echo "::warning::flicker findings: look at them"

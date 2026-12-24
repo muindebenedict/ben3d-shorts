@@ -1,9 +1,11 @@
 """Blinking areas of a film: filled patches (not edges) that go lighter, darker, lighter within a few frames. Finds two surfaces at one height
 (a light patch on a rug, a wall strip in a door) and shade that jumps; film_flicker.py misses those because they do not change on every other frame.
   py tools/film_blink.py <video> <folder for the pictures> [name]       one line per stretch, one small grey picture each with the patch in red
+While the camera moves, the frame before and everything remembered about it are carried along the move (film_motion.py): a striped wall that slides past does not blink, and a swift move starts the count again.
 Needs little memory. Harmless marks: a ringing clock, a shaken door, camera shakes, glitter, a face that moves. Look at every picture."""
 import os, sys, subprocess, numpy as np
 from PIL import Image
+from film_motion import field, follow, shifts
 W,H=480,270
 def frames(p):
     q=subprocess.Popen(['ffmpeg','-v','error','-threads','2','-i',p,'-vf',f'scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','gray','-'],stdout=subprocess.PIPE)
@@ -23,6 +25,13 @@ def run(p,out,tag):
     for t,f in enumerate(frames(p)):
         if prev is not None:
             d=f-prev
+            if np.abs(d).mean()>1.2: # the camera may have moved: follow it if that explains the change
+                F=field(shifts(prev[::2,::2].astype(np.float32),f[::2,::2].astype(np.float32))*2,H,W)
+                if np.abs(F).max()>=1.5:
+                    q,l2,t2,c2,new=follow(F,prev,ls,lt,cnt); d2=f-q; d2[new]=0; c2[new]=0; t2[new]=-99
+                    if np.abs(d2).mean()<0.75*np.abs(d).mean():
+                        d,ls,lt,cnt=d2,l2,t2,c2
+                        if np.abs(F).max()>12: cnt[:]=0; lt[:]=-99; prev=f; continue # a swift move (over 0.75 picture widths a second): nobody sees a patch blink; swaps are the work of film_flicker.py
             if np.abs(d).mean()>12: cnt[:]=0; lt[:]=-99; prev=f; continue
             for sg in (1,-1):
                 m=er(sg*d>=3)&(np.abs(d)<=60)

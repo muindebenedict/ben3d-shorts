@@ -43,6 +43,7 @@
 | `speech3.ts` | word timings -> mouth, brows, nods, hands | `wordsOf`, `castSpeech`, `listenKeys`, `cutPoints`, `accents`; actor field `speech` |
 | `camera3.ts` `lighting3.ts` | shots, pacing, safe boxes, light bands | `cam3`, `both`, `PACING3`, `SAFE3`, `cutPlan3`, `pacingCheck`, `LIGHT3`, `mixLight` |
 | `sets/v3/blocks.ts` `sets/v3/sets3.ts` | set building blocks, 39 sets | `SPOT3`, `SET_IDS3` |
+| `flow3.ts` `flowfx3.tsx` `cambox3.ts` | camera flow: living camera, swift moves, joins over a cut, motion blur, set bounds | `live3`, `swift3`, `flow3`, `FLOW3`, `pathOf3`, item `passby3`; `CamTrack.smear / rest / steady`, `Beat.tail`; checks `scripts/h25-camera-check.mjs`, `scripts/h25-cam-bounds.mjs`; rules V3 7b |
 | `seat3.ts` | people in a car: seat, wheel and pedal numbers, hands on the rim for every camera | `SEAT3`, `rimPoint`, `holdWheel` (called by `Stage`), check `scripts/h25-seat-check.mjs` |
 | `vehicles3.tsx` | item `vehicle3` | `VEHICLES3`, `rideTrack(v, seat)`, `rideAt`, `yawOf` |
 | `cel3.tsx` `fx3.tsx` `animals3.tsx` | live canvas card, item `fx3`, item `animal3` | `CelCard`, `FX3`, `fxLanding`, `fxSuperSpeed`, `fxSteps`, `ANIMAL_IDS3` |

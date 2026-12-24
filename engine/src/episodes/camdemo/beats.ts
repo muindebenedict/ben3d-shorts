@@ -29,7 +29,7 @@ const SHOTS: Shot[] = [
     flow: (k, d, port) => K.live3.reveal(k, { dur: d, port, set: "cafe3", stop: 1.0, amt: 0.34, from: [-2.6, 1.3, -1.9] }) },
   { id: "deadpan", n: 26, ...pick("cafe3"), rest: [fr(B, [-2.7, 0, -2.15], { size: "cu", yaw: 14 }), fr(B, [-2.7, 0, -2.15], { size: "cu", yaw: 14, port: true })],
     actors: [act(B, [-2.7, 0, -2.15], { facing: 1, expr: "bored", arms: "relaxed" })], flow: (k) => K.live3.hold(k) },
-  { id: "too_late", n: 46, ...pick("living3_night"), rest: [{ pos: [0.55, 1.45, 3.6], look: [0.35, 1.0, -1.1], fov: 42 }, { pos: [0.4, 1.45, 4.2], look: [0.4, 1.1, -1.1], fov: 50 }],
+  { id: "too_late", n: 46, ...pick("living3_night"), rest: [{ pos: [0.55, 1.45, 3.6], look: [0.35, 1.0, -1.1], fov: 42 }, { pos: [-0.08, 1.45, 4.6], look: [-0.08, 1.1, -1.1], fov: 50 }],
     actors: [act(A, [-0.75, 0, 0], { facing: 1, expr: "delighted", arms: "offer_one" }, { prop: "coffee_cup", keys: [{ t: 0, facing: 1, expr: "delighted", arms: "offer_one" }, { t: 0.9, facing: 1, expr: "crushed", arms: "offer_one" }] }), act(F, [0.85, SEAT, -1.72], { stance: "sit_edge", facing: -1, expr: "asleep", arms: "relaxed" }, { floorY: 0 })],
     flow: (k, d, port) => K.swift3.flight(port ? { ...k, pos: [-0.55, 1.42, 2.5], look: [-0.68, 1.22, 0], fov: 40 } : { ...k, pos: [-0.45, 1.4, 2.3], look: [-0.5, 1.2, 0], fov: 38 }, k, { dur: d, t: 0.55, port, set: "living3_night" }) }];
 function pick(set: string) { const { light } = K.place3(set); return { set, light }; }
