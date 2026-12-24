@@ -33,7 +33,7 @@ import { ModelGLB, MoodLights, PBRSurface, SceneHDRI, setStyleV9, UNITS_PER_M } 
 import { Cam } from "../../style/extra";
 import { Box } from "../../style/toon";
 import * as THREE from "three";
-import type { CamTrack, V3 } from "../runtime";
+import type { V3 } from "../runtime";
 import { RaceCar, Sedan, TruckCab } from "../../style/vehicles";
 
 const useInter = () => { const [ready, setReady] = useState(false), [h] = useState(() => delayRender("Inter")); useEffect(() => { Promise.all(["800", "900"].map((k) => document.fonts.load(`${k} 40px Inter`))).catch(() => undefined).then(() => { setReady(true); continueRender(h); }); }, [h]); return ready; };
@@ -54,14 +54,14 @@ const CAST: Shot[] = [
   { id: "options", ...day, look2: { card: ALL_CARD }, cam: still({ pos: V(0.4, 1.15, 4.6), look: V(0, 0.92, 0), fov: 34 }), actors: five("three_quarter").slice(0, 4).map((a, i) => ({ ...a, path: [{ t: 0, p: V((i - 1.5) * 0.95) }] })) },
 ];
 /** every vehicle of the kit from the front quarter: windshield, side glass, lamps, paint, stickers */
-const vehicles = (night: boolean): Shot[] => VGROUP.map((g) => { const S = g.length > 1 ? 2.0 : 0, L = Math.max(...g.map((v) => K.VEHICLES3[v].L)), H = Math.max(1.5, ...g.map((v) => K.VEHICLES3[v].H)), R = g.map((v, i) => ride(v, (i - (g.length - 1) / 2) * S, 2.2, 0, i)), D = g.length > 1 ? 7.6 : L * 0.72 + H * 0.9 + 1.6;
-  return { id: g.join("+"), ...K.place3(night ? "street3_night" : "street3"), cam: still({ pos: V(D * 0.62, 0.75 + H * 0.5, 2.2 + D * 0.8), look: V(L * 0.04, H * 0.46, 2.2), fov: 40 }), items: R.map((r) => ({ ...r.it, night })), actors: R.flatMap((r) => r.ac.slice(0, g.length > 1 ? 1 : 4)) }; });
+const vehicles = (night: boolean, near?: (cam: { pos: V3; look: V3; fov: number }, i: number) => { pos: V3; look: V3; fov: number }): Shot[] => VGROUP.map((g, gi) => { const S = g.length > 1 ? 2.0 : 0, L = Math.max(...g.map((v) => K.VEHICLES3[v].L)), H = Math.max(1.5, ...g.map((v) => K.VEHICLES3[v].H)), R = g.map((v, i) => ride(v, (i - (g.length - 1) / 2) * S, 2.2, 0, i)), D = g.length > 1 ? 7.6 : L * 0.72 + H * 0.9 + 1.6, C = { pos: V(D * 0.62, 0.75 + H * 0.5, 2.2 + D * 0.8), look: V(L * 0.04, H * 0.46, 2.2), fov: 40 };
+  return { id: g.join("+"), ...K.place3(night ? "street3_night" : "street3"), cam: still(near && gi < FRONT.length ? near(C, gi) : C), items: R.map((r) => ({ ...r.it, night })), actors: R.flatMap((r) => r.ac.slice(0, g.length > 1 ? 1 : 4)) }; });
 /** the same place through a longer lens, aimed at a point (u, v) of its picture: `zoom` 0.5 shows half of its height */
 const tele = (pos: V3, look: V3, fov: number, aspect: number, u: number, v: number, zoom: number): { pos: V3; look: V3; fov: number } => { const P = new THREE.Vector3(...pos), f = new THREE.Vector3(...look).sub(P), D = f.length(), t = Math.tan((fov * Math.PI) / 360); f.normalize(); const r = f.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), up = r.clone().cross(f), d = f.clone().addScaledVector(r, (2 * u - 1) * t * aspect).addScaledVector(up, (1 - 2 * v) * t).normalize().multiplyScalar(D).add(P);
   return { pos, look: [d.x, d.y, d.z], fov: (Math.atan(t * zoom) * 360) / Math.PI }; };
 /** windshield, side glass, lamps and number plate of every closed vehicle: where they are in the picture of `vehicles` */
 const FRONT: [number, number][] = [[0.573, 0.5], [0.597, 0.513], [0.587, 0.504], [0.585, 0.504], [0.587, 0.513], [0.59, 0.52], [0.597, 0.543], [0.607, 0.51], [0.636, 0.53], [0.633, 0.53], [0.621, 0.517], [0.7, 0.496], [0.653, 0.526], [0.7, 0.483]];
-const GLASS: Shot[] = vehicles(false).slice(0, FRONT.length).map((s, i) => { const c = (s.cam as CamTrack).keys![0].k; return { ...s, id: `glass_${s.id}`, cam: still(tele(c.pos, c.look, c.fov ?? 40, 16 / 9, ...FRONT[i], 0.5)) }; });
+const GLASS: Shot[] = vehicles(false, (c, i) => tele(c.pos, c.look, c.fov, 16 / 9, ...FRONT[i], 0.5)).slice(0, FRONT.length).map((s) => ({ ...s, id: `glass_${s.id}` }));
 /** the same street in every named mood, plus two rooms at night. OLD has no moods: it shows the light of the set */
 const crowd = (z = 0): ActorTrack[] => [act("you", V(-1.1, 0, z), { expr: "curious", facing: 1 }), act("mother", V(0.2, 0, z), { expr: "calm", facing: -1, arms: "hips" }), act("extra3_4", V(1.6, 0, z - 0.4), { expr: "worried", facing: -1 })];
 const mood = (m: Mood2Id, set = "street3", more: Partial<Shot> = {}): Shot => ({ id: m === "roomNight" ? `${m}_${set}` : m, ...K.place3(set), look2: { mood: m }, actors: crowd(), ...(set.startsWith("street") ? { items: [{ ...ride("taxi", 2.9, -0.9).it, siren: false, night: set.endsWith("night") }] } : {}), ...more });
