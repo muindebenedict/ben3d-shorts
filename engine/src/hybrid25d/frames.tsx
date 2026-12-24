@@ -145,9 +145,9 @@ export const SpeechCard: React.FC<{ x: number; y: number; t: number; w: number; 
 };
 
 // ---------- transitions (overlay half; the camera half is camera.ts whipOut / whipIn / punchIn) ----------
-export type TransitionKind = "cut" | "whip" | "zoom" | "flash" | "dip";
+export type TransitionKind = "cut" | "whip" | "zoom" | "flash" | "dip" | "melt"; // melt = both shots go on moving while one turns into the other (flow3.ts, drawn by the Stage)
 export const TransitionFX: React.FC<{ kind: TransitionKind; u: number; dir?: number; w: number; h: number; color?: string }> = ({ kind, u, dir = 1, w, h, color = "#F3E6CF" }) => {
-  if (kind === "cut" || u <= 0 || u >= 1) return null; const p = Math.sin(Math.PI * u); // 0 -> 1 -> 0 across the cut
+  if (kind === "cut" || kind === "melt" || u <= 0 || u >= 1) return null; const p = Math.sin(Math.PI * u); // 0 -> 1 -> 0 across the cut
   if (kind === "flash") return <AbsoluteFill style={{ background: "#FFFFFF", opacity: p * 0.9 }} />;
   if (kind === "dip") return <AbsoluteFill style={{ background: "#05070D", opacity: p }} />;
   if (kind === "whip") return <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>

@@ -6,6 +6,7 @@ parts. Numbers and rules go into this folder. Reference frames, videos, captions
 | Study | Channel | Date | Videos | File |
 |---|---|---|---|---|
 | 1 | TOI (@TOI-Histoire) | 2026-12 | latest 20 | [toi-2026-12.md](toi-2026-12.md) |
+| 2 | RicksClips3000 (@RicksClips3000), camera only | 2026-12 | 7 Shorts | [ricksclips-2026-12.md](ricksclips-2026-12.md) |
 
 ## The rule that decides everything
 Learn the **pattern** (what kind of shot, how fast, what the body does, what the light says). Never trace or copy a character,
@@ -25,6 +26,8 @@ logo, sign, title card or a shot-for-shot scene. Every pattern is rebuilt with o
    running notes file at once (places, people, tricks); do not keep it in your head.
 4. **Look at motion frame by frame**: `bursts` finds the strongest uncut body motion; `strip <video> out.jpg 2:21 2:23 --fps 24`
    for any other moment. Count frames: anticipation, contact, overshoot, hold, who moves first.
+   **Camera** (every frame: pan, zoom, roll, speed): `py tools/camera_study.py measure <video> <scratch>/cam`, one video at a time, then `report`, `moves`, `rests` on the folder, and `strip` / `cuts` to look at the fast moments.
+   If YouTube asks for a sign-in, stop there: study what has arrived and write the number of videos into the study.
 5. **Look at speech**: `speech <video> <captions.json3> <scratch>/an` for words per minute, words per shot, where cuts fall.
 6. **Measure our own last video the same way.** The gap table (ours next to theirs) decides what to build first.
 7. **Sort findings** into: faces, cast, motion, speech, camera, sets, vehicles, effects, devices, story and pacing. For each one write:

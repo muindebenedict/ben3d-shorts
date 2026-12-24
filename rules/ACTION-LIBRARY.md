@@ -176,3 +176,7 @@ is listed by name in `rules/HYBRID-25D-V3.md`. Check a name there before drawing
 New cast, travelling bed / bathtub / door / chairs, seven sets (`sets/v3/late3.ts`), three daylight bands, the upgraded city bus, `h25-shot-check.mjs` and the soft
 `rooms` layer of `tools/score.py` are listed in `rules/HYBRID-25D-V3.md` sections 2, 6b, 8, 9 and 12. Lessons from the first stills: look at every chair, bed and hand in
 the picture, not only at the check numbers; `dof` haze ruins bright shots; cream skies look dusty, so mornings use `day_blue`.
+
+## Hybrid25D: camera flow 3 (2026-12-24)
+Calm living camera inside a scene and one fluid move where the scene changes, in the pause after a sentence (`flow3.ts`), learned from the RicksClips3000 study and slowed down to story pace. Names, when to use each and when not to move:
+`rules/HYBRID-25D-V3.md` section 7b. Sample at story pace, timed on a recorded voice: `engine/src/episodes/camdemo` (cloud tag `demo-h25-<name>`).

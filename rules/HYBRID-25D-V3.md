@@ -12,6 +12,8 @@ unless a beat asks for it. Look, ink, light and costume rules of `HYBRID-25D-V1.
 ## 1. The ten rules that lift a video above Episode 1
 1. **Cut faster.** `PACING3`: 28-34 cuts a minute in action, 22-26 in feeling, never under 20. Median shot 1.2-2.2 s, nothing over 4 s
    unless it is a planned hold. At least 14 cuts in the first 30 s. Plan with `cutPlan3(dur, { kind })`, lint with `pacingCheck(shots, sets)`.
+   These are the numbers for chases, gags and montages. Told scenes and dialogue use **story pace** (`PACING3.story`, `pacingCheck(shots, sets, "story")`, `h25-shot-check.mjs --pace story`): 16 to 26 cuts a minute,
+   median 2.2 to 3.4 s, up to 6 s, at least 8 shots in the first 30 s. It must never feel rushed (owner, Dec 2026).
 2. **Change the place.** A new place, or the same place in a clearly new state, every 20 s. (Episode 1 once stayed 335 s in one gym.)
 3. **One light idea per scene** (`LIGHT3`): a warm pool in a navy room, neon street, orange dream. The face is the bright spot.
 4. **One readable idea per shot.** Hero in the safe box (`SAFE3`), calm background, no readable text on walls, no two props fighting.
@@ -191,8 +193,60 @@ py tools/score.py check --stems out/<name>/stems --plan 02-videos/<name>/sound.j
 push breathe crash vertigo face eyes dutchFace react two group heads over crowdPeek ring worm heroLow highSmall god plan feet gap macro
 side lead chase passBy pullReveal tiltUp craneUp freezeOrbit carNose carSide windscreen wheel bumps tense meter.
 `over(from, to)`: set `back: true` on the actor `from`. `plan` looks straight down: people are flat there, so use it for cars, rooms and maps (for people take `god`).
-Moving cameras are the exception (about 1 shot in 8). 16:9: faces inside `SAFE3.land.face`; 9:16: faces in the upper 62 %, captions from
+16:9: faces inside `SAFE3.land.face`; 9:16: faces in the upper 62 %, captions from
 64 to 76 %, nothing important in the right 14 % (player buttons). In 9:16 show two people stacked in depth, not side by side.
+
+### 7b. Camera flow: calm inside a scene, one fluid move when the scene changes (`flow3.ts`, default for new videos, opt-in per shot)
+**Owner's rule (24 Dec 2026): the story must never feel rushed or played at double speed.** A fluid move belongs to a change of SCENE (another place or another time) and lies in the pause after a sentence.
+Inside a scene, and while anybody talks, narrator included, the camera is calm. The first sample broke this (7 shots in 10 s, a big move at every cut, whips of 6 widths a second) and was turned down.
+Measured on RicksClips3000 (`docs/studies/ricksclips-2026-12.md`), slowed down for told stories. `cam3` picks the framing, `live3` moves it, `flow3` joins the scenes. Sample to copy: `engine/src/episodes/camdemo` (32 s of a real story: 12 shots, 3 changes of scene).
+```ts
+const L = { dur: d, set: "living3" };                                  // set = keeps the picture inside the set; port: true for cam9
+{ id: "ask",   cam: K.live3.push(k1, L) }, { id: "answer", cam: K.live3.drift(k2, { ...L, dir: 1 }) }, ...
+const cut = K.pause3(words, 47.3).cut;                                 // the pause of the voice nearest to 47.3 s: the scene changes there
+export const ACT = K.flow3(beats, { bus_stop: { by: "glide", dir: "left" }, night: { by: "melt" } });   // key = the first shot of the NEW scene
+```
+| Inside a scene: `live3` | What it does | Use it for |
+|---|---|---|
+| `push` | creeps in 1.4 % a second (`energy: "normal"` 2.6 %) | the default of every talking or thinking shot |
+| `drift` | slides past, the person stays, the room moves behind them | listeners, waiting, two people, mood |
+| `reveal` | pulls back and lands on `k` | what stands around the person is the joke or the news |
+| `travel(a, b)` | one slow way from framing to framing, a whole sentence long, soft at both ends | the slow approach to a face or a detail, instead of a cut |
+| `follow` | comes after a walker with a soft spring, room in front of them, glides to rest | every walk or run over 1 s. `at: K.pathOf3(actor.path)`; put posts, trees or people at z 0.6 to 1.5 |
+| `hold` | locked, not even breathing, 0.4 to 1.4 s | deadpan, a number, the second after bad news |
+
+Cuts inside a scene are plain cuts between calm shots. Better still: one longer shot instead of two short ones of the same action.
+
+| Change of scene: `flow3` | Camera | Use it for |
+|---|---|---|
+| `glide` (left right up down in out) | **the default.** Eases away for half a second, both pictures move the same way while they blend (12 frames), lands softly in a second. 0.6 widths a second at most | the story goes on somewhere else. `dir` = where the person looks or the thing drives off to |
+| `melt` | both shots creep on while one turns into the other, 16 frames | time passes, night falls, dream, memory |
+| `motion` | the second shot starts at the speed and way of the first, no blend | somebody walks out of one place into the next |
+| `through` | flies slowly at `at` (24 to 44 frames), nine frames of blend | a door, window or screen leads into the next world. The thing must be as wide as the picture at `near` (0.4 m at 0.3 m) |
+| `wipe` (pillar wall door person) | something dark passes the lens and hides the cut | change of place on the same walk |
+| `bleed` | a soft share of the motion goes over the cut | a very quiet change |
+
+| Only for a shock without words | |
+|---|---|
+| `flow3` `crash`, `whip`; `swift3.snap`, `swift3.flight` | being caught, a slammed door, a sudden "meanwhile". At most 4 a minute, usually none. Never in a dialogue, never under the narrator |
+
+**How often.** Only where the scene changes: in a two-minute story about 8 to 12 times. Not every change needs one, a hard cut is right for a surprise. The same join twice in a row only for `glide`, with another direction.
+The way must mean something (he looks left, so we go left). If you cannot say why it is there, cut.
+**Timing.** Cut at `pause3(words, t).cut`. The shot before a join stays at least 1.5 s, the new scene opens on a picture that needs no reading for its first half second.
+**Shot length.** Story pace: 2.5 to 3.5 s a shot, nobody cuts in the middle of a sentence without a reason. Only chases and montages use the fast `PACING3` numbers of section 1.
+
+**When NOT to move** (only `push` calm, `drift` calm or `hold`)
+- while words are said: nothing faster than 0.3 widths a second (`FLOW3.talk`); on the punchline and in the first 0.3 s of a line the face is sharp and in one place;
+- while something must be read (label, number, sign, phone): `hold`;
+- on a deadpan look: the joke is that nothing moves;
+- when somebody does small work with the hands, or when two people already run through the picture: one mover at a time;
+- when the set is small: a clamp that leaves nothing of the move (elevator, cabins) says so. Take a hard cut there. Inside cars only `push`, `drift`, `hold`;
+- in Episode 1 and in finished films: never add it afterwards.
+
+**What the kit does by itself.** The set always fills the picture (`cambox3.ts`, shorter or slower move near an edge). The speed is the same on both sides of the cut. Light smear only while the camera moves, never on a rest. One shadow box per shot, fitted to the calm part.
+**What the check refuses** (`h25-camera-check.mjs --say WORDS`): a move while words are said, a blend inside one scene, two joins with less than 0.8 s of calm between them, more than 4 swift moves a minute.
+**What you must do.** Paths of people run on 0.6 s after a `glide`, `melt` or `through` (the old shot is still seen for 9 to 16 frames). Labels start after the move has landed and end before the next one. A new set or a moved wall: `node scripts/h25-cam-bounds.mjs`.
+Do not put a join next to an `insert` or a shot with `play` (footage speed). `foregroundWipe` (a person who walks by in the world) is still there; `wipe` covers the picture for certain.
 
 ## 8. Places and light
 - **39 sets** (`set:`), each with `SPOT3[id]` = light, standing points, seats, walk line and a wide camera pair. Start a beat with `...K.place3("cafe3")`.
@@ -275,7 +329,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 12. Checks (nothing renders on the owner's laptop)
 1. `npx tsc --noEmit`, `node scripts/h25-layout-check.mjs`, `node scripts/h25-kit3-smoke.mjs`, `node scripts/h25-feet-check.mjs`, `node scripts/h25-fluid-check.mjs`, `node scripts/h25-acting-check.mjs`, `node scripts/h25-seat-check.mjs`
-   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins, pinned hands. After a change of the blanket `node scripts/h25-blanket-check.mjs`. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
+   (run together, under a minute). Per act: `node scripts/h25-shot-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` = cuts per minute, median length, hidden faces, 60 px margins, pinned hands. Camera of an act, both formats: `node scripts/h25-camera-check.mjs <beats.ts> --export <NAME> --cast <cast.ts>:<NAME>` (and `--port`) = empty stage in the picture, moves while words are said (`--say <exported words>`), blends inside a scene, swift moves (length, speed, rest after them), speed over every join, faces and labels 60 px inside while the camera rests, no face cut by the picture edge, one shadow box per shot; after a change of `flow3.ts` also `--self 1/2` and `--self 2/2` (every move on every set); after a new set `node scripts/h25-cam-bounds.mjs`. After a change of the blanket `node scripts/h25-blanket-check.mjs`. After any change of the rig, moves or performance also `node scripts/h25-ep1-same.mjs origin/main <act 1-5>`: everything painted for every
    character of Episode 1 must be equal (10 s per act, no rendering).
 2. Tag `kit-h25-<name>` = all kit sheets; `kit-h25-only-sets-story` = a quick look at some groups; `kit-h25-full-<name>` = the sheets plus
    25 stills over Episode 1 acts 1-5 that must be **pixel-identical** to the published film code. Download the artifact `view` (small JPEGs).
@@ -294,7 +348,7 @@ One device per shot, at most one new device per 20 s, and the same device return
 - **After repairs:** `node scripts/late-changed.mjs <act> <commit of the old film>` lists the shots that differ and the film chunks that hold them (plus engine files that changed: add the shots that use those by hand).
   `py tools/late_parts.py get <act> <run>` fetches only the rendered parts (ready before the cloud has joined them), `join` puts them together with the parts already here and compares every frame.
 - **Flicker check on every film and film part:** `py tools/film_flicker.py <video> [first frame]`. A film is drawn by two browser tabs in turn, so anything one tab remembers wrongly shows on
-  every other frame, and no contact sheet can show it. `ALTERNATE` is always a real fault (unless a prop shivers there); `POP` lines are often camera shakes: look at the frames. The film job runs it too (`act<n>-compare`).
+  every other frame, and no contact sheet can show it. `ALTERNATE` is always a real fault (unless a prop shivers there); `POP` lines are often camera shakes: look at the frames. Both flicker checks follow the camera (`tools/film_motion.py`): whips, zooms and follow shots give no lines, a real flicker in the middle of a move still does. After a change of these tools: `py tools/film_checks_test.py`. The film job runs it too (`act<n>-compare`).
 - **After an engine fix:** give the plan `"rerender": "all"` and the `old_run`: the job compares old and new film shot by shot (`tools/film_compare.py`, `act<n>-compare`: list, chunks, sheets old | new | difference).
   Replace only the chunks that changed. For an approved act, render its own old engine plus the one fix, so nothing else can change.
 - **Sun shadows (fixed 24 Dec 2026):** the canvas switched shadows off on every frame and only a new light box switched them on again, so a shot could keep the shadows of the shot before it in one tab. Now
@@ -310,5 +364,5 @@ One device per shot, at most one new device per 20 s, and the same device return
 
 ## 13. File map
 `kit3.ts` (one import) · people `roles3.ts` `parts/cast3.ts` `parts/outfits3.ts` · faces `face3.ts` `expr3.ts` · hands and poses `hands4.ts` (natural hands) `hands3.ts` (older films)
-`poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` · light `lighting3.ts` · places
+`poses3.ts` `hold3.ts` · props `parts/props3.ts` · bed and blanket `home3.tsx` `blanket3.ts` · motion `moves3.ts` `fluid3.ts` `acting3.ts` · speech `speech3.ts` · sound `sound3.ts` `tools/score.py` · camera `camera3.ts` `flow3.ts` (moves and joins) `flowfx3.tsx` (smear, pass-by) `cambox3.ts` (made by a script) · light `lighting3.ts` · places
 `sets/v3/blocks.ts` `sets/v3/sets3.ts` `sets/v3/house3.ts` (streets) `sets/v3/dress3.ts` (rooms) `sets/v3/cabin3.tsx` (cars inside) · `vehicles3.tsx` · `fx3.tsx` · `animals3.tsx` · `devices3.tsx` · `cel3.tsx` (live canvas card) · `Kit3Check.tsx`.

@@ -10,14 +10,14 @@ import { STYLE } from "./style";
 
 /* Own copy of the render-once pattern (keeps the two engines independent): put it LAST inside
    <ThreeCanvas frameloop="never">. One render on the next animation frame, held with delayRender. */
-export const RenderOnce: React.FC<{ f: number }> = ({ f }) => {
+export const RenderOnce: React.FC<{ f: number; onDone?: (picture: HTMLCanvasElement) => void }> = ({ f, onDone }) => {
   const advance = useThree((s) => s.advance), size = useThree((s) => s.size), gl = useThree((s) => s.gl);
   useLayoutEffect(() => {
     const h = delayRender(`H25 render ${f}`);
     const id = requestAnimationFrame(() => {
       const bake = !!STYLE.hands && gl.shadowMap.needsUpdate; advance(performance.now());
       if (bake) console.log(`[h25 shadow] frame ${f} ${gl.shadowMap.needsUpdate ? "MISSED" : "ok"}`); // the cloud film log is searched for MISSED
-      continueRender(h); });
+      onDone?.(gl.domElement); continueRender(h); });
     return () => { cancelAnimationFrame(id); continueRender(h); };
   }, [f, advance, size.width, size.height]);
   return null;
@@ -34,7 +34,11 @@ export type Ease = "inout" | "linear" | "out" | "in" | "snap" | "overshoot";
 // sharp hit at t0 that decays (exp) within ~0.35 s. amp in metres of camera translation (look shifts with it).
 // "living" = a held camera that breathes: uneven slow drift, a share of the picture (amp 0.005 = 0.5 % of its height), the same at any distance.
 export type CamShake = { kind: "handheld" | "impact" | "living"; t0?: number; t1?: number; amp?: number; freq?: number; seed?: number };
-export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[]; shake?: CamShake[] };
+export type CamTrack = { a: CamKey; b: CamKey; ease?: Ease; keys?: { t: number; k: CamKey; ease?: Ease }[]; shake?: CamShake[];
+  // camera flow (flow3.ts), all optional:
+  smear?: { t0: number; t1: number; k: number }[]; // motion blur windows (k = share of the frame time the shutter is open)
+  rest?: [number, number];                         // the calm part of the shot (s): the shadow box is fitted to it, not to the swift frames
+  steady?: boolean };                              // long follow shot: one larger shadow box instead of one that travels
 const easeBy = (e: Ease, r: number) => (e === "linear" ? r : e === "out" ? 1 - (1 - r) * (1 - r) : e === "in" ? r * r
   : e === "snap" ? 1 - Math.pow(1 - r, 5) : e === "overshoot" ? (() => { const s = 1.7, q = r - 1; return 1 + (s + 1) * q * q * q + s * q * q; })() : easeInOutCubic(r));
 const hsh = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -65,7 +69,7 @@ export const camAt = (c: CamTrack, t: number, dur: number): CamKey => {
   const lv = c.shake?.find((s) => s.kind === "living"); if (lv) live(out, t, lv);
   return out;
 };
-const orient = (cam: THREE.PerspectiveCamera, k: CamKey) => { cam.position.set(...k.pos); cam.up.set(0, 1, 0); cam.lookAt(...k.look); if (k.roll) cam.rotateZ(-k.roll); cam.updateMatrixWorld(); };
+export const orient = (cam: THREE.PerspectiveCamera, k: CamKey) => { cam.position.set(...k.pos); cam.up.set(0, 1, 0); cam.lookAt(...k.look); if (k.roll) cam.rotateZ(-k.roll); cam.updateMatrixWorld(); };
 export const ShotCamera: React.FC<{ k: CamKey }> = ({ k }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useLayoutEffect(() => {
@@ -112,9 +116,9 @@ const patchShadow = () => { const k = "shadowmap_pars_fragment", a = "#else // n
 const boxOf = (view: V3, look: V3, fov: number, interior?: boolean, more = 0) => { const reach = (Math.hypot(view[0] - look[0], view[1] - look[1], view[2] - look[2]) + 2.5) * Math.tan((fov * Math.PI) / 360) * 1.78 + 2 + more; return interior ? [5, 7, 9, 11].find((v) => v >= reach) ?? 13 : 13; };
 /** one shadow box for a whole shot (new videos): the box used to follow the camera, so the shade could jump once in the middle of a shot. undefined = the camera travels too far, the box follows it */
 export const shotBox = (c: CamTrack, t0: number, t1: number, set: { bounds?: number; center?: V3; interior?: boolean }, fit?: number): { bounds: number; center: V3 } | undefined => {
-  const ks = Array.from({ length: 33 }, (_, i) => camAt(c, t0 + ((t1 - t0) * i) / 32, t1)), lo = [0, 1, 2].map((a) => Math.min(...ks.map((k) => k.look[a]))), hi = [0, 1, 2].map((a) => Math.max(...ks.map((k) => k.look[a]))), T = Math.max(...hi.map((h, a) => h - lo[a]));
-  if (T > (set.interior ? 9 : 5)) return undefined;
-  const b0 = set.bounds ?? 16, more = T > 0.6 ? T / 2 : 0, bounds = Math.min(b0, fit ? fit + (T > 0.4 * fit ? T / 2 : 0) : Math.max(...ks.map((k) => boxOf(k.pos, k.look, k.fov, set.interior, more)))), q = bounds > 11 ? 5 : bounds * 0.36, m = lo.map((l, a) => (l + hi[a]) / 2), cell = (v: number) => Math.round(v / q) * q;
+  const r0 = Math.max(t0, c.rest?.[0] ?? t0), r1 = Math.max(r0, Math.min(t1, c.rest?.[1] ?? t1)), ks = Array.from({ length: 33 }, (_, i) => camAt(c, r0 + ((r1 - r0) * i) / 32, t1)), lo = [0, 1, 2].map((a) => Math.min(...ks.map((k) => k.look[a]))), hi = [0, 1, 2].map((a) => Math.max(...ks.map((k) => k.look[a]))), T = Math.max(...hi.map((h, a) => h - lo[a]));
+  if (T > (c.steady ? 18 : set.interior ? 9 : 5)) return undefined;
+  const b0 = set.bounds ?? 16, more = T > 0.6 ? T / 2 : 0, bounds = Math.min(b0, c.steady && T > 9 ? 13 + (T - 9) / 2 : fit ? fit + (T > 0.4 * fit ? T / 2 : 0) : Math.max(...ks.map((k) => boxOf(k.pos, k.look, k.fov, set.interior, more)))), q = bounds > 11 ? 5 : bounds * 0.36, m = lo.map((l, a) => (l + hi[a]) / 2), cell = (v: number) => Math.round(v / q) * q;
   return { bounds, center: [cell(m[0]), cell(m[1]), bounds > 11 ? (set.center ?? [0, 0, 0])[2] - 2 : cell(m[2]) - 0.8] };
 };
 // v2: optional band colours (lighting.ts); every default is the v1 value
