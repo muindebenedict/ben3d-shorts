@@ -16,16 +16,16 @@ def font(n):
 F, INK, BG = font(22), "#F4EFE2", "#1D2238"
 def tile(im, label, w, tag):
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); T = Image.new("RGB", (w, im.height + 34), BG); T.paste(im, (0, 34)); d = ImageDraw.Draw(T)
-    d.rectangle((0, 0, 74, 33), fill="#8A3B3B" if tag == "OLD" else "#2F7A53"); d.text((10, 4), tag, fill=INK, font=F); d.text((84, 4), label, fill=INK, font=F); return T
+    wide = max(74, 20 + int(d.textlength(tag, font=F))); d.rectangle((0, 0, wide, 33), fill="#2F7A53" if tag in ("NEW", "lookV2 full") else "#8A3B3B" if tag == "OLD" else "#3B5C8A"); d.text((10, 4), tag, fill=INK, font=F); d.text((wide + 10, 4), label, fill=INK, font=F); return T
 def side(a, b, w): S = Image.new("RGB", (a.width + b.width + 10, max(a.height, b.height)), BG); S.paste(a, (0, 0)); S.paste(b, (a.width + 10, 0)); return S
 def light(im): y = np.asarray(im.convert("L")).astype(float); return f"{y.mean():.0f}", f"{100 * (y < 10).mean():.1f} %", f"{100 * (y > 245).mean():.1f} %"
 G, rows, missing = {}, [], []
 for o in sorted(src.glob("*__old.png")):
     n = o.stem[:-5]; new = src / f"{n}__new.png"
     if not new.exists(): missing.append(n); continue
-    a, b = Image.open(o).convert("RGB"), Image.open(new).convert("RGB"); g = n.split("_")[0]; label = n[len(g) + 1:].replace("_", " ")
-    side(tile(a, label, a.width, "OLD"), tile(b, label, b.width, "NEW"), 0).save(out / f"pair_{n}.jpg", quality=88)
-    G.setdefault(g, []).append(side(tile(a, label, 620, "OLD"), tile(b, "", 620, "NEW"), 0)); rows.append((n, *light(a), *light(b)))
+    a, b = Image.open(o).convert("RGB"), Image.open(new).convert("RGB"); g = n.split("_")[0]; label = n[len(g) + 1:].replace("_", " "); A, B = ("lookV2 true", "lookV2 full") if g == "full" else ("OLD", "NEW")
+    side(tile(a, label, a.width, A), tile(b, label, b.width, B), 0).save(out / f"pair_{n}.jpg", quality=88)
+    G.setdefault(g, []).append(side(tile(a, label, 620, A), tile(b, "", 620, B), 0)); rows.append((n, *light(a), *light(b)))
 for g, L in G.items():
     cols = 1 if len(L) < 3 else 2; w, h = L[0].width, max(t.height for t in L); S = Image.new("RGB", (cols * (w + 24) + 24, -(-len(L) // cols) * (h + 20) + 20), "#0F1326")
     for i, t in enumerate(L): S.paste(t, (24 + (i % cols) * (w + 24), 20 + (i // cols) * (h + 20)))

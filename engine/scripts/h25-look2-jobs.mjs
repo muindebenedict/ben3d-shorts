@@ -1,7 +1,7 @@
 // Job lists for the look v2 pictures (workflow look2-h25.yml, docs/look-v2-audit.md). No rendering here.
 // usage: node scripts/h25-look2-jobs.mjs pairs   <outDir> [shard of] [only]   the same frame twice: <name>__old.png (lookV2 off) and <name>__new.png (lookV2 on)
 //        node scripts/h25-look2-jobs.mjs regress <outDir> [shard of]          plain frames of both episodes, the kit and the Stick3D sheets, to compare with the code before look v2
-// only = comma list of groups: cast,vday,vnight,moods,legacy,rooms,outside,episodes
+// only = comma list of groups: cast,vday,vnight,moods,legacy,rooms,outside,episodes,full (full = lookV2 true against lookV2 "full")
 import path from "node:path";
 const [kind, out, shard = "0", of = "1", only = ""] = process.argv.slice(2), dir = path.resolve(out), want = only ? only.split(",") : null, ok = (g) => !want || want.includes(g), pad = (n) => String(n).padStart(2, "0"), J = [];
 const VEH = ["hatch", "sedan", "suv", "taxi", "police", "van", "ambulance", "pickup", "truck", "dump", "fire", "bus", "school_bus", "metro", "two_wheels", "small"];
@@ -13,11 +13,12 @@ const OUTSIDE = [["school_street_wide", "FrictionAct1", 2600], ["school_street_l
 const EPISODES = [["late_a1_reveal", "LateAct1", 235], ["late_a4_street", "LateAct4", 2590], ["late_a5_station", "LateAct5", 3350], ["friction_a1_loom", "FrictionAct1", 812], ["friction_a1_smirk", "FrictionAct1", 2310], ["friction_a3_launch", "FrictionAct3", 1530]];
 if (kind === "pairs") {
   const { SET_IDS3 } = await (async () => { const { loadKit } = await import("./h25-node.mjs"); return loadKit('export { SET_IDS3 } from "./src/hybrid25d/kit3";', "look2sets"); })(); const setFrame = (s) => { const i = SET_IDS3.indexOf(s); if (i < 0) throw new Error(`no set ${s}`); return i * 30 + 20; };
-  const pair = (g, name, comp, frame, scale = 0.5) => { for (const v of ["old", "new"]) J.push({ comp, frame, scale, props: { lookV2: v === "new" }, out: path.join(dir, `${g}_${name}__${v}.png`) }); };
+  const pair = (g, name, comp, frame, scale = 0.5) => { for (const v of ["old", "new"]) J.push({ comp, frame, scale, props: { lookV2: g === "full" ? (v === "new" ? "full" : true) : v === "new" }, out: path.join(dir, `${g}_${name}__${v}.png`) }); };
   for (const g of ["cast", "vday", "vnight", "moods"]) if (ok(g)) NAMES[g].forEach((n, i) => pair(g, `${pad(i + 1)}_${n}`, `Look2Shots-${g}`, i * 30 + 20));
   if (ok("cast")) J.push({ comp: "Look2Strip", frame: 0, scale: 1, out: path.join(dir, "strip_ab.png") });
   if (ok("legacy")) for (let i = 0; i < 10; i++) pair("legacy", `${pad(i + 1)}_${LEGACY[i % 5]}_${i < 5 ? "evening" : "night"}`, "Look2Legacy", i, 0.75);
   for (const [g, L] of [["rooms", ROOMS], ["outside", OUTSIDE], ["episodes", EPISODES]]) if (ok(g)) L.forEach(([n, comp, f], i) => pair(g, `${pad(i + 1)}_${n}`, comp, typeof f === "string" ? setFrame(f) : f));
+  if (ok("full")) [["front", "Look2Shots-cast", 20], ["golden", "Look2Shots-moods", 50], ["street", "Look2Shots-moods", 80], ["taxi_day", "Look2Shots-vday", 110], ["cabin", "H25Scene3-sets", setFrame("taxi_cabin3")], ["kid_room", "LateAct1", 2620], ["gym_a", "FrictionAct1", 110], ["school_street", "FrictionAct1", 2600]].forEach(([n, comp, f], i) => pair("full", `${pad(i + 1)}_${n}`, comp, f));
 } else {
   const add = (name, comp, frame, scale = 0.5) => J.push({ comp, frame, scale, out: path.join(dir, `${name}.png`) });
   for (const [n, comp, f] of [...EPISODES, ...ROOMS.filter((r) => typeof r[2] === "number"), ...OUTSIDE]) add(`film_${n}`, comp, f);
@@ -26,4 +27,5 @@ if (kind === "pairs") {
   for (const i of [3, 4, 11, 14]) add(`kit_vehicle_${i}`, "H25Scene3-vehicles", i * 30 + 20);
   add("cast_stick3d", "CastLineup", 0); add("cast_h25", "H25CastLineup", 0); add("cast_h25_turn", "H25CastTurnaround", 0); add("cast_late", "LateCastLineup", 0); add("glb_v9", "AssetCheckV9", 0, 1); for (const f of [0, 1, 2]) add(`style_v8_${f}`, "StyleV8", f); for (const f of [0, 1, 3, 4]) add(`props_v9_${f}`, "PropSheetV9", f); add("h25_showcase", "Hybrid25D16x9", 60); add("h25_showcase_v2", "Hybrid25DV2-16x9", 300);
 }
-console.log(JSON.stringify(J.filter((_, i) => (kind === "pairs" ? i >> 1 : i) % +of === +shard), null, 1));
+const names = [...new Set(J.map((j) => j.out.replace(/__(old|new)\.png$/, "")))]; // both pictures of a pair on the same machine
+console.log(JSON.stringify(J.filter((j) => names.indexOf(j.out.replace(/__(old|new)\.png$/, "")) % +of === +shard), null, 1));

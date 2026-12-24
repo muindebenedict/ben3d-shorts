@@ -37,7 +37,7 @@ vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0031308)), ve
 void main(){ float c0 = iz(v), z = 1.0 / c0; vec4 s = texture2D(src, v);
   if (ssaa > 0.5) { vec2 r = px * mix(0.25, 0.62, smoothstep(20.0, 110.0, z)); s = 0.25 * (texture2D(src, v + r * vec2(0.92, 0.38)) + texture2D(src, v + r * vec2(-0.38, 0.92)) + texture2D(src, v + r * vec2(-0.92, -0.38)) + texture2D(src, v + r * vec2(0.38, -0.92))); }
   float cover = step(0.02, s.a); vec3 c = s.rgb; if (aoOn > 0.5) { float a = texture2D(ao, v).x; c *= mix(aoCol, vec3(1.0), a) * mix(1.0, a, 0.6); }
-  c = max(c, vec3(0.0)); c += lift * pow(vec3(1.0) - min(c, vec3(1.0)), vec3(7.0)); vec3 x = c * expo, f = vec3(film(x.r), film(x.g), film(x.b)) / film(2.0 * expo); c = mix(c, f, acesK); c = clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat), 0.0, 1.0); c = srgb(c);
+  c = max(c, vec3(0.0)); c += lift * pow(vec3(1.0) - min(c, vec3(1.0)), vec3(7.0)); vec3 x = c * expo, f = vec3(film(x.r), film(x.g), film(x.b)) / film(2.0 * expo); float m = max(x.r, max(x.g, x.b)); f = mix(f, x / max(m, 1e-4) * film(m) / film(2.0 * expo), 0.6); /* keeps the hue: a curve per channel turns blue sky into cyan */ c = mix(c, f, acesK); c = clamp(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat), 0.0, 1.0); c = srgb(c);
   if (ink > 0.0) { vec2 dx = vec2(px.x, 0.0), dy = vec2(0.0, px.y); float l = iz(v - dx), r = iz(v + dx), d = iz(v - dy), u = iz(v + dy), e = (l + r + d + u - 4.0 * c0) / c0; // > 0 only on the far side of an edge, 0 on every flat surface
     float l2 = iz(v - 2.5 * dx), r2 = iz(v + 2.5 * dx), d2 = iz(v - 2.5 * dy), u2 = iz(v + 2.5 * dy), e2 = (l2 + r2 + d2 + u2 - 4.0 * c0) / c0, k1 = smoothstep(0.06, 0.18, e), k2 = smoothstep(0.08, 0.24, e2);
     if (max(k1, k2) > 0.0) { float nz = 1.0 / max(max(max(l, r), max(d, u)), max(max(l2, r2), max(d2, u2))), leaf = min(min(texture2D(src, v - 2.5 * dx).a, texture2D(src, v + 2.5 * dx).a), min(texture2D(src, v - 2.5 * dy).a, texture2D(src, v + 2.5 * dy).a));
@@ -85,7 +85,7 @@ export const LookPost: React.FC<{ look: Look2On; mood: Mood2Def; own: boolean /*
     const B = mood.band, fog = scene.fog as THREE.Fog | null, lamps = Array.isArray(look.lamps) ? look.lamps : lampsOf(glows); W2.l2Env.value = mood.env; W2.l2Rim.value = mood.rim; W2.l2Sky.value.set(B.sky[1]); W2.l2Gnd.value.set(B.hemiGround); W2.l2RimCol.value.set(B.rim ?? B.hemiSky).multiplyScalar(2.2);
     W2.l2Fog.value.set(mood.fogMax, mood.fogLen); setLamps(pickLamps(lamps, W.set(...lookAt)), Array.isArray(look.lamps) ? 1 : mood.lamps * (typeof look.lamps === "number" ? look.lamps : 1)); if (shadowBox) W2.l2Box.value.x = 2 * shadowBox;
     if (look.world) for (const q of meshes) q.o.material = Array.isArray(q.m) ? q.m.map((x) => worldMat(x, { soft: look.softShadows })) : worldMat(q.m, { soft: look.softShadows });
-    const back = () => { for (const q of meshes) q.o.material = q.m; };
+    const bg = scene.background, back = () => { for (const q of meshes) q.o.material = q.m; };
     try {
       r.getClearColor(P.clear); const ca = r.getClearAlpha(); r.setClearColor(0x000000, 0);
       if (r.shadowMap.enabled && r.shadowMap.needsUpdate) { camera.layers.enableAll(); r.setRenderTarget(P.small); r.render(scene, camera); } // the shadow map takes everything that casts, see-through or not: baked once, before the picture is split
@@ -96,13 +96,13 @@ export const LookPost: React.FC<{ look: Look2On; mood: Mood2Def; own: boolean /*
       // the finished world goes on the canvas
       sun.transformDirection(camera.matrixWorldInverse); const u = P.mOut.uniforms, sl = Math.hypot(sun.x, sun.y) || 1; u.src.value = T; u.dep.value = dep; u.nf.value.set(near, far); u.px.value.copy(px).multiplyScalar(Math.max(1, Math.min(P.W, P.H) / 1080)); u.aoOn.value = look.ssao ? 1 : 0; if (look.ssao) u.ao.value = P.ao[0].texture; u.ssaa.value = look.ssaa ? 1 : 0;
       u.ink.value = look.ink; u.acesK.value = look.aces; u.expo.value = mood.exposure; u.sat.value = mood.sat * look.sat; u.lift.value = mood.lift * look.lift; u.fog0.value = fog?.near ?? 1e4; u.fogLen.value = mood.fogLen; u.fogMax.value = mood.fogMax; u.sunDir.value.set(sun.x / sl, sun.y / sl); u.bloom.value = bloom; P.b.forEach(([a], i) => { u[`b${i + 1}`].value = a.texture; P.mOver.uniforms[`b${i + 1}`].value = a.texture; });
-      r.autoClear = true; P.pass(r, P.mOut, null); r.autoClear = false;
+      r.autoClear = true; P.pass(r, P.mOut, null); r.autoClear = false; scene.background = null; // the sky is in the picture already
       // depth of the world once more, straight into the canvas: figures behind a car door get the same smooth edge as before
       for (const q of meshes) q.o.material = Array.isArray(q.m) ? q.m.map((x) => depthMat(P, x)) : depthMat(P, q.m); r.render(scene, camera); back();
       camera.layers.set(1); r.render(scene, camera);
       if (bloom > 0) { P.mOver.uniforms.bloom.value = bloom; P.pass(r, P.mOver, null); }
       r.setClearColor(P.clear, ca);
-    } finally { back(); camera.layers.set(0); r.autoClear = keepAuto; r.setRenderTarget(null); } };
+    } finally { back(); scene.background = bg; camera.layers.set(0); r.autoClear = keepAuto; r.setRenderTarget(null); } };
   scene.userData.look2 = draw; useEffect(() => () => { delete scene.userData.look2; }, [scene]);
   return own ? <Own /> : null;
 };

@@ -87,4 +87,4 @@ Everything new sits behind `lookV2` (default `false`). This file says what alrea
 ## 5. Interpretations
 - **Cut-out edge:** the offset `(0.9 cos a, 0.44 + 0.56 sin a)` is used at its own length. Scaled to length 1 it would be as thick on top as below, which is the opposite of "biased downward".
 - **Units:** the brief's head units are read as a head radius of 100, so `z <= 14` is 0.14 of the radius. `pxPerUnit` = height of a figure on a 1080-line picture / 425 px.
-- **CastSheet** does not exist by that name; `H25CastTurnaround` and `H25CastLineup` are the sheets that do.
+- **CastSheet** is a file (`hybrid25d/CastSheet.tsx`), not a composition; its sheets `H25CastTurnaround` and `H25CastLineup` are in the regression, and the figures inside a real scene are in `Look2Shots-cast`.

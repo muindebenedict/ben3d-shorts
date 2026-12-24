@@ -39,7 +39,7 @@ const LIGHT = `
   #if NUM_DIR_LIGHTS > 0
   { vec3 L = directLight.direction, H = normalize(L + V); float nl = clamp(dot(N, L), 0.0, 1.0); if (nl > 0.0) l2s += directLight.color * nl * min(6.0, l2ggx(nl, nv, clamp(dot(N, H), 0.0, 1.0), l2Rough)) * (l2F0 + (1.0 - l2F0) * pow(1.0 - clamp(dot(V, H), 0.0, 1.0), 5.0)) * l2Gloss; }
   #endif
-  { vec3 R = inverseTransformDirection(reflect(-V, N), viewMatrix); float smoothK = 1.0 - l2Rough; l2s += mix(l2Gnd, l2Sky, smoothstep(-0.25, 0.4, R.y)) * (l2F0 + (max(smoothK, l2F0) - l2F0) * fr) * smoothK * l2Env; }
+  { vec3 R = inverseTransformDirection(reflect(-V, N), viewMatrix); float smoothK = 1.0 - l2Rough; l2s += mix(l2Gnd, l2Sky, smoothstep(-0.25, 0.4, R.y)) * (l2F0 + 0.3 * smoothK * fr) * smoothK * l2Env; }
   float up = 0.5 + 0.5 * wN.y; l2s += l2RimCol * alb * pow(1.0 - nv, 3.0) * l2Rim * mix(0.4, 1.0, up) * (1.0 - 0.85 * abs(wN.y));                         // sheen: walls and round things, not the far floor
   for (int i = 0; i < ${MAX_LAMPS}; i++) { if (i >= l2LampN) break; vec3 d3 = l2LampP[i].xyz - l2W; float d = length(d3), w = clamp(1.0 - pow(d / l2LampP[i].w, 4.0), 0.0, 1.0); if (w <= 0.0) continue;
     vec3 L = normalize((viewMatrix * vec4(d3, 0.0)).xyz); float nl = clamp(dot(N, L) * 0.85 + 0.15, 0.0, 1.0); vec3 C = l2LampC[i] * w * w * pow(max(d, 0.05), -1.8); C = C / (1.0 + 0.12 * max(C.r, max(C.g, C.b)));   // right next to the bulb it bends over instead of burning out

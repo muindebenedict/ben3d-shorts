@@ -2,7 +2,7 @@ name: Look v2 preview (OLD against NEW stills, regression, benchmark, 3 s clip)
 
 # Pictures and numbers for the opt-in look v2 (docs/look-v2-audit.md). No film is rendered, nothing is released. Tags:
 #   look2-h25-full-<name>            everything: pairs, pixel regression against the code before look v2, all checks, benchmark at 810x1440, the 3 s clip
-#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods legacy rooms outside episodes (+ clip, bench, regress, checks); the last word is only a name
+#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods legacy rooms outside episodes full (+ clip, bench, regress, checks); the last word is only a name
 # Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, numbers.md, regression.md, bench.md, the clip.
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
         with: { name: "part-pairs-${{ matrix.shard }}", path: engine/out/look2, retention-days: 1, if-no-files-found: ignore }
 
   regress:
-    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'regress') }}
+    if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'regress') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
@@ -81,7 +81,7 @@ jobs:
         with: { name: "regression-pictures-${{ matrix.shard }}", path: reg, retention-days: 3, if-no-files-found: ignore }
 
   checks:
-    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'checks') }}
+    if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'checks') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -98,7 +98,8 @@ jobs:
           - { name: episode 1 act 3, run: "node scripts/h25-ep1-same.mjs $BASE 3 | tail -2" }
           - { name: episode 1 act 4, run: "node scripts/h25-ep1-same.mjs $BASE 4 | tail -2" }
           - { name: episode 1 act 5, run: "node scripts/h25-ep1-same.mjs $BASE 5 | tail -2" }
-          - { name: late acts, run: "bad=0; for a in 1 2 3 4 5; do bash scripts/late-checks.sh $a > out.txt 2>&1 || true; echo \"== act $a\"; cat out.txt; grep -qE '^\\[[1-9]' out.txt && bad=1; done; exit $bad" }
+          - { name: late acts 1 to 3, run: "bash scripts/look2-late-same.sh $BASE 1 2 3" }
+          - { name: late acts 4 and 5, run: "bash scripts/look2-late-same.sh $BASE 4 5" }
     name: "check: ${{ matrix.name }}"
     defaults: { run: { working-directory: engine, shell: bash } }
     steps:
@@ -110,7 +111,7 @@ jobs:
       - run: ${{ matrix.run }}
 
   bench:
-    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'bench') }}
+    if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'bench') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults: { run: { working-directory: engine } }
@@ -128,7 +129,7 @@ jobs:
         with: { name: part-bench, path: "engine/out/bench.*", retention-days: 30, if-no-files-found: error }
 
   clip:
-    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'clip') }}
+    if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'clip') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults: { run: { working-directory: engine } }
