@@ -43,11 +43,13 @@ def follow(F, *maps):
     H, W = F.shape[:2]; y0, x0 = np.arange(H)[:, None] - F[..., 0], np.arange(W)[None, :] - F[..., 1]; new = (y0 < -1) | (y0 > H) | (x0 < -1) | (x0 > W); y = np.clip(np.rint(np.arange(H)[:, None] - F[..., 0]).astype(int), 0, H - 1); x = np.clip(np.rint(np.arange(W)[None, :] - F[..., 1]).astype(int), 0, W - 1); return [m[y, x] for m in maps] + [new]
 
 
-def rest(a, b, S, B, blk):
-    """what is left of the difference of two frames (H, W, 3) per B x B block when each block may take the best shift among the tile shifts (one pixel of play)"""
-    best = None
+def rest(a, b, S, B, blk, half=False):
+    """what is left of the difference of two frames (H, W, 3) per B x B block when each block may take the best shift among the tile shifts (one pixel of play).
+    half: also the shifts half a pixel between them, or a camera that moves half a pixel a frame looks like a swap (one frame back never fits, two frames back do)"""
+    best = None; two = lambda x, y: x if y is None else (x + y) / 2
     for dy, dx in {(int(s[0]) + p, int(s[1]) + q) for s in S.reshape(-1, 2) for p in (-1, 0, 1) for q in (-1, 0, 1)} | {(0, 0)}:
-        e = blk(np.abs(_lay(a, dy, dx) - b)); best = e if best is None else np.minimum(best, e)
+        p = _lay(a, dy, dx)
+        for q in ([None, _lay(a, dy + 1, dx), _lay(a, dy, dx + 1)] if half else [None]): e = blk(np.abs(two(p, q) - b)); best = e if best is None else np.minimum(best, e)
     return best
 
 

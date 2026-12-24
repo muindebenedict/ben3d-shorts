@@ -14,8 +14,8 @@ from film_motion import came_in, field, follow, rest, shifts
 W, H, B = 240, 135, 15
 
 
-def check(path, first=0):
-    p = sp.Popen(["ffmpeg", "-v", "error", "-threads", "4", "-i", path, "-vf", f"scale={W}:{H}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=sp.PIPE)
+def check(path, first=0):  # full_chroma: with half size colour a move of 3 small pixels looks like a swap, one of 6 does not
+    p = sp.Popen(["ffmpeg", "-v", "error", "-threads", "4", "-i", path, "-vf", f"scale={W}:{H}:flags=area+full_chroma_int+full_chroma_inp", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=sp.PIPE)
     blk = lambda x: x.mean(2).reshape(H // B, B, W // B, B).mean((1, 3))
     grey = lambda x: x.mean(2)
     last, n, pops, run, best = [], 0, {}, np.zeros((H // B, W // B), int), {}
@@ -32,7 +32,7 @@ def check(path, first=0):
             one, two = blk(np.abs(last[-1] - last[-2])), blk(np.abs(last[-1] - last[-3])); go = (one > 2.2).mean() > 0.34
             if go:  # the camera moves: compare along the move
                 S, S2 = shifts(grey(last[-2]), grey(last[-1])), shifts(grey(last[-3]), grey(last[-1])); lay = lambda x, s: blk(np.abs(follow(field(s, H, W), x)[0] - last[-1])); one, two = np.where(came_in(2 * S, H, W, B), 0, np.minimum(one, lay(last[-2], S))), np.minimum(two, lay(last[-3], S2))
-                if ((one > 2.2) & (two < 0.6 * one)).any(): one, two = np.minimum(one, rest(last[-2], last[-1], S, B, blk)), np.minimum(two, rest(last[-3], last[-1], S2, B, blk))  # a second, closer look only where the first one is suspicious
+                if ((one > 2.2) & (two < 0.6 * one)).any(): one, two = np.minimum(one, rest(last[-2], last[-1], S, B, blk, True)), np.minimum(two, rest(last[-3], last[-1], S2, B, blk, True))  # a second, closer look only where the first one is suspicious
             on = (one > 2.2) & (two < 0.3 * one)
             close(~on, n); run = np.where(on, run + 1, 0)
         if len(last) == 5:

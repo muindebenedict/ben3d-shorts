@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self test of film_flicker.py and film_blink.py on small made-up films: camera moves must pass, real flicker must be found, at rest and in the middle of a move.
-usage: py tools/film_checks_test.py      about 40 s, exit 1 when a check is blind or cries wolf"""
+usage: py tools/film_checks_test.py [part of a name]      about a minute, exit 1 when a check is blind or cries wolf"""
 import contextlib, io, os, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,14 +30,18 @@ def film(path, frames):
     p.stdin.close(); p.wait()
 
 
-def main():
+def main(only=""):
     w = world(); ease = lambda u: np.clip(u, 0, 1) ** 3 * (20 + np.clip(u, 0, 1) * (-45 + np.clip(u, 0, 1) * (36 - 10 * np.clip(u, 0, 1)))); lit = w.copy(); lit[120:300, 640:800] -= 22; blur = lambda x0, x1, n=9: lambda: sum(_shot(w, x0 + (x1 - x0) * i / n, 230, 1) for i in range(n)) / n
+    loud = w.copy(); loud[:, :] = np.where(((np.arange(WW)[None] // 17 + np.arange(HH)[:, None] // 13) % 2 == 0)[..., None], (235, 60, 40), (40, 90, 210)); loud[:, 400:460] = (30, 180, 60)
     pan = lambda n: [300 + 14.0 * i for i in range(n)]  # half a board and a tile step a frame: a still eye sees them swap
     T = {  # name: frames, flicker must be found, blink must be found
         "still picture": ([shot(w, 700, 230)] * 40, 0, 0),
         "whip with smear": ([shot(w, 300, 230)] * 10 + [blur(300 + 800 * ease(i / 16), 300 + 800 * ease((i + 0.9) / 16)) for i in range(16)] + [shot(w, 1100, 230)] * 14, 0, 0),
         "whip, sharp": ([shot(w, 300, 230)] * 10 + [shot(w, 300 + 800 * ease(i / 16), 230) for i in range(16)] + [shot(w, 1100, 230)] * 14, 0, 0),
         "follow past boards": ([shot(w, x, 230) for x in pan(56)], 0, 0),
+        "odd steps, strong colours": ([shot(loud, 300 + 6.0 * i, 230) for i in range(40)], 0, 0),  # 3 pixels of the small picture a frame: half a colour pixel
+        "half a pixel a frame": ([shot(loud, 700, 200 + 1.0 * i) for i in range(40)], 0, 0),
+        "wrong tab, half pixel tilt": ([shot(lit if i % 2 else w, 700, 200 + 1.0 * i) for i in range(40)], 1, None),
         "zoom through": ([shot(w, 700, 230, 1.0 + 0.004 * i) for i in range(14)] + [shot(w, 700, 230, 1.06 * 1.11 ** i) for i in range(20)], 0, 0),
         "slow push": ([shot(w, 700, 230, 1 + 0.002 * i) for i in range(50)], 0, 0),
         "wrong tab, at rest": ([shot(lit if i % 2 else w, 700, 230) for i in range(40)], 1, None),
@@ -48,10 +52,11 @@ def main():
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         for n, (fr, a, b) in T.items():
+            if only not in n: continue
             p = os.path.join(d, "t.mp4"); film(p, fr); o = io.StringIO()
             with contextlib.redirect_stdout(o): k = film_flicker.check(p); film_blink.run(p, os.path.join(d, "b"), "t")
             t = o.getvalue(); pops = int(t.split("POP ")[1].split(",")[0]); g = int(t.strip().splitlines()[-1].split(":")[1].split()[0]); ok = (a is None or (k > 0) == bool(a)) and (b is None or (g > 0) == bool(b)) and (a != 0 or pops == 0); bad += not ok; print(f"{'ok ' if ok else 'BAD'} {n:28s} swaps {k}, pops {pops}, blinking {g}", flush=True)
     print(f"{len(T)} films, {bad} wrong"); return bad
 
 
-if __name__ == "__main__": sys.exit(1 if main() else 0)
+if __name__ == "__main__": sys.exit(1 if main(*sys.argv[1:2]) else 0)
