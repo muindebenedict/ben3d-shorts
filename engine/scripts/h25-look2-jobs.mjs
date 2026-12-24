@@ -21,7 +21,7 @@ if (kind === "pairs") {
   if (ok("hair")) pair("hair", "01_friction_a1_smirk", "FrictionAct1", 2310, 1);
   if (ok("ssaa")) pair("ssaa", "01_taxi_day", "H25Scene3-story-9x16", 40, 1);
   for (const [g, L] of [["rooms", ROOMS], ["outside", OUTSIDE], ["episodes", EPISODES]]) if (ok(g)) L.forEach(([n, comp, f], i) => pair(g, `${pad(i + 1)}_${n}`, comp, typeof f === "string" ? setFrame(f) : f));
-  if (ok("full")) [["front", "Look2Shots-cast", 20], ["golden", "Look2Shots-moods", 50], ["street", "Look2Shots-moods", 80], ["taxi_day", "Look2Shots-vday", 110], ["cabin", "H25Scene3-sets", setFrame("taxi_cabin3")], ["kid_room", "LateAct1", 2620], ["gym_a", "FrictionAct1", 110], ["school_street", "FrictionAct1", 2600]].forEach(([n, comp, f], i) => pair("full", `${pad(i + 1)}_${n}`, comp, f));
+  if (ok("full")) [["front", "Look2Shots-cast", 20], ["day", "Look2Shots-shadow", 20], ["street", "Look2Shots-moods", 80], ["taxi_day", "Look2Shots-vday", 110], ["cabin", "H25Scene3-sets", setFrame("taxi_cabin3")], ["kid_room", "LateAct1", 2620], ["gym_a", "FrictionAct1", 110], ["school_street", "FrictionAct1", 2600]].forEach(([n, comp, f], i) => pair("full", `${pad(i + 1)}_${n}`, comp, f));
 } else {
   const add = (name, comp, frame, scale = 0.5) => J.push({ comp, frame, scale, out: path.join(dir, `${name}.png`) });
   for (const [n, comp, f] of [...EPISODES, ...ROOMS.filter((r) => typeof r[2] === "number"), ...OUTSIDE]) add(`film_${n}`, comp, f);

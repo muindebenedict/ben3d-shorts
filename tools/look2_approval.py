@@ -27,7 +27,7 @@ if p := pair("hair_01_friction_a1_smirk"):
     x0, y0, x1, y1 = 720, 60, 1360, 330; col([row([tile(im.crop(box), t, c) for im, t, c in L]), row([tile(im.crop((x0, y0, x1, y1)).resize((1120, round(1120 * (y1 - y0) / (x1 - x0))), Image.LANCZOS), f"{t.split(':')[0]}, hair enlarged", c) for im, t, c in L])]).save(out / "hair_closeup.jpg", quality=92); done.append("hair_closeup.jpg")
 
 if p := pair("shadow_05_golden"):
-    s = p[0].width / 960; floor = tuple(round(v * s) for v in (150, 300, 760, 420)); L = [(p[0], "OLD", RED)] + ([(right_half(arg("--golden-before"), p[0].size), "golden BEFORE tuning", GREY)] if arg("--golden-before") else []) + [(p[1], "golden, NEW", GREEN)]
+    s = p[0].width / 960; floor = tuple(round(v * s) for v in (150, 300, 760, 420)); L = [(p[0], "OLD", RED)] + ([(right_half(arg("--golden-before"), p[0].size), "bright golden: REJECTED", GREY)] if arg("--golden-before") else []) + [(p[1], "golden now: the light of the shot, a little warmer", GREEN)]
     def detail(im): y = Y(im.crop(tuple(round(v * s) for v in (180, 326, 680, 371)))); m = arr(Image.fromarray(y.astype("uint8")).resize((max(1, y.shape[1] // 16), max(1, y.shape[0] // 16)), Image.BOX).resize((y.shape[1], y.shape[0]), Image.BILINEAR)); c = arr(im.crop(tuple(round(v * s) for v in (180, 326, 680, 371)))); return f"brightness {y.mean():.0f}, tile contrast {(y - m).std():.1f}, at the limit {100 * (c.max(axis=2) > 250).mean():.0f} %"
     for im, t, _ in L: print(t, "|", detail(im))
     col([row([tile(im, t, c) for im, t, c in L]), row([tile(im.crop(floor).resize((im.width, round(im.width * (floor[3] - floor[1]) / (floor[2] - floor[0]))), Image.LANCZOS), detail(im), c) for im, t, c in L])]).save(out / "golden_floor.jpg", quality=92); done.append("golden_floor.jpg")

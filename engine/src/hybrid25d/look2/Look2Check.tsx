@@ -25,7 +25,8 @@ import type { Card2 } from "./card2";
 import { cutout2d, withCard } from "./card2";
 import { flight2 } from "./flight2";
 import type { LookV2, Mood2Id } from "./presets2";
-import { lookOf, MOODS2 } from "./presets2";
+import { lookOf, moodOfBand, MOODS2 } from "./presets2";
+import { LIGHT } from "../lighting";
 import { LookPost } from "./post2";
 import type { Look } from "../../style/puppet";
 import { drawPuppet, INK8, setPuppetStyle } from "../../style/puppet";
@@ -108,7 +109,7 @@ const CARS: { cam: [[number, number, number], [number, number, number], number];
 /** glass and plates of the cars from near: [car, u, v, zoom] */
 const NEAR: [number, number, number, number][] = [[0, 0.488, 0.543, 0.42], [0, 0.644, 0.553, 0.24], [2, 0.519, 0.526, 0.36], [3, 0.637, 0.416, 0.4], [4, 0.619, 0.515, 0.45]];
 /** frame = car, + 5 = the same at night, 10 to 14 = from near, 15 to 19 = from near at night */
-export const Look2Legacy: React.FC<{ lookV2?: LookV2 }> = ({ lookV2 }) => { setStyleV9(); const f = useCurrentFrame(), near = f >= 10 ? NEAR[f % 5] : null, C = CARS[near ? near[0] : f % 5], lens = near ? tele(...C.cam, 16 / 9, near[1], near[2], near[3]) : { pos: C.cam[0], look: C.cam[1], fov: C.cam[2] }, night = f % 10 >= 5, L = lookOf(lookV2), m = MOODS2[night ? "street" : "golden"], band = { ...m.band, fogNear: 200, fogFar: 900 };
+export const Look2Legacy: React.FC<{ lookV2?: LookV2 }> = ({ lookV2 }) => { setStyleV9(); const f = useCurrentFrame(), near = f >= 10 ? NEAR[f % 5] : null, C = CARS[near ? near[0] : f % 5], lens = near ? tele(...C.cam, 16 / 9, near[1], near[2], near[3]) : { pos: C.cam[0], look: C.cam[1], fov: C.cam[2] }, night = f % 10 >= 5, L = lookOf(lookV2), m = night ? MOODS2.street : moodOfBand(LIGHT.golden), band = { ...m.band, fogNear: 200, fogFar: 900 };
   return <AbsoluteFill style={{ background: night ? "#141a3a" : "#ffb46a" }}><ThreeCanvas width={1280} height={720} camera={{ fov: 46, position: [0, 2, 8], near: 0.1, far: 400 }} gl={{ antialias: true }}>
     <Cam t={0} keys={[{ t: 0, ...lens }]} /><MoodLights mood={night ? "nightMoon" : "golden"} key={0.8} /><SceneHDRI src="hdris/evening-road-01-puresky.hdr" background intensity={night ? 0.16 : 0.9} bgIntensity={night ? 0.08 : 0.85} rotation={1.2} />
     {road()}{C.el()}{L ? <LookPost look={L} mood={{ ...m, band, fogLen: 400, sat: 1.05 }} own lookAt={lens.look} w={1280} h={720} /> : null}
