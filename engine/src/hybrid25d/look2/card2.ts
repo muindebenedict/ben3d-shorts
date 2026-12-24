@@ -14,7 +14,7 @@ export type Card2 = {
   lod?: boolean;             // small on screen: face strokes up to 26 % bolder, loose hair strands fade
   reach?: boolean;           // ArmPose.grow makes a hand that comes towards the camera bigger, ArmPose.toward puts that arm on its own bent card
   face?: "ellipsoid";        // features slide round the head instead of shifting
-  ground?: "capsule" | "silhouette"; // shadow on the floor: sun-stretched capsule + shoe smudge, or the drawn silhouette of the old look
+  ground?: "capsule" | "silhouette"; // shadow on the floor. Default: the drawn silhouette of the original look. "capsule" (a soft streak + a smudge under the shoes) reads as dark dots: only on request
   shade?: string; bodyShade?: string; warm?: string; // colours, from the mood (presets2.ts)
   bold?: number; strands?: number;   // set by the Stage from the size on screen (lodOf)
 };

@@ -1,5 +1,5 @@
 // Check pictures for look v2 (workflow look2-h25.yml, jobs: scripts/h25-look2-jobs.mjs). Every shot takes `lookV2`, so the same frame can be drawn OLD (false) and NEW.
-//   Look2Shots <group>   beats of 30 frames, judged at n * 30 + 20: cast, vday, vnight, moods
+//   Look2Shots <group>   beats of 30 frames, judged at n * 30 + 20: cast, vday, vnight, moods, shadow
 //   Look2Strip           flat figures side by side: Stick3D v8 and "You", the normal ink line against the opt-in cut-out edge
 //   Look2Legacy <shot>   Stick3D vehicles, the GLB sedan, the evening sky and the asphalt set, with the new picture step as an option
 //   Look2Acting          3 s: eyes lead, head 2 frames later, 2-frame blink, head pop, brows overshoot
@@ -58,9 +58,17 @@ const vehicles = (night: boolean): Shot[] => VGROUP.map((g) => { const S = g.len
 const crowd = (z = 0): ActorTrack[] => [act("you", V(-1.1, 0, z), { expr: "curious", facing: 1 }), act("mother", V(0.2, 0, z), { expr: "calm", facing: -1, arms: "hips" }), act("extra3_4", V(1.6, 0, z - 0.4), { expr: "worried", facing: -1 })];
 const mood = (m: Mood2Id, set = "street3", more: Partial<Shot> = {}): Shot => ({ id: m === "roomNight" ? `${m}_${set}` : m, ...K.place3(set), look2: { mood: m }, actors: crowd(), ...(set.startsWith("street") ? { items: [{ ...ride("taxi", 2.9, -0.9).it, siren: false, night: set.endsWith("night") }] } : {}), ...more });
 const MOOD: Shot[] = [mood("cityDay"), mood("golden"), mood("street", "street3_night"), mood("roomNight", "living3_night"), mood("roomNight", "den3_night"), mood("foggy"), mood("silhouette"), mood("silhouette", "forest3")];
-const GROUPS = { cast: CAST, vday: vehicles(false), vnight: vehicles(true), moods: MOOD } as const;
+/** shadows of the figures on the ground, seen from a little above: they must lie exactly where the original look puts them, in every light */
+const low = still({ pos: V(0.5, 2.5, 5.6), look: V(0.3, 0.45, 0), fov: 34 }), three: ActorTrack[] = [one("you", -1.1, { view: "three_quarter", facing: 1, expr: "content" }), one("mother", 0.15, { view: "front", facing: 1, arms: "hips" }), one("granny", 1.4, { view: "three_quarter", facing: -1 })];
+const SHADOW: Shot[] = [
+  { id: "sh_day", ...day, cam: low, actors: three },
+  { id: "sh_jump", ...day, cam: low, actors: [act("you", V(-0.7, 0.45), { view: "three_quarter", facing: 1, expr: "delighted", arms: "relaxed" }, { floorY: 0 }), one("father", 0.8, { view: "side_profile", facing: -1 })] },
+  { id: "sh_room", ...K.place3("living3"), cam: low, actors: three }, { id: "sh_night", ...K.place3("street3_night"), cam: low, actors: three },
+  { id: "sh_golden", ...day, look2: { mood: "golden" }, cam: low, actors: three }, { id: "sh_cityDay", ...day, look2: { mood: "cityDay" }, cam: low, actors: three },
+];
+const GROUPS = { cast: CAST, vday: vehicles(false), vnight: vehicles(true), moods: MOOD, shadow: SHADOW } as const;
 export type ShotGroup2 = keyof typeof GROUPS;
-export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 7, vday: 16, vnight: 16, moods: 8 };
+export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 7, vday: 16, vnight: 16, moods: 8, shadow: 6 };
 for (const g of Object.keys(GROUPS) as ShotGroup2[]) if (GROUPS[g].length !== LOOK2_COUNT[g]) throw new Error(`LOOK2_COUNT.${g} should be ${GROUPS[g].length}`);
 export const Look2Shots: React.FC<{ group: ShotGroup2; lookV2?: LookV2 }> = ({ group, lookV2 }) => { const [B] = useState(() => chain(GROUPS[group] as Shot[])); return useInter() ? <Hybrid25DStage beats={B} cast={castPresets} style="v2" shadowMode="crisp" polish lookV2={lookV2} /> : null; };
 

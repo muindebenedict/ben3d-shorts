@@ -2,8 +2,8 @@ name: Look v2 preview (OLD against NEW stills, regression, benchmark, 3 s clip)
 
 # Pictures and numbers for the opt-in look v2 (docs/look-v2-audit.md). No film is rendered, nothing is released. Tags:
 #   look2-h25-full-<name>            everything: pairs, pixel regression against the code before look v2, all checks, benchmark at 810x1440, the 3 s clip
-#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods legacy rooms outside episodes full (+ clip, bench, regress, checks); the last word is only a name
-# Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, numbers.md, regression.md, bench.md, the clip.
+#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods shadow legacy rooms outside episodes full (+ frames, clip, bench, regress, checks); the last word is only a name
+# Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, numbers.md, regression.md, frames.md, bench.md, the clip.
 on:
   push:
     tags: ["look2-h25-*"]
@@ -149,8 +149,40 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: part-clip, path: engine/out/clip, retention-days: 30, if-no-files-found: error }
 
+  # a later frame of a film must look like the same frame drawn alone, and shadows must lie where the original look puts them. "known bad" = the commit that lost its shadows after one frame: the test has to fail there
+  frames:
+    if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'frames') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { side: [this branch, known bad] } }
+    env: { BAD: e88d8d9 }
+    name: "frames: ${{ matrix.side }}"
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - if: ${{ matrix.side == 'this branch' }}
+        run: |
+          (cd engine && node scripts/h25-look2-frames.mjs ../frames)
+          python3 tools/look2_frames.py frames frames/frames.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: ${{ matrix.side == 'known bad' }}
+        run: |
+          git worktree add ../bad "$BAD"; ln -s "$PWD/engine/node_modules" ../bad/engine/node_modules; cp engine/scripts/h25-look2-frames.mjs ../bad/engine/scripts/
+          (cd ../bad/engine && node scripts/h25-look2-frames.mjs "$GITHUB_WORKSPACE/frames")
+          if python3 tools/look2_frames.py frames frames/known_bad.md; then echo "the test does not see the old mistake"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-frames-${{ strategy.job-index }}", path: frames, retention-days: 7, if-no-files-found: ignore }
+
   collect:
-    needs: [pairs, regress, bench, clip]
+    needs: [pairs, regress, frames, bench, clip]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -164,6 +196,7 @@ jobs:
           if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
           [ -f all/strip_ab.png ] && python3 -c 'from PIL import Image; Image.open("all/strip_ab.png").convert("RGB").save("view/strip_ab.jpg", quality=90)' || true
           cat parts/part-reg-*/*.md > view/regression.md 2>/dev/null || rm -f view/regression.md
+          cat parts/part-frames-0/frames.md > view/frames.md 2>/dev/null || rm -f view/frames.md
           cat parts/part-bench-*/bench.md > view/bench.md 2>/dev/null || rm -f view/bench.md
           for d in parts/part-bench-*; do cp "$d/bench.json" "view/bench_${d##*-}.json" 2>/dev/null || true; done
           cp parts/part-clip/* view/ 2>/dev/null || true

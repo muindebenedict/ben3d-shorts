@@ -4,7 +4,7 @@
 // (tab open + bundle load), so short bursts compare like full renders. Bursts are interleaved per rep (box drift hits
 // every variant equally); the median over reps is reported, plus a ratio vs the v1.5 baseline of the same set.
 //
-// --look2 = the look v2 question instead (docs/look-v2-audit.md): four 9:16 shots at 810x1440 (scale 0.75) with lookV2 off, on, and on with SSAO + SSAA + soft shadows.
+// --look2 = the look v2 question instead (docs/look-v2-audit.md): four 9:16 shots at 810x1440 (scale 0.75) with lookV2 off, on, and on with SSAO + SSAA.
 //   --shot taxi|chase|ward|close = one of them only; --parts = that shot with each slow part alone (SSAO, SSAA, soft shadows) instead of all together.
 //
 // usage (from engine/): node scripts/h25-bench.mjs [--look2] [--scale 1] [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle] [--only k1,k2]
@@ -21,7 +21,7 @@ const WARM = 5; // rendered frames skipped before the steady-state clock starts
 
 const LOOK2 = process.argv.includes("--look2"), scale = +arg("scale", LOOK2 ? 0.75 : 1);
 const L2 = [["taxi", "street by day, taxi", "H25Scene3-story-9x16", 30], ["chase", "street at night, police car", "H25Scene3-story-9x16", 0], ["ward", "hospital room", "H25Scene3-story-9x16", 120], ["close", "one figure, close", "Look2Acting-9x16", 20]];
-const V2 = [["off", "lookV2 false", false], ["on", "lookV2 true", true], ["full", "lookV2 full (+ SSAO, SSAA, soft shadows)", "full"]];
+const V2 = [["off", "lookV2 false", false], ["on", "lookV2 true", true], ["full", "lookV2 full (+ SSAO, SSAA)", "full"]];
 const PARTS = [V2[0], V2[1], ["ssao", "lookV2 true + SSAO", { ssao: true }], ["ssaa", "lookV2 true + SSAA", { ssaa: true }], ["soft", "lookV2 true + soft shadows", { softShadows: true }]];
 const SHOT = arg("shot", ""), VARS = process.argv.includes("--parts") ? PARTS : V2, WAIT = 600000; // the slowest frames need far more than the 30 s that Remotion waits by default
 // [key, label, comp suffix ("v1" | "v2") or composition id, first frame, props, baseline key]

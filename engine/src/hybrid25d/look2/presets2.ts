@@ -32,7 +32,7 @@ export const fogLenOf = (b: LightBand, near: number, far: number) => Math.max(4,
 /** no mood named: the shot keeps its own light band, the new shader reads the rest from it */
 export const moodOfBand = (b: LightBand, interior?: boolean): Mood2Def => { const night = nightOf(b); return { band: b, face: { face: b.puppetTint, shade: mixHex(b.puppetTint, b.hemiSky, 0.55), cast: mixHex(b.puppetTint, b.hemiSky, 0.6), bodyShade: mixHex("#241C50", b.hemiSky, 0.12) },
   lamps: interior && night < 0.5 ? 0 : 2.2 * night, fogMax: 0.9, fogLen: fogLenOf(b, b.fogNear, b.fogFar), sat: 1.03, lift: 0.012 + 0.012 * night, exposure: 0.74 - 0.04 * night, bloom: 0.35 + 0.35 * night, env: 0.45, rim: 0.1 + 0.12 * night }; };
-export const DAY_BAND = LIGHT.day;
+export const DAY_BAND = LIGHT.day, OLD_SHADOW = 0.54 /* strength of a figure's shadow in a shot without its own light (Puppet3D) */;
 /** a figure in a cast shadow: the shadow colour, 40 % softened towards white, k = how much of the figure stands in it */
 export const inShade = (f: Face2, k: number) => mixHex(f.face, mixHex(f.cast, "#FFFFFF", 0.4), k);
 
@@ -43,16 +43,18 @@ export type Look2 = {
   bloom?: number; aces?: number; sat?: number; lift?: number; vignette?: number; // factors on the mood (vignette: strength)
   ssao?: boolean; ssaa?: boolean; softShadows?: boolean; // the slow ones: off unless asked for
   lamps?: Lamp2[] | number;            // own lamps, or a factor on the lamps of the set
+  sun?: "shot" | "mood";               // where shadows fall. "shot" (default) = exactly as in the original look, a named mood changes only colours; "mood" = the sun of the mood (golden: 14 deg)
   card?: Card2; cards?: Record<string, Card2 & { inShade?: number }>; // options of the flat figures: all of them / one by id
   acting?: boolean;                    // ActorTrack.act2
   feet?: boolean;                      // walking feet stay on their spot in the world
 };
 /** what a video passes: off, on, on with everything, or single parts */
 export type LookV2 = boolean | "full" | Look2;
-/** `true`: light, ink, bloom, film curve, capsule shadows. No SSAO, no supersampling, no soft shadows, and the figures are drawn exactly as before */
-export const LOOK2: Required<Pick<Look2, "world" | "ink" | "bloom" | "aces" | "sat" | "lift" | "ssao" | "ssaa" | "softShadows" | "acting" | "feet">> & Look2 = { world: true, ink: 0.35, bloom: 1, aces: 1, sat: 1, lift: 1, ssao: false, ssaa: false, softShadows: false, acting: true, feet: false, card: { ground: "capsule" } };
+/** `true`: light, ink, bloom, film curve. No SSAO, no supersampling, no soft shadows. Figures AND ALL SHADOWS are drawn exactly as before: same shape, same direction, same place, never darker (the user's rule, 24 Dec 2026) */
+export const LOOK2: Required<Pick<Look2, "world" | "ink" | "bloom" | "aces" | "sat" | "lift" | "ssao" | "ssaa" | "softShadows" | "acting" | "feet">> & Look2 = { world: true, ink: 0.35, bloom: 1, aces: 1, sat: 1, lift: 1, ssao: false, ssaa: false, softShadows: false, acting: true, feet: false, card: {} };
 export type Look2On = typeof LOOK2;
-export const lookOf = (v: LookV2 | undefined, shot?: Look2): Look2On | null => { if (v && shot) { const b = lookOf(v)!; return { ...b, ...shot, card: { ...b.card, ...shot.card }, cards: { ...b.cards, ...shot.cards } }; } if (!v) return null; if (v === true) return LOOK2; if (v === "full") return { ...LOOK2, ssao: true, ssaa: true, softShadows: true }; const o = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) as Look2; return { ...LOOK2, ...o, card: { ...LOOK2.card, ...o.card } }; };
-export const moodOf = (L: Look2On, band: LightBand | null, interior?: boolean): Mood2Def => { const own = moodOfBand(band ?? DAY_BAND, interior); return typeof L.mood === "string" ? MOODS2[L.mood] : L.mood ? { ...own, ...L.mood } : own; };
+export const lookOf = (v: LookV2 | undefined, shot?: Look2): Look2On | null => { if (v && shot) { const b = lookOf(v)!; return { ...b, ...shot, card: { ...b.card, ...shot.card }, cards: { ...b.cards, ...shot.cards } }; } if (!v) return null; if (v === true) return LOOK2; if (v === "full") return { ...LOOK2, ssao: true, ssaa: true }; const o = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) as Look2; return { ...LOOK2, ...o, card: { ...LOOK2.card, ...o.card } }; };
+export const moodOf = (L: Look2On, band: LightBand | null, interior?: boolean): Mood2Def => { const own = moodOfBand(band ?? DAY_BAND, interior); if (!L.mood) return own; const m = typeof L.mood === "string" ? MOODS2[L.mood] : { ...own, ...L.mood };
+  return L.sun === "mood" ? m : { ...m, band: { ...m.band, sunDir: band?.sunDir, shadow: Math.min(band?.shadow ?? OLD_SHADOW, m.band.shadow) } }; }; // the shadows of the shot stay where they were; fog and night may only make them lighter
 /** card options of one figure, with the colours of the mood filled in */
 export const cardOf = (L: Look2On, id: string, m: Mood2Def): Card2 & { inShade?: number } => ({ shade: m.face.shade, bodyShade: m.face.bodyShade, ...L.card, ...L.cards?.[id] });
