@@ -200,8 +200,8 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = { ...ARMS_FRO
 };
 const armsOf = (p: ArmPreset, front: boolean) => (STYLE.hands && (front ? NATURAL_FRONT : NATURAL_SIDE)[p]) || (front && ARMS_FRONT[p]) || ARMS[p];
 export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsOf(p, front);
-/** a raised hand that really waves (natural hands): the forearm sweeps, the wrist lags it, a little outward so that it stays clear of the face. e = 0..1 how far it is raised */
-export const waveHand = (a: ArmPose, t: number, e: number): ArmPose => { const w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06)); return { ...a, hand: [a.hand[0] + (0.01 + 0.036 * w) * e, a.hand[1] + 0.012 * Math.abs(w) * e], rot: (a.rot ?? 0) + 0.45 * wl * e }; };
+/** a raised hand that really waves (natural hands): the forearm sweeps, the wrist lags it, and the whole swing lies far enough out that the fingers never touch the cheek. e = 0..1 how far it is raised */
+export const waveHand = (a: ArmPose, t: number, e: number): ArmPose => { const w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06)); return { ...a, hand: [a.hand[0] + (0.032 + 0.032 * w) * e, a.hand[1] + 0.012 * Math.abs(w) * e], rot: (a.rot ?? 0) + 0.4 * wl * e }; };
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
 const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, aim: a.aim !== undefined && b.aim !== undefined ? lerp(a.aim, b.aim, easeBy(e, u)) : (u < 0.5 ? a : b).aim, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
 
