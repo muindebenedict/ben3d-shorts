@@ -33,6 +33,7 @@ export type Beat = {
   fx?: AmbientSpec[];                // ambient layers (ambient.tsx)
   frame?: FrameSpec[];               // frame-in-frame overlays (frames.tsx); a cctv / camcorder frame with fps steps the whole shot
   speech?: { t0: number; t1: number; actor: string; text: string; small?: string; label?: string; tagColor?: string }[];
+  tail?: number; // frames this shot goes on after its cut, under the melt into the next one (set by flow3)
   transition?: { in?: TransitionKind; out?: TransitionKind; frames?: number; dir?: 1 | -1 }; // overlay half of a cut (camera half: camera.ts)
   step?: 1 | 2 | 3;                  // characters on ones / twos / threes; the camera stays on ones
   // ---- episode extensions (registry.ts; all optional) ----

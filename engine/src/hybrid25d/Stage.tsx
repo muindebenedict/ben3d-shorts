@@ -1,8 +1,8 @@
 // Hybrid25D v1 stage: plays a Beat[] manifest. One <ThreeCanvas frameloop="never"> (render-once per frame) for the 3D
 // beats, HTML/SVG only for insert beats (WebGL is not mounted there at all), overlays projected with pure math.
-import React, { useMemo, useRef } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame } from "@react-three/fiber";
 import { Beat, BallFlight, SHOWCASE } from "./showcase";
@@ -28,6 +28,7 @@ import { bandOf } from "./lighting";
 import { AmbientFX, RainGL, fxFade } from "./ambient";
 import { FrameOverlay, SpeechCard, TransitionFX } from "./frames";
 import { CctvPostGL } from "./post";
+import { SmearGL, smearAt } from "./flowfx3";
 import { stepTime } from "./motion";
 import { STYLE, setH25Style, H25Style } from "./style";
 import { GroundShade, COURT_OCCLUDERS } from "./shade";
@@ -111,20 +112,27 @@ export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?:
   /** close-up polish of the 2D cast (style.ts STYLE.polish). Off by default: the v2 QA comps keep their pixels */
   polish?: boolean;
   /** fluid motion (fluid3.ts): anticipation, overlap, arcs, curved back, living holds, real turns. Default for new videos; switches polish on too */
-  fluid?: boolean };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false, fluid = false }) => {
+  fluid?: boolean;
+  /** internal (melt): only the drawn overlays of this shot, over the picture that is already there */
+  ghost?: Beat };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false, fluid = false, ghost }) => {
   if (STYLE.name !== style || !!STYLE.polish !== (polish || (fluid && style === "v2")) || !!STYLE.fluid !== (fluid && style === "v2")) setH25Style(style, polish, fluid); // style is global render state (ink, proportions); v1 comps always reset it
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
-  const beat = beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
+  const own = ghost ?? beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
+  // melt (flow3.ts): the shot before goes on under the first frames of this one. One canvas draws both: first the old shot, its picture is kept, then the new shot, and the old picture lies on top and fades
+  const meltN = !ghost && own.transition?.in === "melt" ? own.transition.frames ?? 10 : 0, old = meltN && f - own.from < meltN ? beats[beats.indexOf(own) - 1] : undefined, melting = !!old && old.set !== "insert" && own.set !== "insert";
+  const [kept, setKept] = useState(-1), keep = useRef<HTMLCanvasElement>(null), wait = useRef<number | null>(null), first = melting && kept !== f, beat = first ? old! : own;
+  useLayoutEffect(() => { if (!melting) return; const h0 = delayRender(`H25 melt ${f}`); wait.current = h0; return () => { wait.current = null; continueRender(h0); }; }, [f, melting]);
+  const drawn = (c: HTMLCanvasElement) => { if (first) { const k = keep.current; k?.getContext("2d")?.drawImage(c, 0, 0, k.width, k.height); setKept(f); } else if (wait.current !== null) { const h0 = wait.current; wait.current = null; continueRender(h0); } };
   // v2 time: a stepped footage frame (CCTV / camcorder fps) steps EVERYTHING; `step` steps only the characters
   const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t0 = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30, t = beat.play ? beat.play.t0 + beat.play.rate * t0 : t0;
-  const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null; setSun(band?.sunDir);
+  const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null; if (!ghost) setSun(band?.sunDir);
   // fxMode "gl": an active CCTV frame is graded inside WebGL (post.tsx) instead of 4 full-frame CSS blend layers
   const cctvGL = fxMode === "gl" && (beat.frame ?? []).some((x) => x.kind === "cctv" && !((x.t0 !== undefined && t < x.t0) || (x.t1 !== undefined && t > x.t1)));
   // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
   const defs = useMemo(() => { const dict: CastDict = { ...cast, ...beat.cast }; const o: Record<string, ReturnType<typeof castOf>> = {}; for (const a of beat.actors ?? []) o[a.id] = castOf(a.id, dict); return o; }, [beat, cast]);
   const is3D = beat.set !== "insert", S = is3D ? SETS[beat.set] ?? EXTRA_SETS[beat.set] : null;
-  const cam0 = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, cam = useMemo(() => (cam0 && fluid && style === "v2" ? livingCam(cam0, beat.live, beat.from) : cam0), [cam0, fluid, style, beat]), D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1) / 30;
+  const cam0 = (port ? beat.cam9 ?? beat.cam : beat.cam) as CamTrack | undefined, cam = useMemo(() => (cam0 && fluid && style === "v2" ? livingCam(cam0, beat.live, beat.from) : cam0), [cam0, fluid, style, beat]), D = beat.play ? Math.max(beat.play.t0, beat.play.t0 + (beat.play.rate * (beat.dur - 1)) / 30) : (beat.dur - 1 + (beat.tail ?? 0)) / 30;
   const box = useMemo(() => (cam && S && STYLE.hands && shadowMode === "crisp" ? shotBox(cam, beat.play?.t0 ?? 0, D, S, beat.shadowFit) : undefined), [cam, S, shadowMode, beat, D]);
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
@@ -154,8 +162,8 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const tr = beat.transition, trN = tr?.frames ?? 6, fi = f - beat.from, fo = beat.from + beat.dur - f;
   const trU = tr?.in && tr.in !== "cut" && fi < trN / 2 ? 0.5 + fi / trN : tr?.out && tr.out !== "cut" && fo <= trN / 2 ? 0.5 - fo / trN : -1, trK = fi < trN / 2 ? tr?.in : tr?.out;
   return (
-    <AbsoluteFill style={{ background: "#EADCC4" }}>
-      {is3D && S && ck ? (
+    <AbsoluteFill style={ghost ? undefined : { background: "#EADCC4" }}>
+      {is3D && S && ck && !ghost ? (
         <ThreeCanvas width={w} height={h} frameloop="never" flat shadows={keepShadows(shadowMode)} gl={{ antialias: aa, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 2, 10], near: 0.1, far: 400 }}>
           <SkyDome colors={band?.sky} />
           <Haze {...hazeOf()} />
@@ -173,15 +181,15 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera k={ck} />
-          {cctvGL ? <CctvPostGL w={w} h={h} bandVignette={band?.vignette ?? 0.28} /> : null}
-          <RenderOnce f={f} />
+          {cctvGL ? <CctvPostGL w={w} h={h} bandVignette={band?.vignette ?? 0.28} /> : cam && smearAt(cam, t) > 0 ? <SmearGL cam={cam} t={t} dur={D} asp={w / h} /> : null}
+          <RenderOnce f={first ? f - 0.5 : f} onDone={melting ? drawn : undefined} />
         </ThreeCanvas>
       ) : null}
       {!is3D ? (beat.insert ?? []).map((ins, i) => t >= ins.t0 && t < ins.t1 ? (ins.kind === "sneaker_macro"
         ? <MacroPropInsert key={i} t={t - ins.t0} dur={ins.t1 - ins.t0} w={w} h={h} /> : <CrossSectionDiagram key={i} t={t - ins.t0} w={w} h={h} />) : null) : null}
       {(() => { const dom = !is3D || fxMode === "off" ? [] : fxMode === "gl" ? (beat.fx ?? []).filter((sp) => sp.kind !== "rain") : beat.fx ?? [];
         return dom.length ? <AmbientFX specs={dom} t={t} w={w} h={h} /> : null; })()}
-      {overlays ? <>
+      {overlays && !first ? <>
         {cctvGL ? null : <Vignette strength={is3D ? band?.vignette ?? 0.28 : 0.2} />}{/* cctvGL: drawn under the grade in post.tsx, as CSS would */}
         {is3D ? <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
           {(beat.vfx ?? []).map((v, i) => {
@@ -206,6 +214,10 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         {beat.title ? <TitleBadge text={beat.title.text} sub={beat.title.sub} t={t - beat.title.t} w={w} h={h} /> : null}
       </> : null}
       {trK && trU >= 0 ? <TransitionFX kind={trK} u={trU} dir={tr?.dir ?? 1} w={w} h={h} color={band?.fog} /> : null}
+      {melting ? <AbsoluteFill style={{ opacity: 1 - (f - own.from + 1) / (meltN + 1) }}>
+        <canvas ref={keep} width={w} height={h} style={{ width: w, height: h }} />
+        {first ? null : <Hybrid25DStage beats={beats} ghost={old} {...{ shadowMode, cutoutMode, dpr, overlays, aa, cast, style, fxMode, polish, fluid }} />}
+      </AbsoluteFill> : null}
     </AbsoluteFill>
   );
 };
