@@ -111,6 +111,8 @@ Two different expressions in one shot beat two equal ones. An unknown name falls
   `near` is the arm close to the camera: in front view with `facing: -1` that is the one on the RIGHT. Swapped sides cross both arms behind the panel and only two loose hands stay visible.
   Pins also work on rolled bodies (lying, carried). `plane: 0` on the actor = the card keeps facing the front of the set (somebody in a bed, so that the blanket and the body stay together when the camera swings).
 - **New arm presets:** `hold_wide` (big flat thing) `watch_look` `lie_still` `lick` (ice cream under the mouth) `straw` `brush` `hold_point` `hold_wave` (keeps the prop, waves with the other hand) `stretch_up` `snack_dip` / `snack` (fingers in the bag / chip at the mouth) `call` / `call_in` (phone at the ear).
+- **A wave moves the RAISED hand** (`waveHand` in `performance.ts`): the forearm sweeps, the wrist lags it, the other arm hangs still. It works for the arm preset `wave`, for `acts: [{ do: "arms", arms: "wave" }]` and for background people
+  (`CROWD_POSES` with `wave`: ten drawings of one wave, `items.tsx`). Give a wave at least 0.7 s, or it reads as a twitch. Before a film patch, `node scripts/late-changed.mjs <act> <old commit>` lists every shot whose poses change.
   A pose that raises a hand past the face for a few frames (act `flinch`, run into `belly`) covers the mouth: leave the act out and change the arms directly.
 - `cardW` in a character spec = a wider canvas for very wide bodies (Brick 1088), otherwise a bend is cut off at the card's edge.
 
