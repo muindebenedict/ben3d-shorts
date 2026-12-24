@@ -334,6 +334,7 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
   if (armsNow === "wave") { // forearm sweeps, the wrist lags it (overlapping action), fades in with the raise: never a frozen hand
     const e = smooth(u * 1.4), w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06));
     an = { ...an, hand: [an.hand[0] + 0.035 * w * e, an.hand[1] + 0.012 * Math.abs(w) * e], rot: (an.rot ?? 0) + 0.45 * wl * e }; }
+  if (armsNow === "hold_wave") { const e = smooth(u * 1.4), w = Math.sin(2 * Math.PI * 1.9 * t), wl = Math.sin(2 * Math.PI * 1.9 * (t - 0.07)); af = { ...af, hand: [af.hand[0] + 0.03 * w * e, af.hand[1] + 0.01 * Math.abs(w) * e], rot: (af.rot ?? 0) + 0.4 * wl * e }; } // the same living wave with the far hand
   const pourOn = tr.pour && t >= tr.pour[0] && t < tr.pour[1], pourW = pourOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.pour![0])) * smooth((t - tr.pour![0]) / 0.3) * smooth((tr.pour![1] - t) / 0.3) : 0;
   if (pourOn) an = { ...an, hand: [an.hand[0] + 0.006 * pourW, an.hand[1] - 0.008 * Math.abs(pourW)], rot: (an.rot ?? 0) + 0.12 * pourW };
   const wristOn = tr.wrist && t >= tr.wrist[0] && t < tr.wrist[1], wristW = wristOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.wrist![0])) * smooth((t - tr.wrist![0]) / 0.25) : 0; // slow ratchet turn
