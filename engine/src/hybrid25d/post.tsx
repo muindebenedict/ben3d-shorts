@@ -55,7 +55,7 @@ export const CctvPostGL: React.FC<{ w: number; h: number; bandVignette: number }
   mat.uniforms.src.value = tex; mat.uniforms.size.value.set(dbs.x, dbs.y); mat.uniforms.css.value.set(w, h); mat.uniforms.bandVig.value = bandVignette;
   // priority 1: R3F skips its own render while this subscriber exists, so this owns the frame (scene -> copy -> grade quad)
   useFrame(({ gl: r, scene, camera }) => {
-    r.render(scene, camera); r.copyFramebufferToTexture(tex);
+    if (scene.userData.look2) scene.userData.look2(); else r.render(scene, camera); r.copyFramebufferToTexture(tex); // look2: post2.tsx draws the picture first
     const ac = r.autoClear; r.autoClear = false; r.render(post, camera); r.autoClear = ac;
   }, 1);
   return null;

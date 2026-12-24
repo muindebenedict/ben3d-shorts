@@ -1,0 +1,55 @@
+// Look v2 switches and moods. `lookV2` is false everywhere by default; `true` = the light look below; an object turns single parts on or off.
+import { mixHex } from "../draw";
+import type { LightBand } from "../lighting";
+import { LIGHT } from "../lighting";
+import type { Card2 } from "./card2";
+import type { Lamp2 } from "./world2";
+
+/** the light on a flat figure that belongs to a world mood */
+export type Face2 = { face: string /* whole figure in the light */; shade: string /* rim and hair shadow */; cast: string /* standing in a shadow */; bodyShade: string };
+export type Mood2Def = { band: LightBand; face: Face2; lamps: number /* boost of the lamps of the set, 0 = off */; fogMax: number; fogLen: number /* m */; sat: number; lift: number; exposure: number; bloom: number; env: number; rim: number; silhouette?: number /* 0..1 figures as dark slate shapes */ };
+export type Mood2Id = "cityDay" | "golden" | "street" | "roomNight" | "foggy" | "silhouette";
+const dir = (el: number, az: number): [number, number, number] => { const e = (el * Math.PI) / 180, a = (az * Math.PI) / 180; return [-Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)]; }; // az: 0 = from the left, 90 = from behind the camera
+const D = LIGHT.day2, N = LIGHT.night_blue;
+export const MOODS2: Record<Mood2Id, Mood2Def> = {
+  cityDay: { band: { ...D, sky: ["#5E9FE6", "#A9CBF0", "#DCE7F6"], fog: "#A9BEDF", fogNear: 110, fogFar: 620, sun: "#FFD6C6", sunI: 5.0, hemiSky: "#B4C0FF", hemiGround: "#B79E92", hemiI: 1.5, amb: "#94A1FF", ambI: 0.5, vignette: 0.05, puppetTint: "#FFFFFF", shadow: 0.6, sunDir: dir(41, 38) },
+    face: { face: "#FFFFFF", shade: "#CFC8E6", cast: "#A9A6D6", bodyShade: "#2A2A6A" }, lamps: 0, fogMax: 0.85, fogLen: 210, sat: 1.04, lift: 0.012, exposure: 0.82, bloom: 0.35, env: 0.5, rim: 0.12 },
+  golden: { band: { ...LIGHT.golden, sky: ["#6E8FD0", "#F2B98C", "#FFDDAE"], fog: "#EFC29C", fogNear: 40, fogFar: 260, sun: "#FFB068", sunI: 9.46, hemiSky: "#B9B4E8", hemiGround: "#A87A5C", hemiI: 1.35, amb: "#C8A6B8", ambI: 0.6, grade: undefined, vignette: 0.16, puppetTint: "#FFF8EC", shadow: 0.55, sunDir: dir(14, 40) },
+    face: { face: "#FFF8EC", shade: "#C49A8C", cast: "#9A7488", bodyShade: "#5A2C4A" }, lamps: 0.6, fogMax: 0.8, fogLen: 90, sat: 1.04, lift: 0.014, exposure: 0.74, bloom: 0.5, env: 0.55, rim: 0.2 },
+  street: { band: { ...N, sky: ["#0A1036", "#1D2A66", "#4A4F92"], fog: "#232C5E", fogNear: 14, fogFar: 90, sun: "#8090E8", sunI: 0.84, hemiSky: "#6C7CD6", hemiGround: "#2E2850", hemiI: 0.95, amb: "#8C92E0", ambI: 0.5, grade: undefined, vignette: 0.32, puppetTint: "#FBE3C2", shadow: 0.45, sunDir: dir(48, 60) },
+    face: { face: "#FBE3C2", shade: "#8F8BBB", cast: "#7C79B4", bodyShade: "#20205A" }, lamps: 5.03, fogMax: 0.82, fogLen: 34, sat: 1.02, lift: 0.02, exposure: 0.95, bloom: 0.9, env: 0.6, rim: 0.3 },
+  roomNight: { band: { ...N, sky: ["#0E1640", "#22306A", "#33447E"], fog: "#1C2450", fogNear: 14, fogFar: 80, sun: "#7F96FF", sunI: 0.58, hemiSky: "#6E78CC", hemiGround: "#3A2A4A", hemiI: 0.95, amb: "#9A92D8", ambI: 0.5, grade: undefined, vignette: 0.32, puppetTint: "#FCF2EA", shadow: 0.42 },
+    face: { face: "#FCF2EA", shade: "#B4A8D2", cast: "#8E84C0", bodyShade: "#1C1F66" }, lamps: 5.21, fogMax: 0.5, fogLen: 60, sat: 1.02, lift: 0.02, exposure: 0.95, bloom: 0.8, env: 0.5, rim: 0.26 },
+  foggy: { band: { ...LIGHT.overcast_rain, sky: ["#93A2AE", "#B4C0C6", "#CBD2D3"], fog: "#B7C1C5", fogNear: 5, fogFar: 40, sun: "#E2E6E4", sunI: 1.5, hemiSky: "#C4D0D8", hemiGround: "#7A7E7E", hemiI: 1.5, amb: "#D4DCE0", ambI: 0.5, grade: undefined, vignette: 0.24, puppetTint: "#E4EAEC", shadow: 0.24 },
+    face: { face: "#E4EAEC", shade: "#A9B4C0", cast: "#96A2B0", bodyShade: "#3A4656" }, lamps: 1.5, fogMax: 0.93, fogLen: 11, sat: 0.94, lift: 0.01, exposure: 0.82, bloom: 0.6, env: 0.4, rim: 0.1 },
+  silhouette: { band: { ...LIGHT.overcast_rain, sky: ["#8794A2", "#B9C3C8", "#E2E4DE"], fog: "#C3CBCD", fogNear: 3, fogFar: 26, sun: "#F2EEE0", sunI: 0.7, hemiSky: "#9AA8B4", hemiGround: "#4A5058", hemiI: 0.8, amb: "#A8B2BC", ambI: 0.35, grade: undefined, vignette: 0.34, puppetTint: "#FFFFFF", shadow: 0.2, sunDir: [0.1, 0.35, -1] },
+    face: { face: "#3E4A58", shade: "#2C3644", cast: "#2C3644", bodyShade: "#1E2630" }, lamps: 0.8, fogMax: 0.95, fogLen: 7.5, sat: 0.9, lift: 0, exposure: 0.85, bloom: 0.8, env: 0.3, rim: 0.05, silhouette: 0.86 },
+};
+const lum = (c: string) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]; };
+/** no mood named: the shot keeps its own light band, the new shader reads the rest from it */
+export const moodOfBand = (b: LightBand, interior?: boolean): Mood2Def => { const night = Math.max(0, Math.min(1, (0.42 - lum(b.sky[0])) / 0.25)); return { band: b, face: { face: b.puppetTint, shade: mixHex(b.puppetTint, b.hemiSky, 0.55), cast: mixHex(b.puppetTint, b.hemiSky, 0.6), bodyShade: mixHex("#241C50", b.hemiSky, 0.12) },
+  lamps: interior && night < 0.5 ? 0 : 3.2 * night, fogMax: 0.9, fogLen: Math.max(6, (b.fogFar - b.fogNear) * 0.5), sat: 1.03, lift: 0.012, exposure: 0.86, bloom: 0.35 + 0.4 * night, env: 0.45, rim: 0.1 + 0.12 * night }; };
+export const DAY_BAND = LIGHT.day;
+/** a figure in a cast shadow: the shadow colour, 40 % softened towards white, k = how much of the figure stands in it */
+export const inShade = (f: Face2, k: number) => mixHex(f.face, mixHex(f.cast, "#FFFFFF", 0.4), k);
+
+export type Look2 = {
+  mood?: Mood2Id | Partial<Mood2Def>;  // named mood instead of the light of the shot
+  world?: boolean;                     // light model of the sets and vehicles
+  ink?: number;                        // depth ink on far edges, 0 = off
+  bloom?: number; aces?: number; sat?: number; lift?: number; vignette?: number; // factors on the mood (vignette: strength)
+  ssao?: boolean; ssaa?: boolean; softShadows?: boolean; // the slow ones: off unless asked for
+  lamps?: Lamp2[] | number;            // own lamps, or a factor on the lamps of the set
+  card?: Card2; cards?: Record<string, Card2 & { inShade?: number }>; // options of the flat figures: all of them / one by id
+  acting?: boolean;                    // ActorTrack.act2
+  feet?: boolean;                      // walking feet stay on their spot in the world
+};
+/** what a video passes: off, on, on with everything, or single parts */
+export type LookV2 = boolean | "full" | Look2;
+/** `true`: light, ink, bloom, film curve, capsule shadows. No SSAO, no supersampling, no soft shadows, and the figures are drawn exactly as before */
+export const LOOK2: Required<Pick<Look2, "world" | "ink" | "bloom" | "aces" | "sat" | "lift" | "ssao" | "ssaa" | "softShadows" | "acting" | "feet">> & Look2 = { world: true, ink: 0.35, bloom: 1, aces: 1, sat: 1, lift: 1, ssao: false, ssaa: false, softShadows: false, acting: true, feet: false, card: { ground: "capsule" } };
+export type Look2On = typeof LOOK2;
+export const lookOf = (v: LookV2 | undefined, shot?: Look2): Look2On | null => { if (v && shot) { const b = lookOf(v)!; return { ...b, ...shot, card: { ...b.card, ...shot.card }, cards: { ...b.cards, ...shot.cards } }; } if (!v) return null; if (v === true) return LOOK2; if (v === "full") return { ...LOOK2, ssao: true, ssaa: true, softShadows: true }; const o = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) as Look2; return { ...LOOK2, ...o, card: { ...LOOK2.card, ...o.card } }; };
+export const moodOf = (L: Look2On, band: LightBand | null, interior?: boolean): Mood2Def => { const own = moodOfBand(band ?? DAY_BAND, interior); return typeof L.mood === "string" ? MOODS2[L.mood] : L.mood ? { ...own, ...L.mood } : own; };
+/** card options of one figure, with the colours of the mood filled in */
+export const cardOf = (L: Look2On, id: string, m: Mood2Def): Card2 & { inShade?: number } => ({ shade: m.face.shade, bodyShade: m.face.bodyShade, ...L.card, ...L.cards?.[id] });

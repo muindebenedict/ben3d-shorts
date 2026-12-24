@@ -4,7 +4,9 @@
 // (tab open + bundle load), so short bursts compare like full renders. Bursts are interleaved per rep (box drift hits
 // every variant equally); the median over reps is reported, plus a ratio vs the v1.5 baseline of the same set.
 //
-// usage (from engine/): node scripts/h25-bench.mjs [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle] [--only k1,k2]
+// --look2 = the look v2 question instead (docs/look-v2-audit.md): four 9:16 shots at 810x1440 (scale 0.75) with lookV2 off, on, and on with SSAO + SSAA + soft shadows.
+//
+// usage (from engine/): node scripts/h25-bench.mjs [--look2] [--scale 1] [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle] [--only k1,k2]
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition, openBrowser } from "@remotion/renderer";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
@@ -16,8 +18,11 @@ const jsonOut = path.resolve(arg("json", "out/bench.json")), mdOut = path.resolv
 const ONLY = arg("only", "") ? arg("only", "").split(",") : null; // e.g. --only v15_garage,v2_cctv_css,v2_cctv_gl
 const WARM = 5; // rendered frames skipped before the steady-state clock starts
 
-// [key, label, comp suffix ("v1" | "v2"), first frame, props, baseline key]
-const BURSTS = [
+const LOOK2 = process.argv.includes("--look2"), scale = +arg("scale", LOOK2 ? 0.75 : 1);
+const L2 = [["taxi", "street by day, taxi", "H25Scene3-story-9x16", 30], ["chase", "street at night, police car", "H25Scene3-story-9x16", 0], ["ward", "hospital room", "H25Scene3-story-9x16", 120], ["close", "one figure, close", "Look2Acting-9x16", 20]];
+const V2 = [["off", "lookV2 false", false], ["on", "lookV2 true", true], ["full", "lookV2 full (+ SSAO, SSAA, soft shadows)", "full"]];
+// [key, label, comp suffix ("v1" | "v2") or composition id, first frame, props, baseline key]
+const BURSTS = LOOK2 ? L2.flatMap(([k, l, comp, a]) => V2.map(([v, vl, lookV2]) => [`${k}_${v}`, `${l}: ${vl}`, comp, a, { lookV2 }, v === "off" ? null : `${k}_off`])).filter(([k]) => !ONLY || ONLY.includes(k)) : [
   ["v15_court", "v1.5 court", "v1", 30, {}, null],
   ["v2_day", "v2 daylight court", "v2", 30, {}, "v15_court"],
   ["v2_rain_off", "v2 rain beat, rain off", "v2", 300, { fxMode: "off" }, "v15_court"],
@@ -27,7 +32,7 @@ const BURSTS = [
   ["v2_cctv_css", "v2 CCTV, CSS blend layers (fxMode svg)", "v2", 420, { fxMode: "svg" }, "v15_garage"],
   ["v2_cctv_gl", "v2 CCTV, WebGL grade (v2 default)", "v2", 420, { fxMode: "gl" }, "v15_garage"],
 ].filter(([k]) => !ONLY || ONLY.includes(k));
-const ASPECTS = [["9:16", "Hybrid25D9x16", "Hybrid25DV2-9x16"], ["16:9", "Hybrid25D16x9", "Hybrid25DV2-16x9"]];
+const ASPECTS = LOOK2 ? [[`${Math.round(1080 * scale)}x${Math.round(1920 * scale)}`]] : [["9:16", "Hybrid25D9x16", "Hybrid25DV2-9x16"], ["16:9", "Hybrid25D16x9", "Hybrid25DV2-16x9"]];
 const LABEL = Object.fromEntries(BURSTS.map(([k, l]) => [k, l]));
 const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -37,10 +42,10 @@ const serveUrl = await bundle({ entryPoint: path.join(eng, "src/index.ts"), webp
 const browser = await openBrowser("chrome", { chromiumOptions: { gl } });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "h25-bench-")), runs = [];
 for (let rep = 0; rep < reps; rep++) for (const [aspect, v1, v2] of ASPECTS) for (const [key, , comp, a, props] of BURSTS) {
-  const id = comp === "v1" ? v1 : v2, b = a + nFrames - 1;
+  const id = comp === "v1" ? v1 : comp === "v2" ? v2 : comp, b = a + nFrames - 1;
   const composition = await selectComposition({ serveUrl, id, puppeteerInstance: browser, chromiumOptions: { gl }, inputProps: props });
   const ts = [], s = Date.now();
-  await renderMedia({ serveUrl, composition, codec: "h264", imageFormat: "jpeg", outputLocation: path.join(tmp, `${key}.mp4`), frameRange: [a, b], concurrency: 2,
+  await renderMedia({ serveUrl, composition, codec: "h264", imageFormat: "jpeg", outputLocation: path.join(tmp, `${key}.mp4`), frameRange: [a, b], concurrency: 2, scale,
     chromiumOptions: { gl }, puppeteerInstance: browser, inputProps: props, onProgress: ({ renderedFrames }) => { while (ts.length < renderedFrames) ts.push(Date.now()); } });
   const wall = Date.now() - s, steady = (ts[ts.length - 1] - ts[WARM]) / (ts.length - 1 - WARM);
   runs.push({ rep, aspect, key, comp: id, frames: [a, b], props, steady_ms: Math.round(steady), wall_ms_per_frame: Math.round(wall / nFrames), setup_s: +((wall - steady * nFrames) / 1000).toFixed(1) });
@@ -57,12 +62,12 @@ const summary = ASPECTS.map(([aspect]) => {
 const runner = { cpu: os.cpus()[0]?.model, vcpus: os.cpus().length, mem_gb: Math.round(os.totalmem() / 2 ** 30), node: process.version,
   os: `${os.type()} ${os.release()}`, sha: process.env.GITHUB_SHA ?? null, ref: process.env.GITHUB_REF ?? null };
 fs.mkdirSync(path.dirname(jsonOut), { recursive: true });
-fs.writeFileSync(jsonOut, JSON.stringify({ runner, settings: { gl, concurrency: 2, imageFormat: "jpeg", codec: "h264", frames_per_burst: nFrames, warmup_frames: WARM, reps }, summary, runs }, null, 2));
+fs.writeFileSync(jsonOut, JSON.stringify({ runner, settings: { gl, scale, concurrency: 2, imageFormat: "jpeg", codec: "h264", frames_per_burst: nFrames, warmup_frames: WARM, reps }, summary, runs }, null, 2));
 
 const md = [`## Hybrid25D burst benchmark`, ``,
   `${runner.cpu} (${runner.vcpus} vCPU, ${runner.mem_gb} GB), ${gl}, concurrency 2, JPEG + h264, ${nFrames}-frame bursts, ${reps} reps, steady-state median` +
   (runner.sha ? `, commit \`${runner.sha.slice(0, 7)}\`` : ""), ``,
-  `Ratio = this burst / its v1.5 baseline on this runner (v2 court + rain vs v1.5 court, CCTV CSS / GL vs v1.5 garage). Budgets: v1.5 full renders were 144 (9:16) / 168 (16:9) ms/frame.`, ``];
+  LOOK2 ? `Ratio = this burst / the same shot with lookV2 false on this runner.` : `Ratio = this burst / its v1.5 baseline on this runner (v2 court + rain vs v1.5 court, CCTV CSS / GL vs v1.5 garage). Budgets: v1.5 full renders were 144 (9:16) / 168 (16:9) ms/frame.`, ``];
 for (const { aspect, rows } of summary) {
   md.push(`### ${aspect}`, ``, `| burst | frames | steady ms/frame (median) | reps | vs baseline |`, `|---|---|---|---|---|`);
   for (const r of rows) md.push(`| ${r.label} | ${r.frames} | ${r.steady_median_ms} | ${r.reps.join(", ")} | ${r.baseline ? `${r.ratio.toFixed(2)} (vs ${LABEL[r.baseline]})` : "baseline"} |`);

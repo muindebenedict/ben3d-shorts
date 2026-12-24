@@ -3,6 +3,8 @@
 import { INK, SKIN, MOUTH_DARK, TONGUE, BLUSH_PEACH, BLUSH_RED, SWEAT, SPARK } from "./palette";
 import { clamp01, lerp, smooth } from "./motion";
 import { STYLE } from "./style";
+import { CARD } from "./look2/card2";
+import { sweat2 } from "./look2/face2";
 import { drawEye3, drawMouth3, isEye3, EyeMode3, MouthMode3, MouthP, FaceFxState } from "./face3";
 import { EXPR3 } from "./expr3";
 
@@ -14,7 +16,7 @@ export type FaceState = {
   browA: Brow; browB: Brow; mouth: MouthMode; open: number;
   blush: number; sweat: number; sweatLow?: boolean; sparkle: number; shock: number;
   smileDy?: number; smileDeep?: number; // closed smile / smirk: drop (x head half-width) + curve depth, so it reads below a mustache
-  lidTilt?: number; under?: number; pupil?: number; mouthP?: MouthP; fx?: FaceFxState; // face pack 3 (face3.ts): lid slant, raised lower lid, iris size, blendable mouth, overlays
+  lidTilt?: number; under?: number; pupil?: number; mouthP?: MouthP; fx?: FaceFxState; eyeSq?: number /* look v2: eyes squeezed flat for a moment while one kind changes into another */; sweatU?: number /* look v2: life of one drop, 0..1 */; // face pack 3 (face3.ts): lid slant, raised lower lid, iris size, blendable mouth, overlays
 };
 export const BROW_FLAT: Brow = { h: 0, tilt: 0, arch: 0.25 };
 export const FACE_DEFAULT: FaceState = { eyes: "half_lid", lid: 0.42, blink: 0, look: [0, 0], browA: BROW_FLAT, browB: BROW_FLAT, mouth: "smile_closed", open: 0, blush: 0, sweat: 0, sparkle: 0, shock: 0 };
@@ -55,7 +57,7 @@ export type FaceSpec = {
   browColor: string; browW: number; eyeY: number; mouthY: number; eyeSep: number; eyeR: number;
   overlay?: (c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState) => void; // glasses, mustache (drawn after eyes, before mouth)
 };
-export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number; ear?: [number, number]; flushPaint?: (c: CanvasRenderingContext2D) => void };
+export type FaceGeo = { a: number; b: number; k: number; eyes: { x: number; y: number; sx: number; r: number; side: -1 | 1; vis: boolean }[]; mouth: { x: number; y: number; sx: number }; lw: number; bold?: number; ear?: [number, number]; flushPaint?: (c: CanvasRenderingContext2D) => void };
 
 export const faceGeo = (a: number, b: number, k: number, spec: FaceSpec, lw: number): FaceGeo => {
   const s = spec.eyeSep, r = spec.eyeR * a, y = spec.eyeY * b;
@@ -94,11 +96,13 @@ export function drawFace(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, 
   }
   if (spec.foreheadLines) { c.globalAlpha = 0.55; for (const dy of [-0.52, -0.42]) { c.beginPath(); c.moveTo(g.eyes[0].x - 0.12 * a, dy * b); c.quadraticCurveTo((g.eyes[0].x + g.eyes[1].x) / 2, dy * b - 0.05 * b, g.eyes[1].x + 0.05 * a, dy * b + 0.01 * b); strokeInk(c, lw * 0.45); } c.globalAlpha = 1; }
   if (spec.crowFeet) { c.globalAlpha = 0.6; for (const e of g.eyes) { if (!e.vis) continue; const ox = e.x + e.side * e.r * 1.0 * e.sx; for (const d of [-0.35, 0, 0.35]) { c.beginPath(); c.moveTo(ox, e.y + d * e.r * 0.6); c.lineTo(ox + e.side * e.r * 0.42, e.y + d * e.r * 1.2); strokeInk(c, lw * 0.4); } } c.globalAlpha = 1; }
-  for (const e of g.eyes) if (e.vis) drawEye(c, e, f, spec, lw, g);
+  for (const e of g.eyes) if (e.vis) { if (f.eyeSq === undefined) drawEye(c, e, f, spec, lw, g); else { c.save(); c.translate(0, e.y); c.scale(1, f.eyeSq); c.translate(0, -e.y); drawEye(c, e, f, spec, lw, g); c.restore(); } }
+  if (CARD?.face) spec.overlay?.(c, g, f); // look v2: brows lie on the rim of the glasses
   for (const e of g.eyes) if (e.vis) drawBrow(c, e, e.side < 0 ? f.browA : f.browB, spec, g);
-  spec.overlay?.(c, g, f);
+  if (!CARD?.face) spec.overlay?.(c, g, f);
   drawMouth(c, g, f, lw, skinFor(f.blush, spec.skin));
-  if (f.sweat > 0) drawSweat(c, g, f.sweat, f.sweatLow);
+  if (f.sweatU !== undefined) { const q = sweat2(f.sweatU); if (q.size > 0 && q.alpha > 0) { c.save(); c.globalAlpha = q.alpha; c.translate(0, q.fall * 0.9 * b); drawSweat(c, g, 1, f.sweatLow, q.size); c.restore(); } }
+  else if (f.sweat > 0) drawSweat(c, g, f.sweat, f.sweatLow);
 }
 
 function drawEye(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], f: FaceState, spec: FaceSpec, lw: number, g: FaceGeo) {
@@ -150,7 +154,7 @@ function drawBrow(c: CanvasRenderingContext2D, e: FaceGeo["eyes"][0], br: Brow, 
   const yi = y - br.tilt * w * 0.9, yo = y + br.tilt * w * 0.35;
   const xi = e.x + inner * w * 0.95, xo = e.x - inner * w * 1.05;
   c.beginPath(); c.moveTo(xo, yo); c.quadraticCurveTo(e.x, (yi + yo) / 2 - br.arch * w * 0.9, xi, yi);
-  strokeInk(c, spec.browW * g.a * (STYLE.polish ? 1.2 : 1), spec.browColor);
+  strokeInk(c, spec.browW * g.a * (STYLE.polish ? 1.2 : 1) * (g.bold ?? 1), spec.browColor);
 }
 
 function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: number, skin: string) {
@@ -184,9 +188,9 @@ function drawMouth(c: CanvasRenderingContext2D, g: FaceGeo, f: FaceState, lw: nu
   c.restore();
 }
 
-function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number, low?: boolean) { // low: on the cheek, clear of any fringe (kit 3 faces)
-  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = (low ? b * 0.1 : -b * 0.38) + (1 - s) * -0.05 * b, r = (low ? 0.115 : 0.1) * a;
-  c.save(); c.translate(x, y); c.globalAlpha = clamp01(s * 1.5);
+function drawSweat(c: CanvasRenderingContext2D, g: FaceGeo, s: number, low?: boolean, grow = 1) { // low: on the cheek, clear of any fringe (kit 3 faces)
+  const { a, b } = g, x = -a * 0.82 + g.k * a * 0.35, y = (low ? b * 0.1 : -b * 0.38) + (1 - s) * -0.05 * b, r = (low ? 0.115 : 0.1) * a * grow;
+  c.save(); c.translate(x, y); c.globalAlpha *= clamp01(s * 1.5);
   c.beginPath(); c.moveTo(0, -r * 1.9); c.bezierCurveTo(r * 0.6, -r * 0.8, r, -r * 0.1, r, r * 0.35); c.arc(0, r * 0.35, r, 0, Math.PI); c.bezierCurveTo(-r, -r * 0.1, -r * 0.6, -r * 0.8, 0, -r * 1.9); c.closePath();
   c.fillStyle = SWEAT; c.fill(); strokeInk(c, g.lw * 0.8);
   c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-r * 0.35, r * 0.25, r * 0.22, r * 0.32, -0.3, 0, 7); c.fill();

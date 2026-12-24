@@ -1,0 +1,168 @@
+name: Look v2 preview (OLD against NEW stills, regression, benchmark, 3 s clip)
+
+# Pictures and numbers for the opt-in look v2 (docs/look-v2-audit.md). No film is rendered, nothing is released. Tags:
+#   look2-h25-full-<name>            everything: pairs, pixel regression against the code before look v2, all checks, benchmark at 810x1440, the 3 s clip
+#   look2-h25-only-<a>-<b>-<name>    a quick look at some groups of pairs: cast vday vnight moods legacy rooms outside episodes (+ clip, bench, regress, checks); the last word is only a name
+# Download the artifact "view": contact_<group>.jpg, pair_<still>.jpg, numbers.md, regression.md, bench.md, the clip.
+on:
+  push:
+    tags: ["look2-h25-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look2-h25-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BASE: 051cc73
+  APT: libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 python3-pil python3-numpy
+
+jobs:
+  pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7] }
+    defaults: { run: { working-directory: engine } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - run: |
+          ONLY=""; case "$GITHUB_REF_NAME" in look2-h25-only-*) ONLY=$(echo "${GITHUB_REF_NAME#look2-h25-only-}" | sed 's/-[^-]*$//' | tr '-' ',');; esac
+          node scripts/h25-look2-jobs.mjs pairs out/look2 ${{ matrix.shard }} 8 "$ONLY" > jobs.json; mkdir -p out/look2
+          [ "$(node -p 'JSON.parse(require("fs").readFileSync("jobs.json")).length')" = 0 ] || node scripts/h25-stills.mjs jobs.json swangle
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-pairs-${{ matrix.shard }}", path: engine/out/look2, retention-days: 1, if-no-files-found: ignore }
+
+  regress:
+    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'regress') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Render the same stills with the code before look v2 and with this branch (lookV2 off)
+        run: |
+          git worktree add ../base "$BASE"
+          cmp engine/package-lock.json ../base/engine/package-lock.json
+          ln -s "$PWD/engine/node_modules" ../base/engine/node_modules
+          (cd engine && node scripts/h25-look2-jobs.mjs regress ../reg/new ${{ matrix.shard }} 4 > jobs-new.json && node scripts/h25-look2-jobs.mjs regress ../reg/base ${{ matrix.shard }} 4 > jobs-base.json && cp jobs-base.json ../../base/engine/)
+          (cd ../base/engine && node scripts/h25-stills.mjs jobs-base.json swangle)
+          (cd engine && node scripts/h25-stills.mjs jobs-new.json swangle)
+      - name: Compare, no pixel tolerance
+        run: |
+          R=reg/regression_${{ matrix.shard }}.md
+          python3 tools/stills_report.py diff reg/base reg/new $R reg/diff | tee -a "$GITHUB_STEP_SUMMARY" && exit 0
+          python3 tools/stills_recheck.py reg engine ../base/engine $R | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-reg-${{ matrix.shard }}", path: "reg/*.md", retention-days: 7, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: "regression-pictures-${{ matrix.shard }}", path: reg, retention-days: 3, if-no-files-found: ignore }
+
+  checks:
+    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'checks') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: types, run: "npx tsc --noEmit" }
+          - { name: kit, run: "bad=0; for c in seat-check feet-check acting-check layout-check fluid-check blanket-check kit3-smoke; do node scripts/h25-$c.mjs > out.txt 2>&1; r=$?; echo \"[$r] $c: $(grep -v '^$' out.txt | tail -1 | cut -c1-240)\"; [ $r = 0 ] || { bad=1; tail -30 out.txt; }; done; git diff --exit-code scripts/h25-kit3-counts.json || bad=1; exit $bad" }
+          - { name: camera moves 1, run: "node scripts/h25-camera-check.mjs --self 1/2 | tail -4" }
+          - { name: camera moves 2, run: "node scripts/h25-camera-check.mjs --self 2/2 | tail -4" }
+          - { name: camera sample, run: "node scripts/h25-camera-check.mjs src/episodes/camdemo/beats.ts --export STORY --say WORDS --cast src/episodes/late/cast.ts:LATE_CAST | tail -4" }
+          - { name: episode 1 act 1, run: "node scripts/h25-ep1-same.mjs $BASE 1 | tail -2" }
+          - { name: episode 1 act 2, run: "node scripts/h25-ep1-same.mjs $BASE 2 | tail -2" }
+          - { name: episode 1 act 3, run: "node scripts/h25-ep1-same.mjs $BASE 3 | tail -2" }
+          - { name: episode 1 act 4, run: "node scripts/h25-ep1-same.mjs $BASE 4 | tail -2" }
+          - { name: episode 1 act 5, run: "node scripts/h25-ep1-same.mjs $BASE 5 | tail -2" }
+          - { name: late acts, run: "bad=0; for a in 1 2 3 4 5; do bash scripts/late-checks.sh $a > out.txt 2>&1 || true; echo \"== act $a\"; cat out.txt; grep -qE '^\\[[1-9]' out.txt && bad=1; done; exit $bad" }
+    name: "check: ${{ matrix.name }}"
+    defaults: { run: { working-directory: engine, shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: ${{ matrix.run }}
+
+  bench:
+    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'bench') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: { run: { working-directory: engine } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+      - run: |
+          node scripts/h25-bench.mjs --look2 --reps 3 --frames 24 --gl swangle --json out/bench.json --md out/bench.md
+          cat out/bench.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: part-bench, path: "engine/out/bench.*", retention-days: 30, if-no-files-found: error }
+
+  clip:
+    if: ${{ contains(github.ref_name, 'full') || contains(github.ref_name, 'clip') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: engine } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg $APT
+      - run: npx remotion browser ensure
+      - run: |
+          mkdir -p out/clip
+          for c in Look2Acting Look2Acting-9x16; do npx remotion render $c "out/clip/$c.mp4" --gl=swangle --concurrency=2 --codec=h264 --pixel-format=yuv420p --color-space=bt709 --image-format=jpeg --jpeg-quality=95 --crf=18 --muted --timeout=120000 --log=error; done
+          python3 ../tools/contact_sheets.py out/clip/Look2Acting.mp4 out/clip --fps 30 --cols 6 --rows 5 --start 0.4 --end 2.4 --w 420 --prefix clip_frames
+          ls -l out/clip
+      - uses: actions/upload-artifact@v7
+        with: { name: part-clip, path: engine/out/clip, retention-days: 30, if-no-files-found: error }
+
+  collect:
+    needs: [pairs, regress, bench, clip]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "part-*", path: parts }
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-numpy fonts-dejavu-core
+          mkdir -p all view; cp parts/part-pairs-*/*.png all/ 2>/dev/null || true
+          if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          [ -f all/strip_ab.png ] && python3 -c 'from PIL import Image; Image.open("all/strip_ab.png").convert("RGB").save("view/strip_ab.jpg", quality=90)' || true
+          cat parts/part-reg-*/*.md > view/regression.md 2>/dev/null || rm -f view/regression.md
+          cp parts/part-bench/bench.* parts/part-clip/* view/ 2>/dev/null || true
+          ls -l view
+      - uses: actions/upload-artifact@v7
+        with: { name: view, path: view, retention-days: 30, if-no-files-found: error }

@@ -60,6 +60,7 @@ export type ActorTrack = {
   onHead?: { kind: OnHead3; t0?: number; t1?: number }[]; // kit 3: things that ride on the head
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
   wavePh?: number;            // background people (items.tsx): the wave stands at this phase (0..1), every phase is drawn once
+  act2?: import("./look2/acting2").Act2; // look v2: staggered pose-key timeline, runs only with lookV2.acting
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
 export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number]; acting?: boolean /* set by fluid3.ts: eyes jump instead of glide, hands take turns, steps differ (acting3.ts) */ }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet

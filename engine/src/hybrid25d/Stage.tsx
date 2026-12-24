@@ -33,6 +33,13 @@ import { stepTime } from "./motion";
 import { STYLE, setH25Style, H25Style } from "./style";
 import { GroundShade, COURT_OCCLUDERS } from "./shade";
 import { EXTRA_SETS, ITEMS, HUD } from "./registry";
+import type { LookV2, Look2On, Mood2Def } from "./look2/presets2";
+import { cardOf, inShade, lookOf, moodOf } from "./look2/presets2";
+import { LookPost } from "./look2/post2";
+import { staged2 } from "./look2/acting2";
+import { plantedLegs } from "./look2/ground2";
+import { lodOf } from "./look2/card2";
+import type { ActorState, ActorTrack } from "./performance";
 
 const SETS: Record<string, { make: () => SetBatch; center: V3; bounds: number; interior?: boolean; haze: [number, number]; light: number; tint?: string; ground?: number }> = {
   court: { make: makeCourt, center: COURT.center, bounds: 15, haze: [22, 95], light: 1, ground: 0.064 }, // court surface sits on a 6 cm slab
@@ -113,9 +120,15 @@ export type StageProps = { beats?: Beat[]; shadowMode?: ShadowMode; cutoutMode?:
   polish?: boolean;
   /** fluid motion (fluid3.ts): anticipation, overlap, arcs, curved back, living holds, real turns. Default for new videos; switches polish on too */
   fluid?: boolean;
+  /** look v2 (look2/, docs/look-v2-audit.md): false = every pixel as before. true, "full" or single parts: new world light, depth ink, glow, film curve, paired moods, staggered acting */
+  lookV2?: LookV2;
   /** internal (melt): only the drawn overlays of this shot, over the picture that is already there */
   ghost?: Beat };
-export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false, fluid = false, ghost }) => {
+/** look v2 on one resolved actor: the pose-key timeline, then walking feet that stay on their spot. Runs before the pins, so held hands stay on what they hold */
+const act2Of = (L: Look2On | null, a: ActorTrack, s: ActorState, t: number, d: ReturnType<typeof castOf>, cam?: V3): ActorState => { if (!L) return s; let q = a.act2 && L.acting ? staged2(a.act2, s, t, a.id, { fluid: !!STYLE.fluid }) : s;
+  if (L.feet && cam && a.mode === "walk" && !a.ground && !q.pose.back) { const v = (u: number) => resolveActor(a, u).pos, p0 = v(t - 0.03), p1 = v(t + 0.03), k = Math.min(1, Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) / 0.06 / 0.5); if (k > 0.02) { const H = WORLD_FIG_H * d.scale, w = plantedLegs(a.path, t, { H, leg: d.P.thigh + d.P.shin, facing: q.pose.facing, cam, ground: q.floor, front: q.pose.view === "front" }), mx = (A: typeof w.near, B: typeof w.near) => ({ ...A, foot: [A.foot[0] + (B.foot[0] - A.foot[0]) * k, A.foot[1] + (B.foot[1] - A.foot[1]) * k] as [number, number], pitch: (A.pitch ?? 0) + ((B.pitch ?? 0) - (A.pitch ?? 0)) * k }); q = { ...q, pose: { ...q.pose, legNear: mx(q.pose.legNear, w.near), legFar: mx(q.pose.legFar, w.far) } }; } }
+  return q; };
+export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowMode = "decal", cutoutMode = "blend", dpr = 1.5, overlays = true, aa = true, cast, style = "v1", fxMode = style === "v2" ? "gl" : "svg", polish = false, fluid = false, lookV2 = false, ghost }) => {
   if (STYLE.name !== style || !!STYLE.polish !== (polish || (fluid && style === "v2")) || !!STYLE.fluid !== (fluid && style === "v2")) setH25Style(style, polish, fluid); // style is global render state (ink, proportions); v1 comps always reset it
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), port = h > w;
   const own = ghost ?? beats.find((b) => f >= b.from && f < b.from + b.dur) ?? beats[beats.length - 1];
@@ -126,7 +139,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const drawn = (c: HTMLCanvasElement) => { if (first) { const k = keep.current; k?.getContext("2d")?.drawImage(c, 0, 0, k.width, k.height); setKept(f); } else if (wait.current !== null) { const h0 = wait.current; wait.current = null; continueRender(h0); } };
   // v2 time: a stepped footage frame (CCTV / camcorder fps) steps EVERYTHING; `step` steps only the characters
   const footFps = (beat.frame ?? []).find((x) => x.fps)?.fps, t0 = footFps ? stepTime((f - beat.from) / 30, 30 / footFps) : (f - beat.from) / 30, t = beat.play ? beat.play.t0 + beat.play.rate * t0 : t0;
-  const tc = stepTime(t, beat.step ?? 1), band = beat.light ? bandOf(beat.light) : null; if (!ghost) setSun(band?.sunDir);
+  const tc = stepTime(t, beat.step ?? 1), band0 = beat.light ? bandOf(beat.light) : null, L2 = beat.set === "insert" ? null : lookOf(lookV2, beat.look2), mood2 = L2 ? moodOf(L2, band0, (SETS[beat.set] ?? EXTRA_SETS[beat.set])?.interior) : null, band = L2?.mood ? mood2!.band : band0; if (!ghost) setSun(band?.sunDir);
   // fxMode "gl": an active CCTV frame is graded inside WebGL (post.tsx) instead of 4 full-frame CSS blend layers
   const cctvGL = fxMode === "gl" && (beat.frame ?? []).some((x) => x.kind === "cctv" && !((x.t0 !== undefined && t < x.t0) || (x.t1 !== undefined && t > x.t1)));
   // cast resolution: beat.cast > stage cast prop > family / role presets > extra_<seed>; specs compile once (memoized)
@@ -137,7 +150,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
   const ck = cam ? camAt(cam, t, D) : null, slope = EXTRA_SETS[beat.set]?.slope ?? 0;
   const actors = useMemo(() => (beat.actors ?? []).map((a) => { const d = defs[a.id];
     const ro = { scale: d.scale, hipY: d.P.hipY, leg: d.P.thigh + d.P.shin, ank: d.P.shoeH * 0.62, cam: ck ? [ck.pos[0], ck.pos[2]] as [number, number] : undefined };
-    const s = STYLE.fluid ? fluidActor(a, tc, ro, d) : resolveActor(a, tc, ro); const g = s.grip ? holdWheel(d, a, s, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : s; return { a, s: a.pin ? pinHands(d, a, g, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : g }; }), [beat, fluid, tc, defs, ck?.pos[0], ck?.pos[1], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    const s = act2Of(L2, a, STYLE.fluid ? fluidActor(a, tc, ro, d) : resolveActor(a, tc, ro), tc, d, ck?.pos as V3 | undefined); const g = s.grip ? holdWheel(d, a, s, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : s; return { a, s: a.pin ? pinHands(d, a, g, tc, ck?.pos as V3 | undefined, S?.ground ?? 0) : g }; }), [beat, fluid, tc, defs, lookV2, ck?.pos[0], ck?.pos[1], ck?.pos[2]]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = (p: V3) => (ck ? projectPoint(ck, w, h, p) : { x: 0, y: 0, visible: false });
   const metre = (p: V3) => { const a = proj(p), b = proj([p[0], p[1] + 1, p[2]]); return Math.abs(a.y - b.y); };
   const ball0 = beat.ball ? ballAt(beat.ball, t) : null, gnd = S ? S.ground ?? 0 : 0;
@@ -154,11 +167,17 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
         const q0 = projectPoint(k, w, h, p), q1 = projectPoint(k, w, h, [p[0], p[1] + H, p[2]]); px = Math.max(px, Math.abs(q0.y - q1.y)); }
       const need = (px * 1.5) / (FIG_PX * defs[a.id].scale); out[a.id] = Math.min(dpr, [0.35, 0.5, 0.75, 1, 1.25, 1.5, 2].find((b) => b >= need) ?? 2); }
     return out; }, [beat, cam, w, h, dpr, defs, D]);
+  // look v2: what the figures get from the mood, and their own card options (cut-out edge, rim, satin ...: all off unless asked for)
+  const face2 = (id: string, s: ActorState): { tint?: string; card?: React.ComponentProps<typeof Puppet3D>["card"]; slate?: { col: string; k: number } } => { if (!L2 || !mood2) return {}; const c2 = cardOf(L2, id, mood2), H = WORLD_FIG_H * defs[id].scale; let lod = {}; if (c2.lod && ck) { const g0 = S?.ground ?? 0, a0 = projectPoint(ck, w, h, [s.pos[0], s.pos[1] + g0, s.pos[2]]), a1 = projectPoint(ck, w, h, [s.pos[0], s.pos[1] + g0 + H, s.pos[2]]); lod = lodOf((Math.abs(a0.y - a1.y) * 1080) / Math.min(w, h) / 425); }
+    return { ...(c2.inShade ? { tint: inShade(mood2.face, c2.inShade) } : {}), card: { ...c2, ...lod }, ...(mood2.silhouette ? { slate: { col: mood2.face.face, k: mood2.silhouette } } : {}) }; };
+  /** a hand that comes out of the picture (ArmPose.toward): that arm gets its own bent card, the figure is drawn without it */
+  const arm2 = (id: string, s: ActorState) => { const q = s.pose.armNear.toward; if (!L2 || !q || !cardOf(L2, id, mood2!).reach || s.pose.back) return null; const H = WORLD_FIG_H * defs[id].scale, f = s.pose.facing; return { toward: q, from: 0.05 * H * f, to: handPoint(defs[id], s.pose, "near")[0] * H }; };
   // fog: v1 set haze; a band brings its own fog; dof pulls the fog in behind the first actor (focus haze, no blur pass)
   const hazeOf = () => { if (!S) return {}; const near = band ? band.fogNear : S.haze[0], far = band ? band.fogFar : S.haze[1], color = band?.fog;
     if (!beat.dof || !ck || !actors[0]) return { near, far, color };
     const p = actors[0].s.pos, d = Math.hypot(ck.pos[0] - p[0], ck.pos[1] - p[1] - 1, ck.pos[2] - p[2]), am = beat.dof.amount ?? 0.6;
     return { near: Math.min(near, d * 1.1), far: Math.min(far, d * (1.1 + 6 * (1 - am)) + 2), color }; };
+  const fogged = (m: Mood2Def): Mood2Def => { const q = hazeOf(), near = q.near ?? m.band.fogNear, far = q.far ?? m.band.fogFar, moved = !L2?.mood || beat.dof; return moved ? { ...m, band: { ...m.band, fogNear: near, fogFar: far }, fogLen: Math.max(3, (far - near) * 0.5) } : m; };
   const tr = beat.transition, trN = tr?.frames ?? 6, fi = f - beat.from, fo = beat.from + beat.dur - f;
   const trU = tr?.in && tr.in !== "cut" && fi < trN / 2 ? 0.5 + fi / trN : tr?.out && tr.out !== "cut" && fo <= trN / 2 ? 0.5 - fo / trN : -1, trK = fi < trN / 2 ? tr?.in : tr?.out;
   return (
@@ -174,13 +193,15 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
           {band?.rim && STYLE.rimGlow ? actors.map(({ a, s }) => <RimHalo key={"h" + a.id} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} H={WORLD_FIG_H * defs[a.id].scale} color={band.rim!} a={0.5 * STYLE.rimGlow} />) : null}
           {band?.grade ? <GradeQuad color={band.grade.color} alpha={band.grade.alpha} blend={band.grade.blend} /> : null}
           {fxMode === "gl" ? (beat.fx ?? []).map((sp, i) => sp.kind === "rain" && fxFade(sp, t) > 0 ? <RainGL key={"rg" + i} t={t} w={w} h={h} s={sp} fade={fxFade(sp, t)} /> : null) : null}
-          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} pull={a.pull ?? (s.grip ? SEAT_PULL : undefined)} plane={a.plane} />)}
-          {actors.map(({ a, s }) => a.pin?.over && !s.hide && (LIES_OVER4.has(s.pose.armNear.shape) || LIES_OVER4.has(s.pose.armFar.shape)) ? <Puppet3D key={"hands_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "hands" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.over} plane={a.plane} renderOrder={1} /> : null)}
-          {actors.map(({ a, s }) => a.pin?.arm && !s.hide ? <Puppet3D key={"arm_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "arm" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.arm} plane={a.plane} renderOrder={1} /> : null)}
+          {actors.map(({ a, s }) => <Puppet3D key={a.id} def={defs[a.id]} pose={arm2(a.id, s) ? { ...s.pose, armNear: { ...s.pose.armNear, none: true } } : s.pose} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadowOpacity={band ? band.shadow : undefined} roll={s.roll} hide={s.hide} slope={s.gslope ?? slope} tilt={s.tilt} pull={a.pull ?? (s.grip ? SEAT_PULL : undefined)} plane={a.plane} {...face2(a.id, s)} />)}
+          {L2 ? actors.map(({ a, s }) => { const r = arm2(a.id, s); return r && !s.hide ? <Puppet3D key={"reach_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "arm" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} plane={a.plane} renderOrder={2} {...face2(a.id, s)} reach={r} /> : null; }) : null}
+          {actors.map(({ a, s }) => a.pin?.over && !s.hide && (LIES_OVER4.has(s.pose.armNear.shape) || LIES_OVER4.has(s.pose.armFar.shape)) ? <Puppet3D key={"hands_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "hands" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.over} plane={a.plane} renderOrder={1} {...face2(a.id, s)} /> : null)}
+          {actors.map(({ a, s }) => a.pin?.arm && !s.hide ? <Puppet3D key={"arm_" + a.id} def={defs[a.id]} pose={{ ...s.pose, only: "arm" }} p={[s.pos[0], s.pos[1] + (S.ground ?? 0), s.pos[2]]} floor={s.floor + (S.ground ?? 0)} dpr={dprOf[a.id] ?? dpr} mode={cutoutMode} tint={band ? band.puppetTint : S.tint} shadow={false} roll={s.roll} tilt={s.tilt} pull={a.pin.arm} plane={a.plane} renderOrder={1} {...face2(a.id, s)} /> : null)}
           {(beat.items ?? []).map((it, i) => { const C = ITEMS[it.kind]; return C ? <C key={it.kind + i} it={it} t={t} tint={band ? band.puppetTint : "#ffffff"} shadow={band ? band.shadow : 0.54} slope={slope} /> : null; })}
           {beat.set === "court" ? <HoopNet at={[COURT.hoop[0] + 0.3, 2.95 + (S.ground ?? 0) * 0, COURT.hoop[2]]} shake={shake} punch={punch} /> : null}
           {ball ? <BallSprite p={ball.p} sq={ball.sq} floor={S.ground ?? 0} spin={-(t - (beat.ball?.t ?? 0)) * 9} /> : null}
           <ShotCamera k={ck} />
+          {L2 && mood2 ? <LookPost look={L2} mood={fogged(mood2)} own={!cctvGL && !(cam && smearAt(cam, t) > 0)} lookAt={ck.look} w={w} h={h} shadowBox={box?.bounds} /> : null}
           {cctvGL ? <CctvPostGL w={w} h={h} bandVignette={band?.vignette ?? 0.28} /> : cam && smearAt(cam, t) > 0 ? <SmearGL cam={cam} t={t} dur={D} asp={w / h} /> : null}
           <RenderOnce f={first ? f - 0.5 : f} onDone={melting ? drawn : undefined} />
         </ThreeCanvas>
@@ -190,7 +211,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
       {(() => { const dom = !is3D || fxMode === "off" ? [] : fxMode === "gl" ? (beat.fx ?? []).filter((sp) => sp.kind !== "rain") : beat.fx ?? [];
         return dom.length ? <AmbientFX specs={dom} t={t} w={w} h={h} /> : null; })()}
       {overlays && !first ? <>
-        {cctvGL ? null : <Vignette strength={is3D ? band?.vignette ?? 0.28 : 0.2} />}{/* cctvGL: drawn under the grade in post.tsx, as CSS would */}
+        {cctvGL ? null : <Vignette strength={is3D ? L2?.vignette ?? band?.vignette ?? 0.28 : 0.2} />}{/* cctvGL: drawn under the grade in post.tsx, as CSS would */}
         {is3D ? <svg width={w} height={h} style={{ position: "absolute", inset: 0 }}>
           {(beat.vfx ?? []).map((v, i) => {
             if (v.kind === "speed") { const s0 = actors[0]; if (!s0 || t < v.t0 || t > v.t1) return null; const p: V3 = [s0.s.pos[0], s0.s.pos[1] + 0.85, s0.s.pos[2]], q = proj(p);
@@ -216,7 +237,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
       {trK && trU >= 0 ? <TransitionFX kind={trK} u={trU} dir={tr?.dir ?? 1} w={w} h={h} color={band?.fog} /> : null}
       {melting ? <AbsoluteFill style={{ opacity: 1 - (f - own.from + 1) / (meltN + 1) }}>
         <canvas ref={keep} width={w} height={h} style={{ width: w, height: h }} />
-        {first ? null : <Hybrid25DStage beats={beats} ghost={old} {...{ shadowMode, cutoutMode, dpr, overlays, aa, cast, style, fxMode, polish, fluid }} />}
+        {first ? null : <Hybrid25DStage beats={beats} ghost={old} {...{ shadowMode, cutoutMode, dpr, overlays, aa, cast, style, fxMode, polish, fluid, lookV2 }} />}
       </AbsoluteFill> : null}
     </AbsoluteFill>
   );

@@ -2,6 +2,7 @@
 // origin = head centre, +x = facing side, a/b = head half width/height, k = turn (0 front .. 1 profile).
 // back() draws behind the head (buns, long backs, curls), front() over it. anchors: where accessories attach.
 // To add a style: write back/front + anchors, add the name to HairStyle, give it a `top` (headroom, b units above centre).
+import { CARD } from "../look2/card2";
 import { ink, fillInk, P2, C2 } from "../draw";
 import type { HeadCtx } from "../rig2d";
 import { INK } from "../palette";
@@ -13,7 +14,7 @@ export type HairPart = { back?: (h: HeadCtx, col: HairCols) => void; front?: (h:
 export const HAIR_STYLES: HairStyle[] = ["messy_swept", "bun_ribbon", "short_part", "bob", "ponytail", "curly_round", "bald_sides", "side_sweep"];
 
 const shape = (c: C2, path: () => void, fill: string, lw: number) => { path(); fillInk(c, fill, lw); };
-export const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ink(c, w, col); };
+export const strand = (c: C2, pts: number[], col: string, w: number) => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); if (CARD?.strands !== undefined && CARD.strands < 1) { c.save(); c.globalAlpha *= CARD.strands; ink(c, w, col); c.restore(); } else ink(c, w, col); };
 
 // ---------- messy_swept (Son): rounded tufts swept toward the facing side, soft rounded fringe locks ----------
 const messyPath = (h: HeadCtx) => {

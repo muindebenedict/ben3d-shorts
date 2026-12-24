@@ -13,6 +13,8 @@ import { LIES_OVER4, TURNS4, drawHand4, handSide4, HandShape4, palmAt4 } from ".
 import { drawProp, PropKind } from "./parts/props";
 import { TWO_HAND3, WRAP3, OVER3 } from "./parts/props3";
 import { STYLE } from "./style";
+import { CARD, growTube, hairCel, headRim, satin } from "./look2/card2";
+import { faceGeo2 } from "./look2/face2";
 import { drawStateMark, StateMark } from "./parts/face2";
 import { drawFoamBody, drawFoamHead, drawSock, drawTapeLoop } from "./parts/finale";
 export { ink, fillInk, tube, ik2 } from "./draw";
@@ -22,7 +24,7 @@ export type { PropKind } from "./parts/props";
 
 export type HandShape = "relaxed" | "open_talk" | "point" | "fist" | "wave" | "grip_prop" | "pocket" | HandShape3 | HandShape4;
 // arm hand target relative to the shoulder in figure-height units: +x = forward (profile views) / outward (front view), +y = up
-export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean; elbow?: number; short?: number; bias?: P2 /* where the elbow of a reaching arm hangs: x forward (front view: outward), y down */; aim?: number /* where the fingers point, in the frame of a figure that faces right (0 = forward, PI = backward, y down): the wrist bends, whatever the forearm does */; none?: boolean /* not drawn: the arm is behind somebody else (a hug) */; len?: number /* arm drawn longer (seat3.ts: up to a fifth, to reach the wheel) */ }; // elbow / short: only the fluid layer sets them (front view): 0 = elbow out and up, 1 = down and in; how far the forearm reaches to the camera // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
+export type ArmPose = { hand: P2; shape: HandShape; rot?: number; soft?: number; elbowDown?: boolean; cradle?: number; flat?: boolean; elbowFwd?: boolean; over?: boolean; elbow?: number; short?: number; bias?: P2 /* where the elbow of a reaching arm hangs: x forward (front view: outward), y down */; aim?: number /* where the fingers point, in the frame of a figure that faces right (0 = forward, PI = backward, y down): the wrist bends, whatever the forearm does */; none?: boolean /* not drawn: the arm is behind somebody else (a hug) */; len?: number /* arm drawn longer (seat3.ts: up to a fifth, to reach the wheel) */; grow?: number /* look v2 (card2.ts reach): this hand comes towards the camera, 0.5 = half as big again */; toward?: number /* look v2: metres towards the camera, the arm gets its own bent card */ }; // elbow / short: only the fluid layer sets them (front view): 0 = elbow out and up, 1 = down and in; how far the forearm reaches to the camera // over: this arm is drawn after the head (a hand that touches the face) // elbowFwd: the elbow leads (a jab), the forearm folds back over it // flat: palm pressed on a vertical surface (fingers up) // cradle 0..1: a held ball is hugged in the bent arm (drawn behind the forearm) // elbowDown: front view, forearm resting forward (on a bench/table) // soft: 0..1 relaxes the auto-straightened hanging arm (natural elbow bend in a swing)
 // foot relative to the hip's ground point: x forward, y = lift above the ground; pitch = shoe rotation (rad, + toe up)
 // wall 0..1 (front view): sole planted on a vertical wall; foot = [wall distance from the body axis, height]
 export type LegPose = { foot: P2; pitch?: number; wall?: number };
@@ -50,6 +52,7 @@ export type Pose2D = {
   headSq?: [number, number]; // head squash / stretch about the chin (x, y scale): takes, hits, gulps
   bodyK?: number; bend?: number; hipX?: number; headFlip?: boolean; // fluid3.ts: continuous body turn (replaces viewK(view)), spine curve (rad between hips and shoulders), weight shift over the feet (H), head still facing the other way in a turn
   sh?: [number, number];      // fluid: near and far shoulder raised (+) or dropped (-), in H: breath, shrug, weight on one leg
+  hairUp?: number;            // look v2 (acting2.ts): raised brows push the hair up by this much (head half heights)
   hem?: number;               // fluid: the part of a garment below the hips turns back by this angle, so it hangs and trails
   onHead?: OnHead3[]; // kit 3: things that ride on the head (parts/onhead3.ts): pizza between the teeth, a spider on the hair
   headK?: number; // v2: continuous head turn (0 front .. 1 profile) during a view change; the body keeps its discrete view
@@ -362,9 +365,10 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     if (pose.only === "hands") { if (!LIES_OVER4.has(ap.shape)) return; const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), q = handSide4(ap.shape, ang + Lr, ap.aim !== undefined ? ap.aim - ang - Lr : ap.rot ?? 0, k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, e[0] + Math.cos(ang) * 0.008 * H, e[1] + Math.sin(ang) * 0.008 * H, q.a - Lr, P.hand * H, ap.shape, lw * 0.9, hand, q.s); return; }
     const cradled = pr?.kind === "basketball" && (ap.cradle ?? 0) >= 0.5; // hug: ball first, then the forearm wraps across its lower half
     if (cradled) pp("post");
-    const aw = P.armW * H * ws, fl = !!STYLE.fluid, path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
+    const aw = P.armW * H * ws, fl = !!STYLE.fluid, grow = CARD?.reach ? ap.grow ?? 0 : 0, HS = P.hand * H * (1 + grow), path = fl ? softLimb(s, j, e, 0.62) : fillet(s, j, e, aw * 1.15); // rounded sleeve bend (fillet), never a sharp pipe corner
     if (cast.sleeve.short && STYLE.polish) { tube(c, path, aw * 0.86, SK, lw); shortSleeve(c, path, aw, P.upperArm * H * 0.66, lw, cast.sleeve.fill, cast.sleeve.fold); }
     else if (cast.sleeve.short) { tube(c, path, aw * 0.86, SK, lw); tube(c, headOf(path, P.upperArm * H * 0.55), aw * 1.08, cast.sleeve.fill, lw, cast.sleeve.fold, 1); }
+    else if (grow) growTube(c, path, aw, grow, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
     else (fl ? taperTube : tube)(c, path, aw, cast.sleeve.fill, lw, cast.sleeve.fold, 1);
     if (STYLE.polish && !cast.sleeve.short) crease(c, s, fl ? softJoint(s, j, e, 0.62) : j, e, aw, lw);
     cast.sleeve.motif?.(c, path, aw, lw, isNear ? 3 : 4);
@@ -381,11 +385,11 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     const gripUnder = pr?.kind === "wrench" && ap.shape === "grip_prop"; // tool shaft passes UNDER the curled fingers (fist wraps the handle)
     const seenBack = !!STYLE.hands && (isNear || k < 0.2), overIt = seenBack && !!pr && OVER3.has(pr.kind); // the palm of the near hand looks away from us: its fingers lie in front of the thing
     if (gripUnder || overIt) pp("post");
-    if (ap.flat) { c.save(); c.translate(hx + outward * 0.024 * H, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, P.hand * H * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
+    if (ap.flat) { c.save(); c.translate(hx + outward * 0.024 * H, hy); c.scale(outward * 0.72, 1.06); drawHand(c, 0, 0, -Math.PI / 2, HS * 1.1, ap.shape, lw * 0.9, hand); c.restore(); }
     else if (STYLE.hands) { const Lr = pose.lean + (cast.stoop ?? 0) + (pose.bend ?? 0), both = pose.prop && !pose.prop.free && TWO_HAND3.has(pose.prop.kind), held = ap.shape === "fist" || ap.shape === "grip_prop", sh = held && (both || (!overIt && pr && WRAP3.has(pr.kind))) ? "palm" : held && overIt ? "wrap" : ap.shape === "grip_prop" && !pr ? "relaxed" /* nothing in it: an open hand */ : ap.shape;
       const up = sh === "fist" && Math.sin(ang + Lr + (ap.rot ?? 0)) < -0.3; // raised fists show their back
-      const q = handSide4(sh, ang + Lr, (ap.aim !== undefined ? ap.aim - ang - Lr : ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, P.hand * H, sh, lw * 0.9, hand, q.s, up || seenBack); }
-    else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), P.hand * H, ap.shape, lw * 0.9, hand);
+      const q = handSide4(sh, ang + Lr, (ap.aim !== undefined ? ap.aim - ang - Lr : ap.rot ?? 0) + (sh === "wave" ? -0.2 : 0), k < 0.2, isNear ? 1 : -1, e[0] < neck[0]); drawHand(c, hx, hy, q.a - Lr, HS, sh, lw * 0.9, hand, q.s, up || seenBack); }
+    else drawHand(c, hx, hy, ang + (ap.rot ?? 0) + (ap.shape === "wave" ? -0.2 : 0), HS, ap.shape, lw * 0.9, hand);
     if (gripUnder || cradled || overIt) return;
     if (pr && pr.kind === "basketball" && ap.hand[1] > 0.1) late.push(() => pp("post")); // raised shot: ball stays in front of the head
     else pp("post");
@@ -404,7 +408,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   c.restore();
   if (k < 0.2) { drawLeg(pose.legFar, hipFar); drawLeg(pose.legNear, hipNear); } else drawLeg(pose.legNear, hipNear);
   c.save(); upper();
-  if (back) { c.save(); toChest(); drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); } else torsoLayer(cast.drawTorso);
+  if (back) { c.save(); toChest(); drawArm(pose.armFar, shFar, 1, false); drawArm(pose.armNear, shNear, -1, true); c.restore(); } else { torsoLayer(cast.drawTorso); if (CARD?.satin) { c.save(); toChest(); satin(c, shW, shY, hemY); c.restore(); } }
   toChest(); // from here on everything sits on the shoulders: neck, collar, arms, head
   // head (kh: the head may be mid-turn while the body holds its view)
   const kh = pose.headK ?? k;
@@ -444,6 +448,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
     c.save(); outline(c); c.clip(); const lx = -0.42 * a * pose.facing, gr = c.createRadialGradient(lx, -0.46 * b, a * 0.55, lx * 0.6, -0.3 * b, a * 1.9);
     gr.addColorStop(0, "rgba(0,0,0,0)"); if (STYLE.polish) { gr.addColorStop(0.6, STYLE.crescentColor + "00"); gr.addColorStop(0.66, STYLE.crescentColor + "B8"); } else gr.addColorStop(0.55, "rgba(0,0,0,0)"); gr.addColorStop(1, STYLE.crescentColor); c.globalAlpha = STYLE.crescent; c.fillStyle = gr;
     c.fillRect(-a * 1.3, -b * 1.3, a * 2.6, b * 2.6); c.restore(); outline(c); ink(c, lw * 1.05); }
+  if (CARD) headRim(c, outline, a, b, pose.facing * (pose.headFlip ? -1 : 1), lw);
   const flushPaint = (cc: CanvasRenderingContext2D) => { // coral-rose glow strongest on the cheeks / lower face, fading up into the forehead
     cc.globalAlpha = smoothFlush(flush);
     const gr = cc.createRadialGradient(0, b * 0.32, a * 0.1, 0, b * 0.2, a * 1.25); gr.addColorStop(0, "rgba(236,106,117,0.5)"); gr.addColorStop(0.5, "rgba(236,106,117,0.26)"); gr.addColorStop(1, "rgba(236,106,117,0.04)");
@@ -454,10 +459,12 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   // inner helix "C" on the visible (outer) half of each ear
   const helix = (x: number, out: number) => { c.beginPath(); c.arc(x + out * earR * 0.18, earY + b * 0.01, earR * 0.5, out > 0 ? -1.2 : Math.PI - 1.2, out > 0 ? 1.2 : Math.PI + 1.2); ink(c, lw * 0.55); };
   if (kh < 0.2) { helix(-earCx, -1); helix(earCx, 1); } else helix(earCx, -1);
-  const g = faceGeo(a, b, kh, cast.face, lw); g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
+  if (CARD?.hairShadow) { hairCel(c, outline, a, b); outline(c); ink(c, lw * 1.05); }
+  const flw = lw * (CARD?.bold ?? 1), g = CARD?.face ? faceGeo2(a, b, kh, cast.face, flw, pose.face.look[1] * 0.4) : faceGeo(a, b, kh, cast.face, flw); if (CARD?.bold) g.bold = CARD.bold; g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
   if (pose.headTint && pose.headTint.k > 0) { c.save(); outline(c); c.clip(); const gr = c.createLinearGradient(0, b, 0, -b); gr.addColorStop(0, pose.headTint.col); gr.addColorStop(1, pose.headTint.col + "88"); c.globalAlpha = clamp01(pose.headTint.k) * 0.72; c.fillStyle = gr; c.fillRect(-1.3 * a, -1.3 * b, 2.6 * a, 2.6 * b); c.restore(); outline(c); ink(c, lw * 1.05); }
-  drawFace(c, g, pose.face, cast.face); if (pose.face.fx) drawFaceFx(c, g, pose.face, lw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
-  cast.hairFront(hctx);
+  const edgeOn = !!CARD?.face && kh > 0.5; if (edgeOn) { c.save(); outline(c); c.clip(); } // round the edge of the head nothing sticks out
+  drawFace(c, g, pose.face, cast.face); if (edgeOn) { c.restore(); outline(c); ink(c, lw * 1.05); } if (pose.face.fx) drawFaceFx(c, g, pose.face, flw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
+  if (pose.hairUp) { c.save(); c.translate(0, -pose.hairUp * b); cast.hairFront(hctx); c.restore(); } else cast.hairFront(hctx);
   cast.headExtra?.(hctx);
   if (pose.onHead) { const m = pose.headFlip ? -1 : 1; c.save(); c.scale(m, 1); for (const q of pose.onHead) drawOnHead3(c, a, b, kh, { ...g.mouth, x: g.mouth.x * m }, q, lw, pose.t); c.restore(); } // a head that glances back is mirrored: what it holds stays on its side
   if (pose.coat) drawFoamHead(c, a, b, lw, pose.coat.k, pose.coat.drip);
