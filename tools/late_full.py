@@ -7,12 +7,15 @@
   py tools/late_full.py seams                  picture strips and level curves 3 s before and after each seam, clicks, dips
   py tools/late_full.py sync                   the voice in the full film against the original voice files: offset in ms at many places from start to end
   py tools/late_full.py loud                   LUFS, true peak, clipped samples
+  py tools/late_full.py patch <act> <new.mp4>  puts a new picture of one act into the full film (the other act films are not needed). Everything else, sound included, is copied;
+  py tools/late_full.py patch <act>:<first>-<end>:<run>[,<run>] ...  the same for single shots of any acts (frames inside the act, end not included), out of parts fetched with late_parts.py get; cuts only where both films have a key frame;
+                                               the old film is replaced only after every frame and every sound packet of the new one has been compared
 Files: ACTS below; output out/forbidden-late/final/ (stays out of Git)."""
 import json, subprocess as sp, sys, wave
 from pathlib import Path
 import numpy as np
 R = Path(__file__).resolve().parent.parent; O = R / "out/forbidden-late"; F = O / "final"; FPS, SR = 30, 48000
-ACTS = {1: ("act1_v4.mp4", 3360), 2: ("act2_v5.mp4", 3366), 3: ("act3_v3.mp4", 4008), 4: ("act4_v2.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
+ACTS = {1: ("act1_v6.mp4", 3360), 2: ("act2_v5.mp4", 3366), 3: ("act3_v3.mp4", 4008), 4: ("act4_v2.mp4", 6116), 5: ("act5_v1.mp4", 4011)}
 VOICE = {n: R / f"audio/late-police/0{n}_act{n}.mp3" for n in ACTS}; FULL = F / "forbidden-late_full_1080p.mp4"; WAV = F / "full_mix.wav"; TOTAL = sum(n for _, n in ACTS.values())
 film = lambda n: O / f"act{n}/final/{ACTS[n][0]}"
 start = lambda n: sum(ACTS[k][1] for k in ACTS if k < n)            # first frame of an act in the full film
@@ -60,6 +63,38 @@ def join():
     q = put(FULL, -off); print(q.stderr.decode()[-900:] or "no warnings"); print(f"picture starts at {first(FULL):.6f} s"); print(run("ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames,start_time,duration,bit_rate", "-of", "compact", FULL).stdout.decode())
 def packets(f):
     q = run("ffmpeg", "-v", "error", "-i", f, "-map", "0:v:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb,filter_units=remove_types=6-9", "-f", "framehash", "-hash", "md5", "-").stdout.decode(); return [r.split(",")[-1].strip() for r in q.splitlines() if r and r[0] != "#"]
+keys = lambda f: {round(float(x.split(",")[0]) * FPS) for x in run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0", f).stdout.decode().split() if "K" in x.split(",")[1]}
+def patch():
+    import os
+    old = packets(FULL); assert len(old) == TOTAL, len(old); S = []                                                                   # what is new: (first frame, frames, file, first frame inside that file)
+    if ":" in sys.argv[2]:
+        KO, KN = keys(FULL), {}
+        for x in sys.argv[2:]:
+            n, span, runs = x.split(":"); n = int(n); a, z = map(int, span.split("-")); q = json.loads((R / f"02-videos/forbidden-late/film_a{n}.json").read_text()); T0, N, at = q["total"], q["chunks"], 0; assert T0 == ACTS[n][1]
+            for c in range(1, N + 1):
+                k = T0 // N + (c <= T0 % N); s, e = max(a, at), min(z, at + k)
+                if s < e:
+                    f = next((g for g in (O / f"act{n}/final/parts-{r}/chunk-{c}.mp4" for r in runs.split(",")) if g.exists()), None); assert f, f"act {n}: part {c} is not here"; KN.setdefault(f, keys(f))
+                    for v, w in ((s - at, start(n) + s), (e - at, start(n) + e)): assert (v in (0, k) or v in KN[f]) and (w == TOTAL or w in KO), f"act {n}: the film cannot be cut at frame {w - start(n)}: no key frame there"
+                    S.append((start(n) + s, e - s, f, s - at))
+                at += k
+    else: n = int(sys.argv[2]); S = [(start(n), ACTS[n][1], Path(sys.argv[3]), 0)]
+    S.sort(); W = F / "patching"; W.mkdir(exist_ok=True); L, want, at = [], [], 0
+    def cut(src, a, z, all_):                                                                                                             # frames a to z - 1 of a film, copied; they must be exactly those frames
+        f = W / f"cut-{len(L):03d}.mp4"; q = run("ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{a / FPS:.6f}", "-i", src, "-map", "0:v:0", "-frames:v", z - a, "-c", "copy", "-an", f); assert not q.returncode, q.stderr; h = packets(f); assert h == all_[a:z], (src, a, z, len(h)); L.append((f, z - a)); want.extend(h)
+    keep = lambda a, z: cut(FULL, a, z, old)
+    for a, k, f, o in S:
+        assert a >= at, "two new pieces overlap"
+        if a > at: keep(at, a)
+        cut(f, o, o + k, packets(f)); at = a + k; print(f"frames {a}-{at - 1} from {f.parent.name}/{f.name}")
+    if at < TOTAL: keep(at, TOTAL)
+    (W / "list.txt").write_text("".join(f"file '{f.as_posix()}'\nduration {c / FPS:.6f}\n" for f, c in L), "utf8"); T = W / "full.mp4"
+    put = lambda out, off, *more: run("ffmpeg", "-nostdin", "-y", "-v", "warning", "-itsoffset", f"{off:.6f}", "-f", "concat", "-safe", "0", "-i", W / "list.txt", "-i", FULL, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-video_track_timescale", "15360", *more, "-movflags", "+faststart", out)
+    X = W / "trial.mp4"; put(X, 0, "-t", "1"); off = float(run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=start_time", "-of", "csv=p=0", X).stdout.decode().strip().strip(",")); X.unlink(); print(f"padding of the first sound packet would shift the picture by {off * 1000:.2f} ms: taken away")
+    q = put(T, -off); print(q.stderr.decode()[-600:] or "no warnings"); assert not q.returncode
+    got = packets(T); assert got == want and len(got) == TOTAL, (len(got), sum(x != y for x, y in zip(got, want))); sound = lambda f: run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "packet=pts,dts,size,data_hash", "-show_data_hash", "md5", "-of", "csv=p=0", f).stdout; assert sound(T) == sound(FULL), "the sound differs"
+    t = np.sort([float(x.strip(",")) for x in run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", T).stdout.decode().split()]); assert abs(np.diff(t) - 1 / FPS).max() < 1e-3 and abs(t[0]) < 1e-3, (t[0], np.diff(t).min(), np.diff(t).max())
+    print(f"{len(got)} frames: {sum(x != y for x, y in zip(old, got))} new, all others and the sound byte for byte as before; first picture at {t[0]:.4f} s"); os.replace(T, FULL); [x.unlink() for x in W.iterdir()]; W.rmdir(); print(f"{FULL.name}: {FULL.stat().st_size} bytes")
 def frames():
     full, at = packets(FULL), 0; assert len(full) == TOTAL, (len(full), TOTAL)
     for n in ACTS: p = packets(film(n)); same = sum(a == b for a, b in zip(p, full[at:at + len(p)])); print(f"act {n}: frames {at}-{at + len(p) - 1}, {same} of {len(p)} identical"); assert same == len(p) == ACTS[n][1]; at += len(p)
@@ -85,4 +120,4 @@ def sync():
         print(f"act {n}: " + "  ".join(f"{t:.0f}s {ms:+.2f}ms (match {q:.2f})" for t, ms, q in out))
 def loud():
     q = run("ffmpeg", "-hide_banner", "-nostats", "-i", FULL, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-").stderr.decode(); s = q[q.rindex("Summary:"):]; print(" ".join(s.split())); q = run("ffmpeg", "-hide_banner", "-nostats", "-i", FULL, "-map", "0:a:0", "-af", "astats=measure_perchannel=none", "-f", "null", "-").stderr.decode(); print([x.split("] ")[-1] for x in q.splitlines() if any(k in x for k in ("Peak level", "Peak count", "Flat factor", "Number of samples", "Number of NaNs"))])
-if __name__ == "__main__": {"format": format_, "sound": sound, "join": join, "frames": frames, "decode": decode, "seams": seams, "sync": sync, "loud": loud}[sys.argv[1]]()
+if __name__ == "__main__": {"format": format_, "sound": sound, "join": join, "patch": patch, "frames": frames, "decode": decode, "seams": seams, "sync": sync, "loud": loud}[sys.argv[1]]()

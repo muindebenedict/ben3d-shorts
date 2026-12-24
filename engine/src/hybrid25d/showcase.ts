@@ -41,6 +41,7 @@ export type Beat = {
   hud?: HudSpec[];                   // projected HTML/SVG overlays by registered kind (dial, cutaway card, rewind, ...)
   sfx?: { t: number; type: string; gain_db?: number; dur?: number }[]; // sound cues (beat seconds) -> cue JSON (scripts/ep1-export.mjs)
   play?: { t0: number; rate: number }; // footage time = t0 + rate * t (rate -3 = rewind at 3x); sfx stay in beat time
+  look2?: import("./look2/presets2").Look2; // look v2 for this shot (mood, card options ...): read only when the video passes lookV2
   dof?: { amount?: number };         // focus haze: background recedes into the band fog past the subject (no blur pass)
 };
 

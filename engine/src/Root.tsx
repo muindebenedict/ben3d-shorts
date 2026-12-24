@@ -1,5 +1,7 @@
 import { CastLineup as H25CastLineup } from "./hybrid25d/CastLineup";
 import { KitCheck } from "./hybrid25d/KitCheck";
+import type { LookV2 } from "./hybrid25d/look2/presets2";
+import { Look2Acting, Look2Legacy, Look2Shots, Look2Strip, LOOK2_COUNT, ShotGroup2 } from "./hybrid25d/look2/Look2Check";
 import { Sheet3, Scene3, SHEET_PAGES3, SCENE_COUNT3, SceneKind3 } from "./hybrid25d/Kit3Check";
 import React from "react";
 import { Composition } from "remotion";
@@ -97,5 +99,11 @@ export const Root: React.FC = () => <>
   <Composition id="LateCastLineup" component={LateCastLineup} width={1920} height={1080} fps={30} durationInFrames={1} />
   {/* Hybrid25D kit 3 check sheets (rules/HYBRID-25D-V3.md) */}
   {Array.from({ length: SHEET_PAGES3 }, (_, page) => <Composition key={page} id={`H25Sheet3-${page}`} component={Sheet3} width={2600} height={1800} fps={30} durationInFrames={1} defaultProps={{ page }} />)}
+  {/* look v2 check pictures (docs/look-v2-audit.md). lookV2 is off unless a job passes it */}
+  {(Object.keys(LOOK2_COUNT) as ShotGroup2[]).map((group) => <React.Fragment key={group}><Composition id={`Look2Shots-${group}`} component={Look2Shots} width={1920} height={1080} fps={30} durationInFrames={LOOK2_COUNT[group] * 30} defaultProps={{ group, lookV2: false as LookV2 }} /></React.Fragment>)}
+  <Composition id="Look2Strip" component={Look2Strip} width={2400} height={1900} fps={30} durationInFrames={1} />
+  <Composition id="Look2Legacy" component={Look2Legacy} width={1280} height={720} fps={30} durationInFrames={20} defaultProps={{ lookV2: false as LookV2 }} />
+  <Composition id="Look2Acting" component={Look2Acting} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ lookV2: true as LookV2 }} />
+  <Composition id="Look2Acting-9x16" component={Look2Acting} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={{ lookV2: true as LookV2 }} />
   {(Object.keys(SCENE_COUNT3) as SceneKind3[]).map((kind) => <React.Fragment key={kind}><Composition id={`H25Scene3-${kind}`} component={Scene3} width={1920} height={1080} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind }} /><Composition id={`H25Scene3-${kind}-9x16`} component={Scene3} width={1080} height={1920} fps={30} durationInFrames={SCENE_COUNT3[kind] * 30} defaultProps={{ kind, port: true }} /></React.Fragment>)}
 </>;

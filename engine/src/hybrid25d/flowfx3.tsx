@@ -30,7 +30,7 @@ export const SmearGL: React.FC<{ cam: CamTrack; t: number; dur: number; asp: num
   useEffect(() => () => tex.dispose(), [tex]); useEffect(() => () => { mat.dispose(); post.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); }, [post, mat]);
   const half = 0.5 / 30, ta = Math.max(0, t - half), tb = Math.min(dur, t + half), k = camAt(cam, t, dur), m = basis(0, k, asp), D = Math.hypot(k.look[0] - k.pos[0], k.look[1] - k.pos[1], k.look[2] - k.pos[2]) || 1, u = mat.uniforms;
   homography(m, D, basis(1, camAt(cam, ta, dur), asp), u.h0.value); homography(m, D, basis(2, camAt(cam, tb, dur), asp), u.h1.value); u.amt.value = (smearAt(cam, t) / 30) / Math.max(1e-3, tb - ta); u.src.value = tex; u.wide.value = dbs.x / 2;
-  useFrame(({ gl: r, scene, camera }) => { r.render(scene, camera); if (u.amt.value <= 0) return; r.copyFramebufferToTexture(tex); const ac = r.autoClear; r.autoClear = false; r.render(post, camera); r.autoClear = ac; }, 1);
+  useFrame(({ gl: r, scene, camera }) => { if (scene.userData.look2) scene.userData.look2(); else r.render(scene, camera); if (u.amt.value <= 0) return; r.copyFramebufferToTexture(tex); const ac = r.autoClear; r.autoClear = false; r.render(post, camera); r.autoClear = ac; }, 1);
   return null;
 };
 

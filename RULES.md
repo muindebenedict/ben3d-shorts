@@ -82,6 +82,8 @@ Checked before any still is shown. Items marked (lint) fail `node scripts/h25-la
   chair) through each later shot of the same place until it is picked up or a reset beat puts it back. The pick-up is shown on screen.
   A body sliding under desks or through a doorway needs real clearance: if the rig cannot fit, the lane moves (the aisle in front of the
   desks), it never clips through slabs or legs.
+  A big thing never changes its place between two shots without the move being shown, not even as a joke: a bath that stood on the pavement and is on the bus roof in the
+  next shot was read as a fault by the owner (24 Dec 2026).
 - **Persistent ink and consistent units:** ink already drawn stays on the page through every later writing or pen-slip keyframe, and a
   slip adds its stroke after the old ones. Every line of a notebook or diagram equation carries the same units as its inputs
   (`0.31 - 0.3 = 0.01 N` next to `push = 0.31 N`; `N`, `m/s²`, `kg` written out).

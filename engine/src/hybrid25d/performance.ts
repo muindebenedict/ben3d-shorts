@@ -59,6 +59,8 @@ export type ActorTrack = {
   pageTurns?: number[];       // kit 3 book: a page goes over at these times
   onHead?: { kind: OnHead3; t0?: number; t1?: number }[]; // kit 3: things that ride on the head
   propRot?: number; propHand?: "near" | "far"; // kit 3 props (parts/props3.ts): extra turn (rad) and which hand
+  wavePh?: number;            // background people (items.tsx): the wave stands at this phase (0..1), every phase is drawn once
+  act2?: import("./look2/acting2").Act2; // look v2: staggered pose-key timeline, runs only with lookV2.acting
   breathe?: boolean;          // v2: idle chest breathing (quantized, ~3 redraws/s). Default: on for stand/seated in style v2
 };
 export type ResolveOpts = { scale?: number; hipY?: number; leg?: number; ank?: number; cam?: [number, number]; acting?: boolean /* set by fluid3.ts: eyes jump instead of glide, hands take turns, steps differ (acting3.ts) */ }; // cast build (ank = ankle height above the sole, shoeH * 0.62 in the rig) + camera (x, z) for planted feet
@@ -199,6 +201,8 @@ const ARMS_FRONT: Partial<Record<ArmPreset, [ArmPose, ArmPose]>> = { ...ARMS_FRO
 };
 const armsOf = (p: ArmPreset, front: boolean) => (STYLE.hands && (front ? NATURAL_FRONT : NATURAL_SIDE)[p]) || (front && ARMS_FRONT[p]) || ARMS[p];
 export const armPoseOf = (p: ArmPreset, front = false): [ArmPose, ArmPose] => armsOf(p, front);
+/** a raised hand that really waves (natural hands): the forearm sweeps, the wrist lags it, and the whole swing lies far enough out that the fingers never touch the cheek. e = 0..1 how far it is raised */
+export const waveHand = (a: ArmPose, t: number, e: number): ArmPose => { const w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06)); return { ...a, hand: [a.hand[0] + (0.032 + 0.032 * w) * e, a.hand[1] + 0.012 * Math.abs(w) * e], rot: (a.rot ?? 0) + 0.4 * wl * e }; };
 const DRIBBLE_HAND: ArmPose = { hand: [0.2, -0.13], shape: "open_talk", rot: -1.45 }; // palm pushing down on top of the ball
 const lerpArm = (a: ArmPose, b: ArmPose, u: number, e?: EaseName): ArmPose => ({ hand: arc2(a.hand, b.hand, u, 0.22, (x) => easeBy(e, x)), shape: u < 0.5 ? a.shape : b.shape, rot: lerp(a.rot ?? 0, b.rot ?? 0, easeBy(e, u)), soft: lerp(a.soft ?? 0, b.soft ?? 0, u), elbowDown: (u < 0.5 ? a : b).elbowDown, flat: (u < 0.5 ? a : b).flat, aim: a.aim !== undefined && b.aim !== undefined ? lerp(a.aim, b.aim, easeBy(e, u)) : (u < 0.5 ? a : b).aim, cradle: lerp(a.cradle ?? 0, b.cradle ?? 0, easeBy(e, u)) || undefined, elbowFwd: (u < 0.5 ? a : b).elbowFwd, over: (u < 0.5 ? a : b).over });
 
@@ -331,9 +335,11 @@ export function resolveActor(tr: ActorTrack, t: number, o: ResolveOpts = {}): Ac
     legNear = mix(g.legNear, legNear); legFar = mix(g.legFar, legFar); hipDrop = lerp(g.hipDrop, 0, e); lean = lerp(g.run ? 0.244 : 0.035, 0, e);
   } else if (lastMoveT >= 0) stopS = t - lastMoveT;
   // living holds: lively wave, wrist-turning tool work
-  if (armsNow === "wave") { // forearm sweeps, the wrist lags it (overlapping action), fades in with the raise: never a frozen hand
+  if (armsNow === "wave" && armsOf("wave", front)[1].shape === "wave") af = waveHand(af, tr.wavePh !== undefined ? tr.wavePh / 2.2 : t, smooth(u * 1.4)); // natural hands wave with the far hand: that one moves, the other one hangs still
+  else if (armsNow === "wave") { // forearm sweeps, the wrist lags it (overlapping action), fades in with the raise: never a frozen hand
     const e = smooth(u * 1.4), w = Math.sin(2 * Math.PI * 2.2 * t), wl = Math.sin(2 * Math.PI * 2.2 * (t - 0.06));
     an = { ...an, hand: [an.hand[0] + 0.035 * w * e, an.hand[1] + 0.012 * Math.abs(w) * e], rot: (an.rot ?? 0) + 0.45 * wl * e }; }
+  if (armsNow === "hold_wave") { const e = smooth(u * 1.4), w = Math.sin(2 * Math.PI * 1.9 * t), wl = Math.sin(2 * Math.PI * 1.9 * (t - 0.07)); af = { ...af, hand: [af.hand[0] + 0.03 * w * e, af.hand[1] + 0.01 * Math.abs(w) * e], rot: (af.rot ?? 0) + 0.4 * wl * e }; } // the same living wave with the far hand
   const pourOn = tr.pour && t >= tr.pour[0] && t < tr.pour[1], pourW = pourOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.pour![0])) * smooth((t - tr.pour![0]) / 0.3) * smooth((tr.pour![1] - t) / 0.3) : 0;
   if (pourOn) an = { ...an, hand: [an.hand[0] + 0.006 * pourW, an.hand[1] - 0.008 * Math.abs(pourW)], rot: (an.rot ?? 0) + 0.12 * pourW };
   const wristOn = tr.wrist && t >= tr.wrist[0] && t < tr.wrist[1], wristW = wristOn ? Math.sin(2 * Math.PI * 1.1 * (t - tr.wrist![0])) * smooth((t - tr.wrist![0]) / 0.25) : 0; // slow ratchet turn

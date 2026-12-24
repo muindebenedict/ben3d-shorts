@@ -17,7 +17,7 @@ const wrap = (cv: HTMLCanvasElement, srgb: boolean, repeat: boolean) => { const 
 export const tex = (key: string, w: number, h: number, draw: (c: C2, b: C2, W: number, H: number) => void, o: { repeat?: boolean; bump?: boolean } = {}): Tex => {
   const hit = TEX.get(key); if (hit) return hit; const a = canvas(w, h), q = canvas(o.bump === false ? 1 : w, o.bump === false ? 1 : h), ca = a.getContext("2d")!, cb = q.getContext("2d")!;
   cb.fillStyle = "#000"; cb.fillRect(0, 0, q.width, q.height); draw(ca, cb, w, h);
-  const t: Tex = { map: wrap(a, true, o.repeat ?? true), bump: o.bump === false ? undefined : wrap(q, false, o.repeat ?? true) }; TEX.set(key, t); return t; };
+  const t: Tex = { map: wrap(a, true, o.repeat ?? true), bump: o.bump === false ? undefined : wrap(q, false, o.repeat ?? true) }; t.map.name = key; TEX.set(key, t); return t; };
 const grey = (v: number) => { const x = Math.round(Math.max(0, Math.min(1, v)) * 255); return `rgb(${x},${x},${x})`; };
 const specks = (c: C2, W: number, H: number, n: number, r: () => number, cols: string[], s0: number, s1: number) => { for (let i = 0; i < n; i++) { c.fillStyle = cols[Math.floor(r() * cols.length)]; const s = s0 + r() * (s1 - s0); c.fillRect(r() * W, r() * H, s, s * (0.6 + r() * 0.8)); } };
 const cloudy = (c: C2, W: number, H: number, n: number, r: () => number, cols: string[], R0 = 40, R1 = 150) => { for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, R = R0 + r() * (R1 - R0), col = cols[Math.floor(r() * cols.length)];
