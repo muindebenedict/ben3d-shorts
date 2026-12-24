@@ -3,7 +3,7 @@
 // anticipation 3-4 f, the action 2-4 f, overshoot, a clear HOLD, then a soft return. Fast in, long hold, slow out.
 import type { Pose2D, ArmPose, LegPose } from "./rig2d";
 import type { ActorTrack, ActorState, ResolveOpts, ArmPreset } from "./performance";
-import { pathAt, armPoseOf } from "./performance";
+import { pathAt, armPoseOf, waveHand } from "./performance";
 import { clamp01, lerp, smooth, easeOutBack, easeInOutCubic, frac, hash, F } from "./motion";
 import { EXPR, face } from "./face2d";
 import type { FaceFx } from "./face3";
@@ -74,7 +74,7 @@ type Cx = { p: Pose2D; s: ActorState; q: number; d: number; k: number; dir: 1 | 
 const fr = (x: number) => x * 30; // seconds -> frames
 /** weight: in over a frames, hold, out over b frames (keep = never out) */
 const win = (c: Cx, a: number, b: number) => smooth(c.f / Math.max(1, a)) * (c.keep ? 1 : smooth((fr(c.d) - c.f) / Math.max(1, b)));
-const arms = (c: Cx, preset: ArmPreset, w: number) => { if (w <= 0) return; const [n, f] = armPoseOf(c.a.arms ?? preset, c.p.view === "front"), m = (a: ArmPose, b: ArmPose): ArmPose => ({ ...(w < 0.5 ? a : b), hand: [lerp(a.hand[0], b.hand[0], w), lerp(a.hand[1], b.hand[1], w) + 0.02 * Math.sin(Math.PI * w)], rot: lerp(a.rot ?? 0, b.rot ?? 0, w), soft: lerp(a.soft ?? 0, b.soft ?? 0, w) }); c.p.armNear = m(c.p.armNear, n); c.p.armFar = m(c.p.armFar, f); };
+const arms = (c: Cx, preset: ArmPreset, w: number) => { if (w <= 0) return; const [n, f] = armPoseOf(c.a.arms ?? preset, c.p.view === "front"), m = (a: ArmPose, b: ArmPose): ArmPose => ({ ...(w < 0.5 ? a : b), hand: [lerp(a.hand[0], b.hand[0], w), lerp(a.hand[1], b.hand[1], w) + 0.02 * Math.sin(Math.PI * w)], rot: lerp(a.rot ?? 0, b.rot ?? 0, w), soft: lerp(a.soft ?? 0, b.soft ?? 0, w) }); c.p.armNear = m(c.p.armNear, n); c.p.armFar = m(c.p.armFar, f); if ((c.a.arms ?? preset) === "wave" && STYLE.hands) { if (f.shape === "wave") c.p.armFar = waveHand(c.p.armFar, c.f / 30, clamp01(w)); else if (n.shape === "wave") c.p.armNear = waveHand(c.p.armNear, c.f / 30, clamp01(w)); } };
 const nud = (c: Cx, nx: number, ny: number, fx = 0, fy = 0) => { c.p.armNear = { ...c.p.armNear, hand: [c.p.armNear.hand[0] + nx, c.p.armNear.hand[1] + ny] }; c.p.armFar = { ...c.p.armFar, hand: [c.p.armFar.hand[0] + fx, c.p.armFar.hand[1] + fy] }; };
 const legs = (c: Cx, n: LegPose, f: LegPose, w: number) => { const m = (a: LegPose, b: LegPose): LegPose => ({ ...a, foot: [lerp(a.foot[0], b.foot[0], w), lerp(a.foot[1], b.foot[1], w)], pitch: lerp(a.pitch ?? 0, b.pitch ?? 0, w) }); c.p.legNear = m(c.p.legNear, n); c.p.legFar = m(c.p.legFar, f); };
 /** a new footing for an act: the feet step out between frames i0 and i1, stay planted, and step back one after the other (far foot first) in the last o frames. Use it, not legs(), when the soles are on the ground */

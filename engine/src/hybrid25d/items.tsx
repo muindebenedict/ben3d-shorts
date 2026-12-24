@@ -101,10 +101,11 @@ const silTex = (s: Sil, ph: number, col: string) => {
 // coloured crowd people (characters.ts presets): every person + pose + phase is drawn ONCE into a texture, then it is one quad
 // and one floor shadow per frame. it: list (CrowdEntry[]), q (texture scale), soft (blur in canvas px, default for the list),
 // haze (0..1 air colour over far people), order. Entry: soft, shadow (0 = none, e.g. seated), v (which arms / face variant).
+const WAVE_N = 10, waving = (e: CrowdEntry) => { const V = CROWD_POSES[e.pose].vars; return !!STYLE.hands && V[(e.v ?? 0) % V.length].arms === "wave"; }; // a background person who greets: ten drawings of one wave
 const crowdTex = (e: CrowdEntry, ph: number, flip: boolean, blink: boolean, q: number, soft: number, haze: number) => {
   const def = castOf(e.who), { h } = canvasOf(def), P = CROWD_POSES[e.pose], v = P.vars[(e.v ?? 0) % P.vars.length], mode = P.mode ?? "stand";
   return canvasTex(`${INK}${STYLE.polish ?? 0}who${e.who}|${e.pose}|${(e.v ?? 0) % P.vars.length}|${ph}|${flip ? 1 : 0}${blink ? 1 : 0}|${q}|${soft}|${haze}`, CANVAS_W * q, h * q, (out) => {
-    const go = mode === "run" ? 3 : 1.35, tr: ActorTrack = { id: e.who, mode, breathe: false, calm: true, back: P.back, prop: v.prop, blinks: blink ? [0.9333] : [], path: mode === "stand" ? [{ t: 0, p: [0, 0, 0] }] : [{ t: 0, p: [0, 0, 0] }, { t: 9, p: [go * (flip ? -9 : 9), 0, 0] }],
+    const go = mode === "run" ? 3 : 1.35, tr: ActorTrack = { id: e.who, mode, breathe: false, calm: true, back: P.back, prop: v.prop, ...(waving(e) ? { wavePh: ph / WAVE_N } : {}), blinks: blink ? [0.9333] : [], path: mode === "stand" ? [{ t: 0, p: [0, 0, 0] }] : [{ t: 0, p: [0, 0, 0] }, { t: 9, p: [go * (flip ? -9 : 9), 0, 0] }],
       keys: [{ t: 0, view: v.view ?? "three_quarter", facing: flip ? -1 : 1, expr: v.expr, arms: v.arms, stance: P.stance, look: v.look, tilt: v.tilt }] };
     const st = resolveActor(tr, 1 + (mode === "stand" ? 0 : (ph * STRIDE_F[mode]) / 30 / P.frames), { scale: def.scale, hipY: def.P.hipY, leg: def.P.thigh + def.P.shin });
     const cv = document.createElement("canvas"); cv.width = out.canvas.width; cv.height = out.canvas.height; const c = cv.getContext("2d")!; c.scale(q, q); drawCharacter(c, def.canvasW ? { ...def, canvasW: undefined } : def, st.pose);
@@ -112,7 +113,7 @@ const crowdTex = (e: CrowdEntry, ph: number, flip: boolean, blink: boolean, q: n
 };
 const Person: React.FC<{ e: CrowdEntry; i: number; it: ItemProps["it"]; t: number; shadow: number; tint: string }> = ({ e, i, it, t, shadow, tint }) => {
   const def = castOf(e.who), pl = planeOf(def), P = CROWD_POSES[e.pose], p = pathAt(e.path, t), b = pathAt(e.path, t + 0.05), mov = Math.hypot(b[0] - p[0], b[2] - p[2]) > 1e-3, seed = hash(i * 3.7 + (e.v ?? 0) * 1.3), sh = (e.shadow ?? (P.stance === "sit_edge" ? 0 : 1)) * shadow, k = def.scale;
-  const ph = P.frames > 1 ? Math.floor(Math.max(0, t) * (30 / STRIDE_F[P.mode === "run" ? "run" : "walk"]) * P.frames + i * 2.3) % P.frames : 0, blink = P.frames === 1 && !P.back && (t + seed * 3.1) % 3.1 < 0.12, hop = P.hop ? P.hop * Math.abs(Math.sin(t * (P.hop > 0.02 ? 9 : 5) * (0.85 + 0.3 * seed) + i * 1.9)) : 0;
+  const ph = P.frames > 1 ? Math.floor(Math.max(0, t) * (30 / STRIDE_F[P.mode === "run" ? "run" : "walk"]) * P.frames + i * 2.3) % P.frames : waving(e) ? Math.floor((Math.max(0, t) * 2.2 + seed) * WAVE_N) % WAVE_N : 0, blink = P.frames === 1 && !P.back && (t + seed * 3.1) % 3.1 < 0.12, hop = P.hop ? P.hop * Math.abs(Math.sin(t * (P.hop > 0.02 ? 9 : 5) * (0.85 + 0.3 * seed) + i * 1.9)) : 0;
   const tex = crowdTex(e, ph, mov ? b[0] < p[0] : !!e.flip, blink, it.q ?? 0.6, e.soft ?? it.soft ?? 0, it.haze ?? 0);
   return <>{sh > 0 ? <><Shadow p={[p[0] + 0.14, p[1], p[2] - 0.02]} w={1.05 * k} d={0.34 * k} o={sh * 1.0} /><Shadow p={[p[0] + 0.02, p[1] + 0.002, p[2]]} w={0.62 * k} d={0.2 * k} o={sh * 1.9} /></> : null}
     <Billboard tex={tex} p={[p[0], p[1] + hop, p[2]]} w={pl.W} h={pl.H} dy={-pl.footV * pl.H} tint={tint} order={it.order ?? 8} /></>;
