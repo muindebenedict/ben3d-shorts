@@ -30,7 +30,7 @@ Everything new sits behind `lookV2` (default `false`). This file says what alrea
 | Pose-key timeline with a duration and a bounce per face part, 2-frame head delay, scream jitter, talk cycle without words | `look2/acting2.ts` |
 | Directional cut-out edge, cool head rim, satin torso, hair cel shadow, bolder strokes when small, reaching-hand growth | `look2/card2.ts` + small hooks in `rig2d.ts` |
 | Face on a flattened ellipsoid, morph rules between eye and mouth kinds | `look2/face2.ts` |
-| Walk with feet fixed in the world and reprojected on the card; sun-stretched capsule shadow | `look2/ground2.ts` |
+| Walk with feet fixed in the world and reprojected on the card; sun-stretched capsule shadow (built, then switched off: see section 5) | `look2/ground2.ts` |
 | World shader: GGX, sky reflection, rim sheen, 8 lamps, fine detail that fades before 1 px, contact-hardening shadows, capped fog | `look2/world2.ts` |
 | Depth ink, SSAO, bloom, ACES on the world only, shadow lift, supersampling | `look2/post2.tsx` |
 | Paired world + face moods | `look2/presets2.ts` |
@@ -85,6 +85,7 @@ Everything new sits behind `lookV2` (default `false`). This file says what alrea
 | `textures/asphalt-02/` | CC0. Measured: mean linear albedo 0.105 / 0.103 / 0.092, spread 23 %, roughness 0.77 | strength of the tarmac grain, roughness of roads |
 
 ## 5. Interpretations
+- **Shadows stay those of the original look** (the user's decision, 24 Dec 2026, after seeing the capsule: "just dark dots"). With look v2 on, the ground shadow is the drawn silhouette of the figure, at the same place and in the same direction. A named mood keeps the sun direction of the shot and never makes a shadow darker (`sun: "mood"` asks for the sun of the mood). `"full"` does not switch soft shadows on. `card.ground: "capsule"` and `softShadows` exist only on request.
 - **Cut-out edge:** the offset `(0.9 cos a, 0.44 + 0.56 sin a)` is used at its own length. Scaled to length 1 it would be as thick on top as below, which is the opposite of "biased downward".
 - **Units:** the brief's head units are read as a head radius of 100, so `z <= 14` is 0.14 of the radius. `pxPerUnit` = height of a figure on a 1080-line picture / 425 px.
 - **CastSheet** is a file (`hybrid25d/CastSheet.tsx`), not a composition; its sheets `H25CastTurnaround` and `H25CastLineup` are in the regression, and the figures inside a real scene are in `Look2Shots-cast`.

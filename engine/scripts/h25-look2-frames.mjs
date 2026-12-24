@@ -6,7 +6,7 @@ import { bundle } from "@remotion/bundler";
 import { renderFrames, renderStill, selectComposition } from "@remotion/renderer";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const eng = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), [outArg, nArg] = process.argv.slice(2), out = path.resolve(outArg), n = Math.max(2, Number(nArg) || 4), gl = "swangle", wait = 600000, scale = 0.5;
-const PLAIN = { world: false, ink: 0, bloom: 0, aces: 0, lift: 0, lamps: [] };
+const PLAIN = { world: false, ink: 0, bloom: 0, aces: 0, lift: 0, lamps: [], acting: false }; // acting off: the figure stands as in the old look, so its shadow can be compared
 // [name, composition, first frame, lookV2, shadow test too]
 const CASES = [["figure_day", "Look2Acting", 0, true, true], ["taxi_day", "H25Scene3-story-9x16", 30, true, true], ["police_night", "H25Scene3-story-9x16", 0, true, true], ["ward", "H25Scene3-story-9x16", 120, true, true], ["figure_ssao_soft", "Look2Acting", 0, { ssao: true, softShadows: true }, false], ["old_look", "Look2Acting", 0, false, false]];
 fs.mkdirSync(out, { recursive: true }); const t0 = Date.now(), log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${m}`);
