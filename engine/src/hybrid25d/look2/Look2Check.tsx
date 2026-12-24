@@ -49,6 +49,7 @@ const CAST: Shot[] = [
   { id: "wide", ...day, cam: still({ pos: V(0, 2.6, 17), look: V(0, 1.7, 0), fov: 38 }), actors: five("three_quarter") },
   { id: "reach", ...day, look2: { card: { reach: true } }, cam: still({ pos: V(0.55, 1.12, 2.9), look: V(0.2, 0.95, 0), fov: 38 }), actors: [one("you", 0, { view: "three_quarter", facing: 1, expr: "delighted", arms: "offer" }, { act2: { keys: [{ t: 0.1, dur: 0.3, grow: 0.45, toward: 0.42 }] } })] },
   { id: "walk", ...day, look2: { feet: true }, cam: still({ pos: V(0, 0.9, 5.2), look: V(0, 0.75, 0), fov: 34 }), actors: [act("you", V(0), { view: "side_profile", facing: 1, expr: "content" }, { mode: "walk", path: [{ t: 0, p: V(-0.9) }, { t: 1, p: V(0.4) }] }), act("mother", V(0), { view: "side_profile", facing: 1, expr: "calm" }, { mode: "walk", path: [{ t: 0, p: V(-2.4, 0, -0.5) }, { t: 1, p: V(-1.2, 0, -0.5) }] })] },
+  { id: "options", ...day, look2: { card: ALL_CARD }, cam: still({ pos: V(0.4, 1.15, 4.6), look: V(0, 0.92, 0), fov: 34 }), actors: five("three_quarter").slice(0, 4).map((a, i) => ({ ...a, path: [{ t: 0, p: V((i - 1.5) * 0.95) }] })) },
 ];
 /** every vehicle of the kit from the front quarter: windshield, side glass, lamps, paint, stickers */
 const vehicles = (night: boolean): Shot[] => VGROUP.map((g) => { const S = g.length > 1 ? 2.0 : 0, L = Math.max(...g.map((v) => K.VEHICLES3[v].L)), H = Math.max(1.5, ...g.map((v) => K.VEHICLES3[v].H)), R = g.map((v, i) => ride(v, (i - (g.length - 1) / 2) * S, 2.2, 0, i)), D = g.length > 1 ? 7.6 : L * 0.72 + H * 0.9 + 1.6;
@@ -59,14 +60,14 @@ const mood = (m: Mood2Id, set = "street3", more: Partial<Shot> = {}): Shot => ({
 const MOOD: Shot[] = [mood("cityDay"), mood("golden"), mood("street", "street3_night"), mood("roomNight", "living3_night"), mood("roomNight", "den3_night"), mood("foggy"), mood("silhouette"), mood("silhouette", "forest3")];
 const GROUPS = { cast: CAST, vday: vehicles(false), vnight: vehicles(true), moods: MOOD } as const;
 export type ShotGroup2 = keyof typeof GROUPS;
-export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 6, vday: 16, vnight: 16, moods: 8 };
+export const LOOK2_COUNT: Record<ShotGroup2, number> = { cast: 7, vday: 16, vnight: 16, moods: 8 };
 for (const g of Object.keys(GROUPS) as ShotGroup2[]) if (GROUPS[g].length !== LOOK2_COUNT[g]) throw new Error(`LOOK2_COUNT.${g} should be ${GROUPS[g].length}`);
 export const Look2Shots: React.FC<{ group: ShotGroup2; lookV2?: LookV2 }> = ({ group, lookV2 }) => { const [B] = useState(() => chain(GROUPS[group] as Shot[])); return useInter() ? <Hybrid25DStage beats={B} cast={castPresets} style="v2" shadowMode="crisp" polish lookV2={lookV2} /> : null; };
 
 // ---------- 3 s of staggered acting under one flight of the camera ----------
 const L0 = 0.55, L1 = 1.55; // looks to the side, then finds out
 const ACT: Beat[] = [{ id: "stagger", from: 0, dur: 90, ...day, cam: flight2([{ t: 0, pos: V(0.1, 1.16, 3.1), look: V(0.05, 1.02, 0), fov: 34 }, { t: 1.9, move: 0.6, ease: "smoother", pos: V(0.16, 1.17, 2.2), look: V(0.04, 1.1, 0), fov: 33, creep: 0.05 }], 3), cam9: flight2([{ t: 0, pos: V(0.1, 1.1, 4.2), look: V(0.0, 0.95, 0), fov: 34 }, { t: 1.9, move: 0.6, ease: "smoother", pos: V(0.16, 1.17, 2.9), look: V(0.02, 1.05, 0), fov: 33, creep: 0.05 }], 3),
-  actors: [{ ...act("you", V(0), { view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed" }), breathe: false, act2: { idle: 0.7, keys: [{ t: 0.05, dur: 0.1, yaw: 0.35, gaze: [0.1, 0], expr: "calm" }, { t: L0, dur: 0.32, gaze: [-0.85, 0.05], yaw: -0.45, ease: "snap" }, { t: L1, dur: 0.3, gaze: [0.6, -0.15], yaw: 0.5, expr: "startled", brows: [{ h: 0.075, tilt: 0.1, arch: 0.05 }, { h: 0.075, tilt: 0.1, arch: 0.05 }], ease: "snap", settle: 0.12, lean: -0.05 }, { t: 2.35, dur: 0.35, expr: "amused", gaze: [0.2, 0], tilt: 0.07, lean: 0, settle: 0.09 }], blinks: [L0 + 0.03, L1 - 0.02, 2.3], pop: [{ t: L1, k: 1 }] } }] }];
+  actors: [{ ...act("you", V(0), { view: "three_quarter", facing: 1, expr: "calm", arms: "relaxed" }), breathe: false, act2: { idle: 0.7, keys: [{ t: 0.05, dur: 0.1, yaw: 0.35, gaze: [0.1, 0], expr: "calm" }, { t: L0, dur: 0.32, gaze: [-0.85, 0.05], yaw: -0.45, ease: "snap" }, { t: L1, dur: 0.3, gaze: [0.6, -0.15], yaw: 0.5, ease: "snap" }, { t: L1 + 0.17, dur: 0.24, expr: "startled", brows: [{ h: 0.07, tilt: 0.12, arch: 0.4 }, { h: 0.07, tilt: 0.12, arch: 0.4 }], ease: "snap", settle: 0.16, lean: -0.05 }, { t: 2.35, dur: 0.35, expr: "amused", gaze: [0.2, 0], tilt: 0.07, lean: 0, settle: 0.09 }], blinks: [L0 + 0.1, L1 + 0.1, 2.36], pop: [{ t: L1 + 0.17, k: 1 }] } }] }];
 export const Look2Acting: React.FC<Pick<StageProps, "lookV2">> = ({ lookV2 = true }) => (useInter() ? <Hybrid25DStage beats={ACT} cast={castPresets} style="v2" shadowMode="crisp" polish lookV2={lookV2} /> : null);
 
 // ---------- flat A/B strip ----------

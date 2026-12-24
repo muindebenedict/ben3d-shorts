@@ -5,7 +5,7 @@
 import path from "node:path";
 const [kind, out, shard = "0", of = "1", only = ""] = process.argv.slice(2), dir = path.resolve(out), want = only ? only.split(",") : null, ok = (g) => !want || want.includes(g), pad = (n) => String(n).padStart(2, "0"), J = [];
 const VEH = ["hatch", "sedan", "suv", "taxi", "police", "van", "ambulance", "pickup", "truck", "dump", "fire", "bus", "school_bus", "metro", "two_wheels", "small"];
-const NAMES = { cast: ["front", "turned", "close", "wide", "reach", "walk"], vday: VEH, vnight: VEH, moods: ["cityDay", "golden", "street", "roomNight_living", "roomNight_den", "foggy", "silhouette", "silhouette_forest"] };
+const NAMES = { cast: ["front", "turned", "close", "wide", "reach", "walk", "card_options"], vday: VEH, vnight: VEH, moods: ["cityDay", "golden", "street", "roomNight_living", "roomNight_den", "foggy", "silhouette", "silhouette_forest"] };
 const LEGACY = ["glb_sedan", "race_car", "sedan", "truck_flatbed", "truck_box"];
 // [name, composition, frame]
 const ROOMS = [["taxi_cabin", "H25Scene3-sets", "taxi_cabin3"], ["family_cabin", "H25Scene3-sets", "family_cabin3"], ["beater_cabin", "H25Scene3-sets", "beater_cabin3"], ["rideshare_cabin", "H25Scene3-sets", "rideshare_cabin3"], ["bus_inside", "H25Scene3-sets", "bus3"], ["metro_inside", "H25Scene3-sets", "metro3"], ["bedroom", "FrictionAct1", 2200], ["hallway", "FrictionAct1", 3060], ["garage", "Hybrid25D16x9", 400], ["gym_a", "FrictionAct1", 110], ["gym_fair", "FrictionAct3", 1540], ["kid_room", "LateAct1", 2620], ["class", "LateAct1", 730], ["kitchen", "LateAct2", 200], ["den_night", "LateAct4", 185], ["sofa_flat", "LateAct3", 90]];

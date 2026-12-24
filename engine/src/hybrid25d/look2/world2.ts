@@ -11,11 +11,11 @@ export const MAX_LAMPS = 8;
 export const W2 = {
   l2Gloss: { value: 1 }, l2Env: { value: 0.5 }, l2Rim: { value: 0.1 }, l2Sky: { value: new THREE.Color("#BFE2F7") }, l2Gnd: { value: new THREE.Color("#B9A184") }, l2RimCol: { value: new THREE.Color("#FFFFFF") },
   l2LampN: { value: 0 }, l2LampP: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector4()) }, l2LampC: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Color(0, 0, 0)) },
-  l2Fog: { value: new THREE.Vector2(0.9, 30) }, l2Grain: { value: 1 }, l2Box: { value: new THREE.Vector3(26, 65, 0.03) } /* shadow map: width (m), depth range (m), tan of half the sun's size */ };
+  l2Fog: { value: new THREE.Vector3(0.9, 30, 20) } /* ceiling, length, start (m) */, l2Grain: { value: 1 }, l2Box: { value: new THREE.Vector3(26, 65, 0.03) } /* shadow map: width (m), depth range (m), tan of half the sun's size */ };
 
 const PARS_V = `varying vec3 l2W;\n`;
 const PARS_F = `
-varying vec3 l2W; uniform float l2Gloss, l2Env, l2Rim, l2Grain; uniform vec3 l2Sky, l2Gnd, l2RimCol; uniform int l2LampN; uniform vec4 l2LampP[${MAX_LAMPS}]; uniform vec3 l2LampC[${MAX_LAMPS}]; uniform vec2 l2Fog; uniform vec3 l2Box;
+varying vec3 l2W; uniform float l2Gloss, l2Env, l2Rim, l2Grain; uniform vec3 l2Sky, l2Gnd, l2RimCol; uniform int l2LampN; uniform vec4 l2LampP[${MAX_LAMPS}]; uniform vec3 l2LampC[${MAX_LAMPS}]; uniform vec3 l2Fog; uniform vec3 l2Box;
 uniform float l2Rough; uniform float l2F0;
 float l2h(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float l2n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(l2h(i), l2h(i + vec2(1, 0)), f.x), mix(l2h(i + vec2(0, 1)), l2h(i + vec2(1, 1)), f.x), f.y); }
@@ -42,7 +42,7 @@ const LIGHT = `
   { vec3 R = inverseTransformDirection(reflect(-V, N), viewMatrix); float smoothK = 1.0 - l2Rough; l2s += mix(l2Gnd, l2Sky, smoothstep(-0.25, 0.4, R.y)) * (l2F0 + 0.3 * smoothK * fr) * smoothK * l2Env; }
   float up = 0.5 + 0.5 * wN.y; l2s += l2RimCol * alb * pow(1.0 - nv, 3.0) * l2Rim * mix(0.4, 1.0, up) * (1.0 - 0.85 * abs(wN.y));                         // sheen: walls and round things, not the far floor
   for (int i = 0; i < ${MAX_LAMPS}; i++) { if (i >= l2LampN) break; vec3 d3 = l2LampP[i].xyz - l2W; float d = length(d3), w = clamp(1.0 - pow(d / l2LampP[i].w, 4.0), 0.0, 1.0); if (w <= 0.0) continue;
-    vec3 L = normalize((viewMatrix * vec4(d3, 0.0)).xyz); float nl = clamp(dot(N, L) * 0.85 + 0.15, 0.0, 1.0); vec3 C = l2LampC[i] * w * w * pow(max(d, 0.05), -1.8); C = C / (1.0 + 0.12 * max(C.r, max(C.g, C.b)));   // right next to the bulb it bends over instead of burning out
+    vec3 L = normalize((viewMatrix * vec4(d3, 0.0)).xyz); float nl = clamp(dot(N, L) * 0.85 + 0.15, 0.0, 1.0); vec3 C = l2LampC[i] * w * w * pow(max(d, 0.05), -1.8); C = C / (1.0 + 0.3 * max(C.r, max(C.g, C.b)));   // right next to the bulb it bends over instead of burning out
     reflectedLight.directDiffuse += C * nl * alb * RECIPROCAL_PI; vec3 H = normalize(L + V); l2s += C * nl * min(4.0, l2ggx(max(nl, 0.02), nv, clamp(dot(N, H), 0.0, 1.0), max(0.3, l2Rough))) * l2F0 * l2Gloss; }
   reflectedLight.directDiffuse += l2s; }`;
 const GRAIN = `
@@ -62,7 +62,7 @@ export const worldMat = (src: THREE.Material, o: W2Kind = {}): THREE.Material =>
     const own = { l2Rough: { value: rough }, l2F0: { value: f0 } };
     m.onBeforeCompile = (s, r) => { src.onBeforeCompile(s, r); Object.assign(s.uniforms, W2, own); s.vertexShader = PARS_V + s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n { vec4 q = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n q = instanceMatrix * q;\n #endif\n l2W = (modelMatrix * q).xyz; }`);
       let f = s.fragmentShader.replace("#include <bumpmap_pars_fragment>", THREE.ShaderChunk.bumpmap_pars_fragment.replace("return vec2( dBx, dBy );", "return vec2( dBx, dBy ) * l2keep( vBumpMapUv * 48.0 );")) // seams and pores fade before they flicker
-        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${LIGHT}`).replace("#include <fog_fragment>", `#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, l2Fog.x * (1.0 - exp(-max(vFogDepth - fogNear, 0.0) / l2Fog.y)));\n#endif`);
+        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${LIGHT}`).replace("#include <fog_fragment>", `#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, l2Fog.x * (1.0 - exp(-max(vFogDepth - l2Fog.z, 0.0) / l2Fog.y)));\n#endif`);
       if (tar) f = f.replace("#include <map_fragment>", `#include <map_fragment>\n${GRAIN}`); if (leaf) f = f.replace("#include <opaque_fragment>", "#include <opaque_fragment>\n gl_FragColor.a = 0.5; // no ink round leaves and nets");
       if (o.soft) f = f.replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>\n#ifdef USE_SHADOWMAP\n${SOFT}\n#endif`).replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace("getShadow( directionalShadowMap", "l2Shadow( directionalShadowMap"));
       s.fragmentShader = f.replace("#include <common>", `#include <common>\n${PARS_F}`); };

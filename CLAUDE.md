@@ -16,6 +16,12 @@ pixel-identical, never render on the laptop (stills: push a tag `kit-h25-*` or `
   never a bare voice with sharp effects over dead silence. V3 section 6b.
 - **Camera:** calm inside a scene (`live3`), one fluid move (`flow3`, default `glide`) only where the SCENE changes, in the pause after a sentence, never while somebody talks; story pace, never rushed; `h25-camera-check.mjs --say` must pass. V3 section 7b.
 - **Movement:** `fluid` on; `h25-acting-check.mjs`, `h25-feet-check.mjs` and `h25-fluid-check.mjs` must pass. V3 section 5. People in cars: `h25-seat-check.mjs` (both hands on the wheel, hips on the seat, hollow car), V3 section 9.
+- **Look v2 (PREVIEW, opt-in, OFF by default; `docs/look-v2-audit.md`):** `lookV2` on `<Hybrid25DStage>` (or on any film comp that passes its props). Never switch it on for an existing episode, never make it the default without the user's go-ahead.
+  - `false` (default) = drawn exactly as before. `true` = new light on the world, thin depth ink, glow, film curve, capsule ground shadows; the figures themselves are drawn as before. `"full"` = also `ssao`, `ssaa`, `softShadows` (slow: read the benchmark in the audit first). An object sets single parts: `world, ink (0 = off), bloom, aces, sat, lift, vignette, ssao, ssaa, softShadows, lamps, acting, feet, mood, card, cards`.
+  - One shot: `look2: { mood: "cityDay" | "golden" | "street" | "roomNight" | "foggy" | "silhouette", ... }` on the beat; it is read only when the video passes `lookV2`.
+  - Figure options, all off for everybody including "You": `card: { edge, hairEdge, wall, rim, satin, hairShadow, lod, reach, face: "ellipsoid" }`; one person only: `cards: { id: {...} }`.
+  - Acting: `act2: { keys, blinks, pop, dart, talk, scream, shake, idle }` on an actor (eyes first, head 2 frames later, brows overshoot). Camera with several stops: `flight2([...])` in `look2/flight2.ts`.
+  - Pictures and numbers: push a tag `look2-h25-only-<groups>-<name>` or `look2-h25-full-<name>` (OLD | NEW pairs, pixel regression, checks, benchmark, 3 s clip).
 **"Study / learn from this channel"** = follow `docs/studies/README.md` step by step (last study: `docs/studies/toi-2026-12.md`), then grow kit 3 with only what is new.
 
 ## 1. Every new chat: bootstrap first, no questions

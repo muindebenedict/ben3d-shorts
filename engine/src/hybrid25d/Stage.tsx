@@ -34,7 +34,7 @@ import { STYLE, setH25Style, H25Style } from "./style";
 import { GroundShade, COURT_OCCLUDERS } from "./shade";
 import { EXTRA_SETS, ITEMS, HUD } from "./registry";
 import type { LookV2, Look2On, Mood2Def } from "./look2/presets2";
-import { cardOf, inShade, lookOf, moodOf } from "./look2/presets2";
+import { cardOf, inShade, lookOf, moodOf, fogLenOf } from "./look2/presets2";
 import { LookPost } from "./look2/post2";
 import { staged2 } from "./look2/acting2";
 import { plantedLegs } from "./look2/ground2";
@@ -177,7 +177,7 @@ export const Hybrid25DStage: React.FC<StageProps> = ({ beats = SHOWCASE, shadowM
     if (!beat.dof || !ck || !actors[0]) return { near, far, color };
     const p = actors[0].s.pos, d = Math.hypot(ck.pos[0] - p[0], ck.pos[1] - p[1] - 1, ck.pos[2] - p[2]), am = beat.dof.amount ?? 0.6;
     return { near: Math.min(near, d * 1.1), far: Math.min(far, d * (1.1 + 6 * (1 - am)) + 2), color }; };
-  const fogged = (m: Mood2Def): Mood2Def => { const q = hazeOf(), near = q.near ?? m.band.fogNear, far = q.far ?? m.band.fogFar, moved = !L2?.mood || beat.dof; return moved ? { ...m, band: { ...m.band, fogNear: near, fogFar: far }, fogLen: Math.max(3, (far - near) * 0.5) } : m; };
+  const fogged = (m: Mood2Def): Mood2Def => { const q = hazeOf(), near = q.near ?? m.band.fogNear, far = q.far ?? m.band.fogFar, moved = !L2?.mood || beat.dof; return moved ? { ...m, band: { ...m.band, fogNear: near, fogFar: far }, fogLen: fogLenOf(m.band, near, far) } : m; };
   const tr = beat.transition, trN = tr?.frames ?? 6, fi = f - beat.from, fo = beat.from + beat.dur - f;
   const trU = tr?.in && tr.in !== "cut" && fi < trN / 2 ? 0.5 + fi / trN : tr?.out && tr.out !== "cut" && fo <= trN / 2 ? 0.5 - fo / trN : -1, trK = fi < trN / 2 ? tr?.in : tr?.out;
   return (

@@ -92,7 +92,7 @@ export function staged2(a: Act2, s: ActorState, t: number, id: string, o: { flui
   let bl = 0; for (const b of a.blinks ?? []) bl = Math.max(bl, blink2(t - b));
   const quiet = !!tk || !!sc || FEAR(f) || p0.back || (a.blinks ?? []).some((b) => Math.abs(b - t) < 0.5) || !isBall(f.eyes); if (!quiet) bl = Math.max(bl, o.fluid ? f0.blink : autoBlink(t, sd)); f.blink = FEAR(f) ? 0 : bl; p.face = f;
   // --- raised brows push the hairline up, so the two never cross
-  const up = Math.max(f.browA.h, f.browB.h); if (up > 0.045) p.hairUp = Math.min(0.09, (up - 0.045) * 1.6);
+  const up = Math.max(f.browA.h, f.browB.h); if (up > 0.02) p.hairUp = Math.min(0.12, (up - 0.02) * 1.5);
   // --- hands: keys, idle, trembling grip; hair late behind the head
   const sh = on(a.shake), L = o.hipToShoulder ?? 0.3, dl = p.lean - p0.lean, hand = (ap: ArmPose, i: 0 | 1): ArmPose => { if (ap.shape === "pocket" || ap.none) return ap; const get = (q: 0 | 1) => track2(K, "body", (k) => (i ? k.far : k.near)?.[q], 0, t); let x = ap.hand[0] + get(0), y = ap.hand[1] + get(1);
     if (a.lock && dl) { const c = Math.cos(dl), z = Math.sin(dl), Y = L + y; [x, y] = [x * c - Y * z, x * z + Y * c - L]; }
