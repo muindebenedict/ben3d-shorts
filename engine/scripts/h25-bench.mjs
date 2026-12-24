@@ -5,6 +5,7 @@
 // every variant equally); the median over reps is reported, plus a ratio vs the v1.5 baseline of the same set.
 //
 // --look2 = the look v2 question instead (docs/look-v2-audit.md): four 9:16 shots at 810x1440 (scale 0.75) with lookV2 off, on, and on with SSAO + SSAA + soft shadows.
+//   --shot taxi|chase|ward|close = one of them only; --parts = that shot with each slow part alone (SSAO, SSAA, soft shadows) instead of all together.
 //
 // usage (from engine/): node scripts/h25-bench.mjs [--look2] [--scale 1] [--reps 3] [--frames 30] [--json out/bench.json] [--md out/bench.md] [--gl swangle] [--only k1,k2]
 import { bundle } from "@remotion/bundler";
@@ -21,8 +22,10 @@ const WARM = 5; // rendered frames skipped before the steady-state clock starts
 const LOOK2 = process.argv.includes("--look2"), scale = +arg("scale", LOOK2 ? 0.75 : 1);
 const L2 = [["taxi", "street by day, taxi", "H25Scene3-story-9x16", 30], ["chase", "street at night, police car", "H25Scene3-story-9x16", 0], ["ward", "hospital room", "H25Scene3-story-9x16", 120], ["close", "one figure, close", "Look2Acting-9x16", 20]];
 const V2 = [["off", "lookV2 false", false], ["on", "lookV2 true", true], ["full", "lookV2 full (+ SSAO, SSAA, soft shadows)", "full"]];
+const PARTS = [V2[0], V2[1], ["ssao", "lookV2 true + SSAO", { ssao: true }], ["ssaa", "lookV2 true + SSAA", { ssaa: true }], ["soft", "lookV2 true + soft shadows", { softShadows: true }]];
+const SHOT = arg("shot", ""), VARS = process.argv.includes("--parts") ? PARTS : V2, WAIT = 600000; // the slowest frames need far more than the 30 s that Remotion waits by default
 // [key, label, comp suffix ("v1" | "v2") or composition id, first frame, props, baseline key]
-const BURSTS = LOOK2 ? L2.flatMap(([k, l, comp, a]) => V2.map(([v, vl, lookV2]) => [`${k}_${v}`, `${l}: ${vl}`, comp, a, { lookV2 }, v === "off" ? null : `${k}_off`])).filter(([k]) => !ONLY || ONLY.includes(k)) : [
+const BURSTS = LOOK2 ? L2.filter(([k]) => !SHOT || k === SHOT).flatMap(([k, l, comp, a]) => VARS.map(([v, vl, lookV2]) => [`${k}_${v}`, `${l}: ${vl}`, comp, a, { lookV2 }, v === "off" ? null : `${k}_off`])).filter(([k]) => !ONLY || ONLY.includes(k)) : [
   ["v15_court", "v1.5 court", "v1", 30, {}, null],
   ["v2_day", "v2 daylight court", "v2", 30, {}, "v15_court"],
   ["v2_rain_off", "v2 rain beat, rain off", "v2", 300, { fxMode: "off" }, "v15_court"],
@@ -43,10 +46,10 @@ const browser = await openBrowser("chrome", { chromiumOptions: { gl } });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "h25-bench-")), runs = [];
 for (let rep = 0; rep < reps; rep++) for (const [aspect, v1, v2] of ASPECTS) for (const [key, , comp, a, props] of BURSTS) {
   const id = comp === "v1" ? v1 : comp === "v2" ? v2 : comp, b = a + nFrames - 1;
-  const composition = await selectComposition({ serveUrl, id, puppeteerInstance: browser, chromiumOptions: { gl }, inputProps: props });
+  const composition = await selectComposition({ serveUrl, id, puppeteerInstance: browser, chromiumOptions: { gl }, inputProps: props, ...(LOOK2 ? { timeoutInMilliseconds: WAIT } : {}) });
   const ts = [], s = Date.now();
   await renderMedia({ serveUrl, composition, codec: "h264", imageFormat: "jpeg", outputLocation: path.join(tmp, `${key}.mp4`), frameRange: [a, b], concurrency: 2, scale,
-    chromiumOptions: { gl }, puppeteerInstance: browser, inputProps: props, onProgress: ({ renderedFrames }) => { while (ts.length < renderedFrames) ts.push(Date.now()); } });
+    chromiumOptions: { gl }, puppeteerInstance: browser, inputProps: props, ...(LOOK2 ? { timeoutInMilliseconds: WAIT } : {}), onProgress: ({ renderedFrames }) => { while (ts.length < renderedFrames) ts.push(Date.now()); } });
   const wall = Date.now() - s, steady = (ts[ts.length - 1] - ts[WARM]) / (ts.length - 1 - WARM);
   runs.push({ rep, aspect, key, comp: id, frames: [a, b], props, steady_ms: Math.round(steady), wall_ms_per_frame: Math.round(wall / nFrames), setup_s: +((wall - steady * nFrames) / 1000).toFixed(1) });
   log(`${aspect} ${key} rep ${rep}: steady ${Math.round(steady)} ms/frame (wall ${Math.round(wall / nFrames)})`);

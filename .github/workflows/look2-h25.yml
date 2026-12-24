@@ -113,7 +113,8 @@ jobs:
   bench:
     if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'bench') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { shot: [taxi, chase, ward, close, taxi --parts, close --parts] } } # one shot per machine: off, on and full are always measured on the same one
     defaults: { run: { working-directory: engine } }
     steps:
       - uses: actions/checkout@v7
@@ -123,10 +124,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
       - run: npx remotion browser ensure
       - run: |
-          node scripts/h25-bench.mjs --look2 --reps 3 --frames 24 --gl swangle --json out/bench.json --md out/bench.md
+          node scripts/h25-bench.mjs --look2 --shot ${{ matrix.shot }} --reps 3 --frames 24 --gl swangle --json out/bench.json --md out/bench.md
           cat out/bench.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        with: { name: part-bench, path: "engine/out/bench.*", retention-days: 30, if-no-files-found: error }
+        with: { name: "part-bench-${{ strategy.job-index }}", path: "engine/out/bench.*", retention-days: 30, if-no-files-found: error }
 
   clip:
     if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'clip') }}
@@ -163,7 +164,9 @@ jobs:
           if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
           [ -f all/strip_ab.png ] && python3 -c 'from PIL import Image; Image.open("all/strip_ab.png").convert("RGB").save("view/strip_ab.jpg", quality=90)' || true
           cat parts/part-reg-*/*.md > view/regression.md 2>/dev/null || rm -f view/regression.md
-          cp parts/part-bench/bench.* parts/part-clip/* view/ 2>/dev/null || true
+          cat parts/part-bench-*/bench.md > view/bench.md 2>/dev/null || rm -f view/bench.md
+          for d in parts/part-bench-*; do cp "$d/bench.json" "view/bench_${d##*-}.json" 2>/dev/null || true; done
+          cp parts/part-clip/* view/ 2>/dev/null || true
           ls -l view
       - uses: actions/upload-artifact@v7
         with: { name: view, path: view, retention-days: 30, if-no-files-found: error }

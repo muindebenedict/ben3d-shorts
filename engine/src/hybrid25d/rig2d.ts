@@ -462,7 +462,7 @@ export function drawCharacter(c: CanvasRenderingContext2D, cast: CastDef, pose: 
   if (CARD?.hairShadow) { hairCel(c, outline, a, b); outline(c); ink(c, lw * 1.05); }
   const flw = lw * (CARD?.bold ?? 1), g = CARD?.face ? faceGeo2(a, b, kh, cast.face, flw, pose.face.look[1] * 0.4) : faceGeo(a, b, kh, cast.face, flw); if (CARD?.bold) g.bold = CARD.bold; g.ear = [earCx, earY]; if (flush > 0) g.flushPaint = flushPaint; // eyelids get the same glow
   if (pose.headTint && pose.headTint.k > 0) { c.save(); outline(c); c.clip(); const gr = c.createLinearGradient(0, b, 0, -b); gr.addColorStop(0, pose.headTint.col); gr.addColorStop(1, pose.headTint.col + "88"); c.globalAlpha = clamp01(pose.headTint.k) * 0.72; c.fillStyle = gr; c.fillRect(-1.3 * a, -1.3 * b, 2.6 * a, 2.6 * b); c.restore(); outline(c); ink(c, lw * 1.05); }
-  const edgeOn = !!CARD?.face && kh > 0.5; if (edgeOn) { c.save(); outline(c); c.clip(); } // round the edge of the head nothing sticks out
+  const edgeOn = !!CARD?.face && kh > 0.2; if (edgeOn) { c.save(); outline(c); c.clip(); } // round the edge of the head nothing sticks out
   drawFace(c, g, pose.face, cast.face); if (edgeOn) { c.restore(); outline(c); ink(c, lw * 1.05); } if (pose.face.fx) drawFaceFx(c, g, pose.face, flw, pose.t); if (pose.mark) drawStateMark(c, g, pose.mark);
   if (pose.hairUp) { c.save(); c.translate(0, -pose.hairUp * b); cast.hairFront(hctx); c.restore(); } else cast.hairFront(hctx);
   cast.headExtra?.(hctx);
