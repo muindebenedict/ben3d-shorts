@@ -160,9 +160,12 @@ jobs:
     if: ${{ startsWith(github.ref_name, 'look2-h25-full') || contains(github.ref_name, 'frames') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: { fail-fast: false, matrix: { side: [this branch, known bad] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        cases: ["figure_day,ground_day,old_look", "taxi_day,police_night", "ward,ground_golden,ground_full", "taxi_full", "known bad"]
     env: { BAD: e88d8d9 }
-    name: "frames: ${{ matrix.side }}"
+    name: "frames: ${{ matrix.cases }}"
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v7
@@ -174,11 +177,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
       - run: npx remotion browser ensure
         working-directory: engine
-      - if: ${{ matrix.side == 'this branch' }}
+      - if: ${{ matrix.cases != 'known bad' }}
         run: |
-          (cd engine && node scripts/h25-look2-frames.mjs ../frames)
+          (cd engine && node scripts/h25-look2-frames.mjs ../frames --cases "${{ matrix.cases }}")
           python3 tools/look2_frames.py frames frames/frames.md | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: ${{ matrix.side == 'known bad' }}
+      - if: ${{ matrix.cases == 'known bad' }}
         run: |
           git worktree add ../bad "$BAD"; ln -s "$PWD/engine/node_modules" ../bad/engine/node_modules; cp engine/scripts/h25-look2-frames.mjs ../bad/engine/scripts/
           C=figure_day,taxi_day,police_night
@@ -204,8 +207,8 @@ jobs:
           if ls all/*__old.png >/dev/null 2>&1; then python3 tools/look2_pairs.py all view | tee -a "$GITHUB_STEP_SUMMARY"; python3 tools/look2_approval.py all view | tee -a "$GITHUB_STEP_SUMMARY"; fi
           [ -f all/strip_ab.png ] && python3 -c 'from PIL import Image; Image.open("all/strip_ab.png").convert("RGB").save("view/strip_ab.jpg", quality=90)' || true
           cat parts/part-reg-*/*.md > view/regression.md 2>/dev/null || rm -f view/regression.md
-          cat parts/part-frames-0/frames.md > view/frames.md 2>/dev/null || rm -f view/frames.md
-          cat parts/part-frames-1/known_bad.md > view/known_bad.md 2>/dev/null || rm -f view/known_bad.md
+          cat parts/part-frames-*/frames.md > view/frames.md 2>/dev/null || rm -f view/frames.md
+          cat parts/part-frames-*/known_bad.md > view/known_bad.md 2>/dev/null || rm -f view/known_bad.md
           cat parts/part-bench-*/bench.md > view/bench.md 2>/dev/null || rm -f view/bench.md
           for d in parts/part-bench-*; do cp "$d/bench.json" "view/bench_${d##*-}.json" 2>/dev/null || true; done
           cp parts/part-clip/* view/ 2>/dev/null || true
