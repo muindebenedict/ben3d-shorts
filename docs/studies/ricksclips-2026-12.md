@@ -32,12 +32,14 @@ still under 0.012, drift under 0.08, move under 0.7, swift from 0.7 picture widt
 
 ## What we took, and what we left
 - Taken: the living camera, the lopsided speed curve, motion carried over cuts, moving blends, zoom through, follow with foreground, stops on purpose.
-- Left: 19 % swift frames. They cut five times a minute and show one or two people on a phone. We cut thirty times a minute, on a wide screen, with several people and labels: the same amount of speed on top would be seasick. Our limit is 14 swift moves a minute, and most cuts stay hard.
+- Left: 19 % swift frames. They cut five times a minute and show one or two people on a phone. We tell a story with a voice, on a wide screen, with several people and labels: the same amount of speed on top feels like double speed.
+- **Corrected after the owner saw the first sample (24 Dec 2026).** It had 7 shots in 10 s, a big move at every cut and whips of 6 widths a second (theirs: 3.6): rushed. Now fluid moves only where the scene changes, in the pause of the voice,
+  at 0.6 widths a second; calm shots inside a scene; at most 4 swift moves a minute, for shocks only. What we really take from them is the blend with the motion carried over, not the speed.
 
 | Pattern | In our kit |
 |---|---|
 | creep in / show more / slide | `live3.push` `live3.reveal` `live3.drift` |
 | walk beside | `live3.follow` |
 | stop on purpose | `live3.hold` |
-| face to thing, person to person in one shot | `swift3.flight` `swift3.snap` |
-| motion over a cut | `flow3`: `whip` `through` `crash` `motion` `wipe` `melt` `bleed` |
+| face to thing in one shot | `live3.travel` (slow); `swift3` only for a shock |
+| the world changes, the motion does not | `flow3`: `glide` (default) `melt` `motion` `through` `wipe` `bleed`; `whip` `crash` only for a shock |

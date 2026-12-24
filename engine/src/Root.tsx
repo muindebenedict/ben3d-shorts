@@ -32,8 +32,8 @@ import { FrictionAct5 } from "./videos/FrictionAct5";
 import { ACT3_FRAMES } from "./episodes/friction/act3";
 import { ACT4_FRAMES } from "./episodes/friction/act4";
 import { ACT5_FRAMES } from "./episodes/friction/act5";
-import { CamDemoAfter, CamDemoBefore } from "./episodes/camdemo/CamDemo";
-import { DEMO_FRAMES } from "./episodes/camdemo/beats";
+import { CamDemoStory } from "./episodes/camdemo/CamDemo";
+import { STORY_FRAMES } from "./episodes/camdemo/beats";
 import { LateAct1, LateAct2, LateAct3, LateAct4, LateAct5, LateCastLineup, LateHandSheet } from "./episodes/late/Late";
 import { ACT1_FRAMES as LATE1_FRAMES } from "./episodes/late/act1";
 import { ACT2_FRAMES as LATE2_FRAMES } from "./episodes/late/act2";
@@ -87,9 +87,7 @@ export const Root: React.FC = () => <>
   <Composition id="H25CrowdBench" component={CrowdBench} width={1920} height={1080} fps={30} durationInFrames={90} defaultProps={{ extras: true }} />
   <Composition id="H25RoleLineup" component={RoleLineup} width={2600} height={800} fps={30} durationInFrames={1} />
   {/* "In This CITY, It's FORBIDDEN to Be LATE" (engine/src/episodes/late) */}
-  <Composition id="CamDemoBefore" component={CamDemoBefore} width={1920} height={1080} fps={30} durationInFrames={DEMO_FRAMES} />
-  <Composition id="CamDemoAfter" component={CamDemoAfter} width={1920} height={1080} fps={30} durationInFrames={DEMO_FRAMES} />
-  <Composition id="CamDemoAfter9x16" component={CamDemoAfter} width={1080} height={1920} fps={30} durationInFrames={DEMO_FRAMES} />
+  <Composition id="CamDemoStory" component={CamDemoStory} width={1920} height={1080} fps={30} durationInFrames={STORY_FRAMES} />
   <Composition id="LateAct1" component={LateAct1} width={1920} height={1080} fps={30} durationInFrames={LATE1_FRAMES} />
   <Composition id="LateAct2" component={LateAct2} width={1920} height={1080} fps={30} durationInFrames={LATE2_FRAMES} />
   <Composition id="LateAct3" component={LateAct3} width={1920} height={1080} fps={30} durationInFrames={LATE3_FRAMES} />

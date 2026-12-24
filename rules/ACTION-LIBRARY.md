@@ -178,5 +178,5 @@ New cast, travelling bed / bathtub / door / chairs, seven sets (`sets/v3/late3.t
 the picture, not only at the check numbers; `dof` haze ruins bright shots; cream skies look dusty, so mornings use `day_blue`.
 
 ## Hybrid25D: camera flow 3 (2026-12-24)
-Living camera, swift moves inside a shot and joins that carry the motion over a cut (`flow3.ts`), learned from the RicksClips3000 study. Names, when to use each and when not to move:
-`rules/HYBRID-25D-V3.md` section 7b. Demo scene, before and after: `engine/src/episodes/camdemo` (cloud tag `demo-h25-<name>`).
+Calm living camera inside a scene and one fluid move where the scene changes, in the pause after a sentence (`flow3.ts`), learned from the RicksClips3000 study and slowed down to story pace. Names, when to use each and when not to move:
+`rules/HYBRID-25D-V3.md` section 7b. Sample at story pace, timed on a recorded voice: `engine/src/episodes/camdemo` (cloud tag `demo-h25-<name>`).

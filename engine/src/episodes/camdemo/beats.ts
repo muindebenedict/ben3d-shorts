@@ -1,42 +1,48 @@
-// Camera demo (rules/HYBRID-25D-V3.md section 7): one small scene, filmed twice. BEFORE = every shot rests on one framing and is cut hard. AFTER = the same people, sets, acting and
-// lengths with camera flow 3. "Back in one minute": somebody fetches one coffee, the cafe has time, the friend at home does not wait. Silent, no words needed. Existing kit 3 parts only.
+// Camera sample at story pace (rules/HYBRID-25D-V3.md section 7b): half a minute of a real story with its recorded voice, to judge whether the camera feels calm while somebody is talking.
+// People, sets and words are read from Act 1 of "In This CITY, It's FORBIDDEN to Be LATE" (0:44 to 1:17) and re-filmed here. The film's own files and shots are not touched.
+//   three changes of scene = three fluid joins, each in the pause after a sentence · inside a scene plain cuts and a calm camera · short shots of one action became one longer shot
 import type { Beat } from "../../hybrid25d/showcase";
-import type { ActorKey, ActorTrack } from "../../hybrid25d/performance";
-import type { CamKey, CamTrack } from "../../hybrid25d/runtime";
-import { frame, FrameOpts } from "../../hybrid25d/camera";
-import { castOf } from "../../hybrid25d/roles";
+import type { ActorTrack } from "../../hybrid25d/performance";
+import type { CamKey } from "../../hybrid25d/runtime";
+import type { SpeechWord } from "../../hybrid25d/speech3";
 import * as K from "../../hybrid25d/kit3";
-type V3 = [number, number, number]; type P = { t: number; p: V3; ease?: "out" | "in" | "inout" }[];
-const A = "courier", F = "gamer", B = "waiter", FH = 1.64, sc = (id: string) => castOf(id).scale;
-const act = (id: string, p: V3 | P, key: Partial<ActorKey> = {}, tr: Partial<ActorTrack> = {}): ActorTrack => ({ id, mode: "stand", path: typeof p[0] === "number" ? [{ t: 0, p: p as V3 }] : (p as P), keys: [{ t: 0, facing: 1, expr: "calm", arms: "relaxed", ...key }], ...tr });
-const fr = (id: string, at: V3, o: FrameOpts = {}) => frame(at, { scale: sc(id), ...o });
-const still = (k: CamKey): CamTrack => ({ a: k, b: k, ease: "linear" });
-/** one shot: frames, the resting picture in 16:9 and 9:16, and the living camera made from it */
-type Shot = Omit<Beat, "from" | "dur" | "cam" | "cam9"> & { n: number; rest: [CamKey, CamKey]; flow: (k: CamKey, d: number, port: boolean) => CamTrack };
-const SEAT = 0.43 - 0.3 * FH * sc(F), WIN: V3 = [-1.9, 1.74, -2.6];
-const RUN = 3.1, run: P = [{ t: 0, p: [-4.6, 0, 0] }, { t: 3.2, p: [-4.6 + RUN * 3.2, 0, 0] }];
-const SHOTS: Shot[] = [
-  { id: "promise", n: 44, ...pick("living3"), rest: [fr(A, [-0.62, 0, 0.1], { size: "ms", yaw: 8, side: -0.16 }), fr(A, [-0.62, 0, 0.1], { size: "ms", yaw: 8, port: true })],
-    actors: [act(A, [-0.6, 0, 0.1], { expr: "delighted", arms: "finger_up" }, { talk: [[0.2, 1.15]] })], flow: (k, d, port) => K.live3.push(k, { dur: d, port, set: "living3", energy: "normal" }) },
-  { id: "friend", n: 36, ...pick("living3"), rest: [fr(F, [1.7, 0, 0], { size: "mcu", yaw: -10 }), fr(F, [1.7, 0, 0], { size: "mcu", yaw: -10, port: true })],
-    actors: [act(F, [1.7, 0, 0], { facing: -1, expr: "side_eye", arms: "relaxed" }, { keys: [{ t: 0, facing: -1, expr: "side_eye", arms: "relaxed" }, { t: 0.55, facing: -1, expr: "smug", arms: "thumbs_up" }] })], flow: (k, d, port) => K.live3.drift(k, { dur: d, port, set: "living3", dir: 1 }) },
-  { id: "leave", n: 42, ...pick("living3"), rest: [{ pos: [-0.5, 1.5, 3.3], look: [-1.15, 1.25, -1.2], fov: 40 }, { pos: [-0.9, 1.5, 3.9], look: [-1.4, 1.3, -1.2], fov: 50 }],
-    actors: [act(A, [{ t: 0, p: [-1.0, 0, 0.1] }, { t: 0.15, p: [-1.0, 0, 0.1] }, { t: 1.15, p: [1.9, 0, 0.3] }], { facing: 1, expr: "determined" }, { mode: "run", gait: "sprint" })], flow: (k, d, port) => K.live3.push(k, { dur: d, port, set: "living3" }) },
-  { id: "street", n: 62, ...pick("street3"), rest: [{ pos: [0.2, 1.5, 6.4], look: [0, 1.2, -0.6], fov: 40 }, { pos: [0.1, 1.5, 7.2], look: [0, 1.35, -0.6], fov: 46 }],
-    actors: [act(A, run, { facing: 1, expr: "determined" }, { mode: "run", gait: "jog" })], flow: (k, d, port) => { const at = K.pathOf3(run), p = at(0), z = port ? 1.02 : 0.74, q: CamKey = { ...k, pos: [p[0] + 0.35, 1.36, 5.9 * z], look: [p[0], 1.02, 0] }; return K.live3.follow(q, at, { dur: d, port, set: "street3", lead: 0.14 }); } },
-  { id: "counter", n: 44, ...pick("cafe3"), rest: [{ pos: [-0.7, 1.55, 4.4], look: [-1.7, 1.15, -1.4], fov: 42 }, { pos: [-1.3, 1.55, 4.8], look: [-1.9, 1.25, -1.4], fov: 50 }],
-    actors: [act(A, [-1.3, 0, -0.45], { facing: -1, expr: "nervous", arms: "relaxed" }, { keys: [{ t: 0, facing: -1, expr: "nervous", arms: "relaxed" }, { t: 0.7, facing: -1, expr: "begging", arms: "beg" }] }), act(B, [-2.7, 0, -2.15], { facing: 1, expr: "content", arms: "relaxed" }, { acts: [{ do: "look_around", t: 0.4, dur: 1.1 }] as never })],
-    flow: (k, d, port) => K.live3.reveal(k, { dur: d, port, set: "cafe3", stop: 1.0, amt: 0.34, from: [-2.6, 1.3, -1.9] }) },
-  { id: "deadpan", n: 26, ...pick("cafe3"), rest: [fr(B, [-2.7, 0, -2.15], { size: "cu", yaw: 14 }), fr(B, [-2.7, 0, -2.15], { size: "cu", yaw: 14, port: true })],
-    actors: [act(B, [-2.7, 0, -2.15], { facing: 1, expr: "bored", arms: "relaxed" })], flow: (k) => K.live3.hold(k) },
-  { id: "too_late", n: 46, ...pick("living3_night"), rest: [{ pos: [0.55, 1.45, 3.6], look: [0.35, 1.0, -1.1], fov: 42 }, { pos: [-0.08, 1.45, 4.6], look: [-0.08, 1.1, -1.1], fov: 50 }],
-    actors: [act(A, [-0.75, 0, 0], { facing: 1, expr: "delighted", arms: "offer_one" }, { prop: "coffee_cup", keys: [{ t: 0, facing: 1, expr: "delighted", arms: "offer_one" }, { t: 0.9, facing: 1, expr: "crushed", arms: "offer_one" }] }), act(F, [0.85, SEAT, -1.72], { stance: "sit_edge", facing: -1, expr: "asleep", arms: "relaxed" }, { floorY: 0 })],
-    flow: (k, d, port) => K.swift3.flight(port ? { ...k, pos: [-0.55, 1.42, 2.5], look: [-0.68, 1.22, 0], fov: 40 } : { ...k, pos: [-0.45, 1.4, 2.3], look: [-0.5, 1.2, 0], fov: 38 }, k, { dur: d, t: 0.55, port, set: "living3_night" }) }];
-function pick(set: string) { const { light } = K.place3(set); return { set, light }; }
-const lay = (cam: (s: Shot, port: boolean) => CamTrack): Beat[] => { let from = 0; return SHOTS.map((s) => { const { n, rest: _r, flow: _l, ...b } = s; const q: Beat = { ...b, from, dur: n, cam: cam(s, false), cam9: cam(s, true) }; from += n; return q; }); };
-/** the same scene, every shot on its resting picture, hard cuts */
-export const BEFORE: Beat[] = lay((s, port) => still(s.rest[port ? 1 : 0]));
-/** the living camera and the joins */
-export const AFTER: Beat[] = K.flow3(lay((s, port) => s.flow(s.rest[port ? 1 : 0], s.n / 30, port)), {
-  friend: { by: "whip", dir: "right" }, leave: { by: "motion", dir: "left" }, street: { by: "through", at: WIN, near: 0.3 }, counter: { by: "wipe", dir: "right", what: "person" }, deadpan: { by: "crash", at: [-2.62, 1.5, -2.1] }, too_late: { by: "melt" } });
-export const DEMO_FRAMES = SHOTS.reduce((a, s) => a + s.n, 0);
+import { ACT1, words1 } from "../late/act1";
+export { LATE_CAST } from "../late/cast";
+
+/** every time inside a shot goes through f (0 stays 0: the first picture is held) */
+const timed = <T,>(x: T, f: (t: number) => number, key = ""): T => (typeof x === "number" ? ((/^(t|t0|t1|tc)$/.test(key) || key === "times") && x > 0 ? f(x) : x) : Array.isArray(x) ? x.map((y) => timed(y, f, key === "blinks" || key === "times" ? "times" : "")) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, timed(v, f, k)])) : x) as T;
+const later = <T,>(x: T, s: number) => timed(x, (t) => t + s), slower = <T,>(x: T, k: number) => timed(x, (t) => t * k);
+const S = (id: string): Beat => ACT1.find((b) => b.id === `a1_${id}`)!, A = (b: Beat, id: string): ActorTrack => b.actors!.find((a) => a.id === id)!, item = (b: Beat, kind: string) => b.items!.find((x) => x.kind === kind)!;
+
+const START = 44.4, END = 76.84, word = (w: string, near: number) => words1.filter((x) => x.w.toLowerCase().startsWith(w)).sort((a, b) => Math.abs(a.t0 - near) - Math.abs(b.t0 - near))[0].t0 - 0.06;
+/** the three changes of scene lie in the pause after the sentence */
+export const SCENES = { bus_stop: K.pause3(words1, 47.3), wedding: K.pause3(words1, 57.6), night: K.pause3(words1, 69.9) };
+const CUTS = { bed: START, bus_stop: SCENES.bus_stop.cut, shampoo: 51.2, driver: 53.2, weekly: 56.1, wedding: SCENES.wedding.cut, haircut: word("with", 60.9), right_half: 64.33, okay: 66.77, night: SCENES.night.cut, lock: 73.5, still_locked: 75.38 };
+type Id = keyof typeof CUTS; const IDS = Object.keys(CUTS) as Id[], at = (id: Id) => Math.round((CUTS[id] - START) * 30);
+type Made = Omit<Beat, "id" | "from" | "dur">; const from = (id: string): CamKey => S(id).cam!.a;
+
+const MAKE: Record<Id, (d: number) => Made> = {
+  // 1. in bed, in the classroom: one shot instead of two
+  bed: (d) => ({ ...later(S("window"), 46.18 - START), cam: K.live3.push(from("window"), { dur: d, set: "geo_class3" }) }),
+  // 2. the bus stop: he is carried in while the bus comes, seen through the window, in one long shot
+  bus_stop: (d) => { const a = S("across"), b = S("tub_down"), q = slower(a, d / (a.dur / 30)), bus = slower(b, (d * 0.9) / (b.dur / 30)); return { ...q, cam: K.live3.push(a.cam!.a, { dur: d }), items: [...q.items!, item(bus, "vehicle3")], actors: [...q.actors!, A(bus, "bus_driver")] }; },
+  shampoo: (d) => ({ ...S("shampoo"), cam: K.live3.push(from("shampoo"), { dur: d, set: "bus_stop3" }) }),
+  driver: (d) => ({ ...S("nod"), cam: K.live3.push(from("nod"), { dur: d, set: "bus_stop3", energy: "normal" }) }),
+  weekly: (d) => { const b = slower(S("weekly"), 1.35), a = b.cam!.a, x = 0.38 * d; return { ...b, cam: { a, b: { ...a, pos: [a.pos[0] + x, a.pos[1], a.pos[2]], look: [a.look[0] + x, a.look[1], a.look[2]] }, ease: "in" } }; },
+  // 3. the wedding
+  wedding: () => { const b = S("groom"); return { ...b, actors: b.actors!.map((a) => (a.id === "cop_a" ? { ...a, path: a.path.map((k) => ({ ...k, p: [k.p[0] - 0.03, k.p[1], k.p[2]] as [number, number, number] })) } : a)) }; },
+  haircut: (d) => { const a = S("half_cut"), b = later(S("left_half"), 62.28 - CUTS.haircut), g = A(a, "half_groom"); return { ...a, cam: K.live3.travel(a.cam!.a, S("left_half").cam!.a, { dur: d, t0: 0.1, t1: d - 0.3 }), items: [...a.items!, ...b.items!], actors: [{ ...g, keys: [g.keys[0], { t: 0.1, arms: "wide_open", tr: 0.25 }, { t: 0.9, arms: "relaxed", expr: "sheepish", tr: 0.2 }, { t: 62.28 - CUTS.haircut, expr: "proud", look: [-0.5, 0], tr: 0.25 }, { t: 63.2 - CUTS.haircut, expr: "smug", look: [-0.2, 0], tr: 0.2 }] }] }; },
+  right_half: (d) => ({ ...S("right_half"), cam: K.live3.push(from("right_half"), { dur: d, set: "wedding3" }) }),
+  okay: (d) => { const s = 68.7 - 66.77, p = later(S("photo"), s), br = A(p, "bride"), ok = A(S("okay"), "bride"); return { ...p, hud: [], cam: K.live3.push(from("photo"), { dur: d, set: "wedding3" }),
+    actors: p.actors!.map((a) => (a !== br ? a : { ...br, speech: { ...br.speech!, words: [...ok.speech!.words, ...br.speech!.words] }, keys: [{ t: 0, facing: -1, expr: "deadpan", arms: "hold_front_one", look: [0.4, 0] }, { t: 1.2, expr: "idea", look: [0, 0], tr: 0.18 }, { t: 1.7, expr: "determined", arms: "hold_point", tr: 0.25 }, { t: s + 0.95, arms: "hug_front", expr: "beam", tr: 0.25 }] })) }; },
+  // 4. at night, in the house
+  night: (d) => { const a = S("tiptoe"); return { ...slower(a, d / (a.dur / 30)), cam: K.live3.drift(from("tiptoe"), { dur: d, dir: -1, set: "home_hall3" }) }; },
+  lock: (d) => ({ ...S("lock"), cam: K.live3.push(from("lock"), { dur: d, set: "home_hall3" }) }),
+  still_locked: (d) => ({ ...S("still_locked"), cam: K.live3.push(from("still_locked"), { dur: d, set: "home_hall3" }) }) };
+
+export const STORY_FRAMES = Math.round((END - START) * 30);
+const SHOTS: Beat[] = IDS.map((id, i) => { const from = at(id), dur = (i + 1 < IDS.length ? at(IDS[i + 1]) : STORY_FRAMES) - from, { transition: _t, cam9: _c, sfx: _s, ...m } = MAKE[id](dur / 30) as Beat; return { ...m, id, from, dur }; });
+/** he looks out to the left, the camera goes left · the bus drives off to the right, the camera goes with it · day turns into night */
+export const STORY: Beat[] = K.flow3(SHOTS, { bus_stop: { by: "glide", dir: "left" }, wedding: { by: "glide", dir: "right" }, night: { by: "melt" } });
+/** the voice, in sample time (h25-camera-check --say WORDS) */
+export const WORDS: SpeechWord[] = words1.filter((w) => w.t0 >= START - 0.02 && w.t0 < END).map((w) => ({ ...w, t0: w.t0 - START, t1: w.t1 - START }));

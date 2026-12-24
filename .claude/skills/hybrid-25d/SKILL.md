@@ -10,7 +10,7 @@ Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide t
 
 ## Read first
 0. `rules/HYBRID-25D-V3.md`: **kit 3, the default toolbox for every new video**: pacing, 48 roles + unlimited extras, 53 new expressions (73 in all), props,
-   motions, the fluid motion layer (stage prop `fluid`, on for every new video), word-timed speech, `cam3` cameras, camera flow (`live3`, `swift3`, `flow3`: living camera and joins over cuts, V3 section 7b, with the list of when NOT to move), 39 sets with detailed streets, rooms and car interiors, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
+   motions, the fluid motion layer (stage prop `fluid`, on for every new video), word-timed speech, `cam3` cameras, camera flow (`live3`, `flow3`: calm camera inside a scene, one fluid move where the scene changes, V3 section 7b, with the list of when NOT to move), 39 sets with detailed streets, rooms and car interiors, light, vehicles, effects, animals, story devices. Its section 1 is the quality bar.
 1. `rules/HYBRID-25D-V1.md`: look, cast, 2D-on-3D architecture, expression system, motion rules, speed guardrails, checks.
 2. `references/engine-map.md`: which file does what and the API you build with.
 3. `references/manifest.md`: the `Beat[]` manifest fields, with a worked beat.
