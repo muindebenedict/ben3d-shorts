@@ -52,12 +52,12 @@ All paths are relative to `engine/src/hybrid25d/`.
 - Lighting-band presets plus ambient FX: rain, bubbles, silt, bioluminescence, fish schools.
 - Update the 30 s showcase (`showcase.ts`) to demo the new grammar.
 - Keep `frameloop="never"`, `blend` cutouts and cached canvas textures.
-- Speed targets: <= 150 ms/frame (9:16), <= 175 ms/frame (16:9).
+- Speed targets: <= 175 ms/frame (16:9, default); <= 150 ms/frame (9:16), only when a 9:16 Short is explicitly requested (1080x1920).
 - Then: re-render both MP4s, make Reference / v1.5 / v2 comparison strips, update the docs and skill, and push only to
   `feat/hybrid-25d-v2`.
 
 ## Tooling notes
 - Checks: `cd engine && npx tsc --noEmit`.
-  - Stills: `npx remotion still src/index.ts Hybrid25D9x16 out.png --frame=N --gl=swangle`.
+  - Stills: `npx remotion still src/index.ts Hybrid25D16x9 out.png --frame=N --gl=swangle` (`Hybrid25D9x16` only when a 9:16 Short is explicitly requested (1080x1920)).
   - Renders: `npx remotion render ... --gl=swangle --concurrency=2`.
 - Before every commit, stage by path and run the CLAUDE.md media guard. Never commit `*.mp4`, `99-refs/` or `99-exports/`.

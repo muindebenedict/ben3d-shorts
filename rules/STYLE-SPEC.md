@@ -1,5 +1,5 @@
 # STYLE SPEC (from reference forensics; MEASURED = measured, EST = estimated from frames)
-- Format (MEASURED): 720x1280 vertical, 30 fps, ~60 s reference, loudness -14 LUFS, ~35% of time continuous camera motion, scene changes every 4-8 s via 0.2-0.3 s ghost dissolve (EST).
+- Format: **16:9, 1920x1080, 30 fps** (default); 9:16 only when a 9:16 Short is explicitly requested (1080x1920). The MEASURED reference was a 720x1280 vertical, 30 fps, ~60 s: loudness -14 LUFS, ~35% of time continuous camera motion, scene changes every 4-8 s via 0.2-0.3 s ghost dissolve (EST).
 - Palette (MEASURED, reference): teal/green #6b9386, sky blue #849dcc, royal blue #264dba, navy #172353, cream/skin #ceb5a3, off-white #e8e7e9. Saturation 0.43, brightness 0.54. We push saturation +30% (done by the CSS grade).
 - Characters (v6, matched to the user's 4 reference frames; implemented in engine/src/style/puppet.ts):
   - Proportions of the drawn character height T (feet -> top of head): HEAD 30 % (crisp white oval, 1.1x wider than tall, bold ink outline ~1.3 % T, soft cool inner-edge shading, sits straight on the torso, no neck) · TORSO a tall rounded capsule ~35 % visible (top tucked under the head; width ~0.23 T, taller than wide; vertical highlight stripe on the left, shade on the right) · LEGS 37 % (~1.05x torso), slim slightly curved dark sticks ending in simple angled stick FEET (no shoes) · ARMS slim dark sticks with small rounded dark hands, drawn in front of the torso.
@@ -19,7 +19,7 @@
 - `h` passed to Person is the BILLBOARD height; the drawn character is `charHeight(h) = 0.898 h`. Default `PERSON_H = 3.75` -> character 3.37 units.
 - Doors: `DOOR_H = 4.2` -> an adult stands 75–85 % of the door (default 80 %). Use `doorFor(h)` if a scene uses a non-default h. Never shrink people to fit a set; build the set to the people.
 - Desks/counters: top at `DESK_H = 1.1` (hips are at 1.25) -> a character behind a desk shows torso + head above it; hands on the desk = IK y `DESK_H / h`.
-- Shot sizes (vertical 9:16): hero/medium = character fills 60–75 % of frame height (`heroDist(h, fov, 0.68)`, `frameChar(p, h, fov, fill, yaw)`), full-body with set context (doorway, building) = 55–62 %, wide establishing = 25–40 %. Look target ~0.5 of character height so the head sits in the upper third and the caption (69 %) lands on legs/lower torso, like the reference frames.
+- Shot sizes (share of the frame HEIGHT, so `heroDist` / `frameChar` work in both formats; the 16:9 shots of `episode.tsx` use fov 38, fill 0.62): hero/medium = character fills 60–75 % of frame height (`heroDist(h, fov, 0.68)`, `frameChar(p, h, fov, fill, yaw)`), full-body with set context (doorway, building) = 55–62 %, wide establishing = 25–40 %. Look target ~0.5 of character height so the head sits in the upper third; only when a 9:16 Short is explicitly requested (1080x1920): the caption (69 %) lands on legs/lower torso, like the reference frames.
 - Held props: place with `FaceGroup` + `extra.hand(h, tgt)`; add `extra2.HandGrip` at the same targets (dz in front of the prop) so the fingers read OVER the prop.
 - Reference check stills: `node scripts/stills.mjs "$PWD" StyleV6 <out> 1 0,1,2` (hero + prop, doorway scale, behind a desk) and `PuppetLineup` (every mood/outfit/hair/hat).
 
@@ -41,7 +41,8 @@ Matched to the user's 3 reference frames (race-car workshop, garbage-truck cab, 
 - **Layered workwear:** outer layers over a visible under-layer (overalls bib over a tartan/collared shirt, hi-vis vest over a collared shirt, dress bodice + skirt), stitching, buckles, reflective tape. Hair silhouettes are shaded (underside shade + unlit crescent + crown highlight).
 - **Asymmetric working poses:** one hand grips the thing (`armR`/`armL` via `ikFromWorld` when the target is off the billboard plane, + `HandGrip` when the prop is in front), the other rests on the hip (`hipHand`), feet planted wide (`stance: "wide"`); runs use `stance: "run"`.
 
-### Vehicle macro framing (9:16)
+### Vehicle macro framing (tuned for 9:16)
+These numbers fit as they are only when a 9:16 Short is explicitly requested (1080x1920). In 16:9 (default) start from the same presets and check a still: the frame shows much more to the left and right.
 - **Door-mirror macro** (`mirrorMacro`): lens 1 unit from the mirror, on the line mirror -> subject, raised ~1 unit so the sight line clears the housing; fov 46-50. The housing fills the lower foreground (chrome bead + highlight read), the window frame crops the top, the subject sits mid-frame through the LOWERED window (`windowDown`), never behind the A-pillar (check the sight line crosses the side-window plane behind the pillar).
 - **Door-handle macro** (`handleMacro`): handle in the foreground at a hand-span, sliding toward the window.
 - **Windshield cab shot** (`windshieldShot`): straight on, 4.5-5 units in front of the glass, eye ~1 unit above the dash, fov 46: A-pillars at the frame edges, roof markers at the top, driver + empty seat + dash cup + clipboard in the middle band; the caption (69 %) lands on the dash edge. Park the wipers low so they never cross faces.
@@ -52,7 +53,9 @@ Matched to the user's 3 reference frames (race-car workshop, garbage-truck cab, 
 Pegboard with hung tools + painted shadow-board, coiled hose, blueprint poster, fire extinguisher + sign, workbench (vise, drawers, scattered bolts/tools/rag/oil can), tool chest, cable spool, tyre stack, oil drum, shop light, hazard-striped floor bay with oil stains. Lower wall white block + blue rail, upper wall warm wood (the reference palette); one `officeWarm` mood.
 
 ### Captions (v9)
-Clean bold white ROUNDED sans (Nunito Black) with a thick round-joined black outline + soft drop shadow, 1-2 words per beat, one line auto-fit (58-100 px), centred at y ~69 % (884 px) inside the YouTube Shorts safe zone: clear of the bottom title/subscribe strip (y > ~1010) and the right-hand action column (x > ~640), so the text box spans x 56..608. Use `CaptionV9` (kit.tsx) / `Captions` in Main.tsx.
+Clean bold white ROUNDED sans (Nunito Black) with a thick round-joined black outline + soft drop shadow, 1-2 words per beat, one line.
+- **16:9 (default):** centred, 64 px, bottom edge 8 % above the frame edge, as in `EpisodeStage` (`episode.tsx`). Not `CaptionV9`: its position is fixed for a 720x1280 frame.
+- **Only when a 9:16 Short is explicitly requested (1080x1920):** auto-fit (58-100 px), centred at y ~69 % (884 px) inside the YouTube Shorts safe zone: clear of the bottom title/subscribe strip (y > ~1010) and the right-hand action column (x > ~640), so the text box spans x 56..608. Use `CaptionV9` (kit.tsx) / `Captions` in Main.tsx. These pixels belong to a 720x1280 layout: x 1.5 for 1080x1920.
 
 ### High-detail assets (v9.1: `tools/fetch_model.py`, `assets/`, kit `ModelGLB` / `PBRSurface` / `SceneHDRI`)
 - **Asset scan before blocking scenes:** list the script's hero vehicles, car interiors, roads/grounds, buildings, skies/lighting and key props. For each: reuse a match in `assets/models/CATALOG.json` (the fetcher prints CACHED), else `python3 tools/fetch_model.py "<keyword>" --type models|textures|hdris`. Prefer fictional-brand models (real car brands = trademarks: only when the script is about that brand, see CASTING). If nothing clean exists, build it procedurally (vehicles.tsx / props.tsx).

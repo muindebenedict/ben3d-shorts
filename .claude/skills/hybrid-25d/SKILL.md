@@ -1,12 +1,14 @@
 ---
 name: hybrid-25d
-description: Build Hybrid25D videos (engine v1, look v2, kit 3), which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Also use for "study this channel" / "learn from this channel" requests. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
+description: Build Hybrid25D videos (engine v1, style="v2", kit 3), which put flat 2D cel characters (navy-inked canvas puppets) inside an un-outlined low-poly 3D world. Use for 2D-on-3D family and slice-of-life stories with the Son / Mother / Father cast, or any time the user names Hybrid25D, Hybrid25D16x9 or Hybrid25D9x16, or says "check ref" / "check the refs" (new screenshots or videos in `refs/` or `ref/`). Also use for "study this channel" / "learn from this channel" requests. Do not use for stickman stories, which stay on Stick3D V10 (Longform16x9 / Short9x16, CLAUDE.md + MASTER-PROMPT.md).
 ---
 
 # Hybrid25D v1 skill
 
 Separate engine. It does not replace or change the Stick3D V10 skill (`CLAUDE.md`, `MASTER-PROMPT.md`, `rules/`).
-Format: 30 fps, `Hybrid25D16x9` 1920x1080 or `Hybrid25D9x16` 1080x1920. Decide technical choices yourself, state them in one line.
+Format: long-form 16:9, 1920x1080, 30 fps (demo `Hybrid25D16x9`); 9:16 (demo `Hybrid25D9x16`) only when a 9:16 Short is explicitly requested (1080x1920).
+Look: `style="v2"` ON, `lookV2: false` (the default, leave the prop out). They are two different switches: never turn `lookV2`, `ssaa` or `softShadows` on unless the owner explicitly asks.
+Decide technical choices yourself, state them in one line.
 
 ## Read first
 0. `rules/HYBRID-25D-V3.md`: **kit 3, the default toolbox for every new video**: pacing, 48 roles + unlimited extras, 53 new expressions (73 in all), props,
@@ -41,7 +43,7 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
 1. Script -> beat sheet: one `Beat` per shot, **1.2-2.2 s on average, 4 s at most** (`K.PACING3`, `K.cutPlan3`, `K.pacingCheck`), a new place or state every 20 s. Frame-0 hook: something is already moving on frame 0.
 2. **Just-In-Time Rich Detail Bar** (V3 section 1b): list the vehicles and places of this script, upgrade only those that are still simple (`docs/FOLLOW-UPS.md` section 2) or new, save them into the kit, then block shots.
    Pick sets (kit 3: `...K.place3("cafe3")`, spots in `K.SPOT3`; older: `court`, `balcony`, `garage`, the school sets; add a builder in `engine/src/hybrid25d/sets/` when a story needs a new place,
-   reusing `kit3d.ts` builders). Author `cam` (16:9) AND `cam9` (9:16) for every 3D beat.
+   reusing `kit3d.ts` builders). Author `cam` (16:9) for every 3D beat; `cam9` (9:16) only when a 9:16 Short is explicitly requested (1080x1920).
 3. Cast: the family (`son`, `mother`, `father`), role presets (chef, teacher, student, friend_a, friend_b, doctor, driver,
    shopkeeper, barista, elder) or `extra_<seed>` by id; anyone else = a `cast` entry in the beat / stage (`{ role, override }`,
    `{ extra: true, seed }` or a full `CharacterSpec`). Missing hat / uniform / hair / prop -> add a part in `parts/`
@@ -53,10 +55,10 @@ new, check with `kit-h25-*` stills, update `rules/HYBRID-25D-V3.md`). Learn craf
    (`tools/prep_voice.py` words.json), jumps and props. When a character speaks on screen use `speech` (`K.wordsOf`, `K.castSpeech`, `K.listenKeys`)
    instead of `talk`: mouth, brows, blinks, nods and hands then follow the words. Body acting = `gait` + `acts`. Expressions only from `EXPR`; add a preset there if one is missing.
 5. Inserts for explanations (`insert` beats): the `cutaway` HUD (`cutaway.tsx`, data-driven grip / force cross-section) first, then `sneaker_macro`, `cross_section`, or a new HTML/SVG insert in `inserts.tsx`.
-6. Create `engine/src/videos/<Name>.tsx` from the template, register both aspect comps in `Root.tsx`.
+6. Create `engine/src/videos/<Name>.tsx` from the template, register its 1920x1080 comp in `Root.tsx` (a 1080x1920 comp only when a 9:16 Short is explicitly requested (1080x1920)).
    Before any still: `node scripts/h25-kit3-smoke.mjs` when the kit changed, and `node scripts/h25-layout-check.mjs` (cut posters, clipped heads, stacked arrows, shots without drift).
    Sound (V3 section 6b): `node scripts/h25-sound-plan.mjs <beats> <sound.json>`, then `tools/score.py mix` and `check`: one low background for the whole video, soft effects, 0 findings.
-7. Stills of every beat in both comps + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
+7. Stills of every beat in the 16:9 comp (and in the 9:16 comp of a requested Short) + the 2D sheets (+ `H25RoleLineup` when the cast changed); fix anything below the reference sheets; then render.
 8. Commit engine additions + manifest (never media), push to the session branch.
 
 ## Pre-approval checklist (before showing any still; full wording in the root `RULES.md` section 8)
