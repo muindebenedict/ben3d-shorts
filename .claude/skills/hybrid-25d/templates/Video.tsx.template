@@ -1,4 +1,4 @@
-// engine/src/videos/<Name>.tsx  (register <Name>16x9 1920x1080 and <Name>9x16 1080x1920, fps 30, durationInFrames = last beat end)
+// engine/src/videos/<Name>.tsx  (register only <Name>16x9: 1920x1080, fps 30, durationInFrames = last beat end; optional, only when a Short is explicitly requested: <Name>9x16 1080x1920 + `cam9` in the beats)
 import React from "react";
 import { Hybrid25DStage, StageProps } from "../hybrid25d/Stage";
 import type { Beat } from "../hybrid25d/showcase";

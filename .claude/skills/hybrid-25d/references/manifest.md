@@ -4,7 +4,7 @@
 type Beat = {
   id: string; from: number; dur: number;            // frames (30 fps)
   set: string;                                      // court | balcony | garage | school sets | kit 3 sets (K.SET_IDS3) | "insert"
-  cam?: CamTrack; cam9?: CamTrack;                  // 16:9 and 9:16 framings, author BOTH
+  cam?: CamTrack; cam9?: CamTrack;                  // author only `cam` (16:9, 1920x1080); add `cam9` (9:16, 1080x1920) only when a Short is explicitly requested: leave it out when you copy the examples (below, templates/beat-template.json)
   actors?: ActorTrack[]; ball?: BallFlight; vfx?: VfxSpec[];
   captions?: { t0; t1; text }[]; badges?: { t; actor; name; role; color }[];
   insert?: { kind: "sneaker_macro" | "cross_section"; t0; t1 }[]; title?: { t; text; sub };
