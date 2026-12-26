@@ -1,0 +1,63 @@
+name: Private render
+
+# Renders a locked bundle. The bundle is AES-256 encrypted, the key is a repository secret, and the results are encrypted again before they are uploaded.
+# Nothing readable is printed: the log of the work is inside the encrypted result.
+on:
+  push:
+    tags: ["ep05-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ep05-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APT: ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: echo "parts=[$(seq -s, 1 "$(tr -dc 0-9 < private/parts.txt)")]" | tee -a "$GITHUB_OUTPUT"
+
+  part:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        n: ${{ fromJSON(needs.plan.outputs.parts) }}
+    name: part ${{ matrix.n }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: engine
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $APT
+      - run: npx remotion browser ensure
+        working-directory: engine
+      - name: Unlock
+        env: { KEY: "${{ secrets.PVT_RENDER_KEY }}" }
+        run: |
+          set +x; set -euo pipefail; mkdir -p work result
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt private/bundle.gpg 3<<<"$KEY" 2>/dev/null | tar -xz -C work
+      - name: Work
+        run: |
+          set +x; cd engine && if node ../work/x/build/ci.mjs ${{ matrix.n }} ../result > ../result/log.txt 2>&1; then echo ok; else echo "::error::part ${{ matrix.n }} failed (the log is in the locked result)"; exit 1; fi
+      - name: Lock
+        if: always()
+        env: { KEY: "${{ secrets.PVT_RENDER_KEY }}" }
+        run: |
+          set +x; set -euo pipefail; tar -cz -C result . | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "part-${{ matrix.n }}.gpg" 3<<<"$KEY"; rm -rf result work
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "part-${{ matrix.n }}", path: "part-${{ matrix.n }}.gpg", retention-days: 1, compression-level: 0, if-no-files-found: error }
